@@ -1,7 +1,7 @@
 import {World, Vec3, Body, Sphere, Cylinder, Box, Material, ContactMaterial} from 'cannon-es'
 
 const up = new Vec3(0,1,0)
-export function impact(pins,x,side,speed,hit) {
+export function impact(pins,x,side,speed,hit,railHit) {
   const world = new World({gravity:new Vec3(0,-15,0),allowSleep:true})
   world.solver.iterations=14
   const maple=new Material(), resin=new Material()
@@ -25,6 +25,12 @@ export function impact(pins,x,side,speed,hit) {
   world.addBody(ball)
   return ()=>{
     world.step(1/240)
+    if(railHit&&ball.position.z<13.63&&Math.abs(ball.position.x)>.81){
+      const sign=Math.sign(ball.position.x)
+      ball.position.x=.81*sign
+      ball.velocity.x=-sign*Math.abs(ball.velocity.x)
+      railHit(sign)
+    }
     for(const p of pins){
       const {position,quaternion}=p.body
       p.axis=quaternion.vmult(up)

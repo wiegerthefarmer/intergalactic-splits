@@ -39,10 +39,23 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 @media(max-width:440px){.stats{letter-spacing:.4px;font-size:11px;padding:9px;gap:6px}.styles button{padding:0 10px;font-size:13px}.strip{gap:4px}}
 @media(max-height:570px){.strip{position:absolute;bottom:66px}.styles button{height:24px}}
 .swinging section,.swinging .styles{display:none}.swinging .stats{display:flex}.swinging .strip{bottom:0}
+
+#options{position:absolute;top:92px;right:3%;display:flex;gap:7px}
+#options button{font-size:13px;gap:6px;background:#100e29e8;border-radius:18px;height:35px;padding:0 13px}
+#options button[aria-pressed=true]{background:#35e6d3;color:#0b1030}
+#options svg{width:17px;height:17px}
+#explore{display:none;position:absolute;bottom:5%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:9px 16px;background:#101027ed;border:1px solid #ffffff40;border-radius:18px;text-align:center}
+#explore button{margin:8px auto 0;height:34px;background:var(--gold);border-radius:16px;color:#18152d;padding:0 14px}
+.looking #explore{display:block}.looking footer,.busy #options,.swinging #options,.looking #bumper{display:none}
+.looking canvas{cursor:move}
+@media(max-width:900px){#options{top:130px}}
+@media(max-height:570px){#options{top:68px}#options button{height:29px;font-size:11px}}
 </style>
 <canvas></canvas>
 <header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
 <div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Restart game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></nav></header>
+<div id=options><button id=look aria-pressed=false><svg viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Look around</span></button><button id=bumper aria-pressed=false><svg viewBox="0 0 24 24"><path d="M3 21L7 3M21 21L17 3"/><circle cx="12" cy="14" r="4"/></svg><span>Bumpers off</span></button></div>
+<div id=explore>Drag to look around<button id=face>Face the lane</button></div>
 <div id=result></div>
 <footer><div class=strip><div class=stats></div><div class=styles role=group aria-label="Throw style"><button id=classic aria-pressed=true>Classic</button><button id=granny aria-pressed=false>Granny</button></div></div><section><label>AIM <output></output><input aria-label="Aim" type=range min=-100 max=100 value=0></label><label>SPIN <output></output><input aria-label="Spin" type=range min=-100 max=100 value=0></label><button class=primary id=roll>ROLL<svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
 <dialog><h2></h2><p></p><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>

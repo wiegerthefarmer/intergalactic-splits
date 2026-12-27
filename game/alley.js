@@ -1,3 +1,4 @@
+import {populate} from './neighbors.js'
 import * as T from 'three'
 
 const mix=T.MathUtils.lerp, smooth=x=>T.MathUtils.smoothstep(x,0,1)
@@ -143,7 +144,7 @@ export function alley(canvas,context){
  const pins=Array.from({length:10},()=>({obj:mesh(pinGeo,porcelain),shadow:contact(.47)}))
  const other=enamel(0x9681ae,{map:stripes})
  const extras=new T.InstancedMesh(pinGeo,other,80);scene.add(extras)
- let count=0
+
  const laneSpacing=2.86
  for(let i=-4;i<=4;i++){
    const x=i*laneSpacing
@@ -155,8 +156,7 @@ export function alley(canvas,context){
      box(i?pink:cyan,x+sign*1.33,.113,-10.8,.03,.014,21.6)
      box(navy,x+sign*1.13,-.13,-10.8,.27,.06,21.6)
    }
-   if(i)for(let row=0;row<4;row++)for(let k=0;k<=row;k++)
-     extras.setMatrixAt(count++,new T.Matrix4().makeTranslation(x+(k-row/2)*.396,.245,-20-row*.344))
+
    const number=texture(512,128,c=>{
      c.fillStyle='#0f0b22';c.fillRect(0,0,512,128);c.font='italic 900 100px sans-serif';c.textAlign='center'
      c.shadowColor='#fc299c';c.shadowBlur=20;c.fillStyle='#fff';c.fillText('0'+(i+5),256,101)
@@ -219,6 +219,7 @@ export function alley(canvas,context){
    return {g,knee,sign}
  }
  const arms=[arm(-1),arm(1)]
+ const animate=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball})
  // Batch repeated architecture while leaving moving parts independent.
  for(const material of [navy,dark,cyan,pink]){
    const group=scene.children.filter(o=>o.geometry===cube&&o.material===material)
@@ -237,7 +238,8 @@ export function alley(canvas,context){
  }
  // Preserve the physical scale of the final pin deck.
  const distance=z=>z+6*Math.min(1,z/13.45)
- function draw({granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin}){
+ function draw({granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx}){
+   animate({bumpers,returnTime,sfx,looking:look.active})
    const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
    const chase=smooth(z/13.8),close=smooth(z/3)
    const eye=mix(granny?1.84:2.64,1.24,step)
@@ -251,6 +253,12 @@ export function alley(canvas,context){
    cam.position.set(offset*(1-chase),mix(eye,1.05,close)+.45*chase,behind-travel)
    cam.rotation.order='YXZ'
    cam.rotation.set(-mix(pitch,.166,close)-.042*chase,-Math.atan2(offset*(1-chase),24),0)
+   if(look.active){
+     cam.position.set(0,2.55,5.94)
+     cam.rotation.set(look.pitch,look.yaw,0)
+     cam.fov=aspect<.85?84:66
+     cam.updateProjectionMatrix()
+   }
    cam.updateMatrixWorld()
    const t=body?.z??z
    const pos=v(body?.x??(gutter?ditch:path(z)),body?.y??(gutter?.08:.185),-distance(t))
@@ -260,22 +268,22 @@ export function alley(canvas,context){
    cam.localToWorld(grip)
    ball.position.copy(grip).lerp(pos,smooth(q))
    ball.rotation.set(-z*6.7-wind*.6,-spin*z*.003,spin*z*.009)
-   ball.visible=t<16.3&&ball.position.y>-.34
+   ball.visible=!look.active&&t<16.3&&ball.position.y>-.34
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&q>.9
    for(const {g,knee,sign} of arms){
-     g.visible=(granny||sign>0)&&follow<1
+     g.visible=!look.active&&(granny||sign>0)&&follow<1
      const open=Math.max(0,(follow-.52)/.48)
      g.position.copy(ball.position)
      g.position.z+=open*(1+distance(z))
      g.position.x+=sign*open*.31
      g.position.y+=open*.4
      g.rotation.x=-.14-.78*step
-     knee.visible=granny&&follow<.72
+     knee.visible=!look.active&&granny&&follow<.72
      knee.position.copy(cam.localToWorld(v(sign*Math.min(.64,aspect*.95),-.52-step*.24,-1.02)))
    }
    trail.forEach((p,i)=>{
-     p.visible=!busy
+     p.visible=!busy&&!look.active
      const a=.16+i*.337
      p.position.set(path(a),.014,-distance(a))
    })

@@ -1,3 +1,4 @@
+import {noise,sfx,unlock,mute} from './effects.js'
 import {alley} from './alley.js'
 import {impact} from './physics.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
@@ -86,7 +87,7 @@ function marble(){
  for(let [x,y,r] of [[-59,-91,22],[20,-115,22],[21,-18,29]]){a.beginPath();a.ellipse(x,y,r,r*.88,-.3,0,7);a.strokeStyle='#b07eff';a.lineWidth=5;a.stroke();a.fillStyle='#0a0221';a.fill()}
  for(let s of [-1,1]){a.save();a.scale(s,1);a.fillStyle='#ffffffbb';a.beginPath();a.ellipse(146,-137,57,10,.85,0,7);a.fill();a.restore()}
 }
-let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,ac,raf,ended=false
+let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=false
 function rack(){pins=[];for(let i=3;i>=0;i--)for(let j=0;j<=i;j++)pins.push({x:(j-i/2)*.396,z:14+i*.344})}
 function scale(t){return L/(1+(L/F-1)*t/14)}
 function yAt(t){return Y+(B-Y)*(scale(t)-F)/(L-F)}
@@ -109,9 +110,41 @@ function chooseStyle(twoHanded){
 }
 $('#classic').onclick=()=>chooseStyle(false)
 $('#granny').onclick=()=>chooseStyle(true)
-function path(t){let q=t/14;return offset+aim.value*.011*q+spin.value*(granny?.003:.006)*q*q*q}
+let bumpers=false,returnTime=-10
+const look={active:false,yaw:0,pitch:0}
+function setLook(active){
+ if(!view||busy||drag||dlg.open)return
+ look.active=active
+ look.yaw=-.88;look.pitch=-.77
+ document.body.classList.toggle('looking',active)
+ $('#look span').textContent=active?'Back to bowl':'Look around'
+ $('#look').setAttribute('aria-pressed',String(active))
+ if(active){returnTime=performance.now()/1000;sfx('return')}
+ draw()
+}
+$('#look').onclick=()=>setLook(!look.active)
+if(!view)$('#look').style.display='none'
+$('#face').onclick=()=>setLook(false)
+function toggleRails(){
+ if(busy||drag||look.active||dlg.open)return
+ bumpers=!bumpers;sfx('motor',bumpers)
+ $('#bumper span').textContent=bumpers?'Bumpers on':'Bumpers off'
+ $('#bumper').setAttribute('aria-pressed',String(bumpers))
+ draw()
+}
+$('#bumper').onclick=toggleRails
+const boundary=.81
+function freePath(t){
+ const q=t/14
+ return offset+aim.value*.011*q+spin.value*(granny?.003:.006)*q*q*q
+}
+function path(t){
+ const x=freePath(t)
+ // Mirror the lateral travel at each rail, including multiple banks.
+ return bumpers?boundary-Math.abs(((x+boundary*5)%(boundary*4))-2*boundary):x
+}
 function draw(){
- if(view)return view.draw({granny,z,offset,wind,follow,path,busy,pins,ball,gutter,ditch,spin:+spin.value})
+ if(view)return view.draw({granny,z,offset,wind,follow,path,busy,pins,ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -136,6 +169,9 @@ function draw(){
    if(p.axis&&p.height<.5)oval(x,y,h*.32,h*.055,'#270e3533')
    if(axis.y>.95&&!(p.height>.32)){c.save();c.globalAlpha=.22;c.translate(x,y);c.scale(1,-.94);pin(0,0,h);c.restore()}
    pin(x-vx*k*.245,y-((p.height??.245)-vy*.245)*k,h,Math.atan2(vx,vy),Math.max(.33,Math.hypot(vx,vy)))
+ }
+ if(bumpers){
+   for(const sign of [-1,1])stroke('#3affeb',6,sign*F,Y,sign*L-pan(B),B)
  }
  if(!busy){
  for(let t=.5;t<13;t+=.16+t*.041)oval(path(t)*scale(t)-pan(yAt(t)),yAt(t),scale(t)*.012,scale(t)*.008,'#fff')
@@ -167,17 +203,11 @@ function update(){
  for(let el of [aim,spin])el.previousElementSibling.textContent=el.value==0?'Center':(el.value<0?'L ':'R ')+Math.abs(el.value)+'%'
  draw()
 }
-function noise(duration,freq,volume){
- if(muted||!ac)return
- let b=ac.createBuffer(1,Math.floor(duration*ac.sampleRate),ac.sampleRate),a=b.getChannelData(0)
- for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)
- let src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain()
- src.buffer=b;f.frequency.value=freq;g.gain.value=volume;src.connect(f).connect(g).connect(ac.destination);src.start()
-}
 let gutter=false,ditch,ball,simulate,follow=0,wind=0,power=0
 function roll(v=10){
- if(busy||dlg.open||drag)return
- if(window.AudioContext){ac??=new AudioContext();ac.resume()}
+ if(busy||dlg.open||drag||look.active)return
+ unlock();sfx('step')
+ let bank=0
  busy=true;document.body.classList.add('busy')
  let last=performance.now(),carry=0,elapsed=0,after=0
  const startWind=wind,duration=granny?.83:.72
@@ -191,19 +221,21 @@ function roll(v=10){
      follow=q*q*.52
      draw();raf=requestAnimationFrame(tick);return
    }
-   if(!z)noise(16/v,240,.6)
+   if(!z){sfx('land');noise(16/v,240,.55)}
    wind=0;follow=Math.min(1,.52+(elapsed-duration)*2.5)
    carry+=dt
    while(carry>=1/240){
      carry-=1/240
      if(z<13.45){
        z=Math.min(13.45,z+v/240*Math.min(1,.36+z*.21))
-       if(!gutter&&Math.abs(path(z))>1.02){gutter=true;ditch=Math.sign(path(z))*1.12}
+       const nextBank=Math.floor((freePath(z)+boundary)/(2*boundary))
+       if(bumpers&&nextBank!==bank){sfx('rail',path(z));bank=nextBank}
+       if(!gutter&&Math.abs(path(z))>1.02){gutter=true;sfx('gutter',path(z));ditch=Math.sign(path(z))*1.12}
      }else{
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>noise(.13,1100+force*140,Math.min(.48,force*.055)))
+           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null)
          ball=simulate()
        }
        z+=v/240
@@ -218,15 +250,18 @@ function roll(v=10){
 function settle(){
  let n=pins.filter(p=>p.down).length,f=frames.at(-1),sp=n===pins.length&&n<10
  f.push(n)
+ sfx(n===10?'strike':sp?'spare':'score')
  $('#result').textContent=n===10?'STRIKE!':sp?'SPARE!':gutter?'GUTTER':n+' PIN'+(n===1?'':'S')
  update()
  setTimeout(()=>{
+ sfx('sweep')
  pins=pins.filter(p=>!p.down).map(({x,z})=>({x,z}))
  ball=simulate=null;gutter=false;follow=power=0
  if(frames.length<10){if(f.length===2||n===10){frames.push([]);rack()}}
  else if(f.length===3||f.length===2&&f[0]+f[1]<10)ended=true
  else if(!pins.length)rack()
  $('#result').textContent='';z=offset=0;aim.value=spin.value=0
+ if(ended)sfx('finish')
  if(ended)modal('Game over','Final score • '+scores(frames)[9]+' / 300','Play again',restart)
  else{busy=false;document.body.classList.remove('busy');update()}
  },1050)
@@ -235,26 +270,49 @@ function modal(title,text,label,action){
  $('h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':''
  $('#ok').onclick=()=>{dlg.close();action?.()};dlg.showModal()
 }
-function restart(){ended=busy=false;frames=[[]];document.body.classList.remove('busy');z=offset=0;aim.value=spin.value=0;rack();update()}
+function restart(){if(look.active)setLook(false);ended=busy=false;frames=[[]];document.body.classList.remove('busy');z=offset=0;aim.value=spin.value=0;rack();update()}
 dlg.oncancel=e=>{if(ended)e.preventDefault()}
 $('#cancel').onclick=()=>dlg.close()
 $('#reset').onclick=()=>{if(!busy)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
-$('#help').onclick=()=>{if(!busy)modal('How to play','Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Or use the sliders and Roll. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear all ten pins in one roll for a strike or two for a spare.','Got it')}
-$('#sound').onclick=()=>{muted=!muted;$('#waves').style.opacity=muted?0:1}
+$('#help').onclick=()=>{if(!busy)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn, then tap Face the lane. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Or use the sliders and Roll. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear all ten pins in one roll for a strike or two for a spare.','Got it')}
+$('#sound').onclick=()=>{muted=!muted;mute(muted);$('#sound').setAttribute('aria-pressed',String(muted));$('#waves').style.opacity=muted?0:1}
 $('#roll').onclick=()=>roll()
-aim.oninput=spin.oninput=update
+let lastClick=0
+function adjust(){
+ if(performance.now()-lastClick>85){sfx('adjust');lastClick=performance.now()}
+}
+aim.oninput=spin.oninput=()=>{adjust();update()}
+document.addEventListener('pointerdown',unlock)
+document.addEventListener('keydown',unlock)
+document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')})
 window.onkeydown=e=>{
- if(busy||drag||dlg.open||e.target.closest('nav'))return
+ if(busy||drag||dlg.open)return
  let k=e.key
+ if(e.repeat&&['l','b','g'].includes(k.toLowerCase()))return
+ if(k.toLowerCase()==='l'||(look.active&&k==='Escape')){setLook(!look.active);return}
+ if(look.active){
+   if(k==='ArrowLeft')look.yaw+=.16
+   if(k==='ArrowRight')look.yaw-=.16
+   if(k==='ArrowUp')look.pitch=Math.min(.83,look.pitch+.12)
+   if(k==='ArrowDown')look.pitch=Math.max(-1.35,look.pitch-.12)
+   draw();return
+ }
+ if(k.toLowerCase()==='b'){toggleRails();return}
+ if(e.target.closest('nav')||k===' '&&e.target.closest('#options'))return
  if(k.toLowerCase()==='g')chooseStyle(!granny)
  if(k===' '&&e.target.closest('.styles')&&e.target.matches(':focus-visible'))return
  if(k===' '){e.preventDefault();roll()}
- if(['ArrowLeft','ArrowRight','a','d'].includes(k)){e.preventDefault();let el=k.length===1?spin:aim;el.value=+el.value+(['a','ArrowLeft'].includes(k)?-3:3);update()}
+ if(['ArrowLeft','ArrowRight','a','d'].includes(k)){e.preventDefault();let el=k.length===1?spin:aim;el.value=+el.value+(['a','ArrowLeft'].includes(k)?-3:3);adjust();update()}
 }
 let drag
 function sample(e){
  if(!drag||e.pointerId!==drag.id)return
  const dx=e.clientX-drag.x;let dy=drag.y-e.clientY
+ if(look.active){
+   look.yaw=drag.yaw+dx*3.3/innerWidth
+   look.pitch=Math.min(.83,Math.max(-1.35,drag.pitch-dy*2.6/innerHeight))
+   draw();return
+ }
  if(!drag.swing&&dy<15){
    drag.time=e.timeStamp
    offset=Math.max(-.78,Math.min(.78,drag.offset+dx/L))
@@ -287,12 +345,13 @@ function sample(e){
 cv.onpointerdown=e=>{
  if(busy||drag||dlg.open||e.button!==0)return
  cv.setPointerCapture(e.pointerId)
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,points:[{x:0,y:0}]}
+ drag={yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,points:[{x:0,y:0}]}
 }
 cv.onpointermove=e=>{for(const pt of e.getCoalescedEvents?.()||[])sample(pt);sample(e)}
 cv.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return
  sample(e)
+ if(look.active){drag=null;return}
  const release=drag.y-e.clientY>44
  drag=null
  document.body.classList.remove('swinging')
@@ -302,6 +361,14 @@ cv.onpointerup=e=>{
 cv.onpointercancel=()=>{document.body.classList.remove('swinging');drag=null;wind=0;update()}
 window.onresize=resize;if(!view)marble();rack();resize();update()
 document.fonts.ready.then(draw)
+if(view){
+ let lastIdle=0
+ function idle(now){
+   if(!busy&&!drag&&!dlg.open&&!document.hidden&&now-lastIdle>40){lastIdle=now;draw()}
+   requestAnimationFrame(idle)
+ }
+ requestAnimationFrame(idle)
+}
 
 // Foreground poses use the held ball radius as a common scale.
 function firstPerson(x,y,s){

@@ -8,6 +8,12 @@ Slide sideways to move the bowler. Swipe upward on the lane to throw. The first 
 
 For precise shots, adjust the sliders and select **Roll** or press **Space**. Use the left and right arrow keys to aim and **A** or **D** to change spin.
 
+## Around the alley
+
+- **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the eight neighboring lanes. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
+- **Bumpers** or **B** toggles the gutter rails between shots. The dotted guide previews bank shots.
+- The speaker button mutes all sound effects, including nearby lanes. Audio starts after the first interaction.
+
 ## Build
 
 Edit the files in `game/`. The pin simulation uses Cannon ES in `game/physics.js`. From the repository root, run the following with npm and Python 3 installed.
