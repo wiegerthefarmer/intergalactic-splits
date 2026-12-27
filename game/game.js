@@ -12,6 +12,7 @@ import {steady,release} from './throw.js'
 import {cast} from './looks.js'
 import {palette} from './figure.js'
 import {stage,portrait} from './stage.js'
+import {createRoom,joinRoom,showLobby,hideLobby,invited} from './online.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
@@ -118,6 +119,12 @@ function pin(x,y,h,angle=0,length=1){
  for(let t of [-68,-60])box(-14,t,28,5,'#f01937')
  c.restore()
 }
+// Playing on separate devices. `rolls` holds the agreed results so far, `played`
+// counts the ones shown here, and `throws` the shots that others have released.
+let room=null,rolls=[],played=0,gameId=0,shot=null,target=null
+const throws=new Map()
+const mine=()=>!gameId||players[current].driver===room?.you
+const own=()=>gameId?players.filter(p=>p.owner===room.you):players
 // The chosen mode stays on this device, like the players.
 const recall=(key,list)=>{try{return Math.max(0,list.findIndex(o=>o.name===localStorage.getItem('neon-lanes.'+key)))}catch{return 0}}
 const store=(key,value)=>{try{localStorage.setItem('neon-lanes.'+key,value)}catch{}}
@@ -152,8 +159,11 @@ function showChoices(){
 let granny=false
 function chooseStyle(twoHanded){
  if(busy||drag||dlg.open)return
- granny=twoHanded
  if(document.activeElement.closest('.styles'))document.activeElement.blur()
+ setStyle(twoHanded)
+}
+function setStyle(twoHanded){
+ granny=twoHanded
  $('#classic').setAttribute('aria-pressed',String(!granny))
  $('#granny').setAttribute('aria-pressed',String(granny))
  draw()
@@ -176,29 +186,34 @@ function setLook(active){
  if(active){returnTime=performance.now()/1000;centerRack()}
  else draw()
 }
+// Drop the look around at once, because something is happening on the lane.
+function leaveLook(){
+ look.active=false;look.blend=0;document.body.classList.remove('looking')
+ $('#look span').textContent='Look around';$('#look').setAttribute('aria-pressed','false')
+}
 // Turn back to the lane from the ball return.
 function faceLane(){
  if(!look.active||busy||drag)return
  look.yaw=Math.atan2(Math.sin(look.yaw),Math.cos(look.yaw))
  busy=true;document.body.classList.add('busy')
  const start=performance.now()
- function turn(now){
+ function spinBack(now){
    const q=view?Math.min(1,Math.max(0,(now-start)/480)):1
    look.blend=1-q*q*(3-2*q)
-   if(q<1){draw();requestAnimationFrame(turn);return}
+   if(q<1){draw();requestAnimationFrame(spinBack);return}
    busy=false;document.body.classList.remove('busy')
-   setLook(false);update()
+   setLook(false);update();catchUp()
  }
- requestAnimationFrame(turn)
+ requestAnimationFrame(spinBack)
 }
 function lookButton(){look.active?faceLane():setLook(true)}
 $('#look').onclick=lookButton
 $('#face').onclick=lookButton
 if(!view)document.body.classList.add('flat')
 function toggleRails(){
- if(busy||drag||look.active||dlg.open)return
+ if(busy||drag||look.active||dlg.open||!mine())return
  players[current].bumpers=!bumpers
- remember(players)
+ if(own().length)remember(own())
  applyRails()
  draw()
 }
@@ -317,13 +332,21 @@ function readouts(){
  for(let el of [place,aim,spin])el.previousElementSibling.textContent=el.value==0?'Center':(el.value<0?'L ':'R ')+Math.abs(el.value)+'%'
 }
 let gutter=false,ditch,ball,simulate,follow=0,wind=0,power=0
-function roll(v=9.75){
- if(busy||dlg.open||drag||look.active)return
+// `seen` is a shot from another device. It plays the same way as our own.
+function roll(v=9.75,seen=null){
+ if(busy||!seen&&(dlg.open||$('#lobby').open||drag||look.active||!mine()))return
  unlock()
  let bank=0
+ shot=seen
+ if(seen){
+   drag=null;ink.clear();if(look.active)leaveLook()
+   ;({offset,wind}=seen);aim.value=seen.aim;spin.value=seen.spin
+   players[current].bumpers=seen.bumpers;applyRails();setStyle(seen.granny)
+ }
  trace.push({x:offset,z:0})
  busy=true;document.body.classList.add('busy')
- wobble=release()
+ wobble=seen?.wobble??release()
+ if(gameId&&!seen)room?.send({type:'throw',...turn(),...pose(),v,wobble})
  v*=wobble.speed
  let last=performance.now(),carry=0,elapsed=0,after=0,fallen=0,clear=0,lastFall=0
  cheered=false
@@ -374,7 +397,8 @@ function roll(v=9.75){
      while(fallen<down){sfx('pinDown',{count:++fallen,total:full});lastFall=after}
      // Celebrate as the last pin goes, once it has clearly stayed down.
      clear=down===pins.length?clear+stepped:0
-     if(clear>.1&&!cheered)cheer(down)
+     // For a shot from elsewhere, wait to hear that the pins fell there too.
+     if(clear>.1&&!cheered&&(!shot||rolls[played]))cheer(down)
    }
    draw()
    // Falling pins keep knocking others over in a big rack.
@@ -417,7 +441,28 @@ function cheer(n){
  }else{celebrate('spare');announce('SPARE!',2)}
 }
 function settle(start){
- let n=pins.filter(p=>p.down).length,f=frames.at(-1)
+ let n=pins.filter(p=>p.down).length,f=frames.at(-1),standing=pins.filter(p=>!p.down).map(({x,z})=>({x,z}))
+ if(shot){
+   // Physics can differ slightly between phones, so the bowler's result counts.
+   const agreed=rolls[played]
+   document.body.classList.toggle('waiting',!agreed)
+   if(!agreed){
+     // If the bowler lost this shot, for example in a reload, it is thrown again.
+     const again=throws.get(played)
+     if(mine()||again&&again!==shot){document.body.classList.remove('waiting');if(again===shot)throws.delete(played);restoreGame();catchUp()}
+     else requestAnimationFrame(now=>{draw();settle(now)})
+     return
+   }
+   if(!agreed.down){restoreGame();catchUp();return}
+   n=agreed.n;standing=agreed.standing.map(([x,z])=>({x,z}))
+   pins.forEach((p,i)=>p.down=agreed.down.includes(i))
+ }else if(gameId){
+   const fine=x=>Math.round(x*1e4)/1e4,roll={p:current,n,down:pins.flatMap((p,i)=>p.down?[i]:[]),standing:standing.map(({x,z})=>[fine(x),fine(z)])}
+   standing=roll.standing.map(([x,z])=>({x,z}))
+   rolls[played]=roll
+   room?.send({type:'result',...turn(),...roll})
+ }
+ played++
  f.push(n)
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
  if(st||sp){
@@ -425,9 +470,7 @@ function settle(start){
  }else if(n>=full*.8&&pins.length===full){celebrate('good');announce('NICE! '+n+' PINS',1)}
  else{sfx('score');announce(gutter?'GUTTER':n+' PIN'+(n===1?'':'S'),0)}
  update()
- const standing=pins.filter(p=>!p.down).map(({x,z})=>({x,z}))
- const nextFrame=frames.length<10&&(mode.single||f.length===2||n===full)
- const finished=frames.length===10&&(mode.single||f.length===3||f.length===2&&f[0]+f[1]<full)
+ const {nextFrame,finished}=turnOver(n)
  ended=finished&&current===players.length-1
  const fresh=finished||nextFrame||!standing.length
  // While the pins are reset, the bowler celebrates or hides from a gutter ball.
@@ -451,24 +494,13 @@ function settle(start){
    resetPhase=-1;moment=null
    document.body.classList.remove('acting');$('#result').textContent=''
    if(ended){
-     const most=perfect(mode),flawless=Math.max(...players.map(total))===most
-     celebrate(flawless?'perfect':'finish');sparks.burst(flawless?6:3)
-     const ranked=[...players].sort((a,b)=>total(b)-total(a))
-     const title=players.length===1?'Game over':total(ranked[0])===total(ranked[1])?'Tie game':ranked[0].name+' wins!'
-     modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most).join('\n'),'Play again',()=>setup())
-     if(view){
-       const best=total(ranked[0])
-       $('#podium').hidden=false
-       stage().podium(ranked.map(p=>({...p,winner:total(p)===best})));stage().open($('#podium'))
-     }
+     finale()
      return
    }
-   const turn=nextFrame||finished
-   if(turn){
+   const next=nextFrame||finished
+   if(next){
      players[current].granny=granny
-     current=(current+1)%players.length
-     if(current===0)for(const p of players)p.frames.push([])
-     frames=players[current].frames;stockRack();view?.wear(players[current].look)
+     passTurn();stockRack();view?.wear(players[current].look)
    }
    clearShot()
    applyRails()
@@ -476,7 +508,8 @@ function settle(start){
    setLook(false)
    if(view)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    update()
-   if(turn&&players.length>1)flash(players[current].name)
+   if(next&&players.length>1)flash(gameId&&mine()?'YOUR TURN':players[current].name)
+   catchUp()
  }
  if(!cheered||!view||calm.matches){requestAnimationFrame(reset);return}
  let echo
@@ -492,8 +525,85 @@ function settle(start){
    }
  })
 }
+// What the roll just added to the current frames leads to.
+function turnOver(n){
+ const f=frames.at(-1)
+ return {nextFrame:frames.length<10&&(mode.single||f.length===2||n===full),finished:frames.length===10&&(mode.single||f.length===3||f.length===2&&f[0]+f[1]<full)}
+}
+function passTurn(){
+ current=(current+1)%players.length
+ if(current===0)for(const p of players)p.frames.push([])
+ frames=players[current].frames
+}
+function finale(){
+ const most=perfect(mode),flawless=Math.max(...players.map(total))===most
+ celebrate(flawless?'perfect':'finish');sparks.burst(flawless?6:3)
+ const ranked=[...players].sort((a,b)=>total(b)-total(a))
+ const title=players.length===1?'Game over':total(ranked[0])===total(ranked[1])?'Tie game':ranked[0].name+' wins!'
+ modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most).join('\n'),gameId?'Continue':'Play again',()=>gameId?lobby():setup())
+ if(view){
+   const best=total(ranked[0])
+   $('#podium').hidden=false
+   stage().podium(ranked.map(p=>({...p,winner:total(p)===best})));stage().open($('#podium'))
+ }
+}
+// This shot's place in the shared game, and how the bowler is standing.
+const turn=()=>({game:gameId,seq:played,p:current})
+const pose=()=>({offset,aim:+aim.value,spin:+spin.value,wind,granny,bumpers})
+// Rebuild the shared game from its rolls, after joining late or losing touch.
+function restoreGame(){
+ const fresh=gameId!==room.game.id
+ gameId=room.game.id;target=null;shot=null;ended=false
+ mode=modes.find(m=>m.name===room.game.mode)??modes[0]
+ if(fresh){
+   throws.clear();hideLobby();if(dlg.open)dlg.close()
+   const i=themes.findIndex(t=>t.name===room.game.theme)
+   if(i>=0)dress(i)
+   opening=false
+ }
+ players=room.game.players.map(p=>({...p,frames:[[]]}));current=0;frames=players[0].frames;rack()
+ played=0
+ for(const roll of rolls){
+   frames.at(-1).push(roll.n);played++
+   const {nextFrame,finished}=turnOver(roll.n)
+   ended=finished&&current===players.length-1
+   if(ended){pins=[];break}
+   if(nextFrame||finished){passTurn();rack()}
+   else if(roll.n<full&&roll.standing?.length)pins=roll.standing.map(([x,z])=>({x,z}))
+   else rack()
+ }
+ resetPhase=-1;moment=replay=null;document.body.classList.remove('acting','replaying')
+ stockRack();clearShot();if(look.active)leaveLook()
+ if(fresh)view?.gather(players)
+ view?.wear(players[current].look);applyRails();setStyle(players[current].granny??false);update()
+ if(ended){finale();return}
+ if(players.length>1&&fresh)flash(mine()?'YOUR TURN':players[current].name)
+}
+// Between shots, show whatever happened on the other devices.
+function catchUp(){
+ watch()
+ if(!room?.game||busy)return
+ if(gameId!==room.game.id){rolls=room.game.rolls;restoreGame();catchUp();return}
+ if(ended)return
+ const next=throws.get(played)
+ if(played<rolls.length&&(rolls.length-played>1||!next))restoreGame()
+ if(throws.has(played)&&!busy)roll(throws.get(played).v,throws.get(played))
+ watch()
+}
+// Say whose turn it is when it is somebody else's.
+function watch(){
+ const away=!!gameId&&!ended&&!mine(),bowler=players[current],lost=!!gameId&&!room?.live
+ document.body.classList.toggle('online',!!gameId);document.body.classList.toggle('watching',away)
+ $('#players').lastChild.textContent=gameId?'Room':'Players'
+ const gone=away&&!lost&&!room.members.find(m=>m.n===bowler.driver)?.online,box=$('#watch')
+ box.hidden=!gameId||ended||!away&&!lost
+ $('#watch span').textContent=lost?'Reconnecting…':gone?bowler.name+' lost connection':bowler.name+' is bowling'
+ $('#cover').hidden=!gone||!room.running
+ $('#cover').textContent='Bowl for '+bowler.name
+}
 function clearShot(){
  trace.length=0;ink.clear();film.clear()
+ target=null
  ball=simulate=null;wobble=steady;gutter=false;follow=power=wind=z=offset=0
  aim.value=spin.value=0
  busy=false;document.body.classList.remove('busy')
@@ -510,35 +620,134 @@ function stockRack(){
 }
 let opening=true
 function restart(settings=players){
+ gameId=0;rolls=[];played=0;throws.clear();shot=target=null
  players=settings.map(({name,hand,bumpers,skin,look})=>({name,hand,bumpers,skin:skin??0,look:look??cast[0].look,frames:[[]]}))
  current=0;frames=players[0].frames;stockRack()
  view?.gather(players);view?.wear(players[0].look)
- clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update()
+ clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update();watch()
 }
 function setup(lineup=players){
- pickedTheme=-1;pickedMode=ended?recall('mode',modes):modes.indexOf(mode);showChoices()
+ const guest=!!room&&!room.running,host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
+ pickedTheme=room&&pickedTheme>=0?pickedTheme:-1;pickedMode=ended||room?recall('mode',modes):modes.indexOf(mode);showChoices()
  const read=playerSetup(lineup,()=>$('#ok').click(),!!view)
- modal(ended?'Who’s bowling?':'Players',ended?'Up to four can play. Pass this device after each frame.':'Pass this device after each frame. Starting a new game clears all scores.','Start game',()=>{
+ const title=guest?'Join the game':ended?'Who’s bowling?':'Players'
+ const about=guest?(host?host+' invited you. ':'')+'Pick your name and look.':room?'These players bowl on this device.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
+ modal(title,about,guest?'Join':room?'Done':'Start game',()=>{
    const chosen=read()
-   remember(chosen)
-   store('mode',modes[pickedMode].name);mode=modes[pickedMode]
+   remember(chosen);store('mode',modes[pickedMode].name)
+   if(room){room.lineup(chosen);room.joined=true;if(room.game&&!gameOver())catchUp();else lobby();return}
+   mode=modes[pickedMode]
    // The alley behind the first start screen is already a random one.
    if(pickedTheme>=0||!opening)dress(pickedTheme<0?randomTheme():pickedTheme)
    opening=false
    restart(chosen)
  })
- $('#setup').hidden=false
+ $('#setup').hidden=false;$('#setup').classList.toggle('guest',guest)
+ $('#invite').hidden=!!room||!ended
+ $('#invite').onclick=async()=>{
+   const chosen=read(),button=$('#invite'),label=button.lastChild
+   remember(chosen);store('mode',modes[pickedMode].name)
+   button.disabled=true;label.textContent='Opening a room…'
+   try{const code=await createRoom();enter(code,chosen,true);dlg.close()}
+   catch{label.textContent='No connection. Try again'}
+   button.disabled=false
+   if(room)label.textContent='Play on separate phones'
+ }
  $('#ok').focus({preventScroll:true})
 }
-$('#players').onclick=()=>{if(!busy&&!drag)setup()}
+const gameOver=()=>ended&&gameId===room?.game?.id
+function enter(code,chosen,joined){
+ room=joinRoom(code,chosen,heard);room.joined=joined
+ if(joined)lobby()
+}
+function leaveRoom(){
+ const last=room?.mine??[]
+ room?.leave();room=null;hideLobby()
+ if(gameId){gameId=0;ended=true}
+ rolls=[];throws.clear();shot=target=null
+ if(busy){location.assign(location.pathname);return}
+ players=(last.length?last:lastLineup().length?lastLineup():players).map(p=>({...p,skin:p.skin??0,look:p.look??cast[0].look,frames:[[]]}))
+ current=0;frames=players[0].frames;clearShot();rack();update();watch()
+ setup(players)
+}
+function lobby(){
+ if(!room)return
+ const playing=!!gameId&&!ended
+ showLobby(room,{
+   start(){room.send({type:'start',mode:modes[pickedMode].name,theme:themes[pickedTheme<0?randomTheme():pickedTheme].name})},
+   edit(){setup(room.mine.length?room.mine:lastLineup().slice(0,1));hideLobby()},
+   leave:leaveRoom
+ },{playing,models:!!view,about:modes[pickedMode].name+' · '+(pickedTheme<0?'Surprise alley':themes[pickedTheme].name)})
+}
+// Messages from the room.
+function heard(m){
+ if(m.type==='room'){
+   // A device that was here before goes straight back in.
+   if(room.mine.length)room.joined=true
+   if(!room.joined){
+     if($('#setup').hidden||!$('#setup').classList.contains('guest')&&!room.running||!dlg.open)setup(lastLineup().slice(0,1).length?lastLineup().slice(0,1):[{name:'',hand:1,bumpers:false}])
+     else{const host=room.members.find(o=>o.n===room.boss)?.players[0]?.name;if(host)$('dialog p').textContent=host+' invited you. Pick your name and look.'}
+     return
+   }
+   if(room.game){
+     const {game}=room,known=game.id===gameId
+     if(known){
+       players.forEach((p,i)=>{p.driver=game.players[i].driver;p.owner=game.players[i].owner})
+       // A result that never arrived is sent again. If the room moved on, follow it.
+       if(played>game.rolls.length&&rolls[game.rolls.length]?.down&&!shot){
+         for(let seq=game.rolls.length;seq<rolls.length;seq++)room.send({type:'result',game:gameId,seq,p:rolls[seq].p,...rolls[seq]})
+       }else{
+         const split=game.rolls.some((roll,i)=>i<played&&rolls[i]&&rolls[i].n!==roll.n)
+         rolls=game.rolls.map((roll,i)=>roll.down?roll:{...rolls[i],...roll})
+         if(split&&!busy)restoreGame()
+       }
+     }
+     catchUp()
+   }
+   if((!room.game||gameOver())&&!dlg.open||$('#lobby').open)lobby()
+ }else if(m.type==='aim'&&m.game===gameId&&m.seq===played&&!busy){
+   target=m
+   if(!view){mirror(1);draw()}
+ }
+ else if(m.type==='throw'&&m.game===gameId){
+   if(m.seq>=played||busy)throws.set(m.seq,m)
+   catchUp()
+ }else if(m.type==='result'&&m.game===gameId){
+   if(!rolls[m.seq])rolls[m.seq]=m.roll
+   catchUp()
+ }else if(m.type==='lost'){watch();if($('#lobby').open)lobby()}
+ else if(m.type==='crowded')$('#lobbyNote').textContent='All four spots are taken.'
+ else if(['gone','full','old','moved','unreachable'].includes(m.type)){
+   const why={gone:'This invite has expired. Ask for a new link, or start your own game.',full:'That room is full. You can start your own game.',old:'This page is out of date. Reload it to join.',moved:'This game is now open in another tab.',unreachable:'Could not reach the game room. Check your connection.'}[m.type]
+   if(m.type==='moved'||m.type==='unreachable'&&room){const link=room.link;if(m.type==='unreachable'&&room.joined){$('#lobbyNote').textContent=why;return}if(m.type==='unreachable')return void($('dialog p').textContent=why);room=null;hideLobby();ended=true;modal('Opened elsewhere',why,'Play here',()=>location.assign(link));return}
+   leaveRoom();$('dialog p').textContent=why
+ }
+}
+// Glide along with the bowler on the other phone.
+function mirror(pace){
+ if(mine())return
+ offset+=(target.offset-offset)*pace;wind+=(target.wind-wind)*pace;aim.value=target.aim;spin.value=target.spin
+ if(granny!==target.granny)setStyle(target.granny)
+ if(bumpers!==target.bumpers){players[current].bumpers=target.bumpers;applyRails()}
+}
+// Show the other phones where the ball is set up, a few times a second.
+let sentPose=''
+setInterval(()=>{
+ if(!gameId||ended||busy||!room?.live||!mine())return
+ const now=JSON.stringify([played,pose()])
+ if(now===sentPose)return
+ sentPose=now;room.send({type:'aim',...turn(),...pose()})
+},120)
+$('#watch').onclick=e=>{if(e.target.id==='cover')room.send({type:'cover',owner:players[current].owner})}
+$('#players').onclick=()=>{if(drag||busy&&!gameId)return;if(gameId)lobby();else setup()}
 dlg.oncancel=e=>{if(ended)e.preventDefault()}
 // Browsers can force a dialog closed. Without a game in progress, return to setup.
-dlg.onclose=()=>{if(ended&&!dlg.open)setup()}
+dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open){if(room?.joined)lobby();else setup()}}
 $('#cancel').onclick=()=>dlg.close()
 // Closing returns focus to the button that opened the dialog, where Space
 // would press it again instead of rolling.
 dlg.addEventListener('close',()=>{if(!$('#podium').hidden){$('#podium').hidden=true;stage().close()};if(!dlg.open)document.activeElement?.blur()})
-$('#reset').onclick=()=>{if(!busy&&!drag)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
+$('#reset').onclick=()=>{if(!busy&&!drag&&!gameId)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
 $('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. Swipe faster for power and bend the swipe left or right to hook the ball.\n\nClear every pin in one roll for a strike or two for a spare. Pin Pile-Up and Mega Rack give you one throw per frame, and every pin counts one point.\n\nChoose Classic for a one-handed swing or Granny for a slower two-handed roll with less hook. Switch on Bumpers to bank shots off the rails. Tap the sliders icon for exact controls.\n\nKeyboard: Shift with ← → to move, ← → for the angle, A / D for hook, Space to roll, G to switch throws and L to look around.','Got it')}
 $('#sound').onclick=()=>{muted=!muted;mute(muted);$('#sound').setAttribute('aria-pressed',String(muted));$('#waves').style.opacity=muted?0:1}
 $('#roll').onclick=()=>roll()
@@ -552,7 +761,7 @@ place.oninput=()=>{offset=place.value/100*reachable();adjust();update()}
 for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,unlock,true)
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')})
 window.onkeydown=e=>{
- if(busy||drag||dlg.open)return
+ if(busy||drag||dlg.open||$('#lobby').open)return
  let k=e.key
  if(e.repeat&&['l','b','g'].includes(k.toLowerCase()))return
  if(k.toLowerCase()==='l'||(look.active&&k==='Escape')){lookButton();return}
@@ -563,6 +772,7 @@ window.onkeydown=e=>{
    if(k==='ArrowDown')look.pitch=Math.max(-1.35,look.pitch-.12)
    draw();return
  }
+ if(!mine())return
  if(k.toLowerCase()==='b'){toggleRails();return}
  if(e.target.closest('button')&&k===' ')return
  if(e.target.closest('nav')||k===' '&&e.target.closest('#options'))return
@@ -633,7 +843,7 @@ function sample(e,render=true){
  $('.stats').innerHTML='POWER <b>'+Math.round(power*100)+'%</b><i></i><b>'+shape+'</b>'
 }
 cv.onpointerdown=e=>{
- if(busy||drag||dlg.open||e.button!==0)return
+ if(busy||drag||dlg.open||e.button!==0||!look.active&&!mine())return
  ink.clear()
  cv.setPointerCapture(e.pointerId)
  const foul=view?view.foulLine():Y+(B-Y)*.42
@@ -670,14 +880,22 @@ cv.onpointercancel=e=>{
 dress(randomTheme())
 window.onresize=resize;rack();resize();update()
 document.fonts.ready.then(draw)
-const previous=lastLineup()
-setup(previous.length?previous:players)
+const previous=lastLineup(),invitation=invited()
+if(invitation){
+ // Wait for the room before asking anything, so a reload lands back in the game.
+ modal('Join the game','Connecting…','Start my own game',leaveRoom)
+ enter(invitation,[],false)
+}else setup(previous.length?previous:players)
 if(view){
  let lastIdle=0
  function idle(now){
    // The ball return view moves with the finger, so it runs at the full frame rate.
    const due=look.active||!drag&&now-lastIdle>30
-   if(!busy&&!dlg.open&&!document.hidden&&due){lastIdle=now;draw()}
+   if(!busy&&!dlg.open&&!$('#lobby').open&&!document.hidden&&due){
+     lastIdle=now
+     if(target)mirror(.35)
+     draw()
+   }
    requestAnimationFrame(idle)
  }
  requestAnimationFrame(idle)
