@@ -1,8 +1,9 @@
 // Game modes differ only in how many pins stand in each of the ten frames.
+const triangle=rows=>rows*(rows+1)/2
 export const modes=[
  {name:'Classic',about:'Ten pins in every frame.',pins:()=>10},
- {name:'Pin Pile-Up',about:'Ten more pins each frame, from 10 up to 100.',pins:frame=>frame*10},
- {name:'100 Pins',about:'A hundred pins in every frame.',pins:()=>100}
+ {name:'Pin Pile-Up',about:'One more row each frame, from 10 pins up to 91. The lane widens to fit.',pins:frame=>triangle(frame+3)},
+ {name:'Mega Rack',about:'105 pins on a giant lane in every frame.',pins:()=>triangle(14)}
 ]
 // Running totals. A strike adds the next two rolls and a spare the next one,
 // however many pins those frames hold. Unfinished frames are blank.

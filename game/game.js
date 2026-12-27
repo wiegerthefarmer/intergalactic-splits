@@ -5,7 +5,7 @@ import {flair} from './flair.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
 import {playerSetup,lastLineup,remember} from './setup.js'
-import {impact,freshRack,entry,pinCenter} from './physics.js'
+import {impact,freshRack,rackShape,entry,pinCenter} from './physics.js'
 import {themes} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
 import {steady,release} from './throw.js'
@@ -105,14 +105,19 @@ function marble(){
 }
 let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=true
 let players=[{name:'Player 1',frames,hand:1,bumpers:false}],current=0
-let mode=modes[0],full=10,gate=13.45
+let mode=modes[0],full=10,gate=13.45,half=1
 function rack(frame=frames.length){
  full=mode.pins(frame)
  pins=freshRack(full)
+ half=rackShape(full).half
+ boundary=half-.19
  gate=full>10?entry(pins):13.45
 }
-function scale(t){return L/(1+(L/F-1)*t/14)}
-function yAt(t){return Y+(B-Y)*(scale(t)-F)/(L-F)}
+// Screen size of the drawn lane, and of one unit on it. The flat view keeps the
+// lane fixed and shrinks everything on it instead.
+function reach(t){return L/(1+(L/F-1)*t/14)}
+function scale(t){return reach(t)/half}
+function yAt(t){return Y+(B-Y)*(reach(t)-F)/(L-F)}
 function pin(x,y,h,angle=0,length=1){
  c.save();c.translate(x,y);if(!angle)oval(0,0,h*.3,h*.065,'#270e3599')
  c.rotate(angle);c.scale(h/115,h*length/100)
@@ -235,7 +240,7 @@ function applyRails(){
  $('#bumper').setAttribute('aria-pressed',String(bumpers))
 }
 $('#bumper').onclick=toggleRails
-const boundary=.81
+let boundary=.81
 // How far this throw strays from the chosen line. Zero while aiming.
 let wobble=steady
 function freePath(t){
@@ -251,12 +256,12 @@ const backgroundPins=freshRack()
 let replay
 function draw(){
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,full,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay})
+ if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
  const near=Math.max(0,1-z/5)
- const lean=offset*L*near/(B-Y)
+ const lean=offset/half*L*near/(B-Y)
  const pan=y=>lean*(y-Y)
  const dip=granny?Math.min(32,(B-Y)*.1)*near:0
  c.translate(W/2,Y+Math.min(z/14,1)*H*.21+dip);c.scale(zoom,zoom);c.translate(-W/2,-Y)
@@ -284,8 +289,8 @@ function draw(){
    const depth=13.55+2.35*Math.max(0,Math.min(1,(resetPhase-.31)/.23,(.7-resetPhase)/.14))
    const drop=Math.min(1,resetPhase/.22,(.81-resetPhase)/.16)
    const k=scale(depth),base=yAt(depth)-k*(1-drop)
-   box(-k,base-k*.16,2*k,k*.16,'#15132d')
-   box(-k,base-k*.14,2*k,k*.023,'#50ffef')
+   box(-k*half,base-k*.16,2*k*half,k*.16,'#15132d')
+   box(-k*half,base-k*.14,2*k*half,k*.023,'#50ffef')
  }
  if(bumpers){
    for(const sign of [-1,1])stroke('#3affeb',6,sign*F,Y,sign*L-pan(B),B)
@@ -300,7 +305,7 @@ function draw(){
    c.strokeStyle='#58fffe';c.lineWidth=3;glow('#b632ff');c.stroke();c.restore()
  }
  const t=ball?.z??z,s=scale(Math.max(0,t))
- const x=(ball?.x??(gutter?ditch:Math.max(-1.12,Math.min(1.12,path(z)))))*s
+ const x=(ball?.x??(gutter?ditch:Math.max(-half-.12,Math.min(half+.12,path(z)))))*s
  const y=yAt(t)-(ball?ball.y-.185:0)*s+(gutter?.09*s:0)
  if(t<16&&(!ball||ball.y>-.5))firstPerson(x-pan(yAt(t)),y,s)
  c.restore()
@@ -350,7 +355,7 @@ function roll(v=9.75){
  let last=performance.now(),carry=0,elapsed=0,after=0,fallen=0,clear=0,lastFall=0
  cheered=false
  // A big rack would stop a real ball halfway.
- const weight=balls[order[0]].lb,heft=1+Math.max(0,full-50)/70
+ const weight=balls[order[0]].lb,heft=1+(rackShape(full).rows-4)*.12
  const startWind=wind,duration=(granny?.93:.81)+(weight-13)*.035
  v*=1-(weight-13)*.035
  if(granny)v*=.78
@@ -376,12 +381,12 @@ function roll(v=9.75){
        z=Math.min(gate,z+v/240*(.85+.15*Math.min(1,z/13.45)))
        const nextBank=Math.floor((freePath(z)+boundary)/(2*boundary))
        if(bumpers&&nextBank!==bank){sfx('rail',path(z));bank=nextBank}
-       if(!gutter&&Math.abs(path(z))>1.02){gutter=true;sfx('gutter',path(z));ditch=Math.sign(path(z))*1.12}
+       if(!gutter&&Math.abs(path(z))>half+.02){gutter=true;sfx('gutter',path(z));ditch=Math.sign(path(z))*(half+.12)}
      }else{
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null,weight*.45359237*heft,gate)
+           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null,weight*.45359237*heft,gate,half)
          ball=simulate()
        }
        z+=v/240
@@ -533,7 +538,7 @@ $('#cancel').onclick=()=>dlg.close()
 // would press it again instead of rolling.
 dlg.addEventListener('close',()=>{if(!dlg.open)document.activeElement?.blur()})
 $('#reset').onclick=()=>{if(!busy&&!drag)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
-$('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn. After a shot tap a ball or press 1–4 to pick its weight and bowl again. Find return recenters the rack. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Tap the sliders icon for manual controls. Players starts a shared game for up to four on this device. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear every pin in one roll for a strike or two for a spare. Pin Pile-Up adds ten pins each frame. The palette button changes the alley.','Got it')}
+$('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn. After a shot tap a ball or press 1–4 to pick its weight and bowl again. Find return recenters the rack. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Tap the sliders icon for manual controls. Players starts a shared game for up to four on this device. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear every pin in one roll for a strike or two for a spare. Pin Pile-Up adds a row of pins each frame. The palette button changes the alley.','Got it')}
 $('#sound').onclick=()=>{muted=!muted;mute(muted);$('#sound').setAttribute('aria-pressed',String(muted));$('#waves').style.opacity=muted?0:1}
 $('#roll').onclick=()=>roll()
 let lastClick=0
@@ -580,7 +585,7 @@ function sample(e,render=true){
  if(!drag.swing&&dy<15){
    drag.time=e.timeStamp
    drag.slideX=dx
-   offset=Math.max(-.78,Math.min(.78,drag.offset+dx/L))
+   offset=Math.max(.22-half,Math.min(half-.22,drag.offset+dx/L))
    wind=Math.min(1,Math.max(0,-dy/80))
    if(render)draw()
    return

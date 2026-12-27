@@ -4,25 +4,18 @@ import {ContactSolver} from './contacts.js'
 // A 41.5-inch lane spans two world units. Pin centers form 12-inch triangles.
 const spacing=2*12/41.5
 const rowDepth=spacing*Math.sqrt(3)/2
-// Ten pins stand in the regulation triangle. Bigger racks pack the pins closer,
-// up to six abreast, and reach toward the bowler from the same back row.
-const crowd=.35,abreast=6,backRow=14+3*rowDepth
+const backRow=14+3*rowDepth
+// Every rack is a full triangle. Ten pins stand at regulation spacing. Bigger
+// racks close up a little and the lane widens to keep the same edge margin.
+export function rackShape(count=10){
+  const rows=Math.round((Math.sqrt(8*count+1)-1)/2)
+  const gap=spacing-(spacing-.37)*Math.min(1,(rows-4)/4)
+  return {rows,gap,half:(rows-1)/2*gap+1-1.5*spacing}
+}
 export function freshRack(count=10){
-  const pins=[]
-  if(count>10){
-    const depth=crowd*Math.sqrt(3)/2
-    for(let row=0;pins.length<count;row++){
-      const wide=row<abreast?row+1:abreast-(row-abreast+1)%2
-      // A short last row fills from the middle.
-      const spots=Array.from({length:wide},(_,i)=>i-(wide-1)/2).sort((a,b)=>Math.abs(a)-Math.abs(b))
-      for(const x of spots.slice(0,count-pins.length))pins.push({x:x*crowd,z:row*depth})
-    }
-    const shift=backRow-pins.at(-1).z
-    for(const p of pins)p.z+=shift
-    return pins.reverse()
-  }
-  for(let row=3;row>=0;row--)for(let i=0;i<=row;i++){
-    pins.push({x:(i-row/2)*spacing,z:14+row*rowDepth})
+  const {rows,gap}=rackShape(count),pins=[]
+  for(let row=rows-1;row>=0;row--)for(let i=0;i<=row;i++){
+    pins.push({x:(i-row/2)*gap,z:backRow-(rows-1-row)*gap*Math.sqrt(3)/2})
   }
   return pins
 }
@@ -35,7 +28,7 @@ const pinGroup=2
 // Where the ball enters the simulation, just short of the head pin.
 export const entry=pins=>Math.min(...pins.map(p=>p.z))-.55
 const up = new Vec3(0,1,0)
-export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45) {
+export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1) {
   const world = new World({gravity:new Vec3(0,-18.6,0),allowSleep:true})
   world.broadphase.useBoundingBoxes=true
   const crowded=pins.length>10
@@ -57,14 +50,14 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45) {
   // The lane ends just past the back row. Kickbacks enclose the gutters
   // and the lower pit catches dead wood behind the playable deck.
   const near=start-3.45,middle=(near+15.6)/2,length=15.6-near
-  panel(maple,0,-.1,middle,2,.2,length)
+  panel(maple,0,-.1,middle,2*half,.2,length)
   for(const sign of [-1,1]){
-    panel(rubber,sign*1.29,.2,(near+16.3)/2,.12,1.38,16.3-near)
-    panel(rubber,sign*1.115,-.22,middle,.23,.18,length)
+    panel(rubber,sign*(half+.29),.2,(near+16.3)/2,.12,1.38,16.3-near)
+    panel(rubber,sign*(half+.115),-.22,middle,.23,.18,length)
   }
-  panel(rubber,0,-.56,15.99,2.5,.18,.78)
-  panel(rubber,0,.12,16.34,2.6,1.42,.15)
-  panel(rubber,0,.96,15.15,2.6,.16,2.4)
+  panel(rubber,0,-.56,15.99,2*half+.5,.18,.78)
+  panel(rubber,0,.12,16.34,2*half+.6,1.42,.15)
+  panel(rubber,0,.96,15.15,2*half+.6,.16,2.4)
   for(const p of pins){
     const b=p.body=new Body({mass:1.55,material:resin,position:new Vec3(p.x,pinCenter+.001,p.z),linearDamping:.04,angularDamping:.12,sleepTimeLimit:.38,collisionFilterGroup:pinGroup})
     const base=new Cylinder(.082,.046,.112,12)
@@ -102,24 +95,24 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45) {
   ball.updateMassProperties()
   world.addBody(ball)
   // Callers advance 1/240 s at a time. Big racks take one double step instead of two.
-  let half=false
+  let odd=false
   return ()=>{
-    if(crowded&&(half=!half)===false)return ball.position
+    if(crowded&&(odd=!odd)===false)return ball.position
     if(ball.world){
       const {x:vx,z:vz}=ball.velocity
       ball.angularVelocity.set(vz/radius,0,-vx/radius)
     }
     world.step(dt)
     const pos=ball.position
-    if(railHit&&pos.z<start+.18&&Math.abs(pos.x)>.81&&pos.x*ball.velocity.x>0){
+    if(railHit&&pos.z<start+.18&&Math.abs(pos.x)>half-.19&&pos.x*ball.velocity.x>0){
       const sign=Math.sign(pos.x)
-      pos.x=sign*1.62-pos.x
+      pos.x=sign*2*(half-.19)-pos.x
       ball.velocity.x*=-1
       railHit(sign)
     }
     // An edge shot runs along the sideboard and drops into the pit.
-    if(Math.abs(pos.x)>1.23-radius){
-      pos.x=Math.sign(pos.x)*(1.23-radius)
+    if(Math.abs(pos.x)>half+.23-radius){
+      pos.x=Math.sign(pos.x)*(half+.23-radius)
       ball.velocity.x=0
     }
     if(pos.z>15.6&&ball.world){
@@ -143,7 +136,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45) {
       }
       p.axis=quaternion.vmult(up)
       p.x=position.x;p.z=position.z;p.height=position.y
-      p.down=p.axis.y<.7||position.y<.145||Math.abs(p.x)>1||p.z>15.6||p.z<start-3.2
+      p.down=p.axis.y<.7||position.y<.145||Math.abs(p.x)>half||p.z>15.6||p.z<start-3.2
       // A rocking pin has not decided whether it falls.
       p.settling=!p.down&&(p.axis.y<.985||angularVelocity.length()>.4)
     }

@@ -21,7 +21,7 @@ Tap a ball on the rails, select a weight, or press **1–4** in rack order to fa
 - **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the eight neighboring lanes. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
 - **Bumpers** or **B** toggles the gutter rails between shots. The dotted guide previews bank shots.
 - Strikes, spares and hits of eight or more pins get music, an announcer and a neon burst. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
-- Three games: Classic, Pin Pile-Up (ten more pins each frame, up to 100) and 100 Pins. `game/modes.js` sets the pins per frame.
+- Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
 - Six alleys: Neon, Diner, Space, Beach, Haunted and Winter. Pick one on the start screen or tap the palette button. They live in `game/themes.js` and need WebGL 2.
 - The speaker button mutes all sound effects, including nearby lanes. Audio starts after the first interaction.
 

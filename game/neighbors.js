@@ -19,7 +19,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g
  }
  function makeBowler(lane,index){
-   const x=lane*spacing
+   let x=lane*spacing
    const shirt=enamel(colors[index]),skin=enamel([0xfaa469,0x904c32,0xb26749,0xf3b78d][index%4])
    const person=group(scene,x,0,0),torso=group(person,0,.82,0)
    oval(shirt,0,.29,0,.307,.446,.205,torso)
@@ -49,7 +49,8 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    const sweep=box(navy,x,1,-19.63,1.97,.18,.09)
    const cycle=10.7+index*.47,delay=[2,6,1,4.2,1.45,7,0,5][index]
    let last=-1,simulation,pins,aim,hitTime,rate,previous=-1
-   return (time,sfx)=>{
+   return (time,sfx,shift)=>{
+     x=lane*spacing+Math.sign(lane)*shift
      const age=time+delay,round=Math.floor(age/cycle),phase=age%cycle
      if(round!==last){
        last=round;previous=-1;simulation=null
@@ -154,10 +155,10 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    box(cyan,sign*1.043,.268,-9.81,.104,.018,19.62,rails)
  }
  let prev=1
- function animate({bumpers,returnTime,sfx,looking,order}){
+ function animate({bumpers,returnTime,sfx,looking,order,shift}){
    const now=performance.now()/1000
    rails.visible=bumpers
-   people.forEach(fn=>fn(now,sfx));extras.instanceMatrix.needsUpdate=true
+   people.forEach(fn=>fn(now,sfx,shift));extras.instanceMatrix.needsUpdate=true
    const t=smooth((now-returnTime)/.91)
    order.forEach((id,index)=>{
      const b=rack[id]
@@ -168,5 +169,5 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    if(t===1&&prev<1&&looking)sfx('rack')
    prev=t
  }
- return {animate,pick}
+ return {animate,pick,rails}
 }

@@ -70,6 +70,7 @@ export function alley(canvas,context){
    })
    floors[kind].push(mat)
    const p=mesh(floorGeo,mat,x,0,z,deck);p.rotation.x=-Math.PI/2;p.scale.set(w,d,1)
+   return p
  }
  floor(0,5,34,10,0,.09)
  box(dark,0,-.2,-11,34,.05,22,deck)
@@ -88,7 +89,7 @@ export function alley(canvas,context){
    }
  }
  const mural=new T.MeshBasicMaterial(),signs=[]
- box(mural,0,3.52,-22.7,22,5.3,.08)
+ const wall=box(mural,0,3.52,-22.7,22,5.3,.08)
  box(dark,0,.43,-22.39,28,1.1,.12)
  box(dark,0,1.13,-21.7,33,.54,1.9)
  box(pink,0,1.42,-20.72,33,.04,.06)
@@ -106,7 +107,7 @@ export function alley(canvas,context){
    const o=mesh(floorGeo,shadow,0,.006,0,deck);o.rotation.x=-Math.PI/2;o.scale.set(size,size*1.4,1);return o
  }
  // One draw call covers every pin and another their shadows.
- const pins=new T.InstancedMesh(pinGeo,porcelain,100),pinShades=new T.InstancedMesh(floorGeo,shadow,100)
+ const pins=new T.InstancedMesh(pinGeo,porcelain,105),pinShades=new T.InstancedMesh(floorGeo,shadow,105)
  pins.frustumCulled=pinShades.frustumCulled=false
  scene.add(pins);deck.add(pinShades)
  const obj=new T.Object3D(),shadeObj=new T.Object3D()
@@ -114,10 +115,14 @@ export function alley(canvas,context){
  const other=enamel(0x9681ae,{map:stripes})
  const extras=new T.InstancedMesh(pinGeo,other,80);scene.add(extras)
 
+ // Whatever stands beside the lane moves out when the lane widens.
+ const outer=[],marks=[]
+ let lane
  const laneSpacing=2.86
  for(let i=-4;i<=4;i++){
    const x=i*laneSpacing
-   floor(x,-10.8,2,21.6,i?2:1,i?.24:.42)
+   const board=floor(x,-10.8,2,21.6,i?2:1,i?.24:.42)
+   if(i)outer.push([board,x]);else lane=board
    box(dark,x,.006,0,2.84,.012,.095)
    if(!i)box(cyan,x,.012,.06,2.8,.009,.018)
    for(const sign of [-1,1]){
@@ -130,16 +135,18 @@ export function alley(canvas,context){
    }
 
    const sign=new T.MeshBasicMaterial();signs.push(sign)
-   box(sign,x,1.14,-20.72,1.93,.46,.05)
+   const plate=box(sign,x,1.14,-20.72,1.93,.46,.05)
+   if(i)outer.push([plate,x])
    for(let n=0;n<5;n++){
      box(navy,x,5.52,3-n*5,.68,.2,4.7)
      box(n%2?cyan:pink,x,5.4,3-n*5,.19,.05,4.4)
    }
  }
  for(let i=-3;i<=3;i++){
-   oval(dark,i*.215,.005,1.64,.034,.004,.034)
+   marks.push([oval(dark,i*.215,.005,1.64,.034,.004,.034),i*.215])
    const arrow=mesh(new T.ConeGeometry(.054,.27,4),dark,i*.22,.003,-5.4+Math.abs(i)*.42)
    arrow.rotation.x=-Math.PI/2;arrow.scale.z=.06
+   marks.push([arrow,i*.22])
  }
  const guide=solid(0xfff5d6)
  const trail=Array.from({length:38},()=>{
@@ -217,13 +224,35 @@ export function alley(canvas,context){
  box(navy,0,0,0,2.03,.094,1.88,setter)
  box(pink,0,0,.945,2.02,.022,.012,setter)
  setter.position.z=-20.75
- const {animate,pick}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,materials}})
+ const {animate,pick,rails}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,materials}})
  // Batch repeated architecture while leaving moving parts independent.
+ const batches=[],home=o=>({o,x:o.position.x,w:o.scale.x})
  for(const material of [navy,dark,cyan,pink]){
    const group=scene.children.filter(o=>o.geometry===cube&&o.material===material)
    const batch=new T.InstancedMesh(cube,material,group.length)
-   group.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);scene.remove(o)})
-   scene.add(batch)
+   batch.frustumCulled=false
+   group.forEach(o=>scene.remove(o))
+   scene.add(batch);batches.push([batch,group.map(home)])
+ }
+ // Boxes across the middle stretch and boxes beside the lane move out.
+ const moving=[bar,setter,rails].flatMap(g=>g.children).map(home)
+ let shift=-1,widenAt=0
+ function fit(o,x,w){
+   o.position.x=x+(Math.abs(x)>.9?Math.sign(x)*shift:0)
+   o.scale.x=w+(Math.abs(x)<.1&&w>1.5?2*shift:0)
+ }
+ function widen(next){
+   if(next===shift)return
+   shift=next
+   for(const [batch,parts] of batches){
+     parts.forEach(({o,x,w},i)=>{fit(o,x,w);o.updateMatrix();batch.setMatrixAt(i,o.matrix)})
+     batch.instanceMatrix.needsUpdate=true
+   }
+   for(const {o,x,w} of moving)fit(o,x,w)
+   for(const [o,x] of outer)o.position.x=x+Math.sign(x)*shift
+   for(const [o,x] of marks)o.position.x=x*(1+shift)
+   wall.scale.x=22+2*shift
+   lane.scale.x=2+2*shift;lane.material.uniforms.repeatUV.value.x=1+shift
  }
  // Dust, snow or embers drifting through the room.
  const speck=texture(32,32,c=>{
@@ -290,12 +319,16 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,full}){
+ function draw({hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,half}){
    // A new rack moves the handoff. The camera waits until the ball is back.
    if(!z||!busy)gate=handoff
-   const crowd=Math.max(0,full-10)/90
+   const crowd=Math.min(1,(half-1)/1.5),now=performance.now()
+   // The lane grows while the setter covers it.
+   const pace=Math.min(.05,(now-widenAt)/1000)*2.6,left=half-1-shift
+   widenAt=now
+   widen(shift<0||!busy||Math.abs(left)<=pace?half-1:shift+Math.sign(left)*pace)
    ribbon(trace,opacity);scatter()
-   animate({bumpers,returnTime,sfx,order,looking:look.active})
+   animate({bumpers,returnTime,sfx,order,shift,looking:look.active})
    const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
    ball.children[0].material=materials[order[0]]
    const showHands=smooth(q/.12)*(1-smooth((follow-.48)/.26))
@@ -313,10 +346,13 @@ export function alley(canvas,context){
    const pitch=mix(granny?.187:.246,.336,step)
    const start=granny?4.65:5.68
    const behind=mix(start,2.13,step)+2.15*smooth(z/5)
-   // Brake over the last 2.1 scene units, stopping before contact.
+   // Brake before contact, far enough back to see the whole rack.
+   const lens=mix(aspect<.85?50:41,aspect<.85?56:44,crowd)
+   const need=(half+.1)/(Math.tan(lens*Math.PI/360)*aspect)
+   const stop=1.05+Math.max(0,need-5.33-(16.1-gate))
    const remaining=distance(gate)-distance(z)
-   const travel=remaining>2.1?distance(z):distance(gate)-1.05-Math.max(0,remaining)**2/4.2
-   cam.fov=mix(aspect<.85?62:51,aspect<.85?50:41,chase)
+   const travel=remaining>2*stop?distance(z):distance(gate)-stop-Math.max(0,remaining)**2/(4*stop)
+   cam.fov=mix(aspect<.85?62:51,lens,chase)
    cam.updateProjectionMatrix()
    cam.position.set(offset*(1-chase),mix(eye,1.05,close)+(.45+crowd*1.5)*chase,behind-travel)
    cam.rotation.order='YXZ'
@@ -330,7 +366,7 @@ export function alley(canvas,context){
    }
    if(replay){
      // Circle the rack from low down. Tall screens need to stand further back.
-     const turn=mix(-.5,.42,smooth(replay.progress)),far=aspect<.85?3.5:2.7
+     const turn=mix(-.5,.42,smooth(replay.progress)),far=(aspect<.85?3.5:2.7)*(1+crowd*.75)
      // A deep rack is watched from higher up, following the pins as they topple.
      const deep=13.45-gate,look=14.75-deep*mix(.85,.25,smooth(replay.progress))
      cam.position.set(Math.sin(turn)*far*.62,mix(.62,1.02,replay.progress)+crowd*1.1,-distance(look-.2)+Math.cos(turn)*far)
@@ -373,7 +409,7 @@ export function alley(canvas,context){
    let shown=0,shades=0
    for(const p of state){
      if(p.height<-.35)continue
-     let low=p.z<15.6&&Math.abs(p.x)<1
+     let low=p.z<15.6&&Math.abs(p.x)<half
      obj.position.set(p.x,p.height??pinCenter,-6-p.z)
      if(resetting){
        if(p.down){
