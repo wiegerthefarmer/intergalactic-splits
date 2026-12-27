@@ -142,7 +142,8 @@ export class Room extends DurableObject{
      const {type,seq,p}=m
      if(type==='aim'||type==='throw'){
        const shot=type==='throw'?{v:number(m.v,30),wobble:{aim:number(m.wobble?.aim,10),spin:number(m.wobble?.spin,20),speed:number(m.wobble?.speed,2)}}:{}
-       this.relay(ws,{type,game:game.id,seq,p,offset:number(m.offset,9),aim:number(m.aim,100),spin:number(m.spin,100),wind:number(m.wind,2),granny:m.granny===true,bumpers:m.bumpers===true,...shot})
+       this.relay(ws,{type,game:game.id,seq,p,offset:number(m.offset,9),aim:number(m.aim,100),spin:number(m.spin,100),wind:number(m.wind,2),granny:m.granny===true,bumpers:m.bumpers===true,
+         snap:number(m.snap,1),loft:Math.max(0,number(m.loft,1)),whirl:number(m.whirl,1),...m.pace===undefined?{}:{pace:number(m.pace,30)},...shot})
        if(type==='throw')game.players[p].bumpers=m.bumpers===true
      }else if(type==='result'){
        const list=v=>Array.isArray(v)?v.slice(0,105):[]

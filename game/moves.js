@@ -113,6 +113,14 @@ const dances={
  }
 }
 const others={
+ // A new turn: step up, wave, then settle with fists ready.
+ Ready(f,t){
+   const wave=ease(t/.3)*(1-ease((t-1.15)/.3)),set=ease((t-1.15)/.35),hop=Math.max(0,sin(Math.min(1,t/.42)*PI))
+   squat(f,.1+.12*set,.1);f.bone.hips.position.y+=.09*hop
+   arm(f,'R',mix(.1,.35,wave)+.75*set,.15+2.35*wave+.12*set,.25+.35*wave+1.45*set+.28*wave*sin(t*15))
+   if(set<.5)hip(f,'L');else arm(f,'L',.85*set,.27,1.7*set)
+   f.bone.chest.rotation.set(.04*set,.12*wave,0);f.bone.head.rotation.set(-.06*wave+.06*set,.08*sin(t*2),-.12*wave);shout(f,.5*wave)
+ },
  // On the bench behind the approach, hands on knees and feet swinging.
  Sit(f,t,{seed=0}={}){
    f.bone.hips.position.y=.79
