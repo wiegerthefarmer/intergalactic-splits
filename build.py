@@ -8,4 +8,5 @@ for font,key in [('barlow-condensed','800-italic'),('barlow','700-normal')]:
 license_text=Path('node_modules/@fontsource/barlow/LICENSE').read_text()
 license_text+='\n'+Path('node_modules/cannon-es/LICENSE').read_text()
 license_text+='\n'+Path('node_modules/three/LICENSE').read_text()
+license_text+='\nqrcode-generator: MIT License, Copyright (c) 2009 Kazuhiko Arase'
 Path('index.html').write_text(s+'\n<!-- Barlow and Barlow Condensed\n'+license_text+'\n-->')
