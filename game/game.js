@@ -25,6 +25,8 @@ function manual(enabled){
  $('#manual').setAttribute('aria-pressed',String(enabled))
 }
 manual(!matchMedia('(pointer:coarse), (max-width:700px)').matches)
+// A mouse or touchpad is the main pointer here.
+const clicks=matchMedia('(hover:hover) and (pointer:fine)').matches
 $('#manual').onclick=()=>manual(document.body.classList.contains('gestures'))
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false}),view=gl?alley(cv,gl):null
 let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -188,7 +190,7 @@ const away=()=>!!gameId&&!ended&&!mine()
 const roaming=()=>look.active&&away()
 function roam(){
  if(!away()||look.active||dlg.open||!view)return
- closeWaiting();drag=null
+ closeWaiting();if(drag?.held)endHold();drag=null
  Object.assign(look,{active:true,blend:1,yaw:0,pitch:-.16})
  document.body.classList.add('looking','roaming')
  draw()
@@ -338,7 +340,7 @@ function update(){
  }
  $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+(sc.filter(Number.isInteger).at(-1)||0)+'</div>'
  $('#board').classList.toggle('dense',mode.pins(10)>10)
- $('.stats').innerHTML='FRAME <b>'+frames.length+' / 10</b><i></i>'+(mode===modes[0]?'ROLL <b>'+(frames.at(-1).length+1):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'
+ $('.stats').innerHTML='FRAME <b>'+frames.length+' / 10</b><i></i>'+(mode===modes[0]?'ROLL <b>'+(frames.at(-1).length+1):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
  $('#skin').textContent=skins[order[0]].name
  $('#skin').style.setProperty('--ball',skins[order[0]].color)
  if(!busy&&(+spin.value||snap||loft||whirl||pace!==plain.pace))shotLine()
@@ -366,6 +368,7 @@ function roll(v=pace,seen=null){
  shot=seen
  if(seen){
    ink.clear();if(look.active&&!roaming())leaveLook()
+   if(drag?.held)endHold()
    if(!look.active)drag=null
    ;({offset,wind}=seen);aim.value=seen.aim;spin.value=seen.spin
    players[current].bumpers=seen.bumpers;applyRails();setStyle(seen.granny)
@@ -1001,7 +1004,7 @@ $('#reset').onclick=()=>{
 }
 $('#help').onclick=()=>{
  if(busy||drag)return
- modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. The shape of the swipe makes the shot, and its name shows while you drag.','Got it')
+ modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. The shape of the swipe makes the shot, and its name shows while you drag.'+(clicks?'\n\nWith a mouse or touchpad, click the ball to pick it up, then flick up to throw. Click the lane to aim, and click again to set it.':''),'Got it')
  showGuide()
 }
 function showGuide(){$('#guide').hidden=false;dlg.scrollTop=0}
@@ -1039,6 +1042,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')
 window.onkeydown=e=>{
  if(greeting&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
  if(waitingOpen()){if(e.key==='Escape')closeWaiting();return}
+ if(drag?.held&&!['Shift','Control','Alt','Meta'].includes(e.key)){putDown(e.key==='Escape');if(e.key==='Escape')return}
  if(busy&&!roaming()||drag||schoolOpen()||dlg.open||$('#lobby').open||$('#locker').open)return
  let k=e.key
  if(e.ctrlKey||e.metaKey||e.altKey)return
@@ -1067,6 +1071,76 @@ window.onkeydown=e=>{
  if(['ArrowLeft','ArrowRight','a','d'].includes(k)){e.preventDefault();let el=k.length===1?spin:aim;el.value=+el.value+(['a','ArrowLeft'].includes(k)?-3:3);adjust();update()}
 }
 let drag
+// With a mouse or touchpad, one click picks the ball up and the next puts it
+// down, so nobody has to press and swipe at once. Sideways moves the ball, or
+// the angle after a click on the lane. A flick up throws when it ends.
+function pickUp(e){
+ Object.assign(drag,{held:true,still:{offset:drag.offset,aim:drag.aim}})
+ cv.releasePointerCapture?.(e.pointerId)
+ document.body.classList.add('holding')
+ regrip(e);heldLine()
+}
+// Start reading the hand from here.
+function regrip(e){
+ Object.assign(drag,{x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,mode:'',swing:false,pull:0,low:0,points:[{x:0,y:0}],
+   trail:[{x:e.clientX,y:e.clientY,offset,aim:+aim.value}]})
+}
+const heldLine=()=>$('.stats').innerHTML=drag.onLane?'AIMING<i></i><b>Click to set</b>':'BALL IN HAND<i></i><b>Flick up to throw</b>'
+function carry(e){
+ const {trail}=drag,last=trail.at(-1),x=e.clientX,y=e.clientY
+ const far=p=>Math.hypot(x-p.x,y-p.y)>=14
+ const now={x,y,offset:last.offset,aim:last.aim}
+ if(drag.onLane)now.aim=limit(last.aim+(x-last.x)/L*165,100)
+ else now.offset=limit(last.offset+(x-last.x)/L,reachable())
+ trail.push(now)
+ while(trail.length>2&&far(trail[1]))trail.shift()
+ const from=trail[0],dx=x-from.x,dy=from.y-y
+ if(!drag.onLane&&far(from)&&Math.abs(dx)<=(dy>0?1.4*dy:-dy)){
+   // This is a throw, so undo the drift since it began.
+   offset=from.offset
+   Object.assign(drag,{mode:'throw',x:from.x,y:from.y,offset})
+ }else{offset=now.offset;aim.value=now.aim}
+}
+// The flick is over when the hand stops rising.
+function follows(){
+ clearTimeout(drag.timer)
+ const mine=drag
+ drag.timer=setTimeout(()=>{if(drag===mine)letGo()},110)
+}
+const flicked=()=>drag.swing&&drag.points.at(-1).y>=80
+// Throw, or keep hold of the ball after a movement too small to be a throw.
+function letGo(){
+ if(flicked()){endHold();roll();return}
+ const {x,y}=drag.now
+ spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind);wind=0
+ ink.clear();document.body.classList.remove('swinging','pulling')
+ regrip({clientX:x,clientY:y,timeStamp:performance.now()});update();heldLine()
+}
+function endHold(){
+ clearTimeout(drag?.timer);ink.release();drag=null
+ document.body.classList.remove('holding','swinging','pulling')
+}
+// Put the ball down where it is, or with `undo` where it was picked up.
+function putDown(undo){
+ const {spin:hook,kind,still}=drag
+ spin.value=hook;({snap,loft,whirl,pace}=kind)
+ if(undo){offset=still.offset;aim.value=still.aim}
+ endHold();ink.clear();wind=0;update()
+}
+addEventListener('pointermove',e=>{
+ if(!drag?.held||e.pointerId!==drag.id)return
+ for(const point of e.getCoalescedEvents?.()??[])sample(point,false)
+ sample(e)
+})
+addEventListener('pointerdown',e=>{
+ if(!drag?.held)return
+ if(e.target===cv){
+   e.stopPropagation()
+   if(flicked()){letGo();return}
+ }
+ putDown()
+},true)
+addEventListener('blur',()=>{if(drag?.held)putDown()})
 const limit=(v,max)=>Math.max(-max,Math.min(max,v))
 function sample(e,render=true){
  if(!drag||e.pointerId!==drag.id)return
@@ -1078,6 +1152,14 @@ function sample(e,render=true){
    look.pitch=Math.min(.83,Math.max(-1.35,drag.pitch-dy*2.6/innerHeight))
    if(render&&!view)draw()
    return
+ }
+ if(drag.held){
+   drag.now={x:e.clientX,y:e.clientY}
+   if(drag.mode!=='throw'){
+     carry(e)
+     if(drag.mode!=='throw'){if(render){readouts();draw()}return}
+     sample(e,render);return
+   }
  }
  // The first movement decides what this drag does, so setting up a shot never
  // throws the ball and throwing never moves the line.
@@ -1119,6 +1201,7 @@ function sample(e,render=true){
  if(dy<last.y-10||dy<15)return
  if(dy<=last.y){dy=last.y;drag.points.pop()}
  drag.points.push({x,y:dy})
+ if(drag.held)follows()
  if(!render)return
  ink.paint(drag)
  shape(drag.points,Math.min(1,dy/Math.max(1,e.timeStamp-drag.time)/1.15),drag)
@@ -1144,11 +1227,12 @@ cv.onpointerdown=e=>{
 }
 cv.onpointermove=e=>{
  // Preserve bends between display frames without redrawing the scene per sample.
+ if(drag?.held)return
  if(drag&&!look.active)for(const point of e.getCoalescedEvents?.()??[])sample(point,false)
  sample(e)
 }
 cv.onpointerup=e=>{
- if(drag?.id!==e.pointerId)return
+ if(drag?.id!==e.pointerId||drag.held)return
  sample(e)
  if(look.active){
    const tap=!drag.moved&&!roaming()
@@ -1156,6 +1240,7 @@ cv.onpointerup=e=>{
    if(tap&&view?.pick(e.clientX,e.clientY)!==undefined)faceLane()
    return
  }
+ if(e.pointerType==='mouse'&&!drag.mode){pickUp(e);return}
  ink.release()
  const release=drag.swing&&drag.y-e.clientY>44
  if(!release){spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind)}

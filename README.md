@@ -12,6 +12,8 @@ Set up the shot, then throw:
 2. Slide sideways on the lane, beyond the foul line, to set the angle. The dotted line and ring show the path.
 3. Swipe up to throw. A faster swipe gives more power, and its shape makes the shot.
 
+With a mouse or touchpad you can drag the same way, or use single clicks. Click the ball to pick it up, slide sideways to move, then flick up. The ball goes when the flick ends. Click the lane to aim and click again to set the angle. A click or **Escape** puts the ball down.
+
 The name of the shot shows while you drag:
 
 | Shot | Drag |
