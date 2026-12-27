@@ -1,7 +1,7 @@
 import {balls} from './balls.js'
 import {noise,sfx,unlock,mute} from './effects.js'
 import {alley} from './alley.js'
-import {impact} from './physics.js'
+import {impact,freshRack} from './physics.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false}),view=gl?alley(cv,gl):null
 let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,orb,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -89,7 +89,7 @@ function marble(){
  for(let s of [-1,1]){a.save();a.scale(s,1);a.fillStyle='#ffffffbb';a.beginPath();a.ellipse(146,-137,57,10,.85,0,7);a.fill();a.restore()}
 }
 let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=false
-function rack(){pins=[];for(let i=3;i>=0;i--)for(let j=0;j<=i;j++)pins.push({x:(j-i/2)*.396,z:14+i*.344})}
+function rack(){pins=freshRack()}
 function scale(t){return L/(1+(L/F-1)*t/14)}
 function yAt(t){return Y+(B-Y)*(scale(t)-F)/(L-F)}
 function pin(x,y,h,angle=0,length=1){

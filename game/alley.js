@@ -242,9 +242,9 @@ export function alley(canvas,context){
    box(navy,x,.54,0,.055,1.12,.063,bar)
    box(navy,x,.48,0,.06,.94,.07,setter)
  }
- box(navy,0,0,0,2.03,.094,1.44,setter)
- box(pink,0,0,.725,2.02,.022,.012,setter)
- setter.position.z=-20.51
+ box(navy,0,0,0,2.03,.094,1.66,setter)
+ box(pink,0,0,.835,2.02,.022,.012,setter)
+ setter.position.z=-20.62
  const {animate,pick}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,materials}})
  // Batch repeated architecture while leaving moving parts independent.
  for(const material of [navy,dark,cyan,pink]){

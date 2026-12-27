@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {impact} from './physics.js'
+import {impact,freshRack} from './physics.js'
 
 const smooth=t=>T.MathUtils.smoothstep(t,0,1)
 const tau=Math.PI*2
@@ -56,8 +56,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        aim=Math.sin(round*23+index*31+.3)*.51
        rate=8.8+Math.cos(round*41+index)*1.65
        hitTime=3+19.45/rate
-       pins=[]
-       for(let i=0;i<4;i++)for(let j=0;j<=i;j++)pins.push({x:(j-i/2)*.396,z:14+i*.344,startX:(j-i/2)*.396,startZ:14+i*.344})
+       pins=freshRack().map(p=>({...p,startX:p.x,startZ:p.z}))
      }
      const walk=smooth((phase-.6)/2.4),back=smooth((phase-6.3)/2.5)
      const crouch=smooth((phase-2.25)/.75)-smooth((phase-3.4)/1.4)

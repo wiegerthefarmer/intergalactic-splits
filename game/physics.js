@@ -1,5 +1,13 @@
 import {World, Vec3, Body, Sphere, Cylinder, Box, Material, ContactMaterial} from 'cannon-es'
 
+export function freshRack(){
+  const pins=[]
+  for(let row=3;row>=0;row--)for(let i=0;i<=row;i++){
+    pins.push({x:(i-row/2)*.48,z:14+row*.416})
+  }
+  return pins
+}
+
 const up = new Vec3(0,1,0)
 export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
   const world = new World({gravity:new Vec3(0,-18,0),allowSleep:true})
@@ -9,9 +17,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
   world.addContactMaterial(new ContactMaterial(maple,resin,{friction:.31,restitution:.035}))
   world.addContactMaterial(new ContactMaterial(resin,resin,{friction:.13,restitution:.46}))
   world.addContactMaterial(new ContactMaterial(urethane,resin,{friction:.055,restitution:.12}))
-  world.addContactMaterial(new ContactMaterial(maple,urethane,{friction:.12,restitution:.02}))
-  for(const material of [resin,urethane])
-    world.addContactMaterial(new ContactMaterial(rubber,material,{friction:.38,restitution:.16}))
+  world.addContactMaterial(new ContactMaterial(rubber,resin,{friction:.38,restitution:.16}))
 
   function panel(material,x,y,z,w,h,d){
     world.addBody(new Body({material,shape:new Box(new Vec3(w/2,h/2,d/2)),position:new Vec3(x,y,z)}))
@@ -37,36 +43,48 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
       if(force>1.2)hit(force)
     })
   }
-  const ball=new Body({mass,material:urethane,shape:new Sphere(.185),position:new Vec3(x,.185,13.45),linearFactor:new Vec3(1,0,1),
-    velocity:new Vec3(side,0,speed),angularVelocity:new Vec3(speed/.185,0,-side/.185)})
+  // Drive the ball along the incoming line. Cannon still transfers impulses
+  // to each pin, but simultaneous contacts cannot ricochet the ball.
+  const radius=.185,dt=1/240
+  const ball=new Body({type:Body.KINEMATIC,material:urethane,shape:new Sphere(radius),
+    position:new Vec3(x,radius,13.45)})
+  let slope=side/speed,forward=speed,load=0
+  const struck=new Set()
+  ball.addEventListener('collide',({body,contact})=>{
+    if(body.material!==resin||struck.has(body))return
+    struck.add(body)
+    // Count the normal component of each new impact once, including
+    // glancing hits on the shoulder of a pin with several colliders.
+    const direct=Math.min(1,Math.abs(contact.getImpactVelocityAlongNormal())/forward)
+    load+=body.mass*direct*direct
+  })
   world.addBody(ball)
-  // A cluster of compound pin contacts can drain the forward momentum
-  // repeatedly in one step. Preserve rolling carry, including on light balls.
-  const carry=speed*mass/(mass+1.55*5)
-  const dt=1/240
   return ()=>{
-    const start=ball.position.z
-    world.step(dt)
     if(ball.world){
-      const v=ball.velocity
-      if(v.z<carry){
-        v.z=carry
-        ball.position.z=start+carry*dt
-      }
-      // Keep lateral deflection from glancing blows but no vertical launches.
-      v.y=0
-      ball.angularVelocity.set(v.z/.185,0,-v.x/.185)
+      const target=speed*mass/(mass+load)
+      forward+=(target-forward)*(1-Math.exp(-dt/.045))
+      ball.velocity.set(slope*forward,0,forward)
+      ball.angularVelocity.set(forward/radius,0,-slope*forward/radius)
     }
-    // Absorb the shot at the pit curtain instead of firing the ball back.
-    if(ball.position.z>15.8&&ball.world){
-      world.removeBody(ball)
-      ball.position.y=-1
-    }
-    if(railHit&&ball.position.z<13.63&&Math.abs(ball.position.x)>.81){
-      const sign=Math.sign(ball.position.x)
-      ball.position.x=.81*sign
-      ball.velocity.x=-sign*Math.abs(ball.velocity.x)
+    world.step(dt)
+    const pos=ball.position
+    if(railHit&&pos.z<13.63&&Math.abs(pos.x)>.81&&pos.x*slope>0){
+      const sign=Math.sign(pos.x)
+      pos.x=sign*1.62-pos.x
+      slope=-slope
       railHit(sign)
+    }
+    // An edge shot runs along the sideboard and drops into the pit.
+    if(Math.abs(pos.x)>1.23-radius){
+      pos.x=Math.sign(pos.x)*(1.23-radius)
+      slope=0
+    }
+    if(pos.z>15.6&&ball.world){
+      pos.y=radius-1.7*(pos.z-15.6)
+      if(pos.z>15.94){
+        world.removeBody(ball)
+        pos.y=-1
+      }
     }
     for(const p of pins){
       const {position,quaternion,velocity,angularVelocity}=p.body
