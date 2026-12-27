@@ -1,6 +1,6 @@
 import {pinCenter} from './physics.js'
 import {laneTrail} from './trails.js'
-import {balls} from './balls.js'
+import {skins,holes,paintSkin} from './skins.js'
 import {populate} from './neighbors.js'
 import {themes} from './themes.js'
 import * as T from 'three'
@@ -16,17 +16,6 @@ function texture(w,h,paint){
  const tex=new T.CanvasTexture(surface)
  tex.colorSpace=T.SRGBColorSpace
  return tex
-}
-function marble(c,w,h){
- const img=c.createImageData(w,h)
- for(let i=0;i<w*h;i++){
-   const a=i%w/w*Math.PI*2,b=Math.floor(i/w)/h*Math.PI
-   const x=6*Math.sin(b)*Math.cos(a),y=6*Math.cos(b),z=6*Math.sin(b)*Math.sin(a)
-   const n=x+.7*y+2*Math.sin(y+z*.6)+.4*Math.sin(y*3-x+z)+Math.sin(x*5+z)*.12
-   const t=.5+.5*Math.sin(n*2),k=Math.pow(.5+.5*Math.cos(5*n),4)
-   img.data.set([47+t*94+k*54,6+t*11+k*52,99+t*156,255],i*4)
- }
- c.putImageData(img,0,0)
 }
 export function alley(canvas,context){
  const renderer=new T.WebGLRenderer({canvas,context,antialias:true,alpha:false})
@@ -155,13 +144,15 @@ export function alley(canvas,context){
    return dot
  })
  const ball=new T.Group();scene.add(ball)
- mesh(new T.SphereGeometry(.185,56,36),enamel(0xffffff,{map:texture(512,256,marble),specular:0xb2a4ce,shininess:132}),0,0,0,ball)
- for(const [x,y,r] of [[-.04,.058,.017],[.024,.066,.017],[.013,-.022,.023]]){
+ mesh(new T.SphereGeometry(.185,56,36),porcelain,0,0,0,ball)
+ for(const [x,y,r] of holes){
    const p=v(x,y,Math.sqrt(.185**2-x*x-y*y))
    const hole=oval(dark,...p.toArray(),r,r,.003,ball)
    hole.quaternion.setFromUnitVectors(v(0,0,1),p.normalize())
  }
- const materials=balls.map(({color},i)=>i?enamel(color,{specular:0x999999,shininess:97}):ball.children[0].material)
+ // Skins are painted the first time a ball needs them.
+ const painted=[]
+ const material=id=>painted[id]??=enamel(0xffffff,{map:texture(512,256,(c,w,h)=>paintSkin(c,w,h,skins[id])),specular:skins[id].gloss??0xb2a4ce,shininess:skins[id].shine})
  const ballShadow=contact(.6)
  const skin=enamel(0xd8895a),cuff=enamel(0x18e3d2),sleeve=enamel(0x453398)
  const glove=enamel(0x191830,{shininess:14}),trim=enamel(0xffad28)
@@ -224,7 +215,7 @@ export function alley(canvas,context){
  box(navy,0,0,0,2.03,.094,1.88,setter)
  box(pink,0,0,.945,2.02,.022,.012,setter)
  setter.position.z=-20.75
- const {animate,pick,rails}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,materials}})
+ const {animate,pick,rails}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,material}})
  // Batch repeated architecture while leaving moving parts independent.
  const batches=[],home=o=>({o,x:o.position.x,w:o.scale.x})
  for(const material of [navy,dark,cyan,pink]){
@@ -330,7 +321,7 @@ export function alley(canvas,context){
    ribbon(trace,opacity);scatter()
    animate({bumpers,returnTime,sfx,order,shift,looking:look.active})
    const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
-   ball.children[0].material=materials[order[0]]
+   ball.children[0].material=material(order[0])
    const showHands=smooth(q/.12)*(1-smooth((follow-.48)/.26))
    for(const mat of fadeMaterials.values())mat.opacity=showHands
    const resetting=resetPhase>=0

@@ -129,10 +129,8 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  }
  box(black,0,.24,2.69,.6,.53,.19,hood)
  box(navy,0,.27,1.63,.41,.1,2.1,hood)
- const rack=ball.materials.map((mat,i)=>{
+ const rack=Array.from({length:4},()=>{
    const b=ball.mesh.clone()
-   b.children[0].material=mat
-   b.children[0].userData.ball=i
    hood.add(b)
    return b
  })
@@ -161,7 +159,8 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    people.forEach(fn=>fn(now,sfx,shift));extras.instanceMatrix.needsUpdate=true
    const t=smooth((now-returnTime)/.91)
    order.forEach((id,index)=>{
-     const b=rack[id]
+     const b=rack[index],shell=b.children[0]
+     shell.material=ball.material(id);shell.userData.ball=id
      b.visible=index!==0||looking
      b.position.set(0,.63,index===0?.38+.86*t:1.24+.39*index)
      b.rotation.x=-.96+(index===0?(t-1)*4.6:0)

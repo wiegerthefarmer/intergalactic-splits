@@ -1,5 +1,5 @@
 import {gesture} from './trails.js'
-import {balls} from './balls.js'
+import {skins,picture} from './skins.js'
 import {sfx,celebrate,slowCrash,unlock,mute} from './effects.js'
 import {flair} from './flair.js'
 import {recorder} from './replay.js'
@@ -18,7 +18,7 @@ function manual(enabled){
 manual(!matchMedia('(pointer:coarse), (max-width:700px)').matches)
 $('#manual').onclick=()=>manual(document.body.classList.contains('gestures'))
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false}),view=gl?alley(cv,gl):null
-let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,orb,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
+let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
 function grad(x,y,u,v,...colors){let g=c.createLinearGradient(x,y,u,v);colors.forEach((a,i)=>g.addColorStop(i/(colors.length-1),a));return g}
 function box(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
 function oval(x,y,w,h,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
@@ -92,19 +92,8 @@ function resize(){
  c=cv.getContext('2d')
  draw()
 }
-function marble(){
- orb=surface(500,500);let a=orb.getContext('2d');a.translate(250,250);a.beginPath();a.arc(0,0,248,0,7);a.clip()
- for(let y=-250;y<250;y++){
- for(let x=-250;x<250;x+=2){
- let u=x/43,v=y/47,t=Math.sin(u+Math.sin(v)*2+Math.sin(3*v+u)*.4)+Math.cos(v*2+u+Math.sin(u*2))+Math.sin(v*5+u*3)*.2+rand()*.12
- a.fillStyle='hsl('+(264+t*9)+',90%,'+(46+13*Math.sin(t*3)+6*Math.sin(t*11)+4*t)+'%)';a.fillRect(x,y,2,1)
- }}
- let g=a.createRadialGradient(-55,-90,40,0,0,250);['#ffafff50','#6014e122','#18014d88','#0b032fee','#bc66ff'].forEach((v,i)=>g.addColorStop([0,.45,.72,.94,1][i],v));a.fillStyle=g;a.fillRect(-250,-250,500,500)
- for(let [x,y,r] of [[-59,-91,22],[20,-115,22],[21,-18,29]]){a.beginPath();a.ellipse(x,y,r,r*.88,-.3,0,7);a.strokeStyle='#b07eff';a.lineWidth=5;a.stroke();a.fillStyle='#0a0221';a.fill()}
- for(let s of [-1,1]){a.save();a.scale(s,1);a.fillStyle='#ffffffbb';a.beginPath();a.ellipse(146,-137,57,10,.85,0,7);a.fill();a.restore()}
-}
 let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=true
-let players=[{name:'Player 1',frames,hand:1,bumpers:false}],current=0
+let players=[{name:'Player 1',frames,hand:1,bumpers:false,skin:0}],current=0
 let mode=modes[0],full=10,gate=13.45,half=1
 function rack(frame=frames.length){
  full=mode.pins(frame)
@@ -126,10 +115,15 @@ function pin(x,y,h,angle=0,length=1){
  for(let t of [-68,-60])box(-14,t,28,5,'#f01937')
  c.restore()
 }
-// The chosen mode and theme stay on this device, like the players.
+// The chosen mode stays on this device, like the players.
 const recall=(key,list)=>{try{return Math.max(0,list.findIndex(o=>o.name===localStorage.getItem('neon-lanes.'+key)))}catch{return 0}}
 const store=(key,value)=>{try{localStorage.setItem('neon-lanes.'+key,value)}catch{}}
-let theme=-1,pickedMode=recall('mode',modes)
+let theme=-1,pickedTheme=-1,pickedMode=recall('mode',modes)
+// Every game gets a random alley unless the players pick one. Never the last one again.
+function randomTheme(){
+ const last=theme<0?recall('theme',themes):theme
+ return (last+1+Math.floor(Math.random()*(themes.length-1)))%themes.length
+}
 function dress(i){
  if(!view||i===theme)return
  theme=i
@@ -150,14 +144,7 @@ function choices(el,list,chosen,choose){
 function showChoices(){
  choices($('#modes'),modes,pickedMode,i=>{pickedMode=i;showChoices()})
  $('#about').textContent=modes[pickedMode].about+' Best possible score: '+perfect(modes[pickedMode])+'.'
- choices($('#themes'),themes,theme,i=>{dress(i);showChoices();draw()})
-}
-$('#theme').onclick=()=>{
- if(busy||drag||!view)return
- dress((theme+1)%themes.length);draw()
- const {name}=themes[theme]
- announce(name,0)
- setTimeout(()=>{if($('#result').textContent===name)$('#result').textContent=''},900)
+ choices($('#themes'),[{name:'Surprise me'},...themes],pickedTheme+1,i=>{pickedTheme=i-1;showChoices()})
 }
 let granny=false
 function chooseStyle(twoHanded){
@@ -188,10 +175,9 @@ function setLook(active,waiting=false){
    const list=$('#choices')
    list.replaceChildren()
    order.forEach((id,i)=>{
-     const b=document.createElement('button'),data=balls[id]
+     const b=document.createElement('button'),data=skins[id]
      b.style.setProperty('--ball',data.color)
-     b.textContent=data.lb+' lb'
-     b.setAttribute('aria-label',data.name+', '+data.lb+' pounds')
+     b.textContent=data.name
      b.title=(i+1)+' · '+data.name
      b.onclick=()=>pickBall(id)
      list.append(b)
@@ -205,6 +191,7 @@ function setLook(active,waiting=false){
 function pickBall(id){
  if(!look.active||busy||drag||id===undefined)return
  order=[id,...order.filter(i=>i!==id)]
+ players[current].skin=id;remember(players)
  sfx('rack')
  look.yaw=Math.atan2(Math.sin(look.yaw),Math.cos(look.yaw))
  busy=true;document.body.classList.add('busy')
@@ -335,8 +322,8 @@ function update(){
  $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+(sc.filter(Number.isInteger).at(-1)||0)+'</div>'
  $('#board').classList.toggle('dense',mode.pins(10)>10)
  $('.stats').innerHTML='FRAME <b>'+frames.length+' / 10</b><i></i>'+(mode===modes[0]?'ROLL <b>'+(frames.at(-1).length+1):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'
- $('#weight').textContent=balls[order[0]].lb+' lb'
- $('#weight').style.setProperty('--ball',balls[order[0]].color)
+ $('#skin').textContent=skins[order[0]].name
+ $('#skin').style.setProperty('--ball',skins[order[0]].color)
  readouts()
  draw()
 }
@@ -355,9 +342,9 @@ function roll(v=9.75){
  let last=performance.now(),carry=0,elapsed=0,after=0,fallen=0,clear=0,lastFall=0
  cheered=false
  // A big rack would stop a real ball halfway.
- const weight=balls[order[0]].lb,heft=1+(rackShape(full).rows-4)*.12
- const startWind=wind,duration=(granny?.93:.81)+(weight-13)*.035
- v*=1-(weight-13)*.035
+ const heft=1+(rackShape(full).rows-4)*.12
+ const startWind=wind,duration=granny?1.035:.915
+ v*=.895
  if(granny)v*=.78
  function tick(now){
    const dt=Math.min(.08,(now-last)/1000)
@@ -386,7 +373,7 @@ function roll(v=9.75){
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null,weight*.45359237*heft,gate,half)
+           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half)
          ball=simulate()
        }
        z+=v/240
@@ -479,7 +466,7 @@ function settle(start){
      players[current].granny=granny
      current=(current+1)%players.length
      if(current===0)for(const p of players)p.frames.push([])
-     frames=players[current].frames
+     frames=players[current].frames;stockRack()
    }
    clearShot()
    applyRails()
@@ -512,18 +499,27 @@ function modal(title,text,label,action){
  $('h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':''
  $('#ok').onclick=()=>{dlg.close();action?.()};dlg.showModal()
 }
+// This player's ball comes back first, then the other players' balls and some spares.
+function stockRack(){
+ const own=players[current].skin
+ order=[...new Set([own,...players.map(p=>p.skin),...skins.map((_,i)=>(own+i)%skins.length)])].slice(0,4)
+}
+let opening=true
 function restart(settings=players){
- players=settings.map(({name,hand,bumpers})=>({name,hand,bumpers,frames:[[]]}))
- current=0;frames=players[0].frames
+ players=settings.map(({name,hand,bumpers,skin})=>({name,hand,bumpers,skin:skin??0,frames:[[]]}))
+ current=0;frames=players[0].frames;stockRack()
  clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update()
 }
 function setup(lineup=players){
- pickedMode=ended?recall('mode',modes):modes.indexOf(mode);showChoices()
+ pickedTheme=-1;pickedMode=ended?recall('mode',modes):modes.indexOf(mode);showChoices()
  const read=playerSetup(lineup,()=>$('#ok').click())
  modal(ended?'Who’s bowling?':'Players',ended?'Up to four can play. Pass this device after each frame.':'Pass this device after each frame. Starting a new game clears all scores.','Start game',()=>{
    const chosen=read()
    remember(chosen)
    store('mode',modes[pickedMode].name);mode=modes[pickedMode]
+   // The alley behind the first start screen is already a random one.
+   if(pickedTheme>=0||!opening)dress(pickedTheme<0?randomTheme():pickedTheme)
+   opening=false
    restart(chosen)
  })
  $('#setup').hidden=false
@@ -538,7 +534,7 @@ $('#cancel').onclick=()=>dlg.close()
 // would press it again instead of rolling.
 dlg.addEventListener('close',()=>{if(!dlg.open)document.activeElement?.blur()})
 $('#reset').onclick=()=>{if(!busy&&!drag)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
-$('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn. After a shot tap a ball or press 1–4 to pick its weight and bowl again. Find return recenters the rack. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Tap the sliders icon for manual controls. Players starts a shared game for up to four on this device. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear every pin in one roll for a strike or two for a spare. Pin Pile-Up adds a row of pins each frame. Mega Rack gives you one throw at 105 pins in each frame. The palette button changes the alley.','Got it')}
+$('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn. After a shot tap a ball or press 1–4 to swap to it and bowl again. All balls weigh the same. Find return recenters the rack. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Tap the sliders icon for manual controls. Players starts a shared game for up to four on this device. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear every pin in one roll for a strike or two for a spare. Pin Pile-Up adds a row of pins each frame. Mega Rack gives you one throw at 105 pins in each frame.','Got it')}
 $('#sound').onclick=()=>{muted=!muted;mute(muted);$('#sound').setAttribute('aria-pressed',String(muted));$('#waves').style.opacity=muted?0:1}
 $('#roll').onclick=()=>roll()
 let lastClick=0
@@ -651,8 +647,8 @@ cv.onpointercancel=e=>{
  ink.clear();document.body.classList.remove('swinging')
  drag=null;wind=0;update()
 }
-dress(recall('theme',themes))
-window.onresize=resize;if(!view)marble();rack();resize();update()
+dress(randomTheme())
+window.onresize=resize;rack();resize();update()
 document.fonts.ready.then(draw)
 const previous=lastLineup()
 setup(previous.length?previous:players)
@@ -687,6 +683,7 @@ function firstPerson(x,y,s){
  }
  c.save();glow('#29013a',15)
  oval(x,y,s*.21,s*.037,'#14032694');glow('',0)
+ const orb=picture(order[0],320)
  c.globalAlpha=.24;c.drawImage(orb,x-s*.185,y,s*.37,s*.24);c.restore()
  function arms(front){
    if(!visible)return
@@ -700,7 +697,6 @@ function firstPerson(x,y,s){
  }
  arms(false)
  c.save();c.translate(bx,by);c.rotate(z*3.7+spin.value*z*.013-wind*.23)
- if(order[0])c.filter="hue-rotate("+[0,135,-101,57][order[0]]+"deg)"
  c.drawImage(orb,-radius,-radius,radius*2,radius*2);c.restore()
  arms(true)
 }
