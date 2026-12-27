@@ -3,7 +3,7 @@
 const triangle=rows=>rows*(rows+1)/2
 export const modes=[
  {name:'Classic',about:'Ten pins in every frame.',pins:()=>10},
- {name:'Pin Pile-Up',about:'One more row each frame, from 10 pins up to 91. The lane widens to fit.',pins:frame=>triangle(frame+3)},
+ {name:'Pin Pile-Up',about:'One more row each frame, from 10 pins up to 91. One throw per frame, and every pin counts one point.',single:true,pins:frame=>triangle(frame+3)},
  {name:'Mega Rack',about:'105 pins on a giant lane. One throw per frame, and every pin counts one point.',single:true,pins:()=>triangle(14)}
 ]
 // Running totals. A strike adds the next two rolls and a spare the next one,

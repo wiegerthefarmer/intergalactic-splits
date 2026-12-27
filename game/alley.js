@@ -140,9 +140,12 @@ export function alley(canvas,context){
  const guide=solid(0xfff5d6)
  const trail=Array.from({length:38},()=>{
    const dot=mesh(new T.SphereGeometry(1,8,5),guide)
-   dot.scale.set(.021,.008,.042)
+   dot.scale.set(.03,.008,.06)
    return dot
  })
+ // A ring on the lane marks where the line meets the pins.
+ const target=mesh(new T.RingGeometry(.13,.185,32),new T.MeshBasicMaterial({color:0x56ffff,transparent:true,opacity:.95,depthWrite:false}),0,.016,0,deck)
+ target.rotation.x=-Math.PI/2
  const ball=new T.Group();scene.add(ball)
  mesh(new T.SphereGeometry(.185,56,36),porcelain,0,0,0,ball)
  for(const [x,y,r] of holes){
@@ -268,6 +271,8 @@ export function alley(canvas,context){
  function dress(next){
    theme=next
    scene.background.set(theme.background)
+   // The aiming line has to stand out from the wood.
+   for(const mat of [guide,target.material])mat.color.set(theme.line??0xff1470)
    navy.color.set(theme.body);dark.color.set(theme.dark);cyan.color.set(theme.glowA);pink.color.set(theme.glowB)
    sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]
    lamps.forEach((lamp,i)=>{lamp.color.set(theme.lamps[i][0]);lamp.intensity=theme.lamps[i][1]})
@@ -392,9 +397,11 @@ export function alley(canvas,context){
      knee.visible=!look.active&&granny&&showHands>0
      knee.position.copy(cam.localToWorld(v(sign*Math.min(.64,aspect*.95),-.52-step*.24,-1.02)))
    }
+   target.visible=!busy&&!look.active
+   target.position.set(path(gate-.55),.016,-distance(gate-.55));target.scale.y=2.200
    trail.forEach((p,i)=>{
      const a=.16+i*.337
-     p.visible=!busy&&!look.active&&a<gate-.4
+     p.visible=!busy&&!look.active&&a<gate-.9
      p.position.set(path(a),.014,-distance(a))
    })
    let shown=0,shades=0
@@ -429,5 +436,7 @@ export function alley(canvas,context){
    deck.visible=true
    renderer.setRenderTarget(null);renderer.render(scene,cam)
  }
- return {resize,draw,dress,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
+ // Screen height of the foul line, which splits the ball from the lane.
+ const foulLine=()=>(1-v(0,0,0).project(cam).y)/2*innerHeight
+ return {resize,draw,dress,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }

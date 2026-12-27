@@ -158,10 +158,12 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    rails.visible=bumpers
    people.forEach(fn=>fn(now,sfx,shift));extras.instanceMatrix.needsUpdate=true
    const t=smooth((now-returnTime)/.91)
-   order.forEach((id,index)=>{
-     const b=rack[index],shell=b.children[0]
+   rack.forEach((b,index)=>{
+     const id=order[index]
+     b.visible=id!==undefined&&(index!==0||looking)
+     if(!b.visible)return
+     const shell=b.children[0]
      shell.material=ball.material(id);shell.userData.ball=id
-     b.visible=index!==0||looking
      b.position.set(0,.63,index===0?.38+.86*t:1.24+.39*index)
      b.rotation.x=-.96+(index===0?(t-1)*4.6:0)
    })
