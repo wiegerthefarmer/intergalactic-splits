@@ -9,7 +9,7 @@ import {impact,freshRack,rackShape,entry,pinCenter} from './physics.js'
 import {themes} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
 import {steady,release} from './throw.js'
-const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
+const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
  document.body.classList.toggle('gestures',!enabled)
@@ -159,40 +159,23 @@ $('#classic').onclick=()=>chooseStyle(false)
 $('#granny').onclick=()=>chooseStyle(true)
 let bumpers=false,returnTime=-10
 let resetPhase=-1,order=[0,1,2,3]
-const look={active:false,yaw:0,pitch:0,blend:0,waiting:false}
+const look={active:false,yaw:0,pitch:0,blend:0}
 function centerRack(){
  look.yaw=-.88;look.pitch=-.77
  draw()
 }
-function setLook(active,waiting=false){
+function setLook(active){
  if(busy||drag||dlg.open)return
- look.active=active;look.waiting=waiting;look.blend=active?1:0
+ look.active=active;look.blend=active?1:0
  document.body.classList.toggle('looking',active)
- $('#look span').textContent=waiting?'Find return':active?'Back to bowl':'Look around'
+ $('#look span').textContent=active?'Back to bowl':'Look around'
  $('#look').setAttribute('aria-pressed',String(active))
- $('#face').textContent=waiting?'Center rack':'Face the lane'
- if(active){
-   const list=$('#choices')
-   list.replaceChildren()
-   order.forEach((id,i)=>{
-     const b=document.createElement('button'),data=skins[id]
-     b.style.setProperty('--ball',data.color)
-     b.textContent=data.name
-     b.title=(i+1)+' · '+data.name
-     b.onclick=()=>pickBall(id)
-     list.append(b)
-   })
-   if(waiting)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
-   returnTime=performance.now()/1000
-   if(view)sfx('return')
-   centerRack()
- }else draw()
+ if(active){returnTime=performance.now()/1000;centerRack()}
+ else draw()
 }
-function pickBall(id){
- if(!look.active||busy||drag||id===undefined)return
- order=[id,...order.filter(i=>i!==id)]
- players[current].skin=id;remember(players)
- sfx('rack')
+// Turn back to the lane from the ball return.
+function faceLane(){
+ if(!look.active||busy||drag)return
  look.yaw=Math.atan2(Math.sin(look.yaw),Math.cos(look.yaw))
  busy=true;document.body.classList.add('busy')
  const start=performance.now()
@@ -205,10 +188,7 @@ function pickBall(id){
  }
  requestAnimationFrame(turn)
 }
-function lookButton(){
- if(look.waiting)centerRack()
- else setLook(!look.active)
-}
+function lookButton(){look.active?faceLane():setLook(true)}
 $('#look').onclick=lookButton
 $('#face').onclick=lookButton
 if(!view)document.body.classList.add('flat')
@@ -313,7 +293,6 @@ function update(){
    name.textContent=p.name;score.textContent=total(p)
    row.append(name,score);roster.append(row)
  })
- $('#explore strong').textContent=players.length>1?players[current].name+' · Pick a ball':'Pick a ball'
  let sc=scores(frames,mode),html=''
  for(let i=0;i<10;i++){
  let f=frames[i]||[],marks=f.map((n,j)=>mark(f,j,i+1))
@@ -327,8 +306,11 @@ function update(){
  readouts()
  draw()
 }
+// How far the bowler can step to either side.
+const reachable=()=>half-.22
 function readouts(){
- for(let el of [aim,spin])el.previousElementSibling.textContent=el.value==0?'Center':(el.value<0?'L ':'R ')+Math.abs(el.value)+'%'
+ place.value=offset/reachable()*100
+ for(let el of [place,aim,spin])el.previousElementSibling.textContent=el.value==0?'Center':(el.value<0?'L ':'R ')+Math.abs(el.value)+'%'
 }
 let gutter=false,ditch,ball,simulate,follow=0,wind=0,power=0
 function roll(v=9.75){
@@ -417,6 +399,11 @@ function announce(text,power){
  el.className=power>1?'big':power?'pop':''
  if(power)sparks.burst(power)
 }
+// A short message that clears itself.
+function flash(text){
+ announce(text,0)
+ setTimeout(()=>{if(!busy&&$('#result').textContent===text)$('#result').textContent=''},1100)
+}
 function cheer(n){
  cheered=true
  const f=[...frames.at(-1),n],row=streak(n)
@@ -462,7 +449,8 @@ function settle(start){
      modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most).join('\n'),'Play again',()=>setup())
      return
    }
-   if(nextFrame||finished){
+   const turn=nextFrame||finished
+   if(turn){
      players[current].granny=granny
      current=(current+1)%players.length
      if(current===0)for(const p of players)p.frames.push([])
@@ -471,8 +459,10 @@ function settle(start){
    clearShot()
    applyRails()
    chooseStyle(players[current].granny??false)
-   setLook(true,true)
+   setLook(false)
+   if(view)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    update()
+   if(turn&&players.length>1)flash(players[current].name)
  }
  if(!cheered||!view||calm.matches){requestAnimationFrame(reset);return}
  let echo
@@ -499,10 +489,10 @@ function modal(title,text,label,action){
  $('h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':''
  $('#ok').onclick=()=>{dlg.close();action?.()};dlg.showModal()
 }
-// This player's ball comes back first, then the other players' balls and some spares.
+// The return holds only the balls picked at the start: this player's first,
+// then the others in the order they bowl.
 function stockRack(){
- const own=players[current].skin
- order=[...new Set([own,...players.map(p=>p.skin),...skins.map((_,i)=>(own+i)%skins.length)])].slice(0,4)
+ order=players.map((_,i)=>players[(current+i)%players.length].skin)
 }
 let opening=true
 function restart(settings=players){
@@ -534,7 +524,7 @@ $('#cancel').onclick=()=>dlg.close()
 // would press it again instead of rolling.
 dlg.addEventListener('close',()=>{if(!dlg.open)document.activeElement?.blur()})
 $('#reset').onclick=()=>{if(!busy&&!drag)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
-$('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn. After a shot tap a ball or press 1–4 to swap to it and bowl again. All balls weigh the same. Find return recenters the rack. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Tap the sliders icon for manual controls. Players starts a shared game for up to four on this device. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear every pin in one roll for a strike or two for a spare. Pin Pile-Up adds a row of pins each frame. Mega Rack gives you one throw at 105 pins in each frame.','Got it')}
+$('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. Swipe faster for power and bend the swipe left or right to hook the ball.\n\nClear every pin in one roll for a strike or two for a spare. Pin Pile-Up and Mega Rack give you one throw per frame, and every pin counts one point.\n\nChoose Classic for a one-handed swing or Granny for a slower two-handed roll with less hook. Switch on Bumpers to bank shots off the rails. Tap the sliders icon for exact controls.\n\nKeyboard: Shift with ← → to move, ← → for the angle, A / D for hook, Space to roll, G to switch throws and L to look around.','Got it')}
 $('#sound').onclick=()=>{muted=!muted;mute(muted);$('#sound').setAttribute('aria-pressed',String(muted));$('#waves').style.opacity=muted?0:1}
 $('#roll').onclick=()=>roll()
 let lastClick=0
@@ -542,6 +532,7 @@ function adjust(){
  if(performance.now()-lastClick>85){sfx('adjust');lastClick=performance.now()}
 }
 aim.oninput=spin.oninput=()=>{adjust();update()}
+place.oninput=()=>{offset=place.value/100*reachable();adjust();update()}
 // A touch only counts as a user gesture once the finger lifts.
 for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,unlock,true)
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')})
@@ -551,7 +542,6 @@ window.onkeydown=e=>{
  if(e.repeat&&['l','b','g'].includes(k.toLowerCase()))return
  if(k.toLowerCase()==='l'||(look.active&&k==='Escape')){lookButton();return}
  if(look.active){
-   if(/^[1-4]$/.test(k)){pickBall(order[+k-1]);return}
    if(k==='ArrowLeft')look.yaw+=.16
    if(k==='ArrowRight')look.yaw-=.16
    if(k==='ArrowUp')look.pitch=Math.min(.83,look.pitch+.12)
@@ -564,9 +554,11 @@ window.onkeydown=e=>{
  if(k.toLowerCase()==='g')chooseStyle(!granny)
  if(k===' '&&e.target.closest('.styles')&&e.target.matches(':focus-visible'))return
  if(k===' '){e.preventDefault();roll()}
+ if(e.shiftKey&&/^Arrow(Left|Right)$/.test(k)){e.preventDefault();offset=limit(offset+(k==='ArrowLeft'?-.03:.03),reachable());adjust();update();return}
  if(['ArrowLeft','ArrowRight','a','d'].includes(k)){e.preventDefault();let el=k.length===1?spin:aim;el.value=+el.value+(['a','ArrowLeft'].includes(k)?-3:3);adjust();update()}
 }
 let drag
+const limit=(v,max)=>Math.max(-max,Math.min(max,v))
 function sample(e,render=true){
  if(!drag||e.pointerId!==drag.id)return
  const dx=e.clientX-drag.x;let dy=drag.y-e.clientY
@@ -578,10 +570,24 @@ function sample(e,render=true){
    if(render&&!view)draw()
    return
  }
+ // The first movement decides what this drag does, so setting up a shot never
+ // throws the ball and throwing never moves the line.
+ if(!drag.mode){
+   if(Math.hypot(dx,dy)<10)return
+   drag.mode=Math.abs(dx)<=Math.abs(dy)?'throw':drag.onLane?'angle':'place'
+ }
+ if(drag.mode==='place'){
+   offset=limit(drag.offset+dx/L,reachable())
+   if(render){readouts();draw()}
+   return
+ }
+ if(drag.mode==='angle'){
+   aim.value=drag.aim+dx/L*165
+   if(render){readouts();draw()}
+   return
+ }
  if(!drag.swing&&dy<15){
    drag.time=e.timeStamp
-   drag.slideX=dx
-   offset=Math.max(.22-half,Math.min(half-.22,drag.offset+dx/L))
    wind=Math.min(1,Math.max(0,-dy/80))
    if(render)draw()
    return
@@ -590,8 +596,7 @@ function sample(e,render=true){
    drag.swing=true
    document.body.classList.add('swinging')
    if(dy<50)drag.time=Math.max(drag.time,e.timeStamp-65)
-   drag.origin=drag.slideX??0
-   if(Math.abs(drag.origin)<12){offset=drag.offset;drag.origin=0}
+   drag.origin=0
  }
  const x=dx-drag.origin
  const last=drag.points.at(-1)
@@ -604,7 +609,6 @@ function sample(e,render=true){
  const a=drag.points[i-1],b=drag.points[i]
  const halfway=a.x+(b.x-a.x)*(mid-a.y)/(b.y-a.y)
  const slope=halfway/mid,bend=x-slope*dy
- aim.value=drag.aim+slope*115
  spin.value=drag.spin+Math.sign(bend)*Math.max(0,Math.abs(bend)-4)*100/Math.max(38,dy*.33)
  wind=Math.min(1,dy/110)
  power=Math.min(1,dy/Math.max(1,e.timeStamp-drag.time)/1.15)
@@ -617,7 +621,8 @@ cv.onpointerdown=e=>{
  if(busy||drag||dlg.open||e.button!==0)return
  ink.clear()
  cv.setPointerCapture(e.pointerId)
- drag={yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,points:[{x:0,y:0}]}
+ const foul=view?view.foulLine():Y+(B-Y)*.42
+ drag={onLane:e.clientY<foul,yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,points:[{x:0,y:0}]}
 }
 cv.onpointermove=e=>{
  // Preserve bends between display frames without redrawing the scene per sample.
@@ -630,12 +635,12 @@ cv.onpointerup=e=>{
  if(look.active){
    const tap=!drag.moved
    drag=null
-   if(tap&&view)pickBall(view.pick(e.clientX,e.clientY))
+   if(tap&&view?.pick(e.clientX,e.clientY)!==undefined)faceLane()
    return
  }
  ink.release()
- const release=drag.y-e.clientY>44
- if(!release&&drag.swing){aim.value=drag.aim;spin.value=drag.spin}
+ const release=drag.swing&&drag.y-e.clientY>44
+ if(!release&&drag.swing)spin.value=drag.spin
  drag=null
  document.body.classList.remove('swinging')
  if(release)roll(6.5+power*8.5)

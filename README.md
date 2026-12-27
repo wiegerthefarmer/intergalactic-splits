@@ -6,22 +6,26 @@ Each game starts by entering the players, with a throwing hand and bumpers for e
 
 Choose **Classic** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Press **G** to switch styles between rolls. Both use a first-person view.
 
-Slide sideways to move the bowler. Swipe upward on the lane to throw. The first half sets the aim, and curving the end left or right adds spin in that direction. A faster swipe gives more power. Every throw strays slightly from your line, spin and speed, so repeating a shot does not guarantee the same result. Watch the dotted path and live spin and power readings as you drag.
+Set up the shot, then throw:
 
-For precise shots, adjust the sliders and select **Roll** or press **Space**. Use the left and right arrow keys to aim and **A** or **D** to change spin.
+1. Slide the ball sideways to choose where you stand.
+2. Slide sideways on the lane, beyond the foul line, to set the angle. The dotted line and ring show the path.
+3. Swipe up to throw. A faster swipe gives more power, and bending it left or right hooks the ball.
+
+Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
+
+For precise shots, adjust the sliders and select **Roll** or press **Space**. Use the left and right arrow keys for the angle, hold **Shift** with them to move, and press **A** or **D** to change the hook.
 
 ## Choosing a ball
 
-Each player picks a ball skin on the start screen. Skins only change the look. Every ball weighs the same. After each shot, watch the pinsetter sweep the lane and replace the standing pins or set up a new rack. The camera then moves to the ball return. Drag to look around and select **Find return** to recenter the view.
-
-Tap a ball on the rails, tap its name, or press **1–4** in rack order to face the lane again. Picking another ball makes it yours for the rest of the game.
+Each player picks a ball skin on the start screen and keeps it for the game. Skins only change the look. Every ball weighs the same. The ball return holds only the players' balls.
 
 ## Around the alley
 
 - **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the eight neighboring lanes. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
 - **Bumpers** or **B** toggles the gutter rails between shots. The dotted guide previews bank shots.
 - Strikes, spares and hits of eight or more pins get music, an announcer and a neon burst. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
-- Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins, one throw per frame). The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
+- Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
 - Six alleys: Neon, Diner, Space, Beach, Haunted and Winter. Each game gets a random one unless you pick on the start screen. They live in `game/themes.js` and need WebGL 2.
 - Twelve ball skins, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
 - The speaker button mutes all sound effects, including nearby lanes. Audio starts after the first interaction.
