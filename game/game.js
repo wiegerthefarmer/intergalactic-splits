@@ -768,7 +768,7 @@ function clearShot(){
 function modal(title,text,label,action){
  $('#setup').hidden=$('#podium').hidden=$('#guide').hidden=true
  $('dialog h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
- $('#ok').onclick=()=>{dlg.close();action?.()};dlg.showModal()
+ $('#ok').onclick=()=>{dlg.close();action?.()};if(!dlg.open)dlg.showModal()
 }
 // The return holds only the balls picked at the start: this player's first,
 // then the others in the order they bowl.
@@ -877,7 +877,8 @@ function enter(code,chosen,joined){
  room=joinRoom(code,chosen,heard);room.joined=joined
  if(joined)lobby()
 }
-function leaveRoom(){
+// Out of the room, to player setup or to the main menu.
+function leaveRoom(menu){
  greeting?.()
  const last=room?.mine??[]
  room?.leave();room=null;hideLobby()
@@ -887,7 +888,15 @@ function leaveRoom(){
  if(busy){setTimeout(()=>location.assign(location.pathname),300);return}
  players=(last.length?last:lastLineup().length?lastLineup():players).map(p=>({...p,skin:p.skin??0,look:p.look??cast[0].look,frames:[[]]}))
  current=0;frames=players[0].frames;clearShot();rack();update();watch()
- setup(players)
+ if(menu===true)intro();else setup(players)
+}
+// Stop playing. A game on this device stays saved, so it can be resumed.
+function mainMenu(){
+ if(room){leaveRoom(true);return}
+ greeting?.()
+ if(busy){location.assign(location.pathname);return}
+ if(look.active)leaveLook()
+ ended=true;clearShot();update();watch();intro()
 }
 let readyFor=''
 function lobby(){
@@ -899,7 +908,7 @@ function lobby(){
  showLobby(room,{
    start(){room.send({type:'start',mode:modes[pickedMode].name,theme:themes[pickedTheme<0?randomTheme():pickedTheme].name,after:room.game?.id})},
    edit(){setup(room.mine.length?room.mine:lastLineup().slice(0,1));hideLobby()},
-   leave:leaveRoom
+   leave:()=>leaveRoom(playing)
  },{playing,models:!!view,bowlers:playing?players.map((p,i)=>({player:p,out:p.quit!==undefined,quit:p.owner===room.you&&p.quit===undefined?()=>{quitGame(i);$('#lobby').close()}:null})):[],about:modes[pickedMode].name+' · '+(pickedTheme<0?'Surprise alley':themes[pickedTheme].name)})
 }
 // Messages from the room.
@@ -983,7 +992,13 @@ $('#cancel').onclick=()=>{const back=ended&&!room;dlg.close();if(back)intro()}
 // would press it again instead of rolling.
 dlg.addEventListener('close',()=>{if(!$('#podium').hidden){$('#podium').hidden=true;stage().close()};if(!dlg.open)document.activeElement?.blur()})
 $('#lobby').addEventListener('close',()=>document.activeElement?.blur())
-$('#reset').onclick=()=>{if(!busy&&!drag&&!gameId)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
+$('#reset').onclick=()=>{
+ if(drag||dlg.open)return
+ const inGame=gameId&&own().some(p=>p.quit===undefined),others=players.some(p=>p.owner!==room?.you)
+ const text=gameId?inGame?'You will be out of this game for good.'+(others?' The others can carry on without you.':''):'You will leave the room.'
+   :rolls.length?'You can pick this game up again with Resume last game.':'This game has not started yet.'
+ modal('Quit to main menu?',text,'Quit',mainMenu)
+}
 $('#help').onclick=()=>{
  if(busy||drag)return
  modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. The shape of the swipe makes the shot, and its name shows while you drag.','Got it')
