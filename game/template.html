@@ -100,6 +100,14 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 .playerRow button{height:41px;border-radius:10px;color:#c4beda;padding:0}
 .playerRow button[aria-pressed=true]{color:#101027;background:#32e1d6}
 #setup input{min-width:0}
+.previousHead{display:flex;justify-content:space-between;align-items:center;color:#c4beda;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+#edit{border:none;background:none;height:32px;padding:0 4px;color:#42ead6}
+#chips{display:flex;flex-wrap:wrap;gap:8px}
+#chips button{height:38px;border-radius:19px;padding:0 14px}
+#chips [aria-pressed=true]{color:#101027;background:#32e1d6}
+#chips button:disabled{opacity:.4;cursor:default}
+dialog button:focus-visible,#setup input:focus-visible,#setup select:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(max-height:570px){dialog{padding:14px 19px;width:min(95%,520px)}dialog p{margin:6px 0}dialog nav{margin-top:6px;position:sticky;bottom:-14px;background:#101027;padding:8px 0}}
 @media(max-width:440px){dialog{width:95%;padding:19px}}
 </style>
 <canvas></canvas><canvas id=ink></canvas><div id=roster></div>
@@ -109,5 +117,5 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 <div id=explore><strong>Pick a ball</strong><div id=choices></div><div class=hint>Drag to look around · <button id=face>Face the lane</button></div></div>
 <div id=result></div>
 <footer><div id=swipe><b>Swipe up</b> to bowl · Curve to hook · Slide to move</div><div class=strip><div class=stats></div><div class=styles role=group aria-label="Throw style"><button id=classic aria-pressed=true>Classic</button><button id=granny aria-pressed=false>Granny</button></div><button id=manual aria-label="Aim and spin controls" aria-controls=sliders><svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div><section id=sliders><label>AIM <output></output><input aria-label="Aim" type=range min=-100 max=100 value=0></label><label>SPIN <output></output><input aria-label="Spin" type=range min=-100 max=100 value=0></label><button class=primary id=roll><span>ROLL<small id=weight></small></span><svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
-<dialog><h2></h2><p></p><div id=setup hidden><div id=counts></div><div class=playerHead><span>Name</span><span>Hand</span><span>Bumpers</span></div><div id=names></div></div><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
+<dialog><h2></h2><p></p><div id=setup hidden><div id=counts></div><div class=playerHead><span>Name</span><span>Hand</span><span>Bumpers</span></div><div id=names></div><div id=previous hidden><div class=previousHead><span>Previous players</span><button id=edit>Edit</button></div><div id=chips></div></div></div><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
 <script>GAMEJS</script></html>
