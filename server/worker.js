@@ -23,6 +23,9 @@ export default {
      }
      return new Response('Try again',{status:503,headers:cors})
    }
+   // Lets a phone that was closed ask whether its seat is still there.
+   const asked=pathname.match(/^\/rooms\/([A-Z2-9]{5})\/peek$/)?.[1]
+   if(asked&&request.method==='POST')return Response.json(await env.ROOMS.getByName(asked).peek((await request.text()).slice(0,40)),{headers:cors})
    const code=pathname.match(/^\/rooms\/([A-Z2-9]{5})$/)?.[1]
    if(code&&request.headers.get('Upgrade')==='websocket')return env.ROOMS.getByName(code).fetch(request)
    return new Response('Not found',{status:404,headers:cors})
@@ -48,6 +51,13 @@ export class Room extends DurableObject{
    this.room={members:[],game:null,games:0}
    await this.save()
    return true
+ }
+ // What a member would come back to, or null if there is nothing.
+ peek(key){
+   const me=this.room?.members.find(m=>m.key===key)
+   if(!me?.players.length)return null
+   const {game}=this.room,online=this.online(),others=this.room.members.filter(m=>m!==me&&online.has(m.n)&&m.players.length)
+   return {playing:!!game&&!game.over&&game.players.some(p=>p.owner===me.n&&p.quit===undefined),others:others.flatMap(m=>m.players.map(p=>p.name))}
  }
  async save(){
    await this.ctx.storage.put('room',this.room)
@@ -75,11 +85,13 @@ export class Room extends DurableObject{
    const here=this.room.members.filter(m=>online.has(m.n))
    return (here.find(m=>m.players.length)??here[0])?.n
  }
+ // A phone that went to sleep a moment ago still belongs to the group.
+ near(m,online){return online.has(m.n)||m.seen>Date.now()-3*60*1000}
  driver(owner,online,boss){return this.room.game.covered.includes(owner)&&!online.has(owner)?boss:owner}
  // Everyone gets the whole state whenever someone comes, goes or starts.
  announce(except){
    const online=this.online(except),boss=this.boss(online),{members,game}=this.room
-   const state={type:'room',boss,members:members.map(({n,players})=>({n,players,online:online.has(n)})),
+   const state={type:'room',boss,members:members.map(m=>({n:m.n,players:m.players,online:online.has(m.n),near:this.near(m,online),ready:m.ready})),
      game:game&&{id:game.id,mode:game.mode,theme:game.theme,rolls:game.rolls,players:game.players.map(p=>({...p,driver:this.driver(p.owner,online,boss)}))}}
    for(const ws of this.ctx.getWebSockets()){
      const you=this.seat(ws)
@@ -125,7 +137,11 @@ export class Room extends DurableObject{
      member.players=players
      await this.save();this.announce()
    }else if(m.type==='start'&&n===boss){
-     const players=room.members.filter(o=>online.has(o.n)).flatMap(o=>o.players.map(p=>({...p,owner:o.n}))).slice(0,seats)
+     // Two phones can press Start at once. Only the first counts.
+     if(room.game&&m.after!==undefined&&m.after!==room.game.id)return
+     // Whoever is here comes first, then phones that are asleep, up to four.
+     const here=room.members.filter(o=>this.near(o,online)).sort((a,b)=>online.has(b.n)-online.has(a.n)||a.n-b.n)
+     const players=here.flatMap(o=>o.players.map(p=>({...p,owner:o.n}))).slice(0,seats).sort((a,b)=>a.owner-b.owner)
      if(!players.length)return
      room.game={id:++room.games,mode:text(m.mode,20),theme:text(m.theme,20),players,rolls:[],covered:[]}
      await this.save();this.announce()
@@ -134,11 +150,21 @@ export class Room extends DurableObject{
      if(online.has(m.owner)||game.covered.includes(m.owner))return
      game.covered.push(m.owner)
      await this.save();this.announce()
+   }else if(m.type==='ready'&&game&&m.game===game.id){
+     // Done with the final scores.
+     member.ready=game.id;game.over=true
+     await this.save();this.announce()
+   }else if(m.type==='quit'&&game&&m.game===game.id&&game.players[m.p]){
+     // One player gives up. The others skip them from this roll on.
+     const {owner,quit}=game.players[m.p]
+     if(quit!==undefined||owner!==n&&(n!==boss||online.has(owner)))return
+     game.players[m.p].quit=game.rolls.length
+     await this.save();this.announce()
    }else if(m.type==='leave'){
      member.players=[]
-     if(game&&!game.covered.includes(n))game.covered.push(n)
+     if(game)for(const p of game.players)if(p.owner===n)p.quit??=game.rolls.length
      await this.save();ws.serializeAttachment({});ws.close(1000,'left');this.announce(ws)
-   }else if(game&&m.game===game.id&&m.seq===game.rolls.length&&game.players[m.p]&&this.driver(game.players[m.p].owner,online,boss)===n){
+   }else if(game&&m.game===game.id&&m.seq===game.rolls.length&&game.players[m.p]&&game.players[m.p].quit===undefined&&this.driver(game.players[m.p].owner,online,boss)===n){
      const {type,seq,p}=m
      if(type==='aim'||type==='throw'){
        const shot=type==='throw'?{v:number(m.v,30),wobble:{aim:number(m.wobble?.aim,10),spin:number(m.wobble?.spin,20),speed:number(m.wobble?.speed,2)}}:{}
@@ -163,5 +189,10 @@ export class Room extends DurableObject{
  }
  webSocketClose(ws){this.gone(ws)}
  webSocketError(ws){this.gone(ws)}
- gone(ws){if(this.room&&this.seat(ws)!==undefined)this.announce(ws)}
+ async gone(ws){
+   const member=this.room?.members[this.seat(ws)]
+   if(!member)return
+   member.seen=Date.now()
+   await this.save();this.announce(ws)
+ }
 }
