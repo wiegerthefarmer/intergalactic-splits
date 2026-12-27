@@ -55,7 +55,7 @@ function ballMaterial(id){
  return balls[id]
 }
 let shared
-// One stage serves both the locker room and the final podium.
+// One stage serves the title screen, the locker room and the final podium.
 export function stage(){return shared??=makeStage()}
 function makeStage(){
  const {renderer,scene,cam}=studio(false),canvas=renderer.domElement
@@ -91,6 +91,17 @@ function makeStage(){
      people.push({f,hand:p.hand,winner:p.winner})
    })
  }
+ // Three bowlers on the title screen, taking turns to show off.
+ const spots=[[0,.35],[-1.12,-.45],[1.12,-.45]]
+ function crew(bowlers){
+   clear();mode='crew';ball.visible=false;dancing=null;turn=0
+   bowlers.forEach(({look,name,hand},i)=>{
+     const f=figure(look,{name,hand}),[x,z]=spots[i]
+     const shade=new T.Mesh(new T.CircleGeometry(.62,40),new T.MeshBasicMaterial({color:0x05030f,transparent:true,opacity:.5,depthWrite:false}))
+     shade.rotation.x=-Math.PI/2;shade.position.set(x,.005,z);shade.scale.y=.7;floor.add(shade);plinths.push(shade)
+     f.group.position.set(x,0,z);f.group.rotation.y=-x*.22;scene.add(f.group);people.push({f,hand})
+   })
+ }
  function dance(move){dancing=move?{move,start:performance.now()}:null}
  function frame(now){
    if(!running)return
@@ -111,13 +122,16 @@ function makeStage(){
        ball.visible=!dancing
        const s=hand>0?'R':'L'
        ball.position.set(f.grip[0],f.grip[1]+.02,f.grip[2]+.2);f.bone['elbow'+s].localToWorld(ball.position);ball.rotation.set(.3,turn,0)
+     }else if(mode==='crew'){
+       const age=t-since-.8,turnTime=4.4,up=age>=0&&Math.floor(age/turnTime)%people.length===i
+       act(f,up&&!still?f.look.move:'idle',up&&!still?age%turnTime:t+i*1.7,{seed:i});soften(f,dt)
      }else{
        act(f,still?'idle':winner?f.look.move:'Clap',t-since,{seed:i});soften(f,dt)
      }
    })
    cam.aspect=w/h;cam.fov=26
-   const wide=mode==='podium'?[0,1.95,3.1,3.95,5.3][people.length]:1.7,first=people[0]?.f
-   const tall=mode==='podium'?Math.max(...people.map(p=>p.f.height+p.f.group.position.y))+.1:Math.max(2.5,first.height+.3)
+   const wide=mode==='podium'?[0,1.95,3.1,3.95,5.3][people.length]:mode==='crew'?3.7:1.7,first=people[0]?.f
+   const tall=mode!=='solo'?Math.max(...people.map(p=>p.f.height+p.f.group.position.y))+.1:Math.max(2.5,first.height+.3)
    const need=Math.max(tall+.3,wide/cam.aspect)/2/Math.tan(13*Math.PI/180)+.6
    const middle=mode==='podium'?[0,0,-.66,0,.6][people.length]:0
    cam.position.set(middle,tall/2+.5,need);cam.lookAt(middle,tall/2-.1,0);cam.updateProjectionMatrix()
@@ -136,5 +150,5 @@ function makeStage(){
    spin=(next-turn)/Math.max(.008,(e.timeStamp-drag.time)/1000);drag.time=e.timeStamp;turn=next
  })
  for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,()=>{drag=null;spin=Math.max(-9,Math.min(9,spin))})
- return {solo,podium,dance,open,close}
+ return {solo,podium,crew,dance,open,close}
 }
