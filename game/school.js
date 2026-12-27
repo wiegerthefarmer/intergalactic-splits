@@ -22,6 +22,7 @@ function plan(lesson){
  if(lesson.first)add('first',.8)
  if(lesson.setup&&lesson.place)add('place',1.1)
  if(lesson.setup&&lesson.angle)add('angle',1.1)
+ if(lesson.pair&&way===2)add('power',1.6)
  if(lesson.swipe){
    if(lesson.loft&&way===0)add('pull',.9)
    add('swipe',lesson.pair?1.5:way===1?.55*lesson.keys.length+.2:1.1)
@@ -163,12 +164,14 @@ function gamepad(c,side,lesson,at,doing){
  const button=(text,lit)=>{c.font='700 13px bar';const w=c.measureText(text).width+24;c.beginPath();c.roundRect(mid-w/2,34,w,30,15);c.fillStyle=lit?aqua:'#ffffff14';c.fill();label(c,text,mid,50,lit?'#101027':'#fff',13)}
  const ring=name=>{dot(c,mid,y,r,'#ffffff10');c.beginPath();c.arc(mid,y,r,0,7);c.lineWidth=2;c.strokeStyle='#ffffff45';c.stroke();label(c,name,mid,y+r+24,'#fff',14)}
  const stick=(x,h)=>{dot(c,mid+x,y+h,19,'#0008');dot(c,mid+x,y+h,17,aqua);dot(c,mid+x,y+h,11,'#1b8f8c')}
- if(lesson.pad)button('Press '+lesson.pad,at('first')>0&&at('first')<1)
+ const setting=['angle','power'].find(doing)
+ if(setting)button('Press A',at(setting)<.35)
+ else if(lesson.pad)button('Press '+lesson.pad,at('first')>0&&at('first')<1)
  if(lesson.hold)button('Hold '+lesson.hold.toLowerCase(),at('swipe')>0&&at('swipe')<1)
  const still=!lesson.swipe
  if(doing('place')||still&&lesson.place){ring('Left stick');stick(doing('place')?Math.sin(Math.PI*at('place'))*Math.sign(lesson.place)*hand*(r-14):0,0);return}
- // Up turns the angle right and down turns it left.
- if(doing('angle')||still){ring('Left stick');stick(0,doing('angle')?-Math.sin(Math.PI*at('angle'))*Math.sign(lesson.angle)*hand*(r-14):0);return}
+ if(doing('angle')||still){ring('Left stick');stick(doing('angle')?Math.sin(Math.PI*at('angle'))*Math.sign(lesson.angle)*hand*(r-14):0,0);return}
+ if(doing('power')){ring('Left stick');stick(0,-Math.sin(2*Math.PI*at('power'))*(r-14));return}
  ring('Right stick')
  const flick=q=>{
    // Pull back for the first half, then flick forward along the shape.
