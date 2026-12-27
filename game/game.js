@@ -9,6 +9,9 @@ import {impact,freshRack,rackShape,entry,pinCenter} from './physics.js'
 import {themes} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
 import {steady,release} from './throw.js'
+import {cast} from './looks.js'
+import {palette} from './figure.js'
+import {stage,portrait} from './stage.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
@@ -93,7 +96,7 @@ function resize(){
  draw()
 }
 let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=true
-let players=[{name:'Player 1',frames,hand:1,bumpers:false,skin:0}],current=0
+let players=[{name:'Player 1',frames,hand:1,bumpers:false,skin:0,look:cast[0].look}],current=0
 let mode=modes[0],full=10,gate=13.45,half=1
 function rack(frame=frames.length){
  full=mode.pins(frame)
@@ -220,10 +223,10 @@ function path(t){
  return bumpers?boundary-Math.abs(((x+boundary*5)%(boundary*4))-2*boundary):x
 }
 const backgroundPins=freshRack()
-let replay
+let replay,moment
 function draw(){
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay})
+ if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -291,6 +294,7 @@ function update(){
    const row=document.createElement('div'),name=document.createElement('span'),score=document.createElement('b')
    if(current===i)row.className='turn'
    name.textContent=p.name;score.textContent=total(p)
+   if(view){const face=document.createElement('img');face.alt='';face.src=portrait(p.look,{width:72,height:72});row.append(face)}
    row.append(name,score);roster.append(row)
  })
  let sc=scores(frames,mode),html=''
@@ -426,10 +430,14 @@ function settle(start){
  const finished=frames.length===10&&(mode.single||f.length===3||f.length===2&&f[0]+f[1]<full)
  ended=finished&&current===players.length-1
  const fresh=finished||nextFrame||!standing.length
+ // While the pins are reset, the bowler celebrates or hides from a gutter ball.
+ const mood=!view||calm.matches?null:cheered?players[current].look.move:gutter&&!n?'Gutter':null
  function reset(now){
    const prev=resetPhase
    resetPhase=Math.max(0,(now-start-530)/2140)
-   if(resetPhase>.03)$('#result').textContent=''
+   if(resetPhase>.03&&!moment)$('#result').textContent=''
+   if(mood&&(cheered||resetPhase>0))moment={move:mood,t:(now-start-(cheered?0:530))/1000}
+   document.body.classList.toggle('acting',!!moment)
    if(prev<.14&&resetPhase>=.14)sfx('motor',true)
    if(prev<.31&&resetPhase>=.31)sfx('sweep')
    if(prev<.56&&resetPhase>=.56){
@@ -440,13 +448,19 @@ function settle(start){
    if(prev<.82&&resetPhase>=.82&&!ended)sfx('rack')
    draw()
    if(resetPhase<1){requestAnimationFrame(reset);return}
-   resetPhase=-1
+   resetPhase=-1;moment=null
+   document.body.classList.remove('acting');$('#result').textContent=''
    if(ended){
      const most=perfect(mode),flawless=Math.max(...players.map(total))===most
      celebrate(flawless?'perfect':'finish');sparks.burst(flawless?6:3)
      const ranked=[...players].sort((a,b)=>total(b)-total(a))
      const title=players.length===1?'Game over':total(ranked[0])===total(ranked[1])?'Tie game':ranked[0].name+' wins!'
      modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most).join('\n'),'Play again',()=>setup())
+     if(view){
+       const best=total(ranked[0])
+       $('#podium').hidden=false
+       stage().podium(ranked.map(p=>({...p,winner:total(p)===best})));stage().open($('#podium'))
+     }
      return
    }
    const turn=nextFrame||finished
@@ -454,7 +468,7 @@ function settle(start){
      players[current].granny=granny
      current=(current+1)%players.length
      if(current===0)for(const p of players)p.frames.push([])
-     frames=players[current].frames;stockRack()
+     frames=players[current].frames;stockRack();view?.wear(players[current].look)
    }
    clearShot()
    applyRails()
@@ -485,7 +499,7 @@ function clearShot(){
  busy=false;document.body.classList.remove('busy')
 }
 function modal(title,text,label,action){
- $('#setup').hidden=true
+ $('#setup').hidden=$('#podium').hidden=true
  $('h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':''
  $('#ok').onclick=()=>{dlg.close();action?.()};dlg.showModal()
 }
@@ -496,13 +510,14 @@ function stockRack(){
 }
 let opening=true
 function restart(settings=players){
- players=settings.map(({name,hand,bumpers,skin})=>({name,hand,bumpers,skin:skin??0,frames:[[]]}))
+ players=settings.map(({name,hand,bumpers,skin,look})=>({name,hand,bumpers,skin:skin??0,look:look??cast[0].look,frames:[[]]}))
  current=0;frames=players[0].frames;stockRack()
+ view?.gather(players);view?.wear(players[0].look)
  clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update()
 }
 function setup(lineup=players){
  pickedTheme=-1;pickedMode=ended?recall('mode',modes):modes.indexOf(mode);showChoices()
- const read=playerSetup(lineup,()=>$('#ok').click())
+ const read=playerSetup(lineup,()=>$('#ok').click(),!!view)
  modal(ended?'Who’s bowling?':'Players',ended?'Up to four can play. Pass this device after each frame.':'Pass this device after each frame. Starting a new game clears all scores.','Start game',()=>{
    const chosen=read()
    remember(chosen)
@@ -522,7 +537,7 @@ dlg.onclose=()=>{if(ended&&!dlg.open)setup()}
 $('#cancel').onclick=()=>dlg.close()
 // Closing returns focus to the button that opened the dialog, where Space
 // would press it again instead of rolling.
-dlg.addEventListener('close',()=>{if(!dlg.open)document.activeElement?.blur()})
+dlg.addEventListener('close',()=>{if(!$('#podium').hidden){$('#podium').hidden=true;stage().close()};if(!dlg.open)document.activeElement?.blur()})
 $('#reset').onclick=()=>{if(!busy&&!drag)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
 $('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. Swipe faster for power and bend the swipe left or right to hook the ball.\n\nClear every pin in one roll for a strike or two for a spare. Pin Pile-Up and Mega Rack give you one throw per frame, and every pin counts one point.\n\nChoose Classic for a one-handed swing or Granny for a slower two-handed roll with less hook. Switch on Bumpers to bank shots off the rails. Tap the sliders icon for exact controls.\n\nKeyboard: Shift with ← → to move, ← → for the angle, A / D for hook, Space to roll, G to switch throws and L to look around.','Got it')}
 $('#sound').onclick=()=>{muted=!muted;mute(muted);$('#sound').setAttribute('aria-pressed',String(muted));$('#waves').style.opacity=muted?0:1}
@@ -669,7 +684,9 @@ if(view){
 }
 
 // Foreground poses use the held ball radius as a common scale.
+let dressed
 function firstPerson(x,y,s){
+ dressed=palette(players[current].look)
  const held=Math.min(W*.145,H*.127,(B-Y)*.33)
  const release=Math.min(1,follow/.52)
  const open=Math.max(0,(follow-.52)/.48)
@@ -719,33 +736,33 @@ function legs(pull,open){
  oval(0,-.58,.42,.78,'#fff5df')
  oval(0,-.59,.385,.71,grad(-.38,0,.38,0,'#8c193b','#ff5743','#b61c3a'))
  for(let i=0;i<3;i++)stroke('#fff1db',.046,-.18,-1+i*.105,.17,-.99+i*.105)
- stroke('#120f30',1.52,.47,.1,1.1,4)
- stroke(grad(-.3,0,1.12,0,'#393165','#554d85','#231945'),1.41,.47,.1,1.1,4)
- stroke('#a49ae4',.04,-.08,.12,.43,3)
+ stroke(dressed.pantsDark,1.52,.47,.1,1.1,4)
+ stroke(grad(-.3,0,1.12,0,dressed.pants,dressed.pantsLight,dressed.pantsDark),1.41,.47,.1,1.1,4)
+ stroke(dressed.pantsLight,.04,-.08,.12,.43,3)
 }
 function hand(r,front,open){
  const wristX=r*.83,wristY=r*.7
- const shade=grad(.54,.96,1.13,.32,'#b94a38','#ff955c','#ffd296')
+ const shade=grad(.54,.96,1.13,.32,dressed.skinDark,dressed.skin,dressed.skinLight)
  if(!front){
    const end=granny?2.8:5
-   stroke('#552035',.79,wristX,wristY,end,4.6)
+   stroke(dressed.skinDark,.79,wristX,wristY,end,4.6)
    stroke(shade,.71,wristX,wristY,end,4.6)
    const dx=(end-wristX)*.18,dy=(4.6-wristY)*.18
    stroke('#1a1234',1,wristX+dx,wristY+dy,end,4.6)
-   stroke(grad(1,2,2.6,2,'#e8541d','#ffaa21','#ffe367'),.91,wristX+dx,wristY+dy,end,4.6)
-   for(const [k,col] of [[.88,'#17132e'],[.76,'#28e3cd'],[.62,'#17132e']])
+   stroke(grad(1,2,2.6,2,dressed.sleeveDark,dressed.sleeve,dressed.sleeveLight),.91,wristX+dx,wristY+dy,end,4.6)
+   for(const [k,col] of [[.88,'#17132e'],[.76,dressed.trim],[.62,'#17132e']])
      stroke(col,.81,wristX+dx*k,wristY+dy*k,wristX+dx*(k+.07),wristY+dy*(k+.07))
    oval(wristX,wristY,.46,.43,shade)
    for(let i=0;i<4;i++)stroke(shade,.2,r*.86,r*.57-i*.097,r*(1.02-i*.035)+open*.13,-.08-i*.12-open*.5)
  }else{
-   const skin=grad(.3,1.1,.94,.4,'#c95742','#ff9562','#ffcb8a')
+   const skin=grad(.3,1.1,.94,.4,dressed.skinDark,dressed.skin,dressed.skinLight)
    for(let i=0;i<3;i++){
      const x=.72-i*.17,y=.78+i*.097
-     stroke('#9d3f36',.174,r*x,r*y,r*(x-.26),r*(y+.06)+open*.22)
+     stroke(dressed.skinDark,.174,r*x,r*y,r*(x-.26),r*(y+.06)+open*.22)
      stroke(skin,.144,r*x,r*y,r*(x-.26),r*(y+.06)+open*.22)
    }
-   stroke('#983a39',.255,r*.94,r*.56,r*.78,r*.31,r*.68,r*.22-open*.37)
+   stroke(dressed.skinDark,.255,r*.94,r*.56,r*.78,r*.31,r*.68,r*.22-open*.37)
    stroke(skin,.22,r*.94,r*.56,r*.78,r*.31,r*.68,r*.22-open*.37)
-   oval(r*.69,r*.23-open*.37,.064,.068,'#ffd4ac')
+   oval(r*.69,r*.23-open*.37,.064,.068,dressed.skinLight)
  }
 }

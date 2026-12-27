@@ -1,0 +1,77 @@
+// The locker room: change every part of a bowler on a live 3D stage.
+import {parts,tabs,cast,randomLook,sameLook} from './looks.js'
+import {stage,portrait} from './stage.js'
+
+const $=s=>document.querySelector(s)
+const heads=['kind','mood','glasses','beard','hair','hat']
+export function openLocker(player,{title,done}){
+ const box=$('#locker'),bar=$('#tabs'),options=$('#wardrobe'),show=stage()
+ let tab=0,queue=[],timer,open=true
+ const refresh=()=>show.solo(player)
+ // Pictures are drawn one at a time so that the stage keeps moving.
+ function paint(){
+   if(!open)return
+   const next=queue.shift()
+   if(!next)return
+   if(next.isConnected)next.style.backgroundImage='url('+portrait(...next.shot)+')'
+   timer=setTimeout(paint,12)
+ }
+ function picture(look,view,move){
+   const i=document.createElement('i');i.className=view
+   i.shot=[look,{view,move,width:view==='head'?116:120,height:view==='head'?116:160}]
+   queue.push(i)
+   return i
+ }
+ function draw(){
+   queue=[];clearTimeout(timer)
+   const place=options.scrollTop
+   if(!tab){
+     const grid=document.createElement('div');grid.className='wear bodies'
+     grid.append(...cast.map(c=>{
+       const b=button(c.name,()=>{player.look={...c.look};changed();show.dance(c.look.move)},sameLook(player.look,c.look))
+       b.prepend(picture(c.look,'body'));return b
+     }))
+     options.replaceChildren(grid)
+   }else options.replaceChildren(...tabs[tab].keys.flatMap(key=>{
+     const {label,list}=parts[key],head=document.createElement('div'),grid=document.createElement('div'),swatch=list[0].color
+     head.className='pickHead';head.textContent=label;head.id='wear-'+key
+     grid.className=swatch?'swatches':heads.includes(key)?'wear':'wear bodies'
+     grid.setAttribute('role','group');grid.setAttribute('aria-labelledby',head.id)
+     grid.append(...list.map(o=>{
+       const b=button(swatch?'':o.name,()=>{
+         player.look={...player.look,[key]:o.name};changed()
+         if(key==='move')show.dance(o.name)
+       },player.look[key]===o.name)
+       if(swatch){b.style.setProperty('--dye',o.color);b.setAttribute('aria-label',o.name);b.title=o.name}
+       else b.prepend(picture({...player.look,[key]:o.name},heads.includes(key)?'head':'body',key==='move'?o.name:undefined))
+       return b
+     }))
+     return [head,grid]
+   }))
+   options.scrollTop=place
+   timer=setTimeout(paint,60)
+ }
+ function button(text,action,pressed){
+   const b=document.createElement('button');b.type='button';b.onclick=action
+   const name=document.createElement('span');name.textContent=text;b.append(name)
+   b.setAttribute('aria-pressed',String(pressed))
+   return b
+ }
+ function changed(){
+   // Redrawing replaces the buttons, so give the focus back to the same one.
+   const all=()=>Array.from(options.querySelectorAll('button')),at=all().indexOf(document.activeElement)
+   refresh();draw()
+   if(at>=0)all()[at]?.focus({preventScroll:true})
+ }
+ function select(i){
+   tab=i;options.scrollTop=0
+   bar.replaceChildren(...tabs.map((t,n)=>{const b=button(t.name,()=>{select(n);bar.children[n].focus()},n===i);return b}))
+   bar.children[i].scrollIntoView?.({block:'nearest',inline:'nearest'})
+   draw()
+ }
+ $('#locker h2').textContent=title
+ $('#shuffle').onclick=()=>{player.look=randomLook();changed();show.dance(player.look.move)}
+ $('#dressed').onclick=()=>box.close()
+ box.onclose=()=>{open=false;clearTimeout(timer);show.close();options.replaceChildren();done()}
+ refresh();select(0);box.showModal();show.open($('#stage'));$('#dressed').focus({preventScroll:true})
+}

@@ -1,0 +1,239 @@
+// Builds a character as one mesh: every shape goes into shared buffers with its
+// own colors, finish and joints, so a whole bowler costs a single draw call.
+import * as T from 'three'
+
+const tau=Math.PI*2
+const power=(v,p)=>Math.sign(v)*Math.abs(v)**(2/p)
+// Rings are [y, half width, half depth, z offset, squareness].
+function ringAt(rings,y){
+ let i=1
+ while(i<rings.length-1&&rings[i][0]<y)i++
+ const a=rings[i-1],b=rings[i],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1)
+ return a.map((v,k)=>v+(b[k]-v)*t)
+}
+// Round off a coarse list of rings.
+export function rounded(rings,steps=5){
+ const list=rings.map(([y,w,d,z=0,p=2])=>[y,w,d,z,p]),out=[]
+ for(let i=0;i<list.length-1;i++){
+   const [a,b,c,d]=[list[Math.max(0,i-1)],list[i],list[i+1],list[Math.min(list.length-1,i+2)]]
+   for(let s=0;s<steps;s++){
+     const t=s/steps
+     out.push(b.map((_,k)=>{
+       const v=.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)
+       return k===1||k===2?Math.max(.0001,v):v
+     }))
+   }
+ }
+ out.push(list.at(-1))
+ return out
+}
+// Height of the front of a lofted shape above (x,y).
+export function front(rings,x,y){
+ const [,w,d,z,p]=ringAt(rings,y),q=Math.min(1,Math.abs(x)/w)
+ return z+d*(1-q**p)**(1/p)
+}
+// `detail` below 1 thins the mesh for bowlers seen from afar.
+export function sculptor(segments=24,detail=1){
+ const cut=(n,least)=>detail<1?Math.max(Math.min(n,least),Math.round(n*detail)):n
+ const position=[],normal=[],color=[],tone=[],finish=[],weave=[],skinIndex=[],skinWeight=[],index=[]
+ const place=new T.Matrix4(),turn=new T.Matrix3(),p=new T.Vector3(),n=new T.Vector3()
+ const cache=new Map()
+ const linear=hex=>{
+   if(!cache.has(hex))cache.set(hex,new T.Color(hex).toArray())
+   return cache.get(hex)
+ }
+ let joints=()=>[[0,1]]
+ // `paint` is {color, tone, gloss, glow, pattern}.
+ function add(points,normals,faces,weaves,paint){
+   const base=position.length/3,c=linear(paint.color),t=linear(paint.tone??paint.color)
+   turn.getNormalMatrix(place)
+   points.forEach((at,i)=>{
+     p.set(...at);const local=[p.x,p.y,p.z];p.applyMatrix4(place)
+     n.set(...normals[i]).applyMatrix3(turn).normalize()
+     position.push(p.x,p.y,p.z);normal.push(n.x,n.y,n.z)
+     color.push(...c);tone.push(...t);finish.push(paint.gloss??.18,paint.glow??0,paint.pattern??0)
+     weave.push(...weaves[i])
+     const [[a,wa],[b,wb]=[0,0]]=joints(p.x,p.y,p.z,local)
+     skinIndex.push(a,b,0,0);skinWeight.push(wa,wb,0,0)
+   })
+   for(const f of faces)index.push(base+f)
+ }
+ // A sheet of rows by columns. `wrap` joins the first and last columns.
+ function sheet(rows,cols,at,paint,{wrap=false,weave:cloth}={}){
+   const points=[],faces=[],weaves=[],normals=[]
+   for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
+     const v=at(i/rows,j/cols,i,j);points.push(v);normals.push([0,0,0])
+     weaves.push(cloth?cloth(i/rows,j/cols,v):[v[0],v[1]])
+   }
+   const id=(i,j)=>i*(cols+1)+j
+   for(let i=0;i<rows;i++)for(let j=0;j<cols;j++)faces.push(id(i,j),id(i,j+1),id(i+1,j),id(i,j+1),id(i+1,j+1),id(i+1,j))
+   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
+   for(let f=0;f<faces.length;f+=3){
+     const tri=[faces[f],faces[f+1],faces[f+2]]
+     a.set(...points[tri[0]]);b.set(...points[tri[1]]).sub(a);c.set(...points[tri[2]]).sub(a);b.cross(c)
+     for(const k of tri){normals[k][0]+=b.x;normals[k][1]+=b.y;normals[k][2]+=b.z}
+   }
+   const join=list=>{
+     const sum=[0,1,2].map(k=>list.reduce((s,i)=>s+normals[i][k],0))
+     for(const i of list)normals[i]=[...sum]
+   }
+   if(wrap)for(let i=0;i<=rows;i++)join([id(i,0),id(i,cols)])
+   // Rows pinched to a point share one normal.
+   for(const i of [0,rows]){
+     const row=Array.from({length:cols+1},(_,j)=>id(i,j)),[x,y,z]=points[row[0]]
+     if(row.every(k=>Math.hypot(points[k][0]-x,points[k][1]-y,points[k][2]-z)<.004))join(row)
+   }
+   add(points,normals,faces,weaves,paint)
+ }
+ // Stacked superellipses, closed at both ends. `swell` pushes the surface out.
+ function loft(rings,paint,{swell,open=false,segs=segments,hem=0}={}){
+   if(detail<1&&rings.length>8)rings=rings.filter((_,i)=>i%2===0||i===rings.length-1)
+   segs=cut(segs,14)
+   const list=open?rings:[[rings[0][0],.0001,.0001,...rings[0].slice(3)],...rings,[rings.at(-1)[0],.0001,.0001,...rings.at(-1).slice(3)]]
+   const width=Math.max(...rings.map(r=>(r[1]+r[2])/2))
+   sheet(list.length-1,segs,(_,u,i)=>{
+     const [y,w,d,z,p]=list[i],a=(u-.5)*tau
+     let v=[w*power(Math.sin(a),p),y,z+d*power(Math.cos(a),p)]
+     if(swell){
+       const s=swell(a,y,v),r=Math.hypot(v[0],v[1]*.9,v[2])||1
+       v=[v[0]*(1+s/r),v[1]+v[1]*.9*s/r,v[2]*(1+s/r)]
+     }
+     return v
+   },paint,{wrap:true,weave:(_,u,v)=>[(u-.5)*tau*width,v[1]-hem]})
+ }
+ function orb(x,y,z,rx,ry,rz,paint,{turn:euler=[0,0,0],from=0,to=Math.PI,segs=Math.max(8,segments>>1)}={}){
+   segs=cut(segs,7)
+   const m=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(...euler)),new T.Vector3(1,1,1))
+   const rows=Math.max(5,Math.round(segs*.7)),points=[],normals=[],faces=[],weaves=[]
+   for(let i=0;i<=rows;i++)for(let j=0;j<=segs;j++){
+     const b=from+(to-from)*i/rows,a=j/segs*tau,v=[Math.sin(b)*Math.sin(a),Math.cos(b),Math.sin(b)*Math.cos(a)]
+     points.push(new T.Vector3(v[0]*rx,v[1]*ry,v[2]*rz).applyMatrix4(m).toArray())
+     normals.push(new T.Vector3(v[0]/rx,v[1]/ry,v[2]/rz).transformDirection(m).toArray())
+     weaves.push([a*rx,v[1]*ry])
+   }
+   const w=segs+1
+   for(let i=0;i<rows;i++)for(let j=0;j<segs;j++)faces.push(i*w+j,(i+1)*w+j,i*w+j+1,i*w+j+1,(i+1)*w+j,(i+1)*w+j+1)
+   add(points,normals,faces,weaves,paint)
+ }
+ // A tube along a path. `radii` spreads along it, and `flat` squashes it in z.
+ function tube(path,radii,paint,{steps=path.length>2?path.length*4:4,segs=Math.max(7,segments>>1),flat=1,blunt=true}={}){
+   segs=cut(segs,5);steps=cut(steps,3)
+   const curve=new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v)),false,'centripetal')
+   const size=curve.getLength(),centers=[],r=[],along=[]
+   const radius=t=>{
+     const s=t*(radii.length-1),i=Math.min(radii.length-2,Math.floor(s))
+     return radii[i]+(radii[i+1]-radii[i])*(s-i)
+   }
+   const heading=t=>curve.getTangentAt(t)
+   function end(t,sign){
+     // Rounded ends.
+     const c=curve.getPointAt(t),d=heading(t),q=radius(t)
+     const caps=blunt?[[1,.04],[.8,.6],[.45,.89]]:[[0,.001]]
+     for(const [out,w] of sign<0?caps:caps.toReversed()){centers.push(c.clone().addScaledVector(d,sign*out*q));r.push(q*w);along.push(t)}
+   }
+   end(0,-1)
+   for(let i=0;i<=steps;i++){centers.push(curve.getPointAt(i/steps));r.push(radius(i/steps));along.push(i/steps)}
+   end(1,1)
+   // Carry one side vector along the path so the tube never twists.
+   let side=new T.Vector3(1,0,0);const first=heading(0)
+   if(Math.abs(first.x)>.9)side.set(0,0,1)
+   const frames=along.map(t=>{
+     const d=heading(t);side=side.clone().addScaledVector(d,-side.dot(d)).normalize()
+     return [side,new T.Vector3().crossVectors(d,side)]
+   })
+   const wide=Math.max(...radii)
+   sheet(centers.length-1,segs,(_,u,i)=>{
+     const a=u*tau,[s,b]=frames[i]
+     return centers[i].clone().addScaledVector(s,Math.cos(a)*r[i]).addScaledVector(b,Math.sin(a)*r[i]*flat).toArray()
+   },paint,{wrap:true,weave:(t,u)=>[(u-.5)*tau*wide,size*(1-along[Math.round(t*(along.length-1))])]})
+ }
+ // A thin shape laid on the front (or back) of a loft, between two curves.
+ function patch(rings,x0,x1,low,high,paint,{lift=.006,cols=10,rows=4,back=false}={}){
+   const side=back?-1:1
+   sheet(rows,cols,(v,u)=>{
+     const x=x0+(x1-x0)*u,a=low(x),b=high(x),y=a+(b-a)*v
+     const [,,,z]=ringAt(rings,y),f=front(rings,x,y)
+     return [x,y,side>0?f+lift:2*z-f-lift]
+   },paint)
+ }
+ function build(){
+   const g=new T.BufferGeometry(),set=(name,list,size)=>g.setAttribute(name,new T.Float32BufferAttribute(list,size))
+   set('position',position,3);set('normal',normal,3);set('color',color,3);set('tone',tone,3);set('finish',finish,3);set('weave',weave,2);set('skinWeight',skinWeight,4)
+   g.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinIndex,4))
+   g.setIndex(index)
+   return g
+ }
+ return {loft,orb,tube,patch,sheet,build,
+   joint(...list){joints=typeof list[0]==='function'?list[0]:()=>[[list[0],1]]},
+   move(x=0,y=0,z=0,scale=1){place.makeScale(scale,scale,scale).setPosition(x,y,z)}}
+}
+export const patterns={Solid:0,Panels:1,Stripes:2,Aloha:3,Plaid:4,Flames:5,Leopard:6,Stars:7,Checks:8,strands:9,fur:10,ribs:11,denim:12}
+const cloth=`
+varying vec3 vTone,vFinish;varying vec2 vWeave;
+float dice(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float fuzz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(dice(i),dice(i+vec2(1,0)),f.x),mix(dice(i+vec2(0,1)),dice(i+vec2(1,1)),f.x),f.y);}
+// Distance to a five-pointed star.
+float star(vec2 p,float r,float notch){
+ const vec2 k=vec2(.809017,-.587785),l=vec2(-.809017,-.587785);
+ p.x=abs(p.x);p-=2.*max(dot(k,p),0.)*k;p-=2.*max(dot(l,p),0.)*l;p.x=abs(p.x);p.y-=r;
+ vec2 e=notch*vec2(.587785,.809017)-vec2(0,1);
+ return length(p-e*clamp(dot(p,e)/dot(e,e),0.,r))*sign(p.y*e.x-p.x*e.y);
+}
+vec3 wear(vec3 a,vec3 b,int kind,vec2 p){
+ float w=max(.0015,(fwidth(p.x)+fwidth(p.y))*.6);
+ w=min(w,.02);
+ #define IN(d) smoothstep(-w,w,d)
+ vec3 cream=vec3(1.,.86,.66);
+ if(kind==1){float d=abs(abs(p.x)-.15);a=mix(a,cream,IN(.066-d));return mix(a,b,IN(.053-d));}
+ if(kind==2)return mix(a,b,IN(.028-abs(mod(p.y,.112)-.056)));
+ if(kind==3){
+   for(int k=0;k<2;k++){
+     vec2 q=p/.155+float(k)*vec2(.5,.5),id=floor(q),f=(fract(q)-.5)*.155;
+     float h=dice(id+float(k)*17.),t=atan(f.y,f.x)+h*6.3,r=length(f);
+     if(k==0){float leaf=abs(sin(t*1.5))*.066;a=mix(a,a*.42+vec3(0.,.03,.02),IN(leaf-r)*.8);}
+     else{a=mix(a,h>.45?b:cream,IN(.036+.018*cos(t*5.)-r));a=mix(a,vec3(1.,.6,.05),IN(.012-r));}
+   }
+   return a;
+ }
+ if(kind==4){
+   vec2 m=mod(p,.15);float x=IN(.026-abs(m.x-.075)),y=IN(.026-abs(m.y-.075));
+   a=mix(a,b,(x+y)*.46);
+   vec2 l=abs(mod(p+.0,.15)-.012);return mix(a,cream,max(IN(.004-l.x),IN(.004-l.y))*.55);
+ }
+ if(kind==5){
+   float lick=.13+.12*abs(sin(p.x*11.+.6))+.09*abs(sin(p.x*23.+2.))+.02*sin(p.y*40.);
+   a=mix(a,b*.75,IN(lick-p.y));a=mix(a,b,IN(lick*.8-p.y));return mix(a,vec3(1.,.72,.12),IN(lick*.5-p.y));
+ }
+ if(kind==6){
+   vec2 q=p/.072;q.x+=.5*mod(floor(q.y),2.);vec2 id=floor(q),f=fract(q)-.5;
+   f+=(vec2(dice(id),dice(id+9.))-.5)*.3;float r=length(f)*.072,t=atan(f.y,f.x);
+   r+=.004*sin(t*3.+dice(id+3.)*6.);
+   a=mix(a,b,IN(.019-r));float ring=IN(.0075-abs(r-.0215))*step(-.55,sin(t*2.+dice(id+5.)*6.));
+   return mix(a,vec3(.035,.02,.03),ring);
+ }
+ if(kind==7){
+   vec2 q=p/.13;q.x+=.5*mod(floor(q.y),2.);vec2 f=(fract(q)-.5)*.13;
+   return mix(a,b,IN(-star(f,.045,.45)));
+ }
+ if(kind==8){vec2 m=step(.075,mod(p,.15));return mix(a,b,abs(m.x-m.y));}
+ if(kind==9)return a*(.84+.3*fuzz(vec2(p.x*75.,p.y*7.)));
+ if(kind==10)return a*(.86+.24*fuzz(vec2(p.x*60.,p.y*22.)));
+ if(kind==11)return a*(.8+.2*IN(.0085-abs(mod(p.x,.024)-.012)));
+ if(kind==12)return a*(.92+.13*fuzz(p*170.));
+ return a;
+}`
+// A vinyl finish with patterned cloth, glowing trim and light around the edges.
+export function vinyl(options={}){
+ const mat=new T.MeshPhongMaterial({color:0xffffff,vertexColors:true,shininess:58,specular:0xffffff,side:T.DoubleSide,...options})
+ mat.onBeforeCompile=s=>{
+   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 tone,finish;attribute vec2 weave;varying vec3 vTone,vFinish;varying vec2 vWeave;')
+     .replace('#include <begin_vertex>','#include <begin_vertex>\nvTone=tone;vFinish=finish;vWeave=weave;')
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+cloth)
+     .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=wear(diffuseColor.rgb,vTone,int(vFinish.z+.5),vWeave);')
+     .replace('#include <specularmap_fragment>','float specularStrength=vFinish.x;')
+     .replace('#include <emissivemap_fragment>',`float edge=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),3.);
+       totalEmissiveRadiance+=diffuseColor.rgb*vFinish.y+(diffuseColor.rgb*.5+.06)*edge*.55;diffuseColor.rgb*=1.-vFinish.y*.8;`)
+ }
+ return mat
+}

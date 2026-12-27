@@ -1,14 +1,17 @@
 // Player setup: who is bowling, plus the bowlers saved on this device.
 import {skins,picture} from './skins.js'
+import {cleanLook,dealLook} from './looks.js'
+import {openLocker} from './locker.js'
+import {portrait} from './stage.js'
 const key='neon-lanes.players',limit=12,seats=4
 const $=s=>document.querySelector(s)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
 const isDefault=name=>/^(Player [1-4])?$/i.test(name.trim())
-const blank=()=>({name:'',hand:1,bumpers:false,skin:null})
+const blank=()=>({name:'',hand:1,bumpers:false,skin:null,look:null})
 const skinId=name=>{const i=skins.findIndex(s=>s.name===name);return i<0?null:i}
 function clean(list,max){
  return (Array.isArray(list)?list:[]).filter(p=>typeof p?.name==='string').slice(0,max)
-  .map(p=>({name:p.name.trim().slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,skin:skinId(p.skin)}))
+  .map(p=>({name:p.name.trim().slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,skin:skinId(p.skin),look:cleanLook(p.look)}))
 }
 // Storage can be blocked or hold bad data. The game still starts, without saved players.
 function load(){
@@ -23,7 +26,7 @@ function save(data){
 }
 export const lastLineup=()=>load().lineup
 export function remember(players){
- const lineup=players.map(({name,hand,bumpers,skin})=>({name:isDefault(name)?'':name,hand,bumpers,skin}))
+ const lineup=players.map(({name,hand,bumpers,skin,look})=>({name:isDefault(name)?'':name,hand,bumpers,skin,look}))
  const known=[]
  for(const p of [...lineup,...load().known])
   if(p.name&&!known.some(k=>same(k.name,p.name)))known.push(p)
@@ -41,16 +44,19 @@ function button(text,action){
  return b
 }
 // Fills the setup form and returns a function that reads the chosen players.
-export function playerSetup(lineup,start){
+export function playerSetup(lineup,start,models){
  const rows=Array.from({length:seats},(_,i)=>{
   const p=lineup[i]
-  return p?{name:isDefault(p.name)?'':p.name,hand:p.hand,bumpers:p.bumpers,skin:p.skin??null}:blank()
+  return p?{name:isDefault(p.name)?'':p.name,hand:p.hand,bumpers:p.bumpers,skin:p.skin??null,look:p.look??null}:blank()
  })
  let count=Math.max(1,lineup.length),editing=false,choosing=-1
- // Players who have not chosen a ball each get a different one.
+ // Players who have not chosen a ball or a look each get a different one.
  function deal(){
   const seated=rows.slice(0,count)
-  for(const p of seated)p.skin??=skins.findIndex((_,i)=>!seated.some(o=>o.skin===i))
+  for(const p of seated){
+   p.skin??=skins.findIndex((_,i)=>!seated.some(o=>o.skin===i))
+   p.look??=dealLook(seated.map(o=>o.look))
+  }
  }
  const names=$('#names'),counts=$('#counts'),previous=$('#previous'),chips=$('#chips'),edit=$('#edit')
  const seat=name=>rows.slice(0,count).findIndex(p=>same(p.name,name))
@@ -111,12 +117,15 @@ export function playerSetup(lineup,start){
    const rails=button('',()=>{p.bumpers=!p.bumpers;show()})
    rails.setAttribute('aria-label',input.placeholder+' bumpers')
    const ball=button('',()=>{choosing=choosing===i?-1:i;render();names.querySelectorAll('.ball')[i].focus()})
+   const avatar=button('',()=>openLocker(p,{title:p.name.trim()||input.placeholder,done(){render();names.querySelectorAll('.avatar')[i]?.focus()}}))
+   avatar.className='avatar'
    ball.className='ball';ball.setAttribute('aria-expanded',String(choosing===i))
    function show(){
     hand.value=String(p.hand)
+    if(models)avatar.style.backgroundImage='url('+portrait(p.look,{width:176,height:176})+')'
     ball.style.backgroundImage=art(p.skin)
     ball.setAttribute('aria-label',input.placeholder+' ball: '+skins[p.skin].name)
-    rails.textContent=p.bumpers?'On':'Off'
+    rails.textContent=p.bumpers?'Bumpers on':'Bumpers off'
     rails.setAttribute('aria-pressed',String(p.bumpers))
    }
    show()
@@ -125,7 +134,7 @@ export function playerSetup(lineup,start){
     p.name=input.value
     // Typing a saved name brings back that bowler's settings.
     const saved=load().known.find(k=>same(k.name,p.name))
-    if(saved){p.hand=saved.hand;p.bumpers=saved.bumpers;p.skin=saved.skin??p.skin;show()}
+    if(saved){p.hand=saved.hand;p.bumpers=saved.bumpers;p.skin=saved.skin??p.skin;p.look=saved.look??p.look;show()}
     renderChips()
    }
    input.onkeydown=e=>{
@@ -135,7 +144,12 @@ export function playerSetup(lineup,start){
     else start()
    }
    hand.onchange=()=>p.hand=+hand.value
-   row.append(ball,input,hand,rails)
+   avatar.setAttribute('aria-label','Change the look of '+input.placeholder)
+   const tag=document.createElement('span');tag.textContent='Edit look';avatar.append(tag)
+   const card=document.createElement('div'),gear=document.createElement('div')
+   card.className='card';gear.className='gear'
+   gear.append(ball,hand,rails);card.append(input,gear)
+   row.append(...(models?[avatar]:[]),card)
    if(choosing!==i)return row
    const picker=document.createElement('div');picker.className='skins'
    picker.append(...skins.map((skin,id)=>{
