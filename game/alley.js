@@ -1,3 +1,4 @@
+import {laneTrail} from './trails.js'
 import {balls} from './balls.js'
 import {populate} from './neighbors.js'
 import * as T from 'three'
@@ -130,7 +131,7 @@ export function alley(canvas,context){
  box(dark,0,1.13,-21.7,33,.54,1.9)
  box(pink,0,1.42,-20.72,33,.04,.06)
  box(cyan,0,.87,-20.72,33,.024,.06)
- const pinGeo=new T.LatheGeometry([[0,0],[.072,0],[.083,.019],[.113,.09],[.124,.14],[.122,.19],[.107,.234],[.077,.29],[.055,.341],[.05,.377],[.054,.409],[.073,.447],[.077,.478],[.069,.507],[.047,.535],[0,.549]].map(([x,y])=>new T.Vector2(x,y-.245)),24)
+ const pinGeo=new T.LatheGeometry([[0,0],[.072,0],[.083,.019],[.113,.09],[.124,.14],[.122,.19],[.107,.234],[.077,.29],[.055,.341],[.05,.377],[.054,.409],[.073,.447],[.077,.478],[.069,.507],[.047,.535],[0,.549]].map(([x,y])=>new T.Vector2(x*.88,y*1.2-.294)),24)
  const stripes=texture(8,256,c=>{c.fillStyle='#fff';c.fillRect(0,0,8,256);c.fillStyle='#ff0025';for(const y of [83,108])c.fillRect(0,y,8,15)})
  const porcelain=enamel(0xffffff,{map:stripes,specular:0x888888})
  const shade=texture(128,128,c=>{
@@ -192,7 +193,8 @@ export function alley(canvas,context){
  }
  const materials=balls.map(({color},i)=>i?enamel(color,{specular:0x999999,shininess:97}):ball.children[0].material)
  const ballShadow=contact(.6)
- const skin=enamel(0xce7147),cuff=enamel(0x1bc6b7),sleeve=enamel(0xff8d15)
+ const skin=enamel(0xd8895a),cuff=enamel(0x18e3d2),sleeve=enamel(0x453398)
+ const glove=enamel(0x191830,{shininess:14}),trim=enamel(0xffad28)
  const up=v(0,1,0)
  function bone(a,b,r,mat,parent){
    const p=mesh(new T.CylinderGeometry(r,r*.91,1,16),mat,0,0,0,parent)
@@ -202,24 +204,30 @@ export function alley(canvas,context){
  }
  function arm(sign){
    const g=new T.Group();scene.add(g);g.scale.x=sign
-   oval(skin,.147,-.097,.027,.068,.076,.099,g)
-   const wrist=v(.168,-.12,.06),elbow=v(.44,-.48,.69)
-   bone(wrist,elbow,.075,skin,g)
-   oval(skin,.163,-.122,.045,.078,.074,.09,g)
-   bone(wrist.clone().lerp(elbow,.31),wrist.clone().lerp(elbow,2.65),.107,sleeve,g)
-   bone(wrist.clone().lerp(elbow,.22),wrist.clone().lerp(elbow,.35),.101,navy,g)
-   bone(wrist.clone().lerp(elbow,.24),wrist.clone().lerp(elbow,.28),.104,cuff,g)
+   // A cupped fingerless glove. Each finger curls under the ball.
+   const wrist=v(.155,-.132,.075),elbow=v(.316,-.54,.59)
+   const along=t=>wrist.clone().lerp(elbow,t)
+   bone(wrist,elbow,.072,skin,g)
+   oval(glove,.146,-.103,.052,.069,.071,.105,g)
+   oval(glove,.155,-.122,.06,.074,.063,.083,g)
+   bone(along(.28),along(1.9),.102,sleeve,g)
+   bone(along(.26),along(.34),.105,trim,g)
+   bone(along(.01),along(.24),.086,glove,g)
+   bone(along(.16),along(.19),.088,cuff,g)
+   bone(along(.06),along(.075),.087,trim,g)
    for(let i=0;i<4;i++){
-     const a=v(.152,-.104,.066-i*.038),b=v(.094,-.157,.09-i*.043),d=v(.032,-.173,.082-i*.043)
-     bone(a,b,.022,skin,g);bone(b,d,.021,skin,g)
-     for(const point of [b,d])oval(skin,...point.toArray(),.021,.021,.021,g)
+     const z=.105-i*.042,r=.019-i*.001
+     const a=v(.145,-.101,z),b=v(.087,-.151,z),d=v(.021+i*.009,-.186+z*z*2.65,z)
+     bone(a,b,r+.003,glove,g);bone(b,d,r,skin,g)
+     oval(glove,...b.toArray(),r+.003,r+.003,r+.003,g)
+     oval(skin,...d.toArray(),r,r,r,g)
    }
-   const tip=v(.097,.022,.155)
-   const joint=v(.143,-.029,.125)
-   bone(v(.166,-.082,.076),joint,.034,skin,g)
-   oval(skin,...joint.toArray(),.033,.033,.033,g)
-   bone(joint,tip,.028,skin,g)
-   oval(skin,...tip.toArray(),.027,.029,.026,g)
+   const base=v(.164,-.088,.098),joint=v(.148,-.034,.134),tip=v(.103,.006,.163)
+   bone(base,joint,.033,glove,g)
+   oval(glove,...joint.toArray(),.033,.033,.033,g)
+   bone(joint,tip,.025,skin,g)
+   oval(skin,...tip.toArray(),.025,.026,.024,g)
+   oval(enamel(0xf3b18e),.106,.007,.183,.014,.017,.005,g).rotation.z=-.76
    const knee=oval(enamel(0x2c245b),0,0,0,.204,.31,.37)
    return {g,knee,sign}
  }
@@ -230,6 +238,7 @@ export function alley(canvas,context){
    if(!fadeMaterials.has(part.material)){
      const material=part.material.clone()
      material.transparent=true
+     material.depthWrite=true
      fadeMaterials.set(part.material,material)
    }
    part.material=fadeMaterials.get(part.material)
@@ -269,16 +278,18 @@ export function alley(canvas,context){
    const q=Math.min(1,z/13.45)
    return z+3*q*(3-q*q)
  }
- function draw({granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase}){
+ const ribbon=laneTrail(deck,distance)
+ function draw({trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase}){
+   ribbon(trace,opacity)
    animate({bumpers,returnTime,sfx,order,looking:look.active})
    const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
    ball.children[0].material=materials[order[0]]
-   for(const mat of fadeMaterials.values())mat.opacity=.3+.7*smooth(step*1.65)
+   for(const mat of fadeMaterials.values())mat.opacity=.73+.27*smooth(step*1.65)
    const resetting=resetPhase>=0
    const phase=resetPhase
    bar.visible=resetting&&phase>.025&&phase<.8;setter.visible=resetting&&phase>.02&&phase<.98
    const lift=1-smooth(phase/.14)+smooth((phase-.14)/.16)-smooth((phase-.71)/.16)+smooth((phase-.87)/.13)
-   setter.position.y=.604+lift*.38
+   setter.position.y=.714+lift*.38
    bar.position.set(0,1.13-1.02*(smooth(phase/.22)-smooth((phase-.65)/.18)),-19.55-2.35*(smooth((phase-.31)/.23)-smooth((phase-.56)/.14)))
    const chase=smooth(z/13.45),close=smooth(z/3)
    const eye=mix(granny?1.84:2.64,1.24,step)
@@ -304,8 +315,9 @@ export function alley(canvas,context){
    const t=body?.z??z
    const pos=v(body?.x??(gutter?ditch:path(z)),body?.y??(gutter?.08:.185),-distance(t))
    const reach=Math.max(1.31,.81/aspect)
-   const grip=v(granny?0:Math.min(.39,aspect*.42),granny?-.18:-.155,-reach)
-   grip.y-=wind*.133;grip.z+=wind*.1
+   const grip=v(granny?0:Math.min(.32,aspect*.31)+wind*.14,(granny?-.235:-.226),-reach)
+   grip.y-=wind*.21
+   grip.z+=Math.sin(step*Math.PI)*.095;grip.z+=wind*.1
    cam.localToWorld(grip)
    ball.position.copy(grip).lerp(pos,smooth(q))
    ball.rotation.set(-distance(t)/.185-wind*.6,-spin*t*.003,spin*t*.009)
@@ -315,6 +327,7 @@ export function alley(canvas,context){
    for(const {g,knee,sign} of arms){
      g.visible=!look.active&&(granny||sign>0)&&follow<1
      const open=Math.max(0,(follow-.52)/.48)
+     g.rotation.z=sign*(wind*.24-.08)
      g.position.copy(ball.position)
      g.position.z+=open*(1+distance(z))
      g.position.x+=sign*open*.31
@@ -333,13 +346,13 @@ export function alley(canvas,context){
      obj.visible=!!p&&!(p.height<-.35)
      shadow.visible=obj.visible&&p.z<15.6&&Math.abs(p.x)<1
      if(!obj.visible)return
-     obj.position.set(p.x,p.height??.245,-distance(p.z))
+     obj.position.set(p.x,p.height??.294,-distance(p.z))
      if(resetting){
        if(p.down){
          obj.position.z=Math.min(obj.position.z,bar.position.z-.15)
          if(obj.position.z< -21.56)obj.visible=false
        }else if(phase>=.14&&phase<=.87){
-         obj.position.y=.245+lift*.38
+         obj.position.y=.294+lift*.38
        }
        shadow.visible=obj.visible&&obj.position.y<.32
      }

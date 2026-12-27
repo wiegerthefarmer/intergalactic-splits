@@ -36,9 +36,9 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
   panel(rubber,0,.12,16.34,2.6,1.42,.15)
   panel(rubber,0,.96,15.15,2.6,.16,2.4)
   for(const p of pins){
-    const b=p.body=new Body({mass:1.55,material:resin,position:new Vec3(p.x,.246,p.z),linearDamping:.34,angularDamping:.57,sleepTimeLimit:.38})
-    b.addShape(new Cylinder(.093,.068,.094,10),new Vec3(0,-.198,0))
-    for(const [y,r] of [[-.091,.125],[.018,.083],[.12,.048],[.224,.08]])
+    const b=p.body=new Body({mass:1.55,material:resin,position:new Vec3(p.x,.295,p.z),linearDamping:.34,angularDamping:.57,sleepTimeLimit:.38})
+    b.addShape(new Cylinder(.082,.060,.112,10),new Vec3(0,-.238,0))
+    for(const [y,r] of [[-.123,.110],[-.044,.096],[.045,.067],[.144,.046],[.221,.055],[.294,.069]])
       b.addShape(new Sphere(r),new Vec3(0,y,0))
     world.addBody(b)
     b.addEventListener('collide',e=>{
@@ -109,7 +109,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
       }
       p.axis=quaternion.vmult(up)
       p.x=position.x;p.z=position.z;p.height=position.y
-      p.down=p.axis.y<.7||position.y<.16||Math.abs(p.x)>1||p.z>15.6||p.z<10.25
+      p.down=p.axis.y<.7||position.y<.18||Math.abs(p.x)>1||p.z>15.6||p.z<10.25
     }
     return ball.position
   }
