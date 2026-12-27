@@ -35,6 +35,14 @@ For precise shots, adjust the sliders and select **Roll** or press **Space**. Us
 
 With a game controller, move with the left stick, aim with the D-pad, then pull the right stick back and flick it forward to throw. It reads curves the way a swipe does. **A** throws a shot set up with the buttons: bumpers for hook, D-pad up and down for speed, left trigger for loft, right trigger for a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
 
+## Stats and daily challenges
+
+Choose **Stats & daily challenge** on the title screen. Select a bowler to see their games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
+
+Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
+
+Records start with games finished on this version. They are saved by bowler name on this browser, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats. All looks and ball skins stay available to everyone.
+
 ## Playing on separate phones
 
 Select **Play on separate phones** on the title screen or the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them or remove them. After closing the game, open it again and tap **Rejoin your game** on the title screen. A room lasts a day.

@@ -1,3 +1,4 @@
+import {record,observe,specials,showResults,openProgress} from './progress.js'
 import {gesture} from './trails.js'
 import {skins,picture} from './skins.js'
 import {sfx,celebrate,callUp,slowCrash,unlock,mute,theme as song} from './effects.js'
@@ -5,7 +6,7 @@ import {call} from './caller.js'
 import {flair} from './flair.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
-import {playerSetup,lastLineup,remember} from './setup.js'
+import {playerSetup,lastLineup,savedBowler,remember} from './setup.js'
 import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
 import {themes} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
@@ -480,6 +481,15 @@ function cheer(n){
    announce(['STRIKE!','DOUBLE!','TURKEY!'][row-1]??row+' IN A ROW!',2+row)
  }else{celebrate('spare',1,split);announce(split?'SPLIT MADE!':'SPARE!',2)}
 }
+// Room game numbers repeat in other rooms. A local game keeps its ID on resume.
+const newMatch=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
+let match=newMatch()
+const playerKey=i=>(gameId?room.code+'-'+gameId:match)+'-'+i
+function saveResult(p){
+ if(!own().includes(p)||p.frames.length!==10)return
+ const id=playerKey(players.indexOf(p))
+ return record(id,p.name,p.frames,mode,specials(id))
+}
 function settle(start){
  let n=pins.filter(p=>p.down).length,f=frames.at(-1),standing=pins.filter(p=>!p.down).map(({x,z})=>({x,z}))
  if(shot){
@@ -505,12 +515,18 @@ function settle(start){
  played++
  f.push(n)
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
+ if(!mode.single&&own().includes(players[current])){
+   // freshRack starts with the four back pins in left-to-right order.
+   const corners=pins.length===10&&n===8&&!pins[0].down&&!pins[3].down
+   observe(playerKey(current),played,sp,gutter,corners)
+ }
  if(st||sp){
    if(!cheered){f.pop();cheer(n);f.push(n)}
  }else if(n>=full*.8&&pins.length===full){celebrate('good');announce('NICE! '+n+' PINS',1)}
  else{sfx('score');announce(gutter?'GUTTER':n+' PIN'+(n===1?'':'S'),0)}
  update()
  const {nextFrame,finished}=turnOver(n),next=nextFrame||finished
+ if(finished)saveResult(players[current])
  ended=next&&lastTurn()
  keepGame()
  const fresh=finished||nextFrame||!standing.length
@@ -612,7 +628,7 @@ function keepGame(){
  if(gameId||room)return
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
-   else localStorage.setItem(saved,JSON.stringify({mode:mode.name,theme:themes[theme]?.name,
+   else localStorage.setItem(saved,JSON.stringify({match,mode:mode.name,theme:themes[theme]?.name,
      players:players.map(({frames,skin,...p})=>({...p,skin:skins[skin].name})),
      rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n})}))
  }catch{}
@@ -630,6 +646,7 @@ function resume(){
  gameId=0;called='';throws.clear();shot=target=null;opening=false
  mode=modes.find(m=>m.name===g.mode)??modes[0]
  const i=themes.findIndex(t=>t.name===g.theme);if(i>=0)dress(i)
+ match=g.match??newMatch()
  rolls=g.rolls;players=g.players;replayRolls()
  view?.gather(players);settleIn()
  if(ended){finale();return}
@@ -643,6 +660,7 @@ function finale(){
  const ranked=[...players].sort((a,b)=>gaveUp(a)-gaveUp(b)||total(b)-total(a)),stayed=ranked.filter(p=>!gaveUp(p))
  const title=players.length===1||!stayed.length?'Game over':stayed.length>1&&total(stayed[0])===total(stayed[1])?'Tie game':stayed[0].name+' wins!'
  modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),gameId?'Continue':'Play again',()=>gameId?lobby():setup())
+ showResults(stayed.map(saveResult),mode)
  if(view){
    const best=stayed.length?total(stayed[0]):-1
    $('#podium').hidden=false
@@ -769,6 +787,7 @@ function clearShot(){
  busy=false;document.body.classList.remove('busy')
 }
 function modal(title,text,label,action){
+ $('#highlights').hidden=true
  $('#setup').hidden=$('#podium').hidden=$('#guide').hidden=true
  $('dialog h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
  $('#ok').onclick=()=>{dlg.close();action?.()};if(!dlg.open)dlg.showModal()
@@ -813,12 +832,22 @@ function leaveIntro(inviting){
  closeIntro()
  setup(saved.length?inviting?saved.slice(0,1):saved:[{name:'',hand:1,bumpers:false}],inviting)
 }
+$('#records').onclick=()=>{
+ const saved=lastLineup()
+ openProgress(saved.map((p,i)=>p.name||'Player '+(i+1)),modes[0],(index,name)=>{
+   closeIntro()
+   const profile=savedBowler(name)
+   setup([profile??{name,hand:1,bumpers:false}])
+   pickedMode=index;showChoices()
+ })
+}
 $('#play').onclick=()=>leaveIntro(false)
 $('#resume').onclick=resume
 $('#friends').onclick=()=>leaveIntro(true)
 $('#rules').onclick=()=>$('#help').click()
 $('#intro').oncancel=e=>e.preventDefault()
 function restart(settings=players){
+ match=newMatch()
  song(false)
  gameId=0;called='';rolls=[];played=0;throws.clear();shot=target=null
  players=settings.map(({name,hand,bumpers,granny,skin,look})=>({name,hand,bumpers,granny,skin:skin??0,look:look??cast[0].look,frames:[[]]}))
@@ -1040,6 +1069,7 @@ place.oninput=()=>{offset=place.value/100*reachable();adjust();update()}
 for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,unlock,true)
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')})
 window.onkeydown=e=>{
+ if($('#career').open)return
  if(greeting&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
  if(waitingOpen()){if(e.key==='Escape')closeWaiting();return}
  if(drag?.held&&!['Shift','Control','Alt','Meta'].includes(e.key)){putDown(e.key==='Escape');if(e.key==='Escape')return}
@@ -1259,11 +1289,11 @@ cv.onpointercancel=e=>{
 // A controller does what the drags do. See pad.js for the buttons.
 controller({
  used:unlock,
- menu:()=>['#school','#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#career','#school','#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
-   const menu=['#school','#locker','dialog','#lobby'].map($).find(d=>d.open)
+   const menu=['#career','#school','#locker','dialog','#lobby'].map($).find(d=>d.open)
    if(greeting)greeting()
-   else if(menu)[...menu.querySelectorAll('#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
+   else if(menu)[...menu.querySelectorAll('#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
    else if(waitingOpen())closeWaiting()
    else if(look.active)faceLane()
    else document.dispatchEvent(new Event('skip'))

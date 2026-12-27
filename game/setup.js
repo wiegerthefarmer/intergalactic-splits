@@ -25,6 +25,10 @@ function save(data){
  try{localStorage.setItem(key,JSON.stringify({known:named(data.known),lineup:named(data.lineup)}))}catch{}
 }
 export const lastLineup=()=>load().lineup
+export function savedBowler(name){
+ const {lineup,known}=load()
+ return lineup.find((p,i)=>same(p.name||'Player '+(i+1),name))??known.find(p=>same(p.name,name))
+}
 export function remember(players){
  const lineup=players.map(({name,hand,bumpers,granny,skin,look})=>({name:isDefault(name)?'':name,hand,bumpers,granny,skin,look}))
  const known=[]
