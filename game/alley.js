@@ -1,0 +1,302 @@
+import * as T from 'three'
+
+const mix=T.MathUtils.lerp, smooth=x=>T.MathUtils.smoothstep(x,0,1)
+const v=(...args)=>new T.Vector3(...args)
+const solid=color=>new T.MeshBasicMaterial({color})
+const enamel=(color,extra={})=>new T.MeshPhongMaterial({color,shininess:42,...extra})
+function texture(w,h,paint){
+ const surface=document.createElement('canvas')
+ surface.width=w;surface.height=h
+ paint(surface.getContext('2d'),w,h)
+ const tex=new T.CanvasTexture(surface)
+ tex.colorSpace=T.SRGBColorSpace
+ return tex
+}
+function wood(c,w,h){
+ for(let x=0;x<w;x+=32){
+   for(let y=-Math.random()*500;y<h;){
+     const len=360+Math.random()*650
+     c.fillStyle='hsl('+(31+Math.random()*6)+' 66% '+(55+Math.random()*14)+'%)'
+     c.fillRect(x,y,32,len+1)
+     c.fillStyle='#64270966';c.fillRect(x,y,32,2);c.fillRect(x,y,1.4,len)
+     for(let i=0;i<240;i++){
+       c.fillStyle=Math.random()<.5?'#75290a18':'#ffefd323'
+       c.fillRect(x+Math.random()*31,y+Math.random()*len,.3+Math.random(),Math.random()*155)
+     }
+     y+=len
+   }
+ }
+}
+function mural(c,w,h){
+ const sky=c.createLinearGradient(0,0,0,h)
+ ;['#0a0826','#261054','#77139e','#fd418c'].forEach((col,i)=>sky.addColorStop(i/3,col))
+ c.fillStyle=sky;c.fillRect(0,0,w,h)
+ c.fillStyle='#fff'
+ for(let i=0;i<1200;i++)c.fillRect(Math.random()*w,Math.random()*h,Math.random()*3,2)
+ c.translate(w/2,0)
+ const sun=c.createLinearGradient(0,150,0,900)
+ sun.addColorStop(0,'#fff69c');sun.addColorStop(.43,'#ff9230');sun.addColorStop(1,'#ff287c')
+ c.shadowColor='#ff415d';c.shadowBlur=95;c.fillStyle=sun
+ c.beginPath();c.arc(0,605,370,0,7);c.fill();c.shadowBlur=0
+ for(let i=0;i<10;i++){c.fillStyle='#93116c';c.fillRect(-370,530+i*47,740,i*2+4)}
+ for(let j=0;j<3;j++){
+   let a=-w/2,b=h
+   while(a<w/2){
+     let x=a+60+Math.random()*180,y=h-55-Math.min(1,Math.abs(x)/670)*(130+Math.random()*420)*(1-j*.28)
+     c.fillStyle=['#70238e','#39135c','#130e33'][j]
+     c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.lineTo(x,h);c.lineTo(a,h);c.fill()
+     c.strokeStyle='#ff75ee';c.lineWidth=3;c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke()
+     c.fillStyle='#f555ff33';c.lineTo(x-50,y+130);c.fill()
+     a=x;b=y
+   }
+ }
+}
+function marble(c,w,h){
+ const img=c.createImageData(w,h)
+ for(let i=0;i<w*h;i++){
+   const a=i%w/w*Math.PI*2,b=Math.floor(i/w)/h*Math.PI
+   const x=6*Math.sin(b)*Math.cos(a),y=6*Math.cos(b),z=6*Math.sin(b)*Math.sin(a)
+   const n=x+.7*y+2*Math.sin(y+z*.6)+.4*Math.sin(y*3-x+z)+Math.sin(x*5+z)*.12
+   const t=.5+.5*Math.sin(n*2),k=Math.pow(.5+.5*Math.cos(5*n),4)
+   img.data.set([47+t*94+k*54,6+t*11+k*52,99+t*156,255],i*4)
+ }
+ c.putImageData(img,0,0)
+}
+export function alley(canvas,context){
+ const renderer=new T.WebGLRenderer({canvas,context,antialias:true,alpha:false})
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.025,65)
+ scene.background=new T.Color('#0b081f')
+ const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,28,18)
+ function mesh(geo,mat,x=0,y=0,z=0,parent=scene){
+   const obj=new T.Mesh(geo,mat);obj.position.set(x,y,z);parent.add(obj);return obj
+ }
+ function box(mat,x,y,z,w,h,d,parent){
+   const obj=mesh(cube,mat,x,y,z,parent);obj.scale.set(w,h,d);return obj
+ }
+ function oval(mat,x,y,z,w,h,d,parent){
+   const obj=mesh(sphere,mat,x,y,z,parent);obj.scale.set(w,h,d);return obj
+ }
+ const navy=enamel(0x18142c),dark=solid(0x0b081c),cyan=solid(0x56ffff),pink=solid(0xff50ae)
+ scene.add(new T.HemisphereLight(0xffefff,0xb497ea,1.42))
+ function light(x,y,z,col,power){
+   const lamp=new T.DirectionalLight(col,power);lamp.position.set(x,y,z);scene.add(lamp)
+ }
+ light(3,6,2,0xfff1d8,2.1);light(-4,3,-3,0x84dfff,2.5);light(4,1,-4,0xff47e9,2)
+ const deck=new T.Group();scene.add(deck)
+ const boards=texture(1024,2048,wood)
+ boards.wrapS=boards.wrapT=T.RepeatWrapping;boards.anisotropy=8
+ const mirror=new T.WebGLRenderTarget(640,360)
+ const floorGeo=new T.PlaneGeometry(1,1)
+ function floor(x,z,w,d,tint,strength){
+   const mat=new T.ShaderMaterial({
+     uniforms:{wood:{value:boards},shine:{value:mirror.texture},tint:{value:new T.Color(tint)},strength:{value:strength},repeatUV:{value:new T.Vector2(w/2,d/6)}},
+     vertexShader:`varying vec2 grain;varying vec4 pos;void main(){
+       grain=uv;pos=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=pos;}`,
+     fragmentShader:`uniform sampler2D wood,shine;uniform vec3 tint;uniform float strength;
+       uniform vec2 repeatUV;varying vec2 grain;varying vec4 pos;
+       void main(){
+         vec3 base=texture2D(wood,grain*repeatUV).rgb*tint;
+         vec2 uv=pos.xy/pos.w*vec2(.5,-.5)+.5;
+         uv.y+=.009*(base.r-.5);
+         vec3 reflection=texture2D(shine,uv).rgb;
+         float light=.8+.18*cos(grain.y*32.);
+         gl_FragColor=vec4(base*light+reflection*strength,1.);
+         #include <colorspace_fragment>
+       }`
+   })
+   const p=mesh(floorGeo,mat,x,0,z,deck);p.rotation.x=-Math.PI/2;p.scale.set(w,d,1)
+ }
+ floor(0,5,34,10,0x906998,.09)
+ box(dark,0,-.2,-11,34,.05,22,deck)
+ box(navy,0,6,-7,34,.3,36)
+ // Side walls and the masking units at the back of the pin decks.
+ for(const sign of [-1,1]){
+   box(navy,sign*13.2,2.9,-7,.22,6.3,33)
+   box(navy,sign*12.1,3.5,-22.75,2.25,5.4,.08)
+   for(let row=0;row<3;row++){
+     box(row===1?cyan:pink,sign*13.06,2.25+row*.2,-7,.05,.044,33)
+     box(row===1?cyan:pink,sign*12.1,2.25+row*.2,-22.68,2.25,.044,.05)
+   }
+   for(let n=0;n<8;n++){
+     box(dark,sign*13,3,-21+n*4,.34,6,.28)
+     box(cyan,sign*12.82,3.85,-21+n*4,.018,1.98,.06)
+   }
+ }
+ const graphic=texture(4096,1024,mural)
+ box(new T.MeshBasicMaterial({map:graphic}),0,3.52,-22.7,22,5.3,.08)
+ box(dark,0,.43,-22.39,28,1.1,.12)
+ box(dark,0,1.13,-21.7,33,.54,1.9)
+ box(pink,0,1.42,-20.72,33,.04,.06)
+ box(cyan,0,.87,-20.72,33,.024,.06)
+ const pinGeo=new T.LatheGeometry([[0,0],[.072,0],[.083,.019],[.113,.09],[.124,.14],[.122,.19],[.107,.234],[.077,.29],[.055,.341],[.05,.377],[.054,.409],[.073,.447],[.077,.478],[.069,.507],[.047,.535],[0,.549]].map(([x,y])=>new T.Vector2(x,y-.245)),24)
+ const stripes=texture(8,256,c=>{c.fillStyle='#fff';c.fillRect(0,0,8,256);c.fillStyle='#ff0025';for(const y of [83,108])c.fillRect(0,y,8,15)})
+ const porcelain=enamel(0xffffff,{map:stripes,specular:0x888888})
+ const shade=texture(128,128,c=>{
+   const g=c.createRadialGradient(64,64,5,64,64,64)
+   g.addColorStop(0,'#13042dde');g.addColorStop(1,'#12052000')
+   c.fillStyle=g;c.fillRect(0,0,128,128)
+ })
+ const shadow=new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false})
+ function contact(size){
+   const o=mesh(floorGeo,shadow,0,.006,0,deck);o.rotation.x=-Math.PI/2;o.scale.set(size,size*1.4,1);return o
+ }
+ const pins=Array.from({length:10},()=>({obj:mesh(pinGeo,porcelain),shadow:contact(.47)}))
+ const other=enamel(0x9681ae,{map:stripes})
+ const extras=new T.InstancedMesh(pinGeo,other,80);scene.add(extras)
+ let count=0
+ const laneSpacing=2.86
+ for(let i=-4;i<=4;i++){
+   const x=i*laneSpacing
+   floor(x,-10.8,2,21.6,i?0x9066aa:0xffeddb,i?.24:.42)
+   box(dark,x,.006,0,2.84,.012,.095)
+   if(!i)box(cyan,x,.012,.06,2.8,.009,.018)
+   for(const sign of [-1,1]){
+     box(navy,x+sign*1.35,.02,-10.8,.16,.17,21.6)
+     box(i?pink:cyan,x+sign*1.33,.113,-10.8,.03,.014,21.6)
+     box(navy,x+sign*1.13,-.13,-10.8,.27,.06,21.6)
+   }
+   if(i)for(let row=0;row<4;row++)for(let k=0;k<=row;k++)
+     extras.setMatrixAt(count++,new T.Matrix4().makeTranslation(x+(k-row/2)*.396,.245,-20-row*.344))
+   const number=texture(512,128,c=>{
+     c.fillStyle='#0f0b22';c.fillRect(0,0,512,128);c.font='italic 900 100px sans-serif';c.textAlign='center'
+     c.shadowColor='#fc299c';c.shadowBlur=20;c.fillStyle='#fff';c.fillText('0'+(i+5),256,101)
+     c.fillStyle='#ff68d9';c.font='bold 88px sans-serif';c.fillText('»',88,95);c.fillText('«',424,95)
+   })
+   box(new T.MeshBasicMaterial({map:number}),x,1.14,-20.72,1.93,.46,.05)
+   for(let n=0;n<5;n++){
+     box(navy,x,5.52,3-n*5,.68,.2,4.7)
+     box(n%2?cyan:pink,x,5.4,3-n*5,.19,.05,4.4)
+   }
+ }
+ for(let i=-3;i<=3;i++){
+   oval(dark,i*.215,.005,1.64,.034,.004,.034)
+   const arrow=mesh(new T.ConeGeometry(.054,.27,4),dark,i*.22,.003,-5.4+Math.abs(i)*.42)
+   arrow.rotation.x=-Math.PI/2;arrow.scale.z=.06
+ }
+ const guide=solid(0xfff5d6)
+ const trail=Array.from({length:38},()=>{
+   const dot=mesh(new T.SphereGeometry(1,8,5),guide)
+   dot.scale.set(.021,.008,.042)
+   return dot
+ })
+ const ball=new T.Group();scene.add(ball)
+ mesh(new T.SphereGeometry(.185,56,36),enamel(0xffffff,{map:texture(512,256,marble),specular:0xb2a4ce,shininess:132}),0,0,0,ball)
+ for(const [x,y,r] of [[-.04,.058,.017],[.024,.066,.017],[.013,-.022,.023]]){
+   const p=v(x,y,Math.sqrt(.185**2-x*x-y*y))
+   const hole=oval(dark,...p.toArray(),r,r,.003,ball)
+   hole.quaternion.setFromUnitVectors(v(0,0,1),p.normalize())
+ }
+ const ballShadow=contact(.6)
+ const skin=enamel(0xce7147),cuff=enamel(0x1bc6b7),sleeve=enamel(0xff8d15)
+ const up=v(0,1,0)
+ function bone(a,b,r,mat,parent){
+   const p=mesh(new T.CylinderGeometry(r,r*.91,1,16),mat,0,0,0,parent)
+   p.position.lerpVectors(a,b,.5)
+   p.scale.y=a.distanceTo(b)
+   p.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize())
+ }
+ function arm(sign){
+   const g=new T.Group();scene.add(g);g.scale.x=sign
+   oval(skin,.147,-.097,.027,.068,.076,.099,g)
+   const wrist=v(.168,-.12,.06),elbow=v(.44,-.48,.69)
+   bone(wrist,elbow,.075,skin,g)
+   oval(skin,.163,-.122,.045,.078,.074,.09,g)
+   bone(wrist.clone().lerp(elbow,.31),wrist.clone().lerp(elbow,2.65),.107,sleeve,g)
+   bone(wrist.clone().lerp(elbow,.22),wrist.clone().lerp(elbow,.35),.101,navy,g)
+   bone(wrist.clone().lerp(elbow,.24),wrist.clone().lerp(elbow,.28),.104,cuff,g)
+   for(let i=0;i<4;i++){
+     const a=v(.152,-.104,.066-i*.038),b=v(.094,-.157,.09-i*.043),d=v(.032,-.173,.082-i*.043)
+     bone(a,b,.022,skin,g);bone(b,d,.021,skin,g)
+     for(const point of [b,d])oval(skin,...point.toArray(),.021,.021,.021,g)
+   }
+   const tip=v(.097,.022,.155)
+   const joint=v(.143,-.029,.125)
+   bone(v(.166,-.082,.076),joint,.034,skin,g)
+   oval(skin,...joint.toArray(),.033,.033,.033,g)
+   bone(joint,tip,.028,skin,g)
+   oval(skin,...tip.toArray(),.027,.029,.026,g)
+   const knee=oval(enamel(0x2c245b),0,0,0,.204,.31,.37)
+   return {g,knee,sign}
+ }
+ const arms=[arm(-1),arm(1)]
+ // Batch repeated architecture while leaving moving parts independent.
+ for(const material of [navy,dark,cyan,pink]){
+   const group=scene.children.filter(o=>o.geometry===cube&&o.material===material)
+   const batch=new T.InstancedMesh(cube,material,group.length)
+   group.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);scene.remove(o)})
+   scene.add(batch)
+ }
+ const reflectionCam=cam.clone()
+ let aspect
+ function resize(){
+   aspect=innerWidth/innerHeight
+   renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2100000/(innerWidth*innerHeight))))
+   renderer.setSize(innerWidth,innerHeight,false)
+   mirror.setSize(Math.ceil(innerWidth*.5),Math.ceil(innerHeight*.5))
+   cam.aspect=aspect
+ }
+ // Preserve the physical scale of the final pin deck.
+ const distance=z=>z+6*Math.min(1,z/13.45)
+ function draw({granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin}){
+   const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
+   const chase=smooth(z/13.8),close=smooth(z/3)
+   const eye=mix(granny?1.84:2.64,1.24,step)
+   const pitch=mix(granny?.187:.246,.336,step)
+   const start=granny?4.65:5.68
+   // Track from behind without overtaking the ball. Ease to a stop at the deck.
+   const behind=mix(start,2.13,step)+2.15*smooth(z/5)
+   const travel=z<12?distance(z):distance(12)+2.4*(1-Math.exp(-(z-12)*.6))
+   cam.fov=mix(aspect<.85?62:51,aspect<.85?50:41,chase)
+   cam.updateProjectionMatrix()
+   cam.position.set(offset*(1-chase),mix(eye,1.05,close)+.45*chase,behind-travel)
+   cam.rotation.order='YXZ'
+   cam.rotation.set(-mix(pitch,.166,close)-.042*chase,-Math.atan2(offset*(1-chase),24),0)
+   cam.updateMatrixWorld()
+   const t=body?.z??z
+   const pos=v(body?.x??(gutter?ditch:path(z)),body?.y??(gutter?.08:.185),-distance(t))
+   const reach=Math.max(1.31,.81/aspect)
+   const grip=v(granny?0:Math.min(.39,aspect*.42),granny?-.18:-.155,-reach)
+   grip.y-=wind*.133;grip.z+=wind*.1
+   cam.localToWorld(grip)
+   ball.position.copy(grip).lerp(pos,smooth(q))
+   ball.rotation.set(-z*6.7-wind*.6,-spin*z*.003,spin*z*.009)
+   ball.visible=t<16.3&&ball.position.y>-.34
+   ballShadow.position.set(ball.position.x,.009,ball.position.z)
+   ballShadow.visible=ball.visible&&q>.9
+   for(const {g,knee,sign} of arms){
+     g.visible=(granny||sign>0)&&follow<1
+     const open=Math.max(0,(follow-.52)/.48)
+     g.position.copy(ball.position)
+     g.position.z+=open*(1+distance(z))
+     g.position.x+=sign*open*.31
+     g.position.y+=open*.4
+     g.rotation.x=-.14-.78*step
+     knee.visible=granny&&follow<.72
+     knee.position.copy(cam.localToWorld(v(sign*Math.min(.64,aspect*.95),-.52-step*.24,-1.02)))
+   }
+   trail.forEach((p,i)=>{
+     p.visible=!busy
+     const a=.16+i*.337
+     p.position.set(path(a),.014,-distance(a))
+   })
+   pins.forEach(({obj,shadow},i)=>{
+     const p=state[i]
+     obj.visible=!!p&&!(p.height<-.35)
+     shadow.visible=obj.visible
+     if(!obj.visible)return
+     obj.position.set(p.x,p.height??.245,-distance(p.z))
+     shadow.position.set(p.x,.006,obj.position.z)
+     const rot=p.body?.quaternion
+     if(rot)obj.quaternion.set(-rot.x,-rot.y,rot.z,rot.w)
+     else obj.quaternion.identity()
+   })
+   reflectionCam.copy(cam)
+   reflectionCam.position.y*=-1
+   reflectionCam.rotation.x*=-1
+   deck.visible=false
+   renderer.setRenderTarget(mirror);renderer.render(scene,reflectionCam)
+   deck.visible=true
+   renderer.setRenderTarget(null);renderer.render(scene,cam)
+ }
+ return {resize,draw}
+}

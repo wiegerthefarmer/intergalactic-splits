@@ -1,6 +1,8 @@
+import {alley} from './alley.js'
 import {impact} from './physics.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
-let c=cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,orb,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
+const gl=cv.getContext('webgl2',{antialias:true,alpha:false}),view=gl?alley(cv,gl):null
+let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,orb,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
 function grad(x,y,u,v,...colors){let g=c.createLinearGradient(x,y,u,v);colors.forEach((a,i)=>g.addColorStop(i/(colors.length-1),a));return g}
 function box(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
 function oval(x,y,w,h,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
@@ -8,6 +10,7 @@ function poly(f,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts
 function glow(color,r=12){c.shadowColor=color;c.shadowBlur=r}
 function surface(w,h){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
 function resize(){
+ if(view){L=Math.min(innerWidth*.4,innerHeight*.55);view.resize();draw();return}
  W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio,2);cv.width=W*d;cv.height=H*d;c.scale(d,d)
  Y=Math.max(H*.414,W<=900&&H>570?205:125);B=H-(H>570?174:78);L=Math.min(W*.39,H*.61);F=Math.min(L*.4,Math.max(98,W*.103),H*.19)
  seed=23
@@ -108,6 +111,7 @@ $('#classic').onclick=()=>chooseStyle(false)
 $('#granny').onclick=()=>chooseStyle(true)
 function path(t){let q=t/14;return offset+aim.value*.011*q+spin.value*(granny?.003:.006)*q*q*q}
 function draw(){
+ if(view)return view.draw({granny,z,offset,wind,follow,path,busy,pins,ball,gutter,ditch,spin:+spin.value})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -176,7 +180,7 @@ function roll(v=10){
  if(window.AudioContext){ac??=new AudioContext();ac.resume()}
  busy=true;document.body.classList.add('busy')
  let last=performance.now(),carry=0,elapsed=0,after=0
- const startWind=wind,duration=granny?.56:.36
+ const startWind=wind,duration=granny?.83:.72
  if(granny)v*=.78
  function tick(now){
    const dt=Math.min(.08,(now-last)/1000)
@@ -259,6 +263,7 @@ function sample(e){
  }
  if(!drag.swing){
    drag.swing=true
+   document.body.classList.add('swinging')
    if(dy<50)drag.time=Math.max(drag.time,e.timeStamp-65)
    drag.origin=(offset-drag.offset)*L
    if(Math.abs(drag.origin)<12){offset=drag.offset;drag.origin=0}
@@ -290,11 +295,12 @@ cv.onpointerup=e=>{
  sample(e)
  const release=drag.y-e.clientY>44
  drag=null
+ document.body.classList.remove('swinging')
  if(release)roll(6.5+power*8.5)
  else{wind=0;update()}
 }
-cv.onpointercancel=()=>{drag=null;wind=0;update()}
-window.onresize=resize;marble();rack();resize();update()
+cv.onpointercancel=()=>{document.body.classList.remove('swinging');drag=null;wind=0;update()}
+window.onresize=resize;if(!view)marble();rack();resize();update()
 document.fonts.ready.then(draw)
 
 // Foreground poses use the held ball radius as a common scale.
