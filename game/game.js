@@ -184,6 +184,7 @@ function path(t){
  // Mirror the lateral travel at each rail, including multiple banks.
  return bumpers?boundary-Math.abs(((x+boundary*5)%(boundary*4))-2*boundary):x
 }
+const backgroundPins=freshRack()
 function draw(){
  if(view)return view.draw({granny,z,offset,wind,follow,path,busy,pins,ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase})
  if(!bg)return
@@ -199,7 +200,7 @@ function draw(){
  c.drawImage(floor,-pad,0,W+2*pad,H);c.restore()
  c.translate(W/2,0)
  c.globalAlpha=.86;for(let j=-5;j<=5;j++)if(j){
- for(let i=3;i>=0;i--)for(let k=0;k<=i;k++)pin(j*2.72*F+(k-i/2)*.46*F,yAt(14+i*.43),F*.56)
+ for(const p of backgroundPins)pin((j*2.72+p.x)*F,yAt(p.z),F*.56)
  }
  c.globalAlpha=1
  for(let p of [...pins].sort((a,b)=>b.z-a.z)){

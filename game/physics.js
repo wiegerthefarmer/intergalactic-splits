@@ -1,9 +1,12 @@
 import {World, Vec3, Body, Sphere, Cylinder, Box, Material, ContactMaterial} from 'cannon-es'
 
+// A 41.5-inch lane spans two world units. Pin centers form 12-inch triangles.
+const spacing=2*12/41.5
+const rowDepth=spacing*Math.sqrt(3)/2
 export function freshRack(){
   const pins=[]
   for(let row=3;row>=0;row--)for(let i=0;i<=row;i++){
-    pins.push({x:(i-row/2)*.48,z:14+row*.416})
+    pins.push({x:(i-row/2)*spacing,z:14+row*rowDepth})
   }
   return pins
 }
