@@ -1,6 +1,6 @@
 import {gesture} from './trails.js'
 import {balls} from './balls.js'
-import {noise,sfx,unlock,mute} from './effects.js'
+import {sfx,unlock,mute} from './effects.js'
 import {alley} from './alley.js'
 import {impact,freshRack,pinCenter} from './physics.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
@@ -295,7 +295,7 @@ function readouts(){
 let gutter=false,ditch,ball,simulate,follow=0,wind=0,power=0
 function roll(v=9.75){
  if(busy||dlg.open||drag||look.active)return
- unlock();sfx('step')
+ unlock()
  let bank=0
  trace.push({x:offset,z:0})
  busy=true;document.body.classList.add('busy')
@@ -313,7 +313,7 @@ function roll(v=9.75){
      follow=q*q*.52
      draw();raf=requestAnimationFrame(tick);return
    }
-   if(!z){sfx('land');noise(15/v,195,.73)}
+   if(!z){sfx('roll',v)}
    wind=0;follow=Math.min(1,.52+(elapsed-duration)*2.5)
    carry+=dt
    while(carry>=1/240){
@@ -456,8 +456,8 @@ function adjust(){
  if(performance.now()-lastClick>85){sfx('adjust');lastClick=performance.now()}
 }
 aim.oninput=spin.oninput=()=>{adjust();update()}
-document.addEventListener('pointerdown',unlock)
-document.addEventListener('keydown',unlock)
+// A touch only counts as a user gesture once the finger lifts.
+for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,unlock,true)
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')})
 window.onkeydown=e=>{
  if(busy||drag||dlg.open)return
