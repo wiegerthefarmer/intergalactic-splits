@@ -40,8 +40,10 @@ export function controller(game){
      if(tap(1))game.back()
      if(game.looking()){game.turn(-trim(Math.abs(rx)>Math.abs(lx)?rx:lx)*dt*2.4,-trim(Math.abs(ry)>Math.abs(ly)?ry:ly)*dt*1.6)}
      else if(game.ready()){
-       if(trim(lx))game.move(trim(lx)*dt*.9)
-       const aim=(down[15]?1:0)-(down[14]?1:0);if(aim)game.aim(aim*dt*45)
+       // The left stick does one thing at a time: sideways moves the ball, and
+       // up or down turns the angle right or left.
+       if(Math.abs(lx)>=Math.abs(ly)){if(trim(lx))game.move(trim(lx)*dt*.9)}
+       else if(trim(ly))game.aim(-trim(ly)*dt*45)
        const bend=(down[5]?1:0)-(down[4]?1:0);if(bend)game.hook(bend*dt*70)
        const pace=(down[12]?1:0)-(down[13]?1:0);if(pace)game.pace(pace*dt*4)
        if(tap(2))game.rails();if(tap(3))game.style()

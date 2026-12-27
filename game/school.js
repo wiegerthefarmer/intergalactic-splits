@@ -167,11 +167,8 @@ function gamepad(c,side,lesson,at,doing){
  if(lesson.hold)button('Hold '+lesson.hold.toLowerCase(),at('swipe')>0&&at('swipe')<1)
  const still=!lesson.swipe
  if(doing('place')||still&&lesson.place){ring('Left stick');stick(doing('place')?Math.sin(Math.PI*at('place'))*Math.sign(lesson.place)*hand*(r-14):0,0);return}
- if(doing('angle')||still){
-   const n=Math.sign(lesson.angle)*hand,lit=doing('angle')
-   for(const [a,b,w,h] of [[-r*.3,-r*.9,r*.6,r*1.8],[-r*.9,-r*.3,r*1.8,r*.6]]){c.beginPath();c.roundRect(mid+a,y+b,w,h,7);c.fillStyle='#38335c';c.fill()}
-   dot(c,mid+n*r*.62,y,13,lit?aqua:'#ffffff20');label(c,n>0?'→':'←',mid+n*r*.62,y+1,lit?'#101027':'#fff',17);label(c,'D-pad',mid,y+r+24,'#fff',14);return
- }
+ // Up turns the angle right and down turns it left.
+ if(doing('angle')||still){ring('Left stick');stick(0,doing('angle')?-Math.sin(Math.PI*at('angle'))*Math.sign(lesson.angle)*hand*(r-14):0);return}
  ring('Right stick')
  const flick=q=>{
    // Pull back for the first half, then flick forward along the shape.

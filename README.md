@@ -31,7 +31,7 @@ Each drag does one of these, decided by its first movement. Every throw strays s
 
 For precise shots, adjust the sliders and select **Roll** or press **Space**. Use the left and right arrow keys for the angle, hold **Shift** with them to move, and press **A** or **D** to change the hook. **Q** and **E** break the ball earlier or later, **W** and **S** change the speed, **F** adds loft and **X** makes a spinner.
 
-With a game controller, move with the left stick, aim with the D-pad, then pull the right stick back and flick it forward to throw. It reads curves the way a swipe does. **A** throws a shot set up with the buttons: bumpers for hook, D-pad up and down for speed, left trigger for loft, right trigger for a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
+With a game controller, push the left stick sideways to move and up or down to turn the angle right or left, then pull the right stick back and flick it forward to throw. It reads curves the way a swipe does. **A** throws a shot set up with the buttons: bumpers for hook, D-pad up and down for speed, left trigger for loft, right trigger for a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
 
 ## Playing on separate phones
 
