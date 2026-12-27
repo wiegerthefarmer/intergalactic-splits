@@ -152,6 +152,9 @@ export function alley(canvas,context){
    box(dark,x,.006,0,2.84,.012,.095)
    if(!i)box(cyan,x,.012,.06,2.8,.009,.018)
    for(const sign of [-1,1]){
+     // Sideboards flank the end of the lane and continue into the pit.
+     box(navy,x+sign*1.29,.422,-20.91,.12,.9,2.83)
+     box(i?pink:cyan,x+sign*1.29,.878,-20.91,.115,.018,2.83)
      box(navy,x+sign*1.35,.02,-10.8,.16,.17,21.6)
      box(i?pink:cyan,x+sign*1.33,.113,-10.8,.03,.014,21.6)
      box(navy,x+sign*1.13,-.13,-10.8,.27,.06,21.6)
@@ -290,7 +293,7 @@ export function alley(canvas,context){
    pins.forEach(({obj,shadow},i)=>{
      const p=state[i]
      obj.visible=!!p&&!(p.height<-.35)
-     shadow.visible=obj.visible
+     shadow.visible=obj.visible&&p.z<15.6&&Math.abs(p.x)<1
      if(!obj.visible)return
      obj.position.set(p.x,p.height??.245,-distance(p.z))
      shadow.position.set(p.x,.006,obj.position.z)
