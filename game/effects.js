@@ -1,7 +1,9 @@
 // The throw and pins are recordings from clips.js.
 import {clips,clipRate} from './clips.js'
+import {voices,voiceRate} from './voices.js'
+import {cues} from './music.js'
 const rate=44100,recorded={}
-let audio,master,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
+let audio,master,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling,nextPing=0
 // By default iOS silences Web Audio with the ringer switch. The game has its
 // own mute button, so ask for playback and hand the speaker back when muted.
 function session(){
@@ -21,12 +23,12 @@ export function unlock(){
    limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20
    limiter.attack.value=.002;limiter.release.value=.08
    master.connect(limiter).connect(audio.destination)
-   for(const name in clips){
-     const bytes=atob(clips[name]),buffer=audio.createBuffer(1,bytes.length/2,clipRate)
+   for(const [set,setRate,prefix] of [[clips,clipRate,''],[voices,voiceRate,'say-']])for(const name in set){
+     const bytes=atob(set[name]),buffer=audio.createBuffer(1,bytes.length/2,setRate)
      const out=buffer.getChannelData(0)
      for(let i=0;i<out.length;i++)
        out[i]=((bytes.charCodeAt(2*i)|bytes.charCodeAt(2*i+1)<<8)<<16>>16)/32768
-     recorded[name]=buffer
+     recorded[prefix+name]=buffer
    }
    audio.onstatechange=()=>{
      if(audio.state!=='running')return
@@ -66,6 +68,7 @@ function strike(out,at,modes,level=1,pitch=1){
  }
 }
 const recipes={
+ ...cues(rate),
  tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out}
 }
 const made={}
@@ -157,6 +160,45 @@ function pinContact(){
  }
  lastPin=now;contacts++
 }
+// Bells climb with the count, spaced so that a full rack becomes a quick run.
+// Big racks ring only some of the pins, and the crash rolls on as more go down.
+const scale=[0,2,4,7,9,12,14,16,19,24]
+let lastCrash=0
+function pinBell({count,total}){
+ if(!audio)return
+ const now=audio.currentTime,rungs=Math.min(total,20)
+ if(total>10&&count>12&&now-lastCrash>.32){
+   lastCrash=now
+   play('strike',.8,{offset:.05,pan:Math.random()*.8-.4})
+ }
+ const rung=Math.ceil(count/total*rungs)
+ if(rung===Math.ceil((count-1)/total*rungs))return
+ nextPing=Math.max(now,nextPing+.05)
+ const step=Math.ceil(rung/rungs*10)
+ play('ping',.13+step*.011,{delay:nextPing-now,pitch:2**((scale[step-1]-12)/12)})
+}
+// Each strike in a row lifts the fanfare a whole tone, up to three times.
+export function celebrate(kind,streak=1){
+ if(!audio||muted||document.hidden)return
+ const delay=Math.max(0,Math.min(.25,nextPing-audio.currentTime))
+ if(kind==='strike'){
+   play('fanfare',.62,{delay,pitch:2**(Math.min(3,streak-1)/6)})
+   play('say-'+(['strike','double','turkey'][streak-1]??'fire'),.95,{delay:delay+.3})
+ }else if(kind==='spare'){
+   play('lift',.55,{delay});play('say-spare',.95,{delay:delay+.16})
+ }else if(kind==='good'){
+   play('good',.45);play('say-nice',.85,{delay:.1})
+ }else{
+   play('finale',.6)
+   if(kind==='perfect')play('say-perfect',1,{delay:1.05})
+ }
+}
+// The same crash at half speed for the replay. Returns a way to cut it short.
+export function slowCrash(){
+ if(!audio||muted||document.hidden)return
+ const voice=play('strike',1.5,{pitch:.5,cut:2600})
+ return ()=>voice?.gain.setTargetAtTime(0,audio.currentTime,.06)
+}
 export function sfx(type,arg=0){
  if(!audio||muted||document.hidden)return
  const pan=Math.sign(arg)*.68,far=1/(1+Math.abs(arg)*.3)
@@ -165,6 +207,7 @@ export function sfx(type,arg=0){
    case 'adjust':play('tick',.25,{pitch:.8});break
    case 'roll':rollBall(arg);break
    case 'pins':pinContact();break
+   case 'pinDown':pinBell(arg);break
    case 'gutter':stopRoll(.35);break
    // Fallen pins knock together: the loose end of the strike recording.
    case 'sweep':play('strike',1.1,{offset:.7});break

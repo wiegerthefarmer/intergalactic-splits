@@ -4,10 +4,18 @@ import {ContactSolver} from './contacts.js'
 // A 41.5-inch lane spans two world units. Pin centers form 12-inch triangles.
 const spacing=2*12/41.5
 const rowDepth=spacing*Math.sqrt(3)/2
-export function freshRack(){
-  const pins=[]
-  for(let row=3;row>=0;row--)for(let i=0;i<=row;i++){
-    pins.push({x:(i-row/2)*spacing,z:14+row*rowDepth})
+const backRow=14+3*rowDepth
+// Every rack is a full triangle. Ten pins stand at regulation spacing. Bigger
+// racks close up a little and the lane widens to keep the same edge margin.
+export function rackShape(count=10){
+  const rows=Math.round((Math.sqrt(8*count+1)-1)/2)
+  const gap=spacing-(spacing-.37)*Math.min(1,(rows-4)/4)
+  return {rows,gap,half:(rows-1)/2*gap+1-1.5*spacing}
+}
+export function freshRack(count=10){
+  const {rows,gap}=rackShape(count),pins=[]
+  for(let row=rows-1;row>=0;row--)for(let i=0;i<=row;i++){
+    pins.push({x:(i-row/2)*gap,z:backRow-(rows-1-row)*gap*Math.sqrt(3)/2})
   }
   return pins
 }
@@ -17,10 +25,13 @@ export function freshRack(){
 export const pinCenter=.253
 // The ball only collides with pins. The code below guides it past the walls.
 const pinGroup=2
+// Where the ball enters the simulation, just short of the head pin.
+export const entry=pins=>Math.min(...pins.map(p=>p.z))-.55
 const up = new Vec3(0,1,0)
-export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
+export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1) {
   const world = new World({gravity:new Vec3(0,-18.6,0),allowSleep:true})
   world.broadphase.useBoundingBoxes=true
+  const crowded=pins.length>10
   const maple=new Material('maple'), resin=new Material('resin'), urethane=new Material('urethane'), rubber=new Material('rubber')
   // USBC pins rebound at .605 to .735 of the impact speed.
   const surfaces={
@@ -38,19 +49,30 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
   }
   // The lane ends just past the back row. Kickbacks enclose the gutters
   // and the lower pit catches dead wood behind the playable deck.
-  panel(maple,0,-.1,12.8,2,.2,5.6)
+  const near=start-3.45,middle=(near+15.6)/2,length=15.6-near
+  panel(maple,0,-.1,middle,2*half,.2,length)
   for(const sign of [-1,1]){
-    panel(rubber,sign*1.29,.2,13.1,.12,1.38,6.4)
-    panel(rubber,sign*1.115,-.22,12.8,.23,.18,5.6)
+    panel(rubber,sign*(half+.29),.2,(near+16.3)/2,.12,1.38,16.3-near)
+    panel(rubber,sign*(half+.115),-.22,middle,.23,.18,length)
   }
-  panel(rubber,0,-.56,15.99,2.5,.18,.78)
-  panel(rubber,0,.12,16.34,2.6,1.42,.15)
-  panel(rubber,0,.96,15.15,2.6,.16,2.4)
+  panel(rubber,0,-.56,15.99,2*half+.5,.18,.78)
+  panel(rubber,0,.12,16.34,2*half+.6,1.42,.15)
+  panel(rubber,0,.96,15.15,2*half+.6,.16,2.4)
   for(const p of pins){
     const b=p.body=new Body({mass:1.55,material:resin,position:new Vec3(p.x,pinCenter+.001,p.z),linearDamping:.04,angularDamping:.12,sleepTimeLimit:.38,collisionFilterGroup:pinGroup})
-    b.addShape(new Cylinder(.082,.046,.112,12),new Vec3(0,.056-pinCenter,0))
+    const base=new Cylinder(.082,.046,.112,12)
+    b.addShape(base,new Vec3(0,.056-pinCenter,0))
+    // Matching cylinders is slow. In a big rack the flat base only meets the
+    // lane, and a sphere stands in for it against other pins.
+    if(crowded){
+      base.collisionFilterGroup=4;base.collisionFilterMask=1
+      const stand=new Sphere(.078)
+      stand.collisionFilterMask=pinGroup
+      b.addShape(stand,new Vec3(0,.08-pinCenter,0))
+    }
     for(const [y,r] of [[.171,.110],[.250,.096],[.339,.067],[.438,.046],[.515,.055],[.588,.069]])
       b.addShape(new Sphere(r),new Vec3(0,y-pinCenter,0))
+    if(crowded)for(const shape of b.shapes)if(shape!==base)shape.collisionFilterGroup=pinGroup
     // Replace Cannon's box approximation after all colliders are attached.
     // Transverse and axial moments from the same profile at 1.55 kg.
     b.inertia.set(.044,.0063,.044)
@@ -64,30 +86,33 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
   }
   // The ball has its real mass, so each pin it strikes slows and deflects it.
   // It stays on the lane: linearFactor removes only the vertical motion.
-  const radius=.185,dt=1/240
+  const radius=.185,dt=crowded?1/120:1/240
   const ball=new Body({mass,material:urethane,shape:new Sphere(radius),allowSleep:false,linearDamping:0,
     collisionFilterMask:pinGroup,
-    position:new Vec3(x,radius,13.45),velocity:new Vec3(side,0,speed),linearFactor:new Vec3(1,0,1)})
+    position:new Vec3(x,radius,start),velocity:new Vec3(side,0,speed),linearFactor:new Vec3(1,0,1)})
   // Its spin comes from rolling, not from pin contact.
   ball.fixedRotation=true
   ball.updateMassProperties()
   world.addBody(ball)
+  // Callers advance 1/240 s at a time. Big racks take one double step instead of two.
+  let odd=false
   return ()=>{
+    if(crowded&&(odd=!odd)===false)return ball.position
     if(ball.world){
       const {x:vx,z:vz}=ball.velocity
       ball.angularVelocity.set(vz/radius,0,-vx/radius)
     }
     world.step(dt)
     const pos=ball.position
-    if(railHit&&pos.z<13.63&&Math.abs(pos.x)>.81&&pos.x*ball.velocity.x>0){
+    if(railHit&&pos.z<start+.18&&Math.abs(pos.x)>half-.19&&pos.x*ball.velocity.x>0){
       const sign=Math.sign(pos.x)
-      pos.x=sign*1.62-pos.x
+      pos.x=sign*2*(half-.19)-pos.x
       ball.velocity.x*=-1
       railHit(sign)
     }
     // An edge shot runs along the sideboard and drops into the pit.
-    if(Math.abs(pos.x)>1.23-radius){
-      pos.x=Math.sign(pos.x)*(1.23-radius)
+    if(Math.abs(pos.x)>half+.23-radius){
+      pos.x=Math.sign(pos.x)*(half+.23-radius)
       ball.velocity.x=0
     }
     if(pos.z>15.6&&ball.world){
@@ -111,7 +136,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
       }
       p.axis=quaternion.vmult(up)
       p.x=position.x;p.z=position.z;p.height=position.y
-      p.down=p.axis.y<.7||position.y<.145||Math.abs(p.x)>1||p.z>15.6||p.z<10.25
+      p.down=p.axis.y<.7||position.y<.145||Math.abs(p.x)>half||p.z>15.6||p.z<start-3.2
       // A rocking pin has not decided whether it falls.
       p.settling=!p.down&&(p.axis.y<.985||angularVelocity.length()>.4)
     }

@@ -1,12 +1,16 @@
 import {gesture} from './trails.js'
-import {balls} from './balls.js'
-import {sfx,unlock,mute} from './effects.js'
+import {skins,picture} from './skins.js'
+import {sfx,celebrate,slowCrash,unlock,mute} from './effects.js'
+import {flair} from './flair.js'
+import {recorder} from './replay.js'
 import {alley} from './alley.js'
 import {playerSetup,lastLineup,remember} from './setup.js'
-import {impact,freshRack,pinCenter} from './physics.js'
+import {impact,freshRack,rackShape,entry,pinCenter} from './physics.js'
+import {themes} from './themes.js'
+import {modes,scores,perfect} from './modes.js'
 import {steady,release} from './throw.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
-const ink=gesture($('#ink')),trace=[]
+const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
  document.body.classList.toggle('gestures',!enabled)
  $('#manual').setAttribute('aria-pressed',String(enabled))
@@ -14,7 +18,7 @@ function manual(enabled){
 manual(!matchMedia('(pointer:coarse), (max-width:700px)').matches)
 $('#manual').onclick=()=>manual(document.body.classList.contains('gestures'))
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false}),view=gl?alley(cv,gl):null
-let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,orb,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
+let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
 function grad(x,y,u,v,...colors){let g=c.createLinearGradient(x,y,u,v);colors.forEach((a,i)=>g.addColorStop(i/(colors.length-1),a));return g}
 function box(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
 function oval(x,y,w,h,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
@@ -22,7 +26,7 @@ function poly(f,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts
 function glow(color,r=12){c.shadowColor=color;c.shadowBlur=r}
 function surface(w,h){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
 function resize(){
- ink.resize()
+ ink.resize();sparks.resize()
  if(view){L=Math.min(innerWidth*.4,innerHeight*.55);view.resize();draw();return}
  W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio,2);cv.width=W*d;cv.height=H*d;c.scale(d,d)
  Y=Math.max(H*.414,W<=900&&H>570?205:125);B=H-(H>570?174:78);L=Math.min(W*.39,H*.61);F=Math.min(L*.4,Math.max(98,W*.103),H*.19)
@@ -88,22 +92,21 @@ function resize(){
  c=cv.getContext('2d')
  draw()
 }
-function marble(){
- orb=surface(500,500);let a=orb.getContext('2d');a.translate(250,250);a.beginPath();a.arc(0,0,248,0,7);a.clip()
- for(let y=-250;y<250;y++){
- for(let x=-250;x<250;x+=2){
- let u=x/43,v=y/47,t=Math.sin(u+Math.sin(v)*2+Math.sin(3*v+u)*.4)+Math.cos(v*2+u+Math.sin(u*2))+Math.sin(v*5+u*3)*.2+rand()*.12
- a.fillStyle='hsl('+(264+t*9)+',90%,'+(46+13*Math.sin(t*3)+6*Math.sin(t*11)+4*t)+'%)';a.fillRect(x,y,2,1)
- }}
- let g=a.createRadialGradient(-55,-90,40,0,0,250);['#ffafff50','#6014e122','#18014d88','#0b032fee','#bc66ff'].forEach((v,i)=>g.addColorStop([0,.45,.72,.94,1][i],v));a.fillStyle=g;a.fillRect(-250,-250,500,500)
- for(let [x,y,r] of [[-59,-91,22],[20,-115,22],[21,-18,29]]){a.beginPath();a.ellipse(x,y,r,r*.88,-.3,0,7);a.strokeStyle='#b07eff';a.lineWidth=5;a.stroke();a.fillStyle='#0a0221';a.fill()}
- for(let s of [-1,1]){a.save();a.scale(s,1);a.fillStyle='#ffffffbb';a.beginPath();a.ellipse(146,-137,57,10,.85,0,7);a.fill();a.restore()}
-}
 let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=true
-let players=[{name:'Player 1',frames,hand:1,bumpers:false}],current=0
-function rack(){pins=freshRack()}
-function scale(t){return L/(1+(L/F-1)*t/14)}
-function yAt(t){return Y+(B-Y)*(scale(t)-F)/(L-F)}
+let players=[{name:'Player 1',frames,hand:1,bumpers:false,skin:0}],current=0
+let mode=modes[0],full=10,gate=13.45,half=1
+function rack(frame=frames.length){
+ full=mode.pins(frame)
+ pins=freshRack(full)
+ half=rackShape(full).half
+ boundary=half-.19
+ gate=full>10?entry(pins):13.45
+}
+// Screen size of the drawn lane, and of one unit on it. The flat view keeps the
+// lane fixed and shrinks everything on it instead.
+function reach(t){return L/(1+(L/F-1)*t/14)}
+function scale(t){return reach(t)/half}
+function yAt(t){return Y+(B-Y)*(reach(t)-F)/(L-F)}
 function pin(x,y,h,angle=0,length=1){
  c.save();c.translate(x,y);if(!angle)oval(0,0,h*.3,h*.065,'#270e3599')
  c.rotate(angle);c.scale(h/115,h*length/100)
@@ -111,6 +114,37 @@ function pin(x,y,h,angle=0,length=1){
  c.fillStyle=grad(-19,0,19,0,'#7162a3','#e5dafa','white','#fffbee','#aa91c8');c.fill();c.strokeStyle='#36134388';c.lineWidth=1.4;c.stroke();c.clip()
  for(let t of [-68,-60])box(-14,t,28,5,'#f01937')
  c.restore()
+}
+// The chosen mode stays on this device, like the players.
+const recall=(key,list)=>{try{return Math.max(0,list.findIndex(o=>o.name===localStorage.getItem('neon-lanes.'+key)))}catch{return 0}}
+const store=(key,value)=>{try{localStorage.setItem('neon-lanes.'+key,value)}catch{}}
+let theme=-1,pickedTheme=-1,pickedMode=recall('mode',modes)
+// Every game gets a random alley unless the players pick one. Never the last one again.
+function randomTheme(){
+ const last=theme<0?recall('theme',themes):theme
+ return (last+1+Math.floor(Math.random()*(themes.length-1)))%themes.length
+}
+function dress(i){
+ if(!view||i===theme)return
+ theme=i
+ const {gold,aqua}=themes[i],root=document.body.style
+ root.setProperty('--gold',gold);root.setProperty('--aqua',aqua)
+ view.dress(themes[i]);store('theme',themes[i].name)
+}
+function choices(el,list,chosen,choose){
+ el.replaceChildren(...list.map((item,i)=>{
+   const b=document.createElement('button')
+   b.type='button';b.textContent=item.name
+   b.setAttribute('aria-pressed',String(i===chosen))
+   if(item.glowA!==undefined)for(const [key,color] of [['--a',item.sign[0]],['--b',item.gold]])b.style.setProperty(key,color)
+   b.onclick=()=>{choose(i);el.children[i].focus()}
+   return b
+ }))
+}
+function showChoices(){
+ choices($('#modes'),modes,pickedMode,i=>{pickedMode=i;showChoices()})
+ $('#about').textContent=modes[pickedMode].about+' Best possible score: '+perfect(modes[pickedMode])+'.'
+ choices($('#themes'),[{name:'Surprise me'},...themes],pickedTheme+1,i=>{pickedTheme=i-1;showChoices()})
 }
 let granny=false
 function chooseStyle(twoHanded){
@@ -141,10 +175,9 @@ function setLook(active,waiting=false){
    const list=$('#choices')
    list.replaceChildren()
    order.forEach((id,i)=>{
-     const b=document.createElement('button'),data=balls[id]
+     const b=document.createElement('button'),data=skins[id]
      b.style.setProperty('--ball',data.color)
-     b.textContent=data.lb+' lb'
-     b.setAttribute('aria-label',data.name+', '+data.lb+' pounds')
+     b.textContent=data.name
      b.title=(i+1)+' · '+data.name
      b.onclick=()=>pickBall(id)
      list.append(b)
@@ -158,6 +191,7 @@ function setLook(active,waiting=false){
 function pickBall(id){
  if(!look.active||busy||drag||id===undefined)return
  order=[id,...order.filter(i=>i!==id)]
+ players[current].skin=id;remember(players)
  sfx('rack')
  look.yaw=Math.atan2(Math.sin(look.yaw),Math.cos(look.yaw))
  busy=true;document.body.classList.add('busy')
@@ -193,7 +227,7 @@ function applyRails(){
  $('#bumper').setAttribute('aria-pressed',String(bumpers))
 }
 $('#bumper').onclick=toggleRails
-const boundary=.81
+let boundary=.81
 // How far this throw strays from the chosen line. Zero while aiming.
 let wobble=steady
 function freePath(t){
@@ -206,14 +240,15 @@ function path(t){
  return bumpers?boundary-Math.abs(((x+boundary*5)%(boundary*4))-2*boundary):x
 }
 const backgroundPins=freshRack()
+let replay
 function draw(){
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins,ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase})
+ if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
  const near=Math.max(0,1-z/5)
- const lean=offset*L*near/(B-Y)
+ const lean=offset/half*L*near/(B-Y)
  const pan=y=>lean*(y-Y)
  const dip=granny?Math.min(32,(B-Y)*.1)*near:0
  c.translate(W/2,Y+Math.min(z/14,1)*H*.21+dip);c.scale(zoom,zoom);c.translate(-W/2,-Y)
@@ -241,8 +276,8 @@ function draw(){
    const depth=13.55+2.35*Math.max(0,Math.min(1,(resetPhase-.31)/.23,(.7-resetPhase)/.14))
    const drop=Math.min(1,resetPhase/.22,(.81-resetPhase)/.16)
    const k=scale(depth),base=yAt(depth)-k*(1-drop)
-   box(-k,base-k*.16,2*k,k*.16,'#15132d')
-   box(-k,base-k*.14,2*k,k*.023,'#50ffef')
+   box(-k*half,base-k*.16,2*k*half,k*.16,'#15132d')
+   box(-k*half,base-k*.14,2*k*half,k*.023,'#50ffef')
  }
  if(bumpers){
    for(const sign of [-1,1])stroke('#3affeb',6,sign*F,Y,sign*L-pan(B),B)
@@ -257,26 +292,17 @@ function draw(){
    c.strokeStyle='#58fffe';c.lineWidth=3;glow('#b632ff');c.stroke();c.restore()
  }
  const t=ball?.z??z,s=scale(Math.max(0,t))
- const x=(ball?.x??(gutter?ditch:Math.max(-1.12,Math.min(1.12,path(z)))))*s
+ const x=(ball?.x??(gutter?ditch:Math.max(-half-.12,Math.min(half+.12,path(z)))))*s
  const y=yAt(t)-(ball?ball.y-.185:0)*s+(gutter?.09*s:0)
  if(t<16&&(!ball||ball.y>-.5))firstPerson(x-pan(yAt(t)),y,s)
  c.restore()
 }
-function scores(fs){
- let n=0,all=fs.flat(),idx=0
- return fs.map((f,i)=>{
- let count=i===9?f.length:f[0]===10||f[0]+f[1]===10?3:2
- let a=all.slice(idx,idx+count);idx+=f.length
- if(a.length<count||i===9&&(f.length<2||f[0]+f[1]>=10&&f.length<3))return ''
- n+=a.reduce((s,x)=>s+x,0);return n
- })
-}
-function total(p){return scores(p.frames).filter(Number.isInteger).at(-1)??0}
-// A spare can take all ten pins, after a gutter ball or in the tenth frame.
-function mark(f,j){
- const n=f[j]
- if(j&&f[j-1]!==10&&f[j-1]+n===10&&(j===1||f[0]===10))return '/'
- return n===10?'X':n||'–'
+function total(p){return scores(p.frames,mode).filter(Number.isInteger).at(-1)??0}
+// A spare can take the whole rack, after a gutter ball or in the tenth frame.
+function mark(f,j,frame=frames.length){
+ const n=f[j],all=mode.pins(frame)
+ if(j&&f[j-1]!==all&&f[j-1]+n===all&&(j===1||f[0]===all))return '/'
+ return n===all?'X':n||'–'
 }
 function update(){
  const roster=$('#roster')
@@ -288,15 +314,16 @@ function update(){
    row.append(name,score);roster.append(row)
  })
  $('#explore strong').textContent=players.length>1?players[current].name+' · Pick a ball':'Pick a ball'
- let sc=scores(frames),html=''
+ let sc=scores(frames,mode),html=''
  for(let i=0;i<10;i++){
- let f=frames[i]||[],marks=f.map((n,j)=>mark(f,j))
+ let f=frames[i]||[],marks=f.map((n,j)=>mark(f,j,i+1))
  html+='<div class="cell '+(i===frames.length-1?'active':'')+'"><small>'+(i+1)+'</small><div>'+marks.join(' ')+'</div>'+(sc[i]??'')+'</div>'
  }
  $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+(sc.filter(Number.isInteger).at(-1)||0)+'</div>'
- $('.stats').innerHTML='FRAME <b>'+frames.length+' / 10</b><i></i>ROLL <b>'+(frames.at(-1).length+1)+'</b>'
- $('#weight').textContent=balls[order[0]].lb+' lb'
- $('#weight').style.setProperty('--ball',balls[order[0]].color)
+ $('#board').classList.toggle('dense',mode.pins(10)>10)
+ $('.stats').innerHTML='FRAME <b>'+frames.length+' / 10</b><i></i>'+(mode===modes[0]?'ROLL <b>'+(frames.at(-1).length+1):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'
+ $('#skin').textContent=skins[order[0]].name
+ $('#skin').style.setProperty('--ball',skins[order[0]].color)
  readouts()
  draw()
 }
@@ -312,10 +339,12 @@ function roll(v=9.75){
  busy=true;document.body.classList.add('busy')
  wobble=release()
  v*=wobble.speed
- let last=performance.now(),carry=0,elapsed=0,after=0
- const weight=balls[order[0]].lb
- const startWind=wind,duration=(granny?.93:.81)+(weight-13)*.035
- v*=1-(weight-13)*.035
+ let last=performance.now(),carry=0,elapsed=0,after=0,fallen=0,clear=0,lastFall=0
+ cheered=false
+ // A big rack would stop a real ball halfway.
+ const heft=1+(rackShape(full).rows-4)*.12
+ const startWind=wind,duration=granny?1.035:.915
+ v*=.895
  if(granny)v*=.78
  function tick(now){
    const dt=Math.min(.08,(now-last)/1000)
@@ -329,18 +358,22 @@ function roll(v=9.75){
    if(!z){sfx('roll',v)}
    wind=0;follow=Math.min(1,.52+(elapsed-duration)*2.5)
    carry+=dt
+   // If a big crash outruns the phone, let time slow down instead of the frame rate.
+   const deadline=performance.now()+13
+   let stepped=0
    while(carry>=1/240){
-     carry-=1/240
-     if(z<13.45){
-       z=Math.min(13.45,z+v/240*(.85+.15*Math.min(1,z/13.45)))
+     if(performance.now()>deadline){carry=0;break}
+     carry-=1/240;stepped+=1/240
+     if(z<gate){
+       z=Math.min(gate,z+v/240*(.85+.15*Math.min(1,z/13.45)))
        const nextBank=Math.floor((freePath(z)+boundary)/(2*boundary))
        if(bumpers&&nextBank!==bank){sfx('rail',path(z));bank=nextBank}
-       if(!gutter&&Math.abs(path(z))>1.02){gutter=true;sfx('gutter',path(z));ditch=Math.sign(path(z))*1.12}
+       if(!gutter&&Math.abs(path(z))>half+.02){gutter=true;sfx('gutter',path(z));ditch=Math.sign(path(z))*(half+.12)}
      }else{
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null,weight*.45359237)
+           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half)
          ball=simulate()
        }
        z+=v/240
@@ -349,22 +382,61 @@ function roll(v=9.75){
      if(depth<=15.6&&depth-trace.at(-1).z>=.04)
        trace.push({x:ball?.x??(gutter?ditch:path(z)),z:depth})
    }
+   if(view&&!gutter&&z>gate-3.45)film.record(stepped,pins,ball??{x:path(z),y:.185,z},simulate)
+   if(simulate){
+     const down=pins.filter(p=>p.down).length
+     while(fallen<down){sfx('pinDown',{count:++fallen,total:full});lastFall=after}
+     // Celebrate as the last pin goes, once it has clearly stayed down.
+     clear=down===pins.length?clear+stepped:0
+     if(clear>.1&&!cheered)cheer(down)
+   }
    draw()
-   if(after<(gutter?.45:2.05)||after<3.5&&pins.some(p=>p.settling))raf=requestAnimationFrame(tick)
+   // Falling pins keep knocking others over in a big rack.
+   const busyPins=pins.some(p=>p.settling)||full>10&&after-lastFall<.6
+   if(after<(gutter?.45:2.05)||after<(full>10?6:3.5)&&busyPins)raf=requestAnimationFrame(tick)
    else settle(now)
  }
  raf=requestAnimationFrame(tick)
+}
+let cheered=false
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
+// Strikes in a row for this player, counting the one that n would complete.
+function streak(n){
+ const marks=frames.flatMap((f,i)=>{
+   const rolls=i===frames.length-1?[...f,n]:f
+   return rolls.map((_,j)=>mark(rolls,j,i+1))
+ })
+ let count=0
+ while(marks.at(-1-count)==='X')count++
+ return count
+}
+function announce(text,power){
+ const el=$('#result')
+ el.textContent=text
+ el.className='';void el.offsetWidth
+ el.className=power>1?'big':power?'pop':''
+ if(power)sparks.burst(power)
+}
+function cheer(n){
+ cheered=true
+ const f=[...frames.at(-1),n],row=streak(n)
+ if(mark(f,f.length-1)==='X'){
+   celebrate('strike',row)
+   announce(['STRIKE!','DOUBLE!','TURKEY!'][row-1]??row+' IN A ROW!',2+row)
+ }else{celebrate('spare');announce('SPARE!',2)}
 }
 function settle(start){
  let n=pins.filter(p=>p.down).length,f=frames.at(-1)
  f.push(n)
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
- sfx(st?'strike':sp?'spare':'score')
- $('#result').textContent=st?'STRIKE!':sp?'SPARE!':gutter?'GUTTER':n+' PIN'+(n===1?'':'S')
+ if(st||sp){
+   if(!cheered){f.pop();cheer(n);f.push(n)}
+ }else if(n>=full*.8&&pins.length===full){celebrate('good');announce('NICE! '+n+' PINS',1)}
+ else{sfx('score');announce(gutter?'GUTTER':n+' PIN'+(n===1?'':'S'),0)}
  update()
  const standing=pins.filter(p=>!p.down).map(({x,z})=>({x,z}))
- const nextFrame=frames.length<10&&(f.length===2||n===10)
- const finished=frames.length===10&&(f.length===3||f.length===2&&f[0]+f[1]<10)
+ const nextFrame=frames.length<10&&(mode.single||f.length===2||n===full)
+ const finished=frames.length===10&&(mode.single||f.length===3||f.length===2&&f[0]+f[1]<full)
  ended=finished&&current===players.length-1
  const fresh=finished||nextFrame||!standing.length
  function reset(now){
@@ -375,7 +447,7 @@ function settle(start){
    if(prev<.31&&resetPhase>=.31)sfx('sweep')
    if(prev<.56&&resetPhase>=.56){
      if(ended)pins=[]
-     else if(fresh)rack()
+     else if(fresh)rack(frames.length+(nextFrame&&current===players.length-1?1:0))
      else pins=standing
    }
    if(prev<.82&&resetPhase>=.82&&!ended)sfx('rack')
@@ -383,17 +455,18 @@ function settle(start){
    if(resetPhase<1){requestAnimationFrame(reset);return}
    resetPhase=-1
    if(ended){
-     sfx('finish')
+     const most=perfect(mode),flawless=Math.max(...players.map(total))===most
+     celebrate(flawless?'perfect':'finish');sparks.burst(flawless?6:3)
      const ranked=[...players].sort((a,b)=>total(b)-total(a))
      const title=players.length===1?'Game over':total(ranked[0])===total(ranked[1])?'Tie game':ranked[0].name+' wins!'
-     modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / 300').join('\n'),'Play again',()=>setup())
+     modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most).join('\n'),'Play again',()=>setup())
      return
    }
    if(nextFrame||finished){
      players[current].granny=granny
      current=(current+1)%players.length
      if(current===0)for(const p of players)p.frames.push([])
-     frames=players[current].frames
+     frames=players[current].frames;stockRack()
    }
    clearShot()
    applyRails()
@@ -401,10 +474,22 @@ function settle(start){
    setLook(true,true)
    update()
  }
- requestAnimationFrame(reset)
+ if(!cheered||!view||calm.matches){requestAnimationFrame(reset);return}
+ let echo
+ document.body.classList.add('replaying')
+ film.play({
+   show(shot){replay=shot;draw()},
+   hit(){echo=slowCrash()},
+   done(skipped){
+     if(skipped)echo?.()
+     replay=null;document.body.classList.remove('replaying')
+     $('#result').textContent=''
+     start=performance.now();requestAnimationFrame(reset)
+   }
+ })
 }
 function clearShot(){
- trace.length=0;ink.clear()
+ trace.length=0;ink.clear();film.clear()
  ball=simulate=null;wobble=steady;gutter=false;follow=power=wind=z=offset=0
  aim.value=spin.value=0
  busy=false;document.body.classList.remove('busy')
@@ -414,16 +499,27 @@ function modal(title,text,label,action){
  $('h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':''
  $('#ok').onclick=()=>{dlg.close();action?.()};dlg.showModal()
 }
+// This player's ball comes back first, then the other players' balls and some spares.
+function stockRack(){
+ const own=players[current].skin
+ order=[...new Set([own,...players.map(p=>p.skin),...skins.map((_,i)=>(own+i)%skins.length)])].slice(0,4)
+}
+let opening=true
 function restart(settings=players){
- players=settings.map(({name,hand,bumpers})=>({name,hand,bumpers,frames:[[]]}))
- current=0;frames=players[0].frames
+ players=settings.map(({name,hand,bumpers,skin})=>({name,hand,bumpers,skin:skin??0,frames:[[]]}))
+ current=0;frames=players[0].frames;stockRack()
  clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update()
 }
 function setup(lineup=players){
+ pickedTheme=-1;pickedMode=ended?recall('mode',modes):modes.indexOf(mode);showChoices()
  const read=playerSetup(lineup,()=>$('#ok').click())
  modal(ended?'Who’s bowling?':'Players',ended?'Up to four can play. Pass this device after each frame.':'Pass this device after each frame. Starting a new game clears all scores.','Start game',()=>{
    const chosen=read()
    remember(chosen)
+   store('mode',modes[pickedMode].name);mode=modes[pickedMode]
+   // The alley behind the first start screen is already a random one.
+   if(pickedTheme>=0||!opening)dress(pickedTheme<0?randomTheme():pickedTheme)
+   opening=false
    restart(chosen)
  })
  $('#setup').hidden=false
@@ -438,7 +534,7 @@ $('#cancel').onclick=()=>dlg.close()
 // would press it again instead of rolling.
 dlg.addEventListener('close',()=>{if(!dlg.open)document.activeElement?.blur()})
 $('#reset').onclick=()=>{if(!busy&&!drag)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
-$('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn. After a shot tap a ball or press 1–4 to pick its weight and bowl again. Find return recenters the rack. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Tap the sliders icon for manual controls. Players starts a shared game for up to four on this device. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear all ten pins in one roll for a strike or two for a spare.','Got it')}
+$('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn. After a shot tap a ball or press 1–4 to swap to it and bowl again. All balls weigh the same. Find return recenters the rack. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Tap the sliders icon for manual controls. Players starts a shared game for up to four on this device. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear every pin in one roll for a strike or two for a spare. Pin Pile-Up adds a row of pins each frame. Mega Rack gives you one throw at 105 pins in each frame.','Got it')}
 $('#sound').onclick=()=>{muted=!muted;mute(muted);$('#sound').setAttribute('aria-pressed',String(muted));$('#waves').style.opacity=muted?0:1}
 $('#roll').onclick=()=>roll()
 let lastClick=0
@@ -479,13 +575,13 @@ function sample(e,render=true){
    drag.moved=true
    look.yaw=drag.yaw+dx*3.3/innerWidth
    look.pitch=Math.min(.83,Math.max(-1.35,drag.pitch-dy*2.6/innerHeight))
-   if(render)draw()
+   if(render&&!view)draw()
    return
  }
  if(!drag.swing&&dy<15){
    drag.time=e.timeStamp
    drag.slideX=dx
-   offset=Math.max(-.78,Math.min(.78,drag.offset+dx/L))
+   offset=Math.max(.22-half,Math.min(half-.22,drag.offset+dx/L))
    wind=Math.min(1,Math.max(0,-dy/80))
    if(render)draw()
    return
@@ -551,14 +647,17 @@ cv.onpointercancel=e=>{
  ink.clear();document.body.classList.remove('swinging')
  drag=null;wind=0;update()
 }
-window.onresize=resize;if(!view)marble();rack();resize();update()
+dress(randomTheme())
+window.onresize=resize;rack();resize();update()
 document.fonts.ready.then(draw)
 const previous=lastLineup()
 setup(previous.length?previous:players)
 if(view){
  let lastIdle=0
  function idle(now){
-   if(!busy&&!drag&&!dlg.open&&!document.hidden&&now-lastIdle>40){lastIdle=now;draw()}
+   // The ball return view moves with the finger, so it runs at the full frame rate.
+   const due=look.active||!drag&&now-lastIdle>30
+   if(!busy&&!dlg.open&&!document.hidden&&due){lastIdle=now;draw()}
    requestAnimationFrame(idle)
  }
  requestAnimationFrame(idle)
@@ -584,6 +683,7 @@ function firstPerson(x,y,s){
  }
  c.save();glow('#29013a',15)
  oval(x,y,s*.21,s*.037,'#14032694');glow('',0)
+ const orb=picture(order[0],320)
  c.globalAlpha=.24;c.drawImage(orb,x-s*.185,y,s*.37,s*.24);c.restore()
  function arms(front){
    if(!visible)return
@@ -597,7 +697,6 @@ function firstPerson(x,y,s){
  }
  arms(false)
  c.save();c.translate(bx,by);c.rotate(z*3.7+spin.value*z*.013-wind*.23)
- if(order[0])c.filter="hue-rotate("+[0,135,-101,57][order[0]]+"deg)"
  c.drawImage(orb,-radius,-radius,radius*2,radius*2);c.restore()
  arms(true)
 }
