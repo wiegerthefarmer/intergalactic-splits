@@ -163,12 +163,13 @@ function showChoices(){
 }
 let granny=false
 function chooseStyle(twoHanded){
- if(busy||drag||dlg.open)return
+ if(busy||drag||dlg.open||!mine())return
  if(document.activeElement.closest('.styles'))document.activeElement.blur()
  setStyle(twoHanded)
+ if(own().length)remember(own())
 }
 function setStyle(twoHanded){
- granny=twoHanded
+ granny=players[current].granny=twoHanded
  $('#classic').setAttribute('aria-pressed',String(!granny))
  $('#granny').setAttribute('aria-pressed',String(granny))
  draw()
@@ -535,12 +536,11 @@ function settle(start){
    }
    const next=nextFrame||finished
    if(next){
-     players[current].granny=granny
      passTurn();stockRack();view?.wear(players[current].look)
    }
    clearShot()
    applyRails()
-   chooseStyle(players[current].granny??false)
+   setStyle(players[current].granny??false)
    if(!away())leaveLook()
    if(view&&!look.active)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    update()
@@ -722,10 +722,10 @@ $('#intro').oncancel=e=>e.preventDefault()
 function restart(settings=players){
  song(false)
  gameId=0;called='';rolls=[];played=0;throws.clear();shot=target=null
- players=settings.map(({name,hand,bumpers,skin,look})=>({name,hand,bumpers,skin:skin??0,look:look??cast[0].look,frames:[[]]}))
+ players=settings.map(({name,hand,bumpers,granny,skin,look})=>({name,hand,bumpers,granny,skin:skin??0,look:look??cast[0].look,frames:[[]]}))
  current=0;frames=players[0].frames;stockRack()
  view?.gather(players);view?.wear(players[0].look)
- clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update();watch()
+ clearShot();applyRails();setLook(false);ended=false;setStyle(players[0].granny??false);rack();update();watch()
  if(players.length>1)greet()
 }
 let refreshSetup

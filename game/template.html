@@ -105,13 +105,13 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 @media(max-height:570px) and (min-width:560px) and (max-width:760px){#roster{top:102px;left:2%;right:2%}}
 
 .playerRow{display:flex;gap:12px;padding:9px;border-radius:16px;background:#ffffff0a}
-.card{flex:1;min-width:0;display:grid;gap:8px}.card input{width:100%}
-.gear{display:grid;grid-template-columns:41px minmax(0,1fr) minmax(0,1.12fr);gap:8px}
-.playerRow select{color:white;background:#24213e;border:1px solid #ffffff35;border-radius:10px;padding:0 3px;font:14px bar;min-width:0}
-.playerRow .gear button{height:41px;min-width:0;border-radius:10px;color:#c4beda;padding:0;font-size:13px;white-space:nowrap}
+.card{flex:1;min-width:0;display:grid;grid-template-columns:41px minmax(0,1fr);gap:8px}.card input{width:100%}
+.gear{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,.95fr) minmax(0,1.3fr);gap:6px}
+.playerRow select{color:white;background:#24213e;border:1px solid #ffffff35;border-radius:10px;padding:0;font:13px bar;min-width:0;appearance:none;text-align:center;text-align-last:center}
+.playerRow .card button{height:41px;min-width:0;border-radius:10px;color:#c4beda;padding:0;font-size:13px;white-space:nowrap}
 .playerRow .gear button[aria-pressed=true]{color:#101027;background:var(--aqua)}
 #setup input{min-width:0}
-.playerRow .gear .ball{border:none;border-radius:50%;background:none center/contain no-repeat}
+.playerRow .card .ball{border:none;border-radius:50%;background:none center/contain no-repeat}
 .playerRow .ball[aria-expanded=true]{outline:2px solid var(--aqua);outline-offset:2px}
 .playerRow .avatar{position:relative;flex:none;width:90px;height:90px;padding:0;border:1px solid #ffffff35;border-radius:14px;overflow:hidden;background:#3a2a78 center/contain no-repeat}
 .avatar span{position:absolute;inset:auto 0 0;padding:2px 0 3px;font-size:12px;background:#0b0820cc;color:var(--aqua)}
@@ -135,7 +135,7 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #locker .swatches button{width:38px;height:38px;min-width:0;padding:0;border-radius:50%;background:var(--dye);border:2px solid #ffffff40}
 #locker .swatches [aria-pressed=true]{box-shadow:0 0 0 3px #101027,0 0 0 6px var(--aqua)}
 #locker nav{margin:0;padding:12px 0 16px;flex:none}
-@media(max-width:360px){.playerRow{gap:8px;padding:8px}.playerRow .avatar{width:68px}.avatar span{font-size:11px}.gear{grid-template-columns:36px minmax(0,1fr) minmax(0,1.2fr);gap:5px}.playerRow select{font-size:12px;padding:0}.playerRow .gear button{font-size:11px}}
+@media(max-width:360px){.playerRow{gap:8px;padding:8px}.playerRow .avatar{width:68px}.avatar span{font-size:11px}.card{grid-template-columns:36px minmax(0,1fr)}.gear{gap:4px}.playerRow select,.playerRow .gear button{font-size:11px}}
 #setup.guest>.pickHead,#setup.guest .picks,#setup.guest #about{display:none}
 #invite{display:flex;gap:8px;height:44px;border-radius:14px;color:var(--aqua);border-color:var(--aqua)}#invite[hidden]{display:none}
 #lobby{max-height:94dvh;overflow:auto}
