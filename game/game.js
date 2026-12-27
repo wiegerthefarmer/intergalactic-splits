@@ -533,7 +533,7 @@ function sample(e,render=true){
    drag.moved=true
    look.yaw=drag.yaw+dx*3.3/innerWidth
    look.pitch=Math.min(.83,Math.max(-1.35,drag.pitch-dy*2.6/innerHeight))
-   if(render)draw()
+   if(render&&!view)draw()
    return
  }
  if(!drag.swing&&dy<15){
@@ -612,7 +612,9 @@ setup(previous.length?previous:players)
 if(view){
  let lastIdle=0
  function idle(now){
-   if(!busy&&!drag&&!dlg.open&&!document.hidden&&now-lastIdle>40){lastIdle=now;draw()}
+   // The ball return view moves with the finger, so it runs at the full frame rate.
+   const due=look.active||!drag&&now-lastIdle>40
+   if(!busy&&!dlg.open&&!document.hidden&&due){lastIdle=now;draw()}
    requestAnimationFrame(idle)
  }
  requestAnimationFrame(idle)
