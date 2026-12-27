@@ -263,7 +263,12 @@ export function alley(canvas,context){
    cam.aspect=aspect
  }
  // Preserve the physical scale of the final pin deck.
- const distance=z=>z+6*Math.min(1,z/13.45)
+ // Ease out the extra six units of rendered lane before entering physics.
+ // At the handoff, each simulated unit must move the ball one scene unit.
+ const distance=z=>{
+   const q=Math.min(1,z/13.45)
+   return z+3*q*(3-q*q)
+ }
  function draw({granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase}){
    animate({bumpers,returnTime,sfx,order,looking:look.active})
    const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
@@ -279,11 +284,10 @@ export function alley(canvas,context){
    const eye=mix(granny?1.84:2.64,1.24,step)
    const pitch=mix(granny?.187:.246,.336,step)
    const start=granny?4.65:5.68
-   // Track from behind without overtaking the ball. Ease to a stop at the deck.
    const behind=mix(start,2.13,step)+2.15*smooth(z/5)
-   // Ease to a fixed view before contact so the camera never overtakes a slowing ball.
-   const brake=Math.min(1,Math.max(0,(z-12)/1.45))
-   const travel=z<12?distance(z):distance(12)+distance(1.45)*(brake-.5*brake*brake)
+   // Brake over the last 2.1 scene units, stopping before contact.
+   const remaining=distance(13.45)-distance(z)
+   const travel=remaining>2.1?distance(z):distance(13.45)-1.05-Math.max(0,remaining)**2/4.2
    cam.fov=mix(aspect<.85?62:51,aspect<.85?50:41,chase)
    cam.updateProjectionMatrix()
    cam.position.set(offset*(1-chase),mix(eye,1.05,close)+.45*chase,behind-travel)

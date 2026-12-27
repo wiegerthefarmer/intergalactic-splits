@@ -56,7 +56,12 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
     // Count the normal component of each new impact once, including
     // glancing hits on the shoulder of a pin with several colliders.
     const direct=Math.min(1,Math.abs(contact.getImpactVelocityAlongNormal())/forward)
-    load+=body.mass*direct*direct
+    // An off-centre hit spins the pin. Only its effective mass along the
+    // contact normal resists the ball, especially when clipping a tipping pin.
+    const arm=contact.bi===body?contact.ri:contact.rj
+    const torque=arm.cross(contact.ni)
+    const effectiveMass=1/(body.invMass+torque.dot(body.invInertiaWorld.vmult(torque)))
+    load+=effectiveMass*direct*direct
   })
   world.addBody(ball)
   return ()=>{
