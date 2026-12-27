@@ -29,11 +29,20 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 .busy section,.busy .stats{visibility:hidden}
 @media(max-width:900px){header{padding:10px 4% 90px}#board{top:60px;width:min(96%,540px)}.cell{flex:1;height:60px;font-size:16px}.total{width:54px;font-size:24px}nav{gap:6px}nav button{height:36px;min-width:36px}section{gap:4vw;padding:14px}label{width:26vw;font-size:10px;letter-spacing:.3px}.primary{width:26vw;font-size:19px;gap:3px}}
 @media(max-height:570px){#board{top:4px;height:60px;width:51%}header{padding:10px 1%}.logo{font-size:20px}section{padding:6px 12px}.stats{display:none}footer{bottom:1%}.primary{height:40px}}
+
+.strip,.styles{display:flex;align-items:center;gap:10px}
+.styles{pointer-events:auto;gap:2px;background:#100d27f5;border-radius:25px;padding:3px;border:1px solid #ffffff35}
+.styles button{border:none;background:transparent;border-radius:20px;padding:0 15px;font-size:14px;height:30px;color:#dad8ee}
+.styles button[aria-pressed=true]{background:#32e1d6;color:#0b1231}
+.styles button:hover{box-shadow:inset 0 0 0 1px #fff8}
+.busy .strip{visibility:hidden}
+@media(max-width:440px){.stats{letter-spacing:.4px;font-size:11px;padding:9px;gap:6px}.styles button{padding:0 10px;font-size:13px}.strip{gap:4px}}
+@media(max-height:570px){.strip{position:absolute;bottom:66px}.styles button{height:24px}}
 </style>
 <canvas></canvas>
 <header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
 <div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Restart game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></nav></header>
 <div id=result></div>
-<footer><div class=stats></div><section><label>AIM <output></output><input aria-label="Aim" type=range min=-100 max=100 value=0></label><label>SPIN <output></output><input aria-label="Spin" type=range min=-100 max=100 value=0></label><button class=primary id=roll>ROLL<svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
+<footer><div class=strip><div class=stats></div><div class=styles role=group aria-label="Throw style"><button id=classic aria-pressed=true>Classic</button><button id=granny aria-pressed=false>Granny</button></div></div><section><label>AIM <output></output><input aria-label="Aim" type=range min=-100 max=100 value=0></label><label>SPIN <output></output><input aria-label="Spin" type=range min=-100 max=100 value=0></label><button class=primary id=roll>ROLL<svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
 <dialog><h2></h2><p></p><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
 <script>GAMEJS</script></html>

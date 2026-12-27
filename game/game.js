@@ -1,6 +1,6 @@
 import {impact} from './physics.js'
-const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
-let W,H,Y,B,L,F,bg,orb,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
+const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
+let c=cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,orb,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
 function grad(x,y,u,v,...colors){let g=c.createLinearGradient(x,y,u,v);colors.forEach((a,i)=>g.addColorStop(i/(colors.length-1),a));return g}
 function box(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
 function oval(x,y,w,h,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
@@ -34,9 +34,14 @@ function resize(){
  c.restore()
  }
  glow('#ff00c3');box(0,Y-35,W,3,'#ff90ff');glow('',0)
+ bg=surface(cv.width,cv.height);bg.getContext('2d').drawImage(cv,0,0)
+ // Cache extra lanes for the view from either side of the approach.
+ pad=Math.ceil(L*.8*(H-Y)/(B-Y))
+ floor=surface(Math.ceil((W+2*pad)*d),cv.height)
+ c=floor.getContext('2d');c.scale(d,d);c.translate(pad,0)
  c.save();c.translate(W/2,0)
  const width=y=>F+(L-F)*(y-Y)/(B-Y),end=width(H)
- box(-W/2,Y-1,W,H,'#08071b')
+ box(-W/2-pad,Y-1,W+2*pad,H,'#08071b')
  function strip(a,b,f,top=Y-1,bot=H){poly(f,a*width(top),top,b*width(top),top,b*width(bot),bot,a*width(bot),bot)}
  for(let j=-6;j<=6;j++){
  let n=j*2.72
@@ -63,8 +68,8 @@ function resize(){
  for(let i=-3;i<=3;i++){let y=Y+(B-Y)*(.36+.052*Math.abs(i)),x=width(y)*i*.24;poly('#72322cbb',x,y-8,x-7,y+6,x,y+3,x+7,y+6)}
  for(let i=-3;i<=3;i++)oval(i*L*.2,B-13,4,2,'#602142')
  c.restore()
- box(0,B-30,W,H-B+30,grad(0,B-30,0,H,'#11092500','#09061ba6'))
- bg=surface(cv.width,cv.height);bg.getContext('2d').drawImage(cv,0,0)
+ box(-pad,B-30,W+2*pad,H-B+30,grad(0,B-30,0,H,'#11092500','#09061ba6'))
+ c=cv.getContext('2d')
  draw()
 }
 function marble(){
@@ -90,13 +95,31 @@ function pin(x,y,h,angle=0,length=1){
  for(let t of [-68,-60])box(-14,t,28,5,'#f01937')
  c.restore()
 }
-function path(t){let q=t/14;return offset+aim.value*.011*q+spin.value*.006*q*q*q}
+let granny=false
+function chooseStyle(twoHanded){
+ if(busy||drag||dlg.open)return
+ granny=twoHanded
+ if(document.activeElement.closest('.styles'))document.activeElement.blur()
+ $('#classic').setAttribute('aria-pressed',String(!granny))
+ $('#granny').setAttribute('aria-pressed',String(granny))
+ draw()
+}
+$('#classic').onclick=()=>chooseStyle(false)
+$('#granny').onclick=()=>chooseStyle(true)
+function path(t){let q=t/14;return offset+aim.value*.011*q+spin.value*(granny?.003:.006)*q*q*q}
 function draw(){
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
- c.translate(W/2,Y+Math.min(z/14,1)*H*.21);c.scale(zoom,zoom);c.translate(-W/2,-Y)
- c.drawImage(bg,0,0,W,H);c.translate(W/2,0)
+ const near=Math.max(0,1-z/5)
+ const lean=offset*L*near/(B-Y)
+ const pan=y=>lean*(y-Y)
+ const dip=granny?Math.min(32,(B-Y)*.1)*near:0
+ c.translate(W/2,Y+Math.min(z/14,1)*H*.21+dip);c.scale(zoom,zoom);c.translate(-W/2,-Y)
+ c.drawImage(bg,0,0,W,H)
+ c.save();c.transform(1,0,-lean,1,lean*Y,0)
+ c.drawImage(floor,-pad,0,W+2*pad,H);c.restore()
+ c.translate(W/2,0)
  c.globalAlpha=.86;for(let j=-5;j<=5;j++)if(j){
  for(let i=3;i>=0;i--)for(let k=0;k<=i;k++)pin(j*2.72*F+(k-i/2)*.46*F,yAt(14+i*.43),F*.56)
  }
@@ -111,18 +134,13 @@ function draw(){
    pin(x-vx*k*.245,y-((p.height??.245)-vy*.245)*k,h,Math.atan2(vx,vy),Math.max(.33,Math.hypot(vx,vy)))
  }
  if(!busy){
- for(let t=.5;t<13;t+=.16+t*.041)oval(path(t)*scale(t),yAt(t),scale(t)*.012,scale(t)*.008,'#fff')
- let x=path(13)*scale(13),y=yAt(13);poly('#fff',x,y-9,x-8,y+5,x,y+2,x+8,y+5)
+ for(let t=.5;t<13;t+=.16+t*.041)oval(path(t)*scale(t)-pan(yAt(t)),yAt(t),scale(t)*.012,scale(t)*.008,'#fff')
+ let x=path(13)*scale(13)-pan(yAt(13)),y=yAt(13);poly('#fff',x,y-9,x-8,y+5,x,y+2,x+8,y+5)
  }
- const t=ball?.z??z,s=scale(Math.max(0,t)),r=Math.min(s*.185,unit()*42+z*6)
+ const t=ball?.z??z,s=scale(Math.max(0,t))
  const x=(ball?.x??(gutter?ditch:Math.max(-1.12,Math.min(1.12,path(z)))))*s
  const y=yAt(t)-(ball?ball.y-.185:0)*s+(gutter?.09*s:0)
- if(z<3)bowler(offset*L)
- if(t<16&&(!ball||ball.y>-.5)){
- c.save();c.translate(x,y);glow('#29013a',16);oval(0,0,r*1.16,r*.21,'#140326cc');glow('',0)
- c.globalAlpha=.29;c.drawImage(orb,-r,0,r*2,r*1.25);c.globalAlpha=1
- c.translate(0,-r-lift());c.rotate(z*3.7+spin.value*z*.013);c.drawImage(orb,-r,-r,r*2,r*2);c.restore()
- }
+ if(t<16&&(!ball||ball.y>-.5))firstPerson(x-pan(yAt(t)),y,s)
  c.restore()
 }
 function scores(fs){
@@ -158,18 +176,19 @@ function roll(v=10){
  if(window.AudioContext){ac??=new AudioContext();ac.resume()}
  busy=true;document.body.classList.add('busy')
  let last=performance.now(),carry=0,elapsed=0,after=0
- const startWind=wind
+ const startWind=wind,duration=granny?.56:.36
+ if(granny)v*=.78
  function tick(now){
    const dt=Math.min(.08,(now-last)/1000)
    last=now;elapsed+=dt
-   if(elapsed<.32){
-     const q=elapsed/.32
+   if(elapsed<duration){
+     const q=elapsed/duration
      wind=startWind*(1-q)+Math.sin(q*Math.PI)*.68
      follow=q*q*.52
      draw();raf=requestAnimationFrame(tick);return
    }
    if(!z)noise(16/v,240,.6)
-   wind=0;follow=Math.min(1,.52+(elapsed-.32)*2.5)
+   wind=0;follow=Math.min(1,.52+(elapsed-duration)*2.5)
    carry+=dt
    while(carry>=1/240){
      carry-=1/240
@@ -216,13 +235,15 @@ function restart(){ended=busy=false;frames=[[]];document.body.classList.remove('
 dlg.oncancel=e=>{if(ended)e.preventDefault()}
 $('#cancel').onclick=()=>dlg.close()
 $('#reset').onclick=()=>{if(!busy)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
-$('#help').onclick=()=>{if(!busy)modal('How to play','Slide sideways to move the bowler. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Or use the sliders and Roll. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear all ten pins in one roll for a strike or two for a spare.','Got it')}
+$('#help').onclick=()=>{if(!busy)modal('How to play','Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Or use the sliders and Roll. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear all ten pins in one roll for a strike or two for a spare.','Got it')}
 $('#sound').onclick=()=>{muted=!muted;$('#waves').style.opacity=muted?0:1}
 $('#roll').onclick=()=>roll()
 aim.oninput=spin.oninput=update
 window.onkeydown=e=>{
  if(busy||drag||dlg.open||e.target.closest('nav'))return
  let k=e.key
+ if(k.toLowerCase()==='g')chooseStyle(!granny)
+ if(k===' '&&e.target.closest('.styles')&&e.target.matches(':focus-visible'))return
  if(k===' '){e.preventDefault();roll()}
  if(['ArrowLeft','ArrowRight','a','d'].includes(k)){e.preventDefault();let el=k.length===1?spin:aim;el.value=+el.value+(['a','ArrowLeft'].includes(k)?-3:3);update()}
 }
@@ -276,63 +297,82 @@ cv.onpointercancel=()=>{drag=null;wind=0;update()}
 window.onresize=resize;marble();rack();resize();update()
 document.fonts.ready.then(draw)
 
-function unit(){return Math.min((B-Y)*.0031,L*.0032,H*.00132)}
-function lift(){return Math.max(0,(80+wind*55-follow*154)*unit())}
-function bowler(x){
- const u=unit(),r=Math.min(42,L*.185/u)
- const d=Math.min(1,follow*1.6),swing=Math.max(0,follow-.52)*2
- c.save()
- c.globalAlpha=Math.max(0,1-z/2)
- c.translate(x-(r+63)*u,B+9*u)
- c.scale(u,u)
- c.lineCap=c.lineJoin='round'
- function limb(color,w,...points){
-   c.beginPath();c.lineWidth=w;c.strokeStyle=color
-   for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
-   c.stroke()
+// Foreground poses use the held ball radius as a common scale.
+function firstPerson(x,y,s){
+ const held=Math.min(W*.145,H*.127,(B-Y)*.33)
+ const release=Math.min(1,follow/.52)
+ const open=Math.max(0,(follow-.52)/.48)
+ const radius=held*(1-release)*(1+wind*.14)+s*.185*release
+ const side=granny?0:(1-release)*Math.min(held*.92,W*.46-x-held)
+ const bx=x+side,by=y-radius-held*(1-release)*((granny?.31:.78)-wind*.68)
+ const visible=Math.max(0,1-z/2)
+ if(granny&&visible){
+   for(const sign of [-1,1]){
+     c.save();c.translate(x,B);c.scale(sign*held,held)
+     c.globalAlpha=visible
+     legs(wind,open)
+     c.restore()
+   }
  }
- const navy='#191338',skin=grad(-50,-160,85,-100,'#a94939','#ffab69','#ef8253')
- oval(0,-5,89,15,'#27112964')
- for(const side of [1,-1]){
-   const toe=side===1?32-d*103:-28+d*30,heel=side===1?-16-d*34:-16
-   const knee=side*24-d*18
-   limb(navy,35,side*18,-118+d*20,knee,-63,toe,heel)
-   limb('#353061',20,side*20,-115+d*20,knee-4,-63,toe-4,heel)
-   limb('#7368a3',3,side*22-9,-109+d*20,knee-12,-63,toe-12,heel)
-   limb('white',29,toe,heel-10,toe,heel)
-   limb('#f25c46',5,toe-13,heel-8,toe+13,heel-8)
-   oval(toe,heel+7,22,11,navy)
-   oval(toe,heel+2,20,10,'#ec5142')
-   limb('#fff4cb',5,toe-17,heel+9,toe+17,heel+9)
+ c.save();glow('#29013a',15)
+ oval(x,y,s*.21,s*.037,'#14032694');glow('',0)
+ c.globalAlpha=.24;c.drawImage(orb,x-s*.185,y,s*.37,s*.24);c.restore()
+ function arms(front){
+   if(!visible)return
+   for(const sign of granny?[-1,1]:[1]){
+     c.save()
+     c.translate(bx+sign*held*open*.64,by-held*open*.65)
+     c.scale(sign*held,held);c.globalAlpha=visible
+     hand(radius/held,front,open)
+     c.restore()
+   }
  }
- c.translate(12*d,32*d)
- c.rotate(.08*d-.045*wind)
- const reach=wind*.45+d
- limb(skin,23,-41,-178,-62-24*reach,-139-32*reach,-51-69*reach,-109-55*reach)
- oval(-51-69*reach,-108-55*reach,14,16,'#d66b45')
- limb(navy,36,-34,-188,-53-15*reach,-164-12*reach)
- limb('#1ecacb',31,-34,-188,-53-15*reach,-164-12*reach)
- let handX=77-24*swing, handY=-r-lift()/u-9-32*d-swing*162
- limb(skin,25,36,-183,57+wind*13,-134-65*swing,handX,handY)
- limb(navy,38,32,-189,46,-166-22*swing)
- limb('#20d2ce',33,32,-189,46,-166-22*swing)
- oval(handX,handY,15,17,'#fe995e')
- limb(navy,20,0,-216,0,-190)
- const shirt=new Path2D('M-44 -108 Q-36 -137 -48 -188 Q-44 -209 0 -210 Q44 -209 48 -188 Q36 -133 44 -108 Q0 -96 -44 -108Z')
- c.strokeStyle=navy;c.lineWidth=7;c.stroke(shirt)
- c.fillStyle=grad(-45,0,45,0,'#de5424','#ff9f29','#ffcf49','#ff8a17');c.fill(shirt)
- limb(navy,7,-42,-115,0,-111,42,-115)
- limb('#fff5c4',3,-42,-121,0,-117,42,-121)
- c.textAlign='center';c.font='16px race';c.fillStyle=navy;c.fillText('LANES',0,-175)
- c.font='51px race';c.fillText('07',0,-131)
- for(const side of [-1,1])oval(side*48,-231,12,16,skin)
- oval(0,-240,53,48,'#42203a')
- for(let i=0;i<6;i++)oval(-38+i*15,-216+Math.abs(i-2.5)*-3,14,15,'#341934')
- oval(44,-258,32,8,navy)
- oval(0,-265,55,40,grad(-53,0,55,0,'#084760','#00adae','#39ede0'))
- oval(0,-304,8,5,'#ffb431')
- c.beginPath();c.ellipse(0,-259,25,43,0,Math.PI,Math.PI*2);c.strokeStyle='#006e81';c.lineWidth=2;c.stroke()
- limb(navy,18,-50,-247,0,-242,50,-247)
- limb('#ffaa32',9,-16,-243,16,-243)
- c.restore()
+ arms(false)
+ c.save();c.translate(bx,by);c.rotate(z*3.7+spin.value*z*.013-wind*.23)
+ c.drawImage(orb,-radius,-radius,radius*2,radius*2);c.restore()
+ arms(true)
+}
+function stroke(color,width,...points){
+ c.lineWidth=width;c.strokeStyle=color;c.lineJoin=c.lineCap='round'
+ c.beginPath()
+ for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+ c.stroke()
+}
+function legs(pull,open){
+ c.translate(1.74+open*.45,.04+pull*.18)
+ // Sneakers, laces and the bent knees of a wide stance.
+ oval(0,-.4,.55,.9,'#24132466')
+ oval(0,-.52,.46,.83,'#22162f')
+ oval(0,-.58,.42,.78,'#fff5df')
+ oval(0,-.59,.385,.71,grad(-.38,0,.38,0,'#8c193b','#ff5743','#b61c3a'))
+ for(let i=0;i<3;i++)stroke('#fff1db',.046,-.18,-1+i*.105,.17,-.99+i*.105)
+ stroke('#120f30',1.52,.47,.1,1.1,4)
+ stroke(grad(-.3,0,1.12,0,'#393165','#554d85','#231945'),1.41,.47,.1,1.1,4)
+ stroke('#a49ae4',.04,-.08,.12,.43,3)
+}
+function hand(r,front,open){
+ const wristX=r*.83,wristY=r*.7
+ const shade=grad(.54,.96,1.13,.32,'#b94a38','#ff955c','#ffd296')
+ if(!front){
+   const end=granny?2.8:5
+   stroke('#552035',.79,wristX,wristY,end,4.6)
+   stroke(shade,.71,wristX,wristY,end,4.6)
+   const dx=(end-wristX)*.18,dy=(4.6-wristY)*.18
+   stroke('#1a1234',1,wristX+dx,wristY+dy,end,4.6)
+   stroke(grad(1,2,2.6,2,'#e8541d','#ffaa21','#ffe367'),.91,wristX+dx,wristY+dy,end,4.6)
+   for(const [k,col] of [[.88,'#17132e'],[.76,'#28e3cd'],[.62,'#17132e']])
+     stroke(col,.81,wristX+dx*k,wristY+dy*k,wristX+dx*(k+.07),wristY+dy*(k+.07))
+   oval(wristX,wristY,.46,.43,shade)
+   for(let i=0;i<4;i++)stroke(shade,.2,r*.86,r*.57-i*.097,r*(1.02-i*.035)+open*.13,-.08-i*.12-open*.5)
+ }else{
+   const skin=grad(.3,1.1,.94,.4,'#c95742','#ff9562','#ffcb8a')
+   for(let i=0;i<3;i++){
+     const x=.72-i*.17,y=.78+i*.097
+     stroke('#9d3f36',.174,r*x,r*y,r*(x-.26),r*(y+.06)+open*.22)
+     stroke(skin,.144,r*x,r*y,r*(x-.26),r*(y+.06)+open*.22)
+   }
+   stroke('#983a39',.255,r*.94,r*.56,r*.78,r*.31,r*.68,r*.22-open*.37)
+   stroke(skin,.22,r*.94,r*.56,r*.78,r*.31,r*.68,r*.22-open*.37)
+   oval(r*.69,r*.23-open*.37,.064,.068,'#ffd4ac')
+ }
 }
