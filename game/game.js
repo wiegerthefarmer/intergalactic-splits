@@ -9,8 +9,9 @@ import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
 import {themes} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
 import {steady,release} from './throw.js'
-import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,guide} from './shots.js'
+import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
+import {openSchool,schoolOpen} from './school.js'
 import {controller} from './pad.js'
 import {cast,dealLook} from './looks.js'
 import {palette} from './figure.js'
@@ -685,12 +686,15 @@ let opening=true
 // The title screen. The players saved on this device lead the crew.
 function intro(){
  document.body.classList.add('title');$('#intro').showModal();song(true)
+ showCrew()
+ $('#intro').focus({preventScroll:true})
+}
+function showCrew(){
  if(view){
    const crew=lastLineup().filter(p=>p.look).slice(0,3)
    while(crew.length<3)crew.push({name:'',hand:1,look:dealLook(crew.map(p=>p.look))})
    stage().crew(crew);stage().open($('#crew'))
  }
- $('#intro').focus({preventScroll:true})
 }
 function leaveIntro(inviting){
  if(view)stage().close()
@@ -853,13 +857,15 @@ $('#help').onclick=()=>{
  modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. The shape of the swipe makes the shot, and its name shows while you drag.','Got it')
  showGuide()
 }
-function showGuide(){
- const card=({name,draw,pull,text})=>'<div><svg viewBox="0 0 60 98"><path d="'+draw+'"/>'+(pull?'<circle cx="30" cy="52" r="6"/>':'')+'</svg><span><b>'+name+'</b>'+text+'</span></div>'
- $('#shots').innerHTML=guide.map(card).join('')
- // Hooks bend the other way for left-handers.
- $('#shots').classList.toggle('lefty',players[current].hand<0)
- $('#guide').hidden=false;dlg.scrollTop=0
+function showGuide(){$('#guide').hidden=false;dlg.scrollTop=0}
+// The techniques page. The title crew rests while it covers them.
+function learn(){
+ if(busy||drag)return
+ const titled=$('#intro').open
+ if(titled&&view)stage().close()
+ openSchool((titled?lastLineup()[0]:players[current])?.hand??1,()=>{if($('#intro').open)showCrew()})
 }
+$('#learn').onclick=$('#techniques').onclick=learn
 $('#sound').onclick=()=>{muted=!muted;mute(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
 $('#hush').onclick=()=>$('#sound').click()
 $('#wipe').onclick=()=>{leaveLook();wipe(nextUp()?.skin??0)}
@@ -886,7 +892,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')
 window.onkeydown=e=>{
  if(greeting&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
  if(waitingOpen()){if(e.key==='Escape')closeWaiting();return}
- if(busy&&!roaming()||drag||dlg.open||$('#lobby').open||$('#locker').open)return
+ if(busy&&!roaming()||drag||schoolOpen()||dlg.open||$('#lobby').open||$('#locker').open)return
  let k=e.key
  if(e.ctrlKey||e.metaKey||e.altKey)return
  if(/^[A-Z]$/.test(k))k=k.toLowerCase()
@@ -1021,11 +1027,11 @@ cv.onpointercancel=e=>{
 // A controller does what the drags do. See pad.js for the buttons.
 controller({
  used:unlock,
- menu:()=>['#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#school','#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
-   const menu=['#locker','dialog','#lobby'].map($).find(d=>d.open)
+   const menu=['#school','#locker','dialog','#lobby'].map($).find(d=>d.open)
    if(greeting)greeting()
-   else if(menu)[...menu.querySelectorAll('#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
+   else if(menu)[...menu.querySelectorAll('#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
    else if(waitingOpen())closeWaiting()
    else if(look.active)faceLane()
    else document.dispatchEvent(new Event('skip'))
@@ -1065,13 +1071,17 @@ if(invitation){
  // Wait for the room before asking anything, so a reload lands back in the game.
  modal('Join the game','Connecting…','Start my own game',leaveRoom)
  enter(invitation,[],false)
-}else intro()
+}else{
+ intro()
+ // A link straight to the techniques page.
+ if(new URLSearchParams(location.search).has('learn'))learn()
+}
 if(view){
  let lastIdle=0
  function idle(now){
    // The ball return view moves with the finger, so it runs at the full frame rate.
    const due=look.active||!drag&&now-lastIdle>30
-   if(!busy&&!dlg.open&&!$('#lobby').open&&!$('#intro').open&&!document.hidden&&due){
+   if(!busy&&!schoolOpen()&&!dlg.open&&!$('#lobby').open&&!$('#intro').open&&!document.hidden&&due){
      lastIdle=now
      if(target)mirror(.35)
      draw()

@@ -70,15 +70,3 @@ export function shotName({spin,snap,loft,whirl},hand=1){
  const kind=n<8?'Straight ball':spin*hand>0?'Backup ball':snap>.45?'Late hook':snap<-.45?'Curve':'Hook'
  return loft>.2?n<8?'Loft':'Lofted '+kind.toLowerCase():kind
 }
-// Everything the guide shows: a drawing of the drag, and what it does.
-export const guide=[
- {name:'Straight ball',draw:'M30 84V14',text:'Swipe straight up. Best for single pins.'},
- {name:'Hook',draw:'M40 84C40 52 36 32 18 14',text:'Bend the swipe toward your other hand. It angles into the pocket.'},
- {name:'Late hook',draw:'M42 84V38Q42 20 16 16',text:'Swipe straight, then flick sideways at the end. It snaps in hard.'},
- {name:'Curve',draw:'M46 84Q42 62 32 50L16 14',text:'Bend early, then finish straight. The ball takes a wide arc.'},
- {name:'Backup ball',draw:'M20 84C20 52 24 32 42 14',text:'Bend toward your throwing hand. It hooks the wrong way for awkward spares.'},
- {name:'Loft',draw:'M30 52V88M30 88V12',pull:true,text:'Pull the ball well back first, then swipe. It flies, lands late and saves its hook.'},
- {name:'Spinner',draw:'M30 84C6 62 6 54 30 48S54 30 30 12',text:'Swipe an S. The ball spins like a top and slings pins sideways.'},
- {name:'Power and touch',draw:'M22 84V12M40 84V48',text:'Swipe fast for power, slowly for touch. Slow balls hook more.'},
- {name:'Cross-lane',draw:'M10 80H50M50 80L14 16',text:'Slide the ball to one side and the lane to the other, then throw across at a corner pin.'}
-]

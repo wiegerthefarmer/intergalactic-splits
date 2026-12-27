@@ -23,7 +23,9 @@ The name of the shot shows while you drag:
 | Loft | Pull the ball well back first, then swipe up |
 | Spinner | Swipe an S |
 
-Slow balls hook more than fast ones. **How to play** in the game has drawings. `game/shots.js` reads the drags and shapes the paths.
+Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes the paths.
+
+**Learn the throws** on the title screen, also under **?** during a game, shows every technique with a moving demo for swipes, keyboard and controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
 
 Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
 
