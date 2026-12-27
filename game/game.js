@@ -337,7 +337,7 @@ function roll(v=9.75){
        trace.push({x:ball?.x??(gutter?ditch:path(z)),z:depth})
    }
    draw()
-   if(after<(gutter?.45:2.05))raf=requestAnimationFrame(tick)
+   if(after<(gutter?.45:2.05)||after<3.5&&pins.some(p=>p.settling))raf=requestAnimationFrame(tick)
    else settle(now)
  }
  raf=requestAnimationFrame(tick)

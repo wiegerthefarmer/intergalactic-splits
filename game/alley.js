@@ -132,7 +132,7 @@ export function alley(canvas,context){
  box(dark,0,1.13,-21.7,33,.54,1.9)
  box(pink,0,1.42,-20.72,33,.04,.06)
  box(cyan,0,.87,-20.72,33,.024,.06)
- const pinGeo=new T.LatheGeometry([[0,0],[.072,0],[.083,.019],[.113,.09],[.124,.14],[.122,.19],[.107,.234],[.077,.29],[.055,.341],[.05,.377],[.054,.409],[.073,.447],[.077,.478],[.069,.507],[.047,.535],[0,.549]].map(([x,y])=>new T.Vector2(x*.88,y*1.2-pinCenter)),24)
+ const pinGeo=new T.LatheGeometry([[0,0],[.052,0],[.074,.019],[.113,.09],[.124,.14],[.122,.19],[.107,.234],[.077,.29],[.055,.341],[.05,.377],[.054,.409],[.073,.447],[.077,.478],[.069,.507],[.047,.535],[0,.549]].map(([x,y])=>new T.Vector2(x*.88,y*1.2-pinCenter)),24)
  const stripes=texture(8,256,c=>{c.fillStyle='#fff';c.fillRect(0,0,8,256);c.fillStyle='#ff0025';for(const y of [83,108])c.fillRect(0,y,8,15)})
  const porcelain=enamel(0xffffff,{map:stripes,specular:0x888888})
  const shade=texture(128,128,c=>{
