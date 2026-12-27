@@ -2,13 +2,13 @@
 
 A single-player, ten-frame bowling game. Download `index.html` and open it in a browser to play offline.
 
-Drag sideways to position the ball. Adjust aim and spin using the dotted guide, then select **Roll** or press **Space**. You can also swipe up to bowl. Faster swipes add power.
+Slide sideways to move the bowler. Swipe upward on the lane to throw. The first half sets the aim, and curving the end left or right adds spin in that direction. A faster swipe gives more power. Watch the dotted path and live spin and power readings as you drag.
 
-Use the left and right arrow keys to aim and **A** or **D** to change spin.
+For precise shots, adjust the sliders and select **Roll** or press **Space**. Use the left and right arrow keys to aim and **A** or **D** to change spin.
 
 ## Build
 
-Edit `game/template.html` and `game/game.js`. From the repository root, run the following with npm and Python 3 installed.
+Edit the files in `game/`. The pin simulation uses Cannon ES in `game/physics.js`. From the repository root, run the following with npm and Python 3 installed.
 
 ```sh
 npm ci
