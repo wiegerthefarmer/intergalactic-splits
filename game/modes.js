@@ -1,0 +1,20 @@
+// Game modes differ only in how many pins stand in each of the ten frames.
+export const modes=[
+ {name:'Classic',about:'Ten pins in every frame.',pins:()=>10},
+ {name:'Pin Pile-Up',about:'Ten more pins each frame, from 10 up to 100.',pins:frame=>frame*10},
+ {name:'100 Pins',about:'A hundred pins in every frame.',pins:()=>100}
+]
+// Running totals. A strike adds the next two rolls and a spare the next one,
+// however many pins those frames hold. Unfinished frames are blank.
+export function scores(fs,mode){
+ let n=0,all=fs.flat(),idx=0
+ return fs.map((f,i)=>{
+ const full=mode.pins(i+1),count=i===9?f.length:f[0]===full||f[0]+f[1]===full?3:2
+ let a=all.slice(idx,idx+count);idx+=f.length
+ if(a.length<count||i===9&&(f.length<2||f[0]+f[1]>=full&&f.length<3))return ''
+ n+=a.reduce((s,x)=>s+x,0);return n
+ })
+}
+export function perfect(mode){
+ return scores(Array.from({length:10},(_,i)=>Array(i===9?3:1).fill(mode.pins(i+1))),mode).at(-1)
+}

@@ -2,7 +2,7 @@
 <style>
 @font-face{font-family:race;src:url(data:font/woff2;base64,800-italicFONT)}
 @font-face{font-family:bar;src:url(data:font/woff2;base64,700-normalFONT)}
-*{box-sizing:border-box}body{margin:0;background:#09081c;color:white;font:14px bar;user-select:none;--gold:#ffb443}
+*{box-sizing:border-box}body{margin:0;background:#09081c;color:white;font:14px bar;user-select:none;--aqua:#32e1d6;--gold:#ffb443}
 canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
 header,footer,nav,section,button,.logo,#board,.stats{display:flex;align-items:center;justify-content:center}
 header,footer{position:absolute;width:100%}header{top:0;justify-content:space-between;padding:18px 3%;background:linear-gradient(#080817 65%,transparent);padding-bottom:44px;pointer-events:none}
@@ -34,7 +34,7 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 .strip,.styles{display:flex;align-items:center;gap:10px}
 .styles{pointer-events:auto;gap:2px;background:#100d27f5;border-radius:25px;padding:3px;border:1px solid #ffffff35}
 .styles button{border:none;background:transparent;border-radius:20px;padding:0 15px;font-size:14px;height:30px;color:#dad8ee}
-.styles button[aria-pressed=true]{background:#32e1d6;color:#0b1231}
+.styles button[aria-pressed=true]{background:var(--aqua);color:#0b1231}
 .styles button:hover{box-shadow:inset 0 0 0 1px #fff8}
 .busy .strip{visibility:hidden}
 @media(max-width:440px){.stats{letter-spacing:.4px;font-size:11px;padding:9px;gap:6px}.styles button{padding:0 10px;font-size:13px}.strip{gap:4px}}
@@ -43,7 +43,7 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 
 #options{position:absolute;top:92px;right:3%;display:flex;gap:7px}
 #options button{font-size:13px;gap:6px;background:#100e29e8;border-radius:18px;height:35px;padding:0 13px}
-#options button[aria-pressed=true]{background:#35e6d3;color:#0b1030}
+#options button[aria-pressed=true]{background:var(--aqua);color:#0b1030}
 #options svg{width:17px;height:17px}
 #explore{display:none;position:absolute;bottom:5%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:9px 16px;background:#101027ed;border:1px solid #ffffff40;border-radius:18px;text-align:center}
 #explore button{margin:8px auto 0;height:34px;background:var(--gold);border-radius:16px;color:#18152d;padding:0 14px}
@@ -62,7 +62,7 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 #choices button:before{width:17px;height:17px}
 #choices button:hover,#choices button:focus{border-color:var(--ball)}
 #explore .hint{margin-top:8px;color:#cec9ee;font-size:12px}
-#explore #face{display:inline;background:none;color:#42ead6;padding:0;margin:0;height:auto;font-size:12px;border:none}
+#explore #face{display:inline;background:none;color:var(--aqua);padding:0;margin:0;height:auto;font-size:12px;border:none}
 .looking.busy #explore,.flat .hint{display:none}
 @media(max-width:365px){#choices button{padding:0 5px}}
 @media(max-height:530px){#explore{bottom:1%;padding:4px 10px}#explore strong{display:none}#choices button{margin:0;height:30px}#explore .hint{margin-top:3px}}
@@ -70,6 +70,7 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 
 #ink,#flair,#replay{pointer-events:none}
 #replay{position:absolute;inset:0;display:none;border:solid #05040f;border-width:9vh 0}
+#replay b,#replay span{text-shadow:0 1px 5px #000c,0 0 2px #000}
 #replay b{position:absolute;left:5%;top:14px;font:24px race;color:var(--gold);display:flex;align-items:center;gap:9px}
 #replay i{width:12px;height:12px;border-radius:50%;background:#ff3d6e;box-shadow:0 0 12px #ff3d6e;animation:blink .8s infinite alternate}
 #replay span{position:absolute;bottom:14px;width:100%;text-align:center;opacity:.8}
@@ -84,20 +85,20 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 #options button{pointer-events:auto}
 #options #players{margin-right:auto;color:#ffc264}
 #manual{pointer-events:auto;background:#120e29ed;border-radius:22px;height:38px;min-width:38px}
-#manual[aria-pressed=true]{color:#39f3da}
+#manual[aria-pressed=true]{color:var(--aqua)}
 .gestures section,.swinging #manual,.busy #swipe,.swinging #swipe,body:not(.gestures) #swipe{display:none}
 #swipe{text-shadow:0 1px 4px black;color:white;background:#0a081cce;border-radius:20px;padding:8px 15px;font-size:13px}
-#swipe b{color:#55fce4}
+#swipe b{color:var(--aqua)}
 #roster{position:absolute;display:flex;justify-content:center;gap:4px;top:94px;left:18%;right:27%;pointer-events:none}
 #roster div{display:flex;gap:6px;min-width:0;align-items:center;background:#100d29eb;border-radius:18px;padding:8px 12px;border:1px solid #ffffff33}
 #roster span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#roster .turn{background:#32e1d6;color:#0b1231}
+#roster .turn{background:var(--aqua);color:#0b1231}
 #names,#setup{display:grid;gap:10px}
 #setup[hidden]{display:none}
 #setup input{appearance:auto;margin:0;height:41px;padding:8px 12px;border-radius:10px;border:1px solid #ffffff35;background:#ffffff09;color:white;font:16px bar;cursor:text;user-select:text}
 #counts{display:flex;gap:8px}
 #counts button{flex:1}
-#counts [aria-pressed=true]{color:#141027;background:#32e1d6}
+#counts [aria-pressed=true]{color:#141027;background:var(--aqua)}
 dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dialog p{white-space:pre-line;overflow-wrap:anywhere}
 @media(max-width:1100px){#roster{left:2%;right:2%;top:134px;font-size:12px}#roster div{padding:6px 9px}}
 @media(max-width:900px){#roster{top:170px}}
@@ -112,24 +113,34 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 .playerHead span:last-child{text-align:center}
 .playerRow select{color:white;background:#24213e;border:1px solid #ffffff35;border-radius:10px;padding:0 6px;font:16px bar}
 .playerRow button{height:41px;border-radius:10px;color:#c4beda;padding:0}
-.playerRow button[aria-pressed=true]{color:#101027;background:#32e1d6}
+.playerRow button[aria-pressed=true]{color:#101027;background:var(--aqua)}
 #setup input{min-width:0}
+.pickHead{color:#c4beda;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:-4px}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.picks button{height:38px;border-radius:19px;padding:0 6px;font-size:14px;white-space:nowrap}
+.picks [aria-pressed=true]{color:#101027;background:var(--aqua)}
+#themes button:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
+#about{color:#cec9ee;font-size:13px;line-height:1.35;margin-top:-3px}
+.dense .cell{font-size:13px}.dense .cell div{font-size:10px;letter-spacing:-.3px;white-space:nowrap}
+.flat #theme,.flat #themes,.flat #alleyHead{display:none}
 .previousHead{display:flex;justify-content:space-between;align-items:center;color:#c4beda;font-size:12px;text-transform:uppercase;letter-spacing:1px}
-#edit{border:none;background:none;height:32px;padding:0 4px;color:#42ead6}
+#edit{border:none;background:none;height:32px;padding:0 4px;color:var(--aqua)}
 #chips{display:flex;flex-wrap:wrap;gap:8px}
 #chips button{height:38px;border-radius:19px;padding:0 14px}
-#chips [aria-pressed=true]{color:#101027;background:#32e1d6}
+#chips [aria-pressed=true]{color:#101027;background:var(--aqua)}
 #chips button:disabled{opacity:.4;cursor:default}
 dialog button:focus-visible,#setup input:focus-visible,#setup select:focus-visible{outline:2px solid white;outline-offset:2px}
 @media(max-height:570px){dialog{padding:14px 19px;width:min(95%,520px)}dialog p{margin:6px 0}dialog nav{margin-top:6px;position:sticky;bottom:-14px;background:#101027;padding:8px 0}}
 @media(max-width:440px){dialog{width:95%;padding:19px}}
+dialog:has(#setup:not([hidden])) nav{position:sticky;bottom:-28px;background:#101027;margin-top:14px;padding:10px 0;z-index:1}
+@media(max-width:440px){dialog:has(#setup:not([hidden])) nav{bottom:-19px}}
 </style>
 <canvas></canvas><canvas id=ink></canvas><div id=roster></div>
 <header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
-<div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Restart game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></nav></header>
+<div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=theme aria-label="Next alley theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.300-2.500-.8-1.300 0-2.500 1.500-2.500H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><circle cx="7.500" cy="12" r=".6"/><circle cx="10" cy="7.500" r=".6"/><circle cx="15" cy="7.500" r=".6"/></svg></button><button id=reset aria-label="Restart game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></nav></header>
 <div id=options><button id=players><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4q6 3 0 6m2 4q4 1 4 7"/></svg>Players</button><button id=look aria-pressed=false><svg viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Look around</span></button><button id=bumper aria-pressed=false><svg viewBox="0 0 24 24"><path d="M3 21L7 3M21 21L17 3"/><circle cx="12" cy="14" r="4"/></svg><span>Bumpers off</span></button></div>
 <div id=explore><strong>Pick a ball</strong><div id=choices></div><div class=hint>Drag to look around · <button id=face>Face the lane</button></div></div>
 <canvas id=flair></canvas><div id=result></div><div id=replay><b><i></i>REPLAY</b><span>Tap to skip</span></div>
 <footer><div id=swipe><b>Swipe up</b> to bowl · Curve to hook · Slide to move</div><div class=strip><div class=stats></div><div class=styles role=group aria-label="Throw style"><button id=classic aria-pressed=true>Classic</button><button id=granny aria-pressed=false>Granny</button></div><button id=manual aria-label="Aim and spin controls" aria-controls=sliders><svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div><section id=sliders><label>AIM <output></output><input aria-label="Aim" type=range min=-100 max=100 value=0></label><label>SPIN <output></output><input aria-label="Spin" type=range min=-100 max=100 value=0></label><button class=primary id=roll><span>ROLL<small id=weight></small></span><svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
-<dialog><h2></h2><p></p><div id=setup hidden><div id=counts></div><div class=playerHead><span>Name</span><span>Hand</span><span>Bumpers</span></div><div id=names></div><div id=previous hidden><div class=previousHead><span>Previous players</span><button id=edit>Edit</button></div><div id=chips></div></div></div><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
+<dialog><h2></h2><p></p><div id=setup hidden><div id=counts></div><div class=playerHead><span>Name</span><span>Hand</span><span>Bumpers</span></div><div id=names></div><div id=previous hidden><div class=previousHead><span>Previous players</span><button id=edit>Edit</button></div><div id=chips></div></div><div class=pickHead>Game</div><div id=modes class=picks></div><div id=about></div><div class=pickHead id=alleyHead>Alley</div><div id=themes class=picks></div></div><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
 <script>GAMEJS</script></html>

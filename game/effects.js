@@ -161,12 +161,21 @@ function pinContact(){
  lastPin=now;contacts++
 }
 // Bells climb with the count, spaced so that a full rack becomes a quick run.
+// Big racks ring only some of the pins, and the crash rolls on as more go down.
 const scale=[0,2,4,7,9,12,14,16,19,24]
-function pinBell(count){
+let lastCrash=0
+function pinBell({count,total}){
  if(!audio)return
- const now=audio.currentTime
+ const now=audio.currentTime,rungs=Math.min(total,20)
+ if(total>10&&count>12&&now-lastCrash>.32){
+   lastCrash=now
+   play('strike',.8,{offset:.05,pan:Math.random()*.8-.4})
+ }
+ const rung=Math.ceil(count/total*rungs)
+ if(rung===Math.ceil((count-1)/total*rungs))return
  nextPing=Math.max(now,nextPing+.05)
- play('ping',.13+count*.011,{delay:nextPing-now,pitch:2**((scale[Math.min(10,count)-1]-12)/12)})
+ const step=Math.ceil(rung/rungs*10)
+ play('ping',.13+step*.011,{delay:nextPing-now,pitch:2**((scale[step-1]-12)/12)})
 }
 // Each strike in a row lifts the fanfare a whole tone, up to three times.
 export function celebrate(kind,streak=1){
