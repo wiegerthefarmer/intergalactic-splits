@@ -9,25 +9,26 @@ export const dyes=[
  {name:'Ink',color:'#24212f'},{name:'Cream',color:'#fff1d6'},{name:'Cherry',color:'#e2283f'},{name:'Coral',color:'#ff7355'},
  {name:'Tangerine',color:'#ff9a1f'},{name:'Sunshine',color:'#ffd23b'},{name:'Lime',color:'#9be136'},{name:'Forest',color:'#1f7a4d'},
  {name:'Turquoise',color:'#1fc7bd'},{name:'Sky',color:'#4fb4ff'},{name:'Cobalt',color:'#2c4fd6'},{name:'Violet',color:'#8042e6'},
- {name:'Hot pink',color:'#ff3f9f'},{name:'Lilac',color:'#cbb2f5'},{name:'Brown',color:'#70432a'},{name:'Silver',color:'#bfc6d6'}
+ {name:'Hot pink',color:'#ff3f9f'},{name:'Lilac',color:'#cbb2f5'},{name:'Brown',color:'#70432a'},{name:'Silver',color:'#bfc6d6'},
+ {name:'Blonde',color:'#dcae62'},{name:'Auburn',color:'#8f3c20'},{name:'Navy',color:'#23305e'},{name:'Denim',color:'#46699c'},{name:'Sand',color:'#cdb48c'},{name:'Olive',color:'#6d7440'}
 ]
 const named=text=>text.split(', ').map(name=>({name}))
 // Every part of a look, in the order the locker room shows them.
 export const parts={
- kind:{label:'Head',list:named('Human, Cat, Robot, Alien, Skeleton, Yeti, Pumpkin, Pin')},
+ kind:{label:'Character',list:[{name:'Man'},{name:'Woman'},{name:'Human',label:'Cartoon'},...named('Cat, Robot, Alien, Skeleton, Yeti, Pumpkin, Pin')]},
  build:{label:'Build',list:named('Classic, Tall, Stout, Small, Strong')},
  tone:{label:'Skin, fur or shell',list:tones},
  mood:{label:'Mood',list:named('Happy, Cool, Fierce, Goofy, Sleepy')},
  glasses:{label:'Glasses',list:named('None, Round, Shades, Visor, Stars, Eyepatch')},
- hair:{label:'Hair',list:named('None, Crop, Pompadour, Afro, Mohawk, Long, Bob, Bun, Braids, Curls, Spikes')},
- beard:{label:'Beard',list:named('None, Moustache, Handlebar, Goatee, Full beard')},
+ hair:{label:'Hair',list:named('None, Crop, Pompadour, Afro, Mohawk, Long, Bob, Bun, Braids, Curls, Spikes, Side part, Ponytail, Waves, Short afro')},
+ beard:{label:'Beard',list:named('None, Moustache, Handlebar, Goatee, Full beard, Stubble')},
  dye:{label:'Hair color',list:dyes},
  hat:{label:'Hat',list:named('None, Cap, Beanie, Headband, Cowboy, Crown, Headphones, Propeller')},
- top:{label:'Outfit',list:named('Bowling shirt, Varsity, Hoodie, Overalls, Tank top, Tuxedo, Tracksuit, Space suit')},
+ top:{label:'Outfit',list:named('Bowling shirt, Varsity, Hoodie, Overalls, Tank top, Tuxedo, Tracksuit, Space suit, T-shirt, Polo, Shirt, Sweater')},
  pattern:{label:'Pattern',list:named('Solid, Panels, Stripes, Aloha, Plaid, Flames, Leopard, Stars, Checks')},
  main:{label:'Main color',list:dyes},
  trim:{label:'Second color',list:dyes},
- bottom:{label:'Bottoms',list:named('Trousers, Flares, Shorts, Skirt')},
+ bottom:{label:'Bottoms',list:named('Trousers, Flares, Shorts, Skirt, Jeans')},
  legs:{label:'Bottoms color',list:dyes},
  move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle')}
 }
@@ -44,8 +45,19 @@ const bowler=(name,text)=>{
  const picks=text.split(', ')
  return {name,look:Object.fromEntries(order.map((key,i)=>[key,picks[i]]))}
 }
-// Twelve regulars. The ones nobody plays as bowl on the lanes next door.
-export const cast=[
+// Everyday people.
+export const people=[
+ bowler('Maya','Woman, Classic, Honey, Happy, None, Waves, None, Brown, None, T-shirt, Solid, Coral, Cream, Jeans, Denim, Disco'),
+ bowler('James','Man, Classic, Peach, Happy, None, Side part, None, Brown, None, Polo, Solid, Navy, Cream, Trousers, Sand, Shuffle'),
+ bowler('Priya','Woman, Small, Bronze, Happy, None, Long, None, Ink, None, Shirt, Solid, Turquoise, Cream, Trousers, Navy, Shuffle'),
+ bowler('Marcus','Man, Strong, Espresso, Happy, None, Short afro, Goatee, Ink, None, T-shirt, Solid, Olive, Cream, Jeans, Navy, Flex'),
+ bowler('Sophie','Woman, Tall, Porcelain, Cool, None, Ponytail, None, Blonde, None, Polo, Solid, Cream, Navy, Skirt, Navy, Spin'),
+ bowler('Daniel','Man, Tall, Honey, Cool, None, Crop, Stubble, Ink, None, Shirt, Plaid, Cherry, Navy, Jeans, Denim, Air guitar'),
+ bowler('Grace','Woman, Classic, Umber, Happy, None, Bun, None, Ink, None, Sweater, Stripes, Cream, Forest, Jeans, Navy, Disco'),
+ bowler('Walter','Man, Stout, Porcelain, Happy, Round, Side part, Moustache, Silver, None, Sweater, Solid, Forest, Sand, Trousers, Brown, Robot')
+]
+// Twelve characters.
+export const characters=[
  bowler('Duke','Human, Tall, Peach, Cool, Shades, Pompadour, None, Ink, None, Bowling shirt, Panels, Turquoise, Cream, Trousers, Ink, Air guitar'),
  bowler('Dolores','Human, Stout, Porcelain, Fierce, Round, Curls, None, Lilac, None, Bowling shirt, Leopard, Hot pink, Sunshine, Skirt, Ink, Shuffle'),
  bowler('Disco Ray','Human, Classic, Umber, Happy, Stars, Afro, Handlebar, Ink, None, Tuxedo, Solid, Violet, Sunshine, Flares, Violet, Disco'),
@@ -59,6 +71,8 @@ export const cast=[
  bowler('Brrnard','Yeti, Strong, Frost, Goofy, None, None, None, Cream, Beanie, Varsity, Stripes, Cherry, Cream, Shorts, Cobalt, Flex'),
  bowler('Kingpin','Pin, Classic, Bone, Cool, None, None, Moustache, Ink, Crown, Varsity, Solid, Cherry, Sunshine, Trousers, Ink, Spin')
 ]
+// The regulars nobody plays as bowl on the lanes next door, a mix of both.
+export const cast=characters.flatMap((c,i)=>people[i]?[c,people[i]]:[c])
 // Anything missing or unknown falls back, so an old or damaged save still works.
 export function cleanLook(look){
  if(!look||typeof look!=='object')return null
@@ -68,9 +82,13 @@ export const sameLook=(a,b)=>!!a&&!!b&&order.every(key=>a[key]===b[key])
 const pick=list=>list[Math.floor(Math.random()*list.length)]
 export function randomLook(){
  const look=Object.fromEntries(order.map(key=>[key,pick(parts[key].list).name]))
- // Half the heads are human, in human skin tones. Creatures rarely wear hair.
- if(Math.random()<.5)look.kind='Human'
- if(look.kind==='Human')look.tone=pick(tones.slice(0,6)).name
+ // Most are people, in human skin tones. Creatures rarely wear hair.
+ if(Math.random()<.6)look.kind=pick(['Man','Woman','Human'])
+ if(['Man','Woman','Human'].includes(look.kind)){
+   look.tone=pick(tones.slice(0,6)).name
+   if(look.kind==='Woman')look.beard='None'
+   if(look.kind!=='Human')look.dye=pick(['Ink','Brown','Auburn','Blonde','Silver'])
+ }
  else{look.hair=Math.random()<.75?'None':look.hair;look.beard=Math.random()<.8?'None':look.beard}
  if(look.kind==='Skeleton'||look.kind==='Pin')look.tone='Bone'
  if(look.kind==='Pumpkin')look.tone='Marmalade'

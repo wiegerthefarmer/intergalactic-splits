@@ -18,8 +18,24 @@ const builds={
  Small:{leg:.5,wide:.84,belly:.015,arm:.88,head:1.02,tall:.74,shoulder:.84},
  Strong:{leg:.74,wide:1.16,belly:0,arm:1.42,head:.93,tall:1.14,shoulder:1.3}
 }
+// Men and women have natural proportions: longer legs, smaller heads and a neck.
+const adults={
+ Classic:{leg:.98,wide:.95,belly:0,arm:.9,head:.66,tall:1,shoulder:1.04},
+ Tall:{leg:1.1,wide:.93,belly:0,arm:.88,head:.66,tall:1.08,shoulder:1.04},
+ Stout:{leg:.92,wide:1.14,belly:.075,arm:1.06,head:.68,tall:1,shoulder:.98},
+ Small:{leg:.84,wide:.87,belly:0,arm:.82,head:.64,tall:.9,shoulder:1},
+ Strong:{leg:.97,wide:1.06,belly:0,arm:1.2,head:.66,tall:1.05,shoulder:1.16}
+}
+const adult=look=>look.kind==='Man'||look.kind==='Woman'
+function bodyOf(look){
+ if(!adult(look))return builds[look.build]
+ const B=adults[look.build]
+ return look.kind==='Man'?B:{...B,wide:B.wide*.93,arm:B.arm*.87,shoulder:B.shoulder*.9,head:B.head*.97,tall:B.tall*.97}
+}
 // Head shapes as rings of height, half width, half depth, z offset and squareness.
 const skulls={
+ Man:[[-.4,.05,.05,.1],[-.385,.13,.1,.1,2.4],[-.32,.215,.2,.07,2.4],[-.19,.288,.285,.03,2.3],[-.03,.322,.32,.005,2.2],[.12,.335,.34,-.015],[.25,.285,.3,-.025],[.34,.17,.185,-.025],[.385,.05,.05,-.025]],
+ Woman:[[-.4,.035,.04,.1],[-.385,.09,.085,.095,2.1],[-.32,.175,.185,.07,2.1],[-.19,.272,.28,.03,2.1],[-.03,.318,.318,.005,2.1],[.12,.33,.338,-.015],[.25,.285,.3,-.025],[.34,.17,.185,-.025],[.385,.05,.05,-.025]],
  Human:[[-.37,.05,.06,.05],[-.345,.15,.15,.05,2.1],[-.26,.262,.25,.03,2.2],[-.11,.336,.315,.01,2.3],[.05,.345,.335,0,2.3],[.2,.325,.32,-.01,2.2],[.32,.22,.22,-.01],[.385,.05,.05,-.01]],
  Cat:[[-.31,.06,.06,.03],[-.29,.2,.18,.03],[-.2,.345,.29,.02,2.2],[-.05,.415,.335,0,2.3],[.1,.39,.32,0,2.3],[.23,.29,.25],[.31,.08,.08]],
  Robot:[[-.33,.27,.24,0,5],[-.31,.31,.28,0,6],[0,.335,.3,0,6],[.28,.32,.285,0,6],[.33,.27,.24,0,5]],
@@ -33,13 +49,13 @@ const covering=['Cap','Beanie','Cowboy','Propeller']
 
 function colors(look){
  const skin=colorOf(tones,look.tone),main=colorOf(dyes,look.main),trim=colorOf(dyes,look.trim),legs=colorOf(dyes,look.legs),dye=colorOf(dyes,look.dye)
- const hide={color:skin,gloss:.22,pattern:look.kind==='Yeti'||look.kind==='Cat'?patterns.fur:0}
+ const hide={color:skin,gloss:adult(look)?.09:.22,pattern:look.kind==='Yeti'||look.kind==='Cat'?patterns.fur:0}
  if(look.kind==='Robot')hide.gloss=1
  return {skin,main,trim,legs,dye,hide,
    cloth:{color:main,tone:trim,gloss:.1,pattern:patterns[look.pattern]},
    plain:{color:main,gloss:.1},edge:{color:trim,gloss:.14},
-   pants:{color:legs,gloss:.08,pattern:look.top==='Overalls'?patterns.denim:0},
-   hair:{color:dye,gloss:.42,pattern:patterns.strands},fuzz:{color:shade(dye,.05),gloss:.03,pattern:patterns.fur},
+   pants:{color:legs,gloss:.08,pattern:look.top==='Overalls'||look.bottom==='Jeans'?patterns.denim:0},
+   hair:{color:dye,gloss:adult(look)?.2:.42,pattern:patterns.strands},fuzz:{color:shade(dye,.05),gloss:.03,pattern:patterns.fur},
    dark:{color:ink,gloss:.5},white:{color:white,gloss:.5},glow:{color:trim,glow:1}}
 }
 
@@ -95,7 +111,54 @@ function headOf(s,look,c,crown){
    else s.orb(.0,y-.02,f(0,y)-.002,.03,.036,.014,lip)
  })
  const freckles=()=>{for(const side of [-1,1])s.orb(side*.215,-.105,f(side*.215,-.105)-.008,.052,.034,.012,{color:'#'+blush,gloss:.1},{turn:[0,side*.7,0]})}
- if(kind==='Human'){
+ if(adult(look)){
+   brow=false;eyeX=.133;eyeY=0;mouthY=-.225
+   const her=kind==='Woman',lash={color:shade(c.dye,-.6),gloss:.2},soft={...hide,color:shade(c.skin,-.07)}
+   const iris=['#4a2d1a','#5a3a1e','#2f5d50','#3a5f8c','#59642f'][['Ink','Brown','Auburn','Blonde','Silver'].indexOf(look.dye)]??'#4a2d1a'
+   const drop={Happy:.28,Cool:.42,Fierce:.36,Goofy:.08,Sleepy:.66}[mood]
+   on('eyes',()=>{for(const side of [-1,1]){
+     const x=side*eyeX,z=f(x,eyeY)-.02,yaw=side*.34,high=her?.05:.043
+     s.orb(x,eyeY,z,.066,high,.036,{color:'#fbf6f0',gloss:.7},{turn:[0,yaw,0],segs:18})
+     const ex=x-side*.004,ez=z+.0265
+     s.orb(ex,eyeY-.001,ez,.0335,.0365,.011,{color:iris,gloss:.9},{turn:[0,yaw*.6,0],segs:16})
+     s.orb(ex,eyeY-.001,ez+.006,.0165,.018,.007,{color:'#0d090c',gloss:1},{turn:[0,yaw*.6,0],segs:12})
+     s.orb(ex-.01,eyeY+.013,ez+.0115,.0065,.0075,.003,{color:'#ffffff',glow:.8},{segs:8})
+     // The upper lid and its lashes. The lid closes with the mood.
+     const top=mix(high+.004,-.012,drop),edge=u=>top*(1-u*u)**.6-.004*u*side*side
+     s.orb(x,eyeY,z,.071,high+.007,.043,soft,{turn:[mix(-.75,.62,drop),yaw,mood==='Fierce'?side*.2:0],to:Math.PI/2,segs:18})
+     const line=[-1,-.6,0,.6,1].map(u=>{const px=x+side*u*.064;return [px,eyeY+edge(u*.98),f(px,eyeY)+.019-.013*u*u]})
+     if(her)line.push([x+side*.083,eyeY+edge(.98)+.014,f(x+side*.083,eyeY)+.006])
+     s.tube(line,her?[.004,.0085,.0105,.0095,.003]:[.003,.0055,.0065,.0055,.003],lash,{segs:6})
+     // Brows.
+     const lift={Happy:.094,Cool:.084,Fierce:.066,Goofy:side>0?.125:.092,Sleepy:.088}[mood],tilt={Happy:-.004,Cool:.004,Fierce:.034,Goofy:0,Sleepy:-.018}[mood]
+     s.joint(id.head)
+     s.tube([[-.062,-tilt],[-.005,.013+tilt*.2],[.07,tilt-.004]].map(([q,up])=>{const px=x+side*q,y=eyeY+lift+up;return [px,y,f(px,y)+.004]}),her?[.009,.0125,.004]:[.015,.019,.008],{color:shade(c.dye,look.dye==='Silver'||look.dye==='Blonde'?-.3:-.2),gloss:.15},{flat:.7})
+     s.joint(id.eyes)
+     s.joint(id.head)
+     s.orb(side*.338,-.045,-.02,.036,.076,.052,hide,{turn:[0,side*-.45,side*-.1]});s.orb(side*.358,-.04,-.004,.014,.044,.03,{color:shade(c.skin,-.22)},{turn:[0,side*-.45,side*-.1]})
+     if(her)s.orb(side*.35,-.125,.0,.018,.018,.018,{color:c.trim,gloss:1.3})
+     s.joint(id.eyes)
+   }})
+   // Nose.
+   const n=her?.84:1
+   s.tube([[0,.012,f(0,.012)-.016],[0,-.055,f(0,-.055)+.004*n],[0,-.112,f(0,-.112)+.024*n]],[.018*n,.023*n,.034*n],hide,{segs:14,steps:10})
+   for(const side of [-1,1])s.orb(side*.031*n,-.122,f(.031,-.122)+.008,.021*n,.018*n,.024*n,soft)
+   // Lips, closed or around a smile.
+   const lip={color:mixHex(c.skin,her?'#c02c4a':'#8f3238',her?.55:.3),gloss:her?.55:.22},open=mood==='Happy'||mood==='Goofy'
+   on('mouth',()=>{
+     const w=open?.108:.082,curl={Happy:.034,Cool:.012,Fierce:-.016,Goofy:.03,Sleepy:-.002}[mood],y=mouthY
+     const line=x=>y+curl*(x/w)**2+(mood==='Cool'?x*.13:0),round=x=>Math.max(0,1-(x/w)**2)**.5
+     const deep=open?mood==='Goofy'?.062:.052:0,thick=her?1.2:.9
+     if(open){
+       patch(-w,w,x=>line(x)-deep*round(x),line,{color:'#5a1626',gloss:.2},{lift:.004,cols:18,rows:5})
+       patch(-w*.9,w*.9,x=>Math.max(line(x)-.03,line(x)-deep*round(x)),x=>line(x),{color:'#fffdf8',gloss:.6},{lift:.009,cols:16})
+     }
+     const along=[-1,-.66,-.33,0,.33,.66,1],at=(u,up)=>[u*w,line(u*w)+up,f(u*w,line(u*w)+up)+.003]
+     s.tube(along.map(u=>at(u,.008*(1-u*u)-(u===0?.003:0))),[.004,.0095*thick,.0125*thick,.0105*thick,.0125*thick,.0095*thick,.004],lip,{segs:8,flat:.8})
+     s.tube(along.map(u=>at(u,-deep*Math.max(0,1-u*u)**.5-.012*(1-u*u))),[.004,.011*thick,.015*thick,.016*thick,.015*thick,.011*thick,.004],lip,{segs:8,flat:.8})
+     if(!open)s.tube(along.map(u=>{const p=at(u*1.04,-.002);p[2]+=.0085;return p}),[.003,.0042,.003],{color:shade(c.skin,-.62)},{segs:5})
+   })
+ }else if(kind==='Human'){
    eyeball(['#3b2415','#1f4a3a','#23406e'][look.dye.length%3]);mouth();freckles()
    const nose=mixHex(shade(c.skin,-.06),'#'+blush,.5)
    s.orb(0,-.065,f(0,-.065)+.012,.047,.042,.046,{color:nose,gloss:.3})
@@ -265,23 +328,43 @@ function headOf(s,look,c,crown){
    }
  }
 
+ if(style==='Side part'){
+   // Short at the sides, swept over from a part on the left.
+   shell(grow((a,y)=>.022+(covered?0:smooth(y,.13,.3)*mix((.045+.05*smooth(Math.cos(a-.35),-.2,1))*mix(1,.35,smooth(Math.sin(a)*.34,.13,.17)),.06,smooth(y,.26,.35))),.215,.03,-.2),hair,{segs:60})
+   if(!covered)for(let i=0;i<5;i++){const z=.27-i*.1,y=.27+i*.025;s.tube([[.15,y+.02,z*.93],[.02,y+.066,z],[-.15,y+.036,z*.96],[-.27,y-.075,z*.78]],[.022,.05,.056,.02],hair,{flat:.8})}
+ }
+ if(style==='Ponytail'){
+   shell(grow(.036,.215,.03,-.2),hair)
+   on('dangle',()=>{const y=covered?-.05:.17;s.tube([[0,y,-.35],[0,y+.05,-.46],[0,y-.16,-.55],[.01,y-.42,-.53],[.0,y-.66,-.47]],[.05,.085,.1,.085,.012],hair);s.tube([[0,y+.012,-.36],[0,y+.034,-.41]],[.066,.066],c.edge,{blunt:false})})
+   for(const side of [-1,1])s.tube([[side*.29,.13,.15],[side*.335,-.02,.13],[side*.325,-.13,.13]],[.018,.013,.003],hair)
+ }
+ if(style==='Waves'){
+   shell(grow((a,y)=>.05+.012*Math.sin(y*38+Math.abs(a)*2)+(covered?-.02:0),.225,-.02,-.33),hair,{segs:60})
+   on('dangle',()=>{for(let i=0;i<11;i++){
+     const a=(i-5)*.385,x=Math.sin(a),z=-Math.cos(a),r=i%2?1:1.05,bend=q=>.022*Math.sin(q*2.1+i*1.3)
+     s.tube([.1,-.08,-.26,-.44,-.6,-.7].map((y,q)=>[x*(.325+.03*Math.min(q,2))*r+bend(q),y,z*(.3+.012*q)*r-.02+bend(q+1)]),[.05,.078,.085,.08,.06,.012],hair,{flat:.85})
+   }})
+ }
+ if(style==='Short afro')shell(grow((a,y)=>covered&&y>.05?.02:.075+.02*smooth(y,-.1,.2)+.005*Math.sin(a*29+y*37)*Math.sin(y*53-a*17),.2,.0,-.2,.05),c.fuzz,{segs:64})
+
  // Beards follow the jaw.
  const beard=look.beard,low=mouthY
- if(beard==='Full beard'||beard==='Goatee'){
-   const full=beard==='Full beard'
+ if(beard==='Full beard'||beard==='Goatee'||beard==='Stubble'){
+   const shadow=beard==='Stubble',full=shadow||beard==='Full beard'
    shell((a,y)=>{
      const k=Math.abs(a),reach=full?1.75:.42,top=full?mix(low-.045,.04,smooth(k,.3,1.25)):low-.055
      if(k>reach+.3||y>top+.06)return -.05
-     const t=(full?.075:.05)+.014*Math.sin(a*19)*Math.sin(y*30)+(full?.05*smooth(-y,.2,.36):0)
+     if(shadow)return mix(.004,-.02,Math.max(smooth(y,top-.035,top+.02),smooth(k,reach-.15,reach+.15)))
+     const t=(adult(look)?.6:1)*((full?.075:.05)+.014*Math.sin(a*19)*Math.sin(y*30)+(full?.05*smooth(-y,.2,.36):0))
      return mix(t,-.04,Math.max(smooth(y,top-.035,top+.02),smooth(k,reach-.15,reach+.15)))
-   },hair,{segs:72})
-   if(full)s.tube([[-.1,-.33,f(0,-.3)-.05],[0,-.44,f(0,-.3)-.06],[.1,-.33,f(0,-.3)-.05]],[.09,.12,.09],hair,{flat:.75})
+   },shadow?{color:mixHex(c.skin,shade(c.dye,-.2),.32),gloss:.08,pattern:patterns.fur}:hair,{segs:72})
+   if(full&&!shadow&&!adult(look))s.tube([[-.1,-.33,f(0,-.3)-.05],[0,-.44,f(0,-.3)-.06],[.1,-.33,f(0,-.3)-.05]],[.09,.12,.09],hair,{flat:.75})
  }
- if(beard!=='None'&&beard!=='Goatee'){
+ if(!['None','Goatee','Stubble'].includes(beard)){
    const curl=beard==='Handlebar'
    for(const side of [-1,1]){
      const y=low+.045
-     s.tube([[side*.008,y+.018,f(0,y)+.02],[side*.075,y+.006,f(.075,y)+.02],[side*.145,y-.03,f(.145,y)+.012],...(curl?[[side*.205,y-.012,f(.2,y)+.014],[side*.205,y+.042,f(.2,y)+.02]]:[])],curl?[.028,.036,.026,.015,.005]:[.03,.042,.012],hair)
+     s.tube([[side*.008,y+.018,f(0,y)+.02],[side*.075,y+.006,f(.075,y)+.02],[side*.145,y-.03,f(.145,y)+.012],...(curl?[[side*.205,y-.012,f(.2,y)+.014],[side*.205,y+.042,f(.2,y)+.02]]:[])],(curl?[.028,.036,.026,.015,.005]:[.03,.042,.012]).map(r=>r*(adult(look)?.66:1)),hair)
    }
  }
 
@@ -360,7 +443,7 @@ function headOf(s,look,c,crown){
 }
 function mixHex(a,b,t){return '#'+new T.Color(a).lerp(new T.Color(b),t).getHexString()}
 
-const longSleeves=['Varsity','Hoodie','Tuxedo','Tracksuit','Space suit']
+const longSleeves=['Varsity','Hoodie','Tuxedo','Tracksuit','Space suit','Shirt','Sweater']
 // Thickness of the bare forearm for each kind of bowler.
 const thin={Skeleton:.58,Alien:.74,Robot:.9,Yeti:1.3}
 function hand(s,c,look,x,y,z,side,k,gloved){
@@ -397,23 +480,24 @@ function badge(text,rings,{y,wide,tall,back,ink:paint,halo,x=0}){
 const ringAtHeight=(rings,y)=>rings.reduce((a,b)=>Math.abs(b[0]-y)<Math.abs(a[0]-y)?b:a)
 
 export function figure(look,{name='',hand:throws=1,detail=1}={}){
- const s=sculptor(24,detail),c=colors(look),B=builds[look.build]
+ const s=sculptor(24,detail),c=colors(look),B=bodyOf(look),grown=adult(look),her=look.kind==='Woman'
  const W=B.wide,A=B.arm*(thin[look.kind]??1),tall=B.tall
  const hip=B.leg,neck=hip+.6*tall,shoulderY=neck-.165*tall,shoulderX=.268*W*B.shoulder+.012,upper=.3*tall,lower=.27*tall
  const elbow=shoulderY-upper,wrist=elbow-lower,legX=.125*W,knee=hip*.53,ankle=.1
  const crown=rounded(skulls[look.kind],5).at(-1)[0]
- const headY=neck+(.40-(look.kind==='Pin'?0:look.kind==='Pumpkin'||look.kind==='Cat'?.05:.0))*B.head
+ const headY=neck+(grown?.485:.40-(look.kind==='Pin'?0:look.kind==='Pumpkin'||look.kind==='Cat'?.05:.0))*B.head
  // Joints in the rest pose, arms straight down.
- const at={hips:[0,hip,0],chest:[0,hip+.14*tall,0],head:[0,neck,0],eyes:[0,headY+.03*B.head,0],mouth:[0,headY-.18*B.head,.26*B.head],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W]}
+ const at={hips:[0,hip,0],chest:[0,hip+.14*tall,0],head:[0,neck,0],eyes:[0,headY+(grown?0:.03*B.head),0],mouth:[0,headY-(grown?.225:.18)*B.head,.26*B.head],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W]}
  for(const [side,x] of [['R',-1],['L',1]]){
    at['arm'+side]=[x*shoulderX,shoulderY,0];at['elbow'+side]=[x*shoulderX,elbow,0]
    at['leg'+side]=[x*legX,hip-.05,0];at['knee'+side]=[x*legX,knee,0];at['ankle'+side]=[x*legX,ankle,0]
  }
  const top=look.top,b=B.belly
  // Torso under the clothes, then the clothes a little outside it.
- const trunk=grow=>rounded([[hip-.1,.19*W+grow,.15*W+grow,0,2.3],[hip,.222*W+grow,.17*W+grow+b*.4,b*.3,2.3],[hip+.15*tall,.217*W+grow+b*.5,.172*W+grow+b*.75,b*.7,2.3],[hip+.33*tall,.238*W*mix(1,B.shoulder,.6)+grow+b*.12,.178*W+grow+b*.3,b*.2,2.4],[neck-.16*tall,.262*W*B.shoulder+grow,.162*W+grow,0,2.4],[neck-.08*tall,.248*W*B.shoulder+grow,.14*W+grow,0,2.2],[neck-.02*tall,.125*W+grow,.1*W+grow],[neck+.015,.08+grow*.4,.08+grow*.4]],5)
+ const shape=her?[1.1,1.09,.87,.93,.95,.93,1]:grown?[.97,.97,.95,1,1,1,1]:0,bust=her?.022:0
+ const trunk=grow=>rounded([[hip-.1,.19*W+grow,.15*W+grow,0,2.3],[hip,.222*W+grow,.17*W+grow+b*.4,b*.3,2.3],[hip+.15*tall,.217*W+grow+b*.5,.172*W+grow+b*.75,b*.7,2.3],[hip+.33*tall,.238*W*mix(1,B.shoulder,.6)+grow+b*.12,.178*W+grow+b*.3,b*.2,2.4],[neck-.16*tall,.262*W*B.shoulder+grow,.162*W+grow,0,2.4],[neck-.08*tall,.248*W*B.shoulder+grow,.14*W+grow,0,2.2],[neck-.02*tall,.125*W+grow,.1*W+grow],[neck+.015,.08+grow*.4,.08+grow*.4]].map(([y,w,d,z,p],i)=>shape&&i<7?[y,w*shape[i],d*(i===3||i===4?1+bust*4:her&&i<2?1.05:1),(z??0)+(i===3?bust*.8:i===4?bust*.7:0),p]:[y,w,d,z,p]),5)
  const bend=(x,y)=>{const t=smooth(y,hip+.02,hip+.25*tall);return [[id.hips,1-t],[id.chest,t]]}
- const thick=top==='Space suit'?.052:top==='Hoodie'||top==='Varsity'?.034:.022
+ const thick=top==='Space suit'?.052:top==='Hoodie'||top==='Varsity'?.034:grown&&top!=='Sweater'?.016:.022
  const shirt=trunk(thick),hem=top==='Bowling shirt'||top==='Tuxedo'?hip-.12:hip-.045,worn=shirt.filter(r=>r[0]>=hem)
  const bare=look.kind==='Skeleton'?{...c.hide}:c.hide
 
@@ -431,12 +515,16 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    }
    if(cut==='Shorts')s.tube([[lx,hip-.05,0],[lx,knee+.055,0]],[Math.max(.125*W,.112*W*k),Math.max(.122*W,.095*k)],c.pants,{blunt:false,steps:6})
    if(cut==='Trousers')s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx,.095,-.004]],[.122*W,.1*W,.09*Math.max(1,W*.95)],c.pants,{blunt:false,steps:14})
+   if(cut==='Jeans'){
+     s.tube([[lx,hip-.05,0],[lx,knee,.008],[lx,.1,-.004]],[.121*W,.092*W,.082*Math.max(.94,W*.95)],c.pants,{blunt:false,steps:14})
+     s.tube([[lx,.15,-.003],[lx,.098,-.004]],[.09*Math.max(.94,W*.95),.09*Math.max(.94,W*.95)],{...c.pants,color:shade(c.legs,.3)},{blunt:false})
+   }
    if(cut==='Flares')s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx*1.05,knee*.55,0],[lx*1.1,.055,.012]],[.12*W,.086*W,.115,.175],c.pants,{blunt:false,steps:16})
    if(cut!=='Shorts'&&!skirt&&(top==='Tracksuit'||top==='Tuxedo'))s.tube([[lx+x*.118*W,hip-.08,0],[lx+x*.1*W,knee,.006],[lx+x*(cut==='Flares'?.165:.092*Math.max(1,W*.95)),.1,0]],[.013,.013],top==='Tracksuit'?c.glow:c.edge,{flat:2.2})
    if(top==='Space suit'&&!bareLegs)for(const y of [knee+.09,knee-.07])s.tube([[lx,y+.022,0],[lx,y-.022,0]],[.118*W,.118*W],c.edge,{blunt:false})
    // Rental shoes: a different color on each half.
    s.joint(id['ankle'+side])
-   const o=lx+x*.012,big=look.kind==='Yeti'?1.2:1,foot=(y,grow,z=0)=>[y,(.078+grow)*big,(.148+grow)*big,.052+z,2.7]
+   const o=lx+x*.012,big=look.kind==='Yeti'?1.2:her?.84:grown?.94:1,foot=(y,grow,z=0)=>[y,(.078+grow)*big,(.148+grow)*big,.052+z,2.7]
    s.loft([foot(.002,-.004),foot(.012,.009),foot(.036,.009),foot(.044,0)].map(r=>r),{color:'#f2e4cb'},{segs:22,swell:(a,y,v)=>{v[0]+=o;return 0}})
    const shoe=(paint,z,rz,h)=>s.orb(o,.05,z,.074*big,h*big,rz*big,paint,{segs:18,to:Math.PI/2})
    shoe(c.plain.color===c.edge.color?{color:shade(c.main,-.3),gloss:.7}:{color:c.main,gloss:.8},.04,.145,.095);shoe({color:c.trim,gloss:.8},.125,.075,.071);shoe({color:c.trim,gloss:.8},-.04,.07,.11)
@@ -465,18 +553,32 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }else{
    const cover=top==='Overalls'?{color:c.main,tone:c.trim,gloss:.1,pattern:patterns[look.pattern]}:top==='Space suit'?{...cloth,gloss:.45}:cloth
    s.loft(worn,cover,{segs:40,hem})
-   s.joint(id.chest);s.tube([[0,neck-.05,0],[0,neck+.09,.01]],[.085,.082],look.kind==='Pin'?{color:'#e6202f',gloss:.6}:bare)
+   s.joint(id.chest);s.tube([[0,neck-.05,0],[0,neck+(grown?.13:.09),.01]],grown?her?[.074,.063]:[.09,.08]:[.085,.082],look.kind==='Pin'?{color:'#e6202f',gloss:.6}:bare)
  }
  s.joint(bend)
  const placket=(paint,buttons)=>{patch(-.017,.017,up(hem+.01),up(neck-.09*tall),paint,{lift:.004,cols:2,rows:14});for(let i=0;i<4;i++){const y=mix(hem+.07,neck-.17*tall,i/3);s.orb(0,y,front(shirt,0,y)+.006,.0135,.0135,.007,buttons,{segs:8})}}
  const lapel=(paint,reach,wide,lift=.014)=>{for(const x of [-1,1])patch(x<0?-.13*W:.012,x<0?-.012:.13*W,v=>mix(neck-reach*tall,neck-.055*tall,clamp((Math.abs(v)-.012)/(.12*W),0,1)),v=>Math.min(neck-.045*tall,mix(neck-(reach-wide)*tall,neck-.02*tall,clamp((Math.abs(v)-.012)/(.09*W),0,1))),paint,{lift,cols:8})}
- const vee=(paint,reach,wide)=>patch(-wide,wide,v=>mix(neck-reach*tall,neck-.05*tall,Math.abs(v)/wide),up(neck-.035*tall),paint,{lift:.005,cols:12,rows:8})
+ const vee=(paint,reach,wide,rise=.035)=>patch(-wide,wide,v=>mix(neck-reach*tall,neck-(rise+.015)*tall,Math.abs(v)/wide),up(neck-rise*tall),paint,{lift:.005,cols:12,rows:8})
  const ringed=(y,h,out,paint)=>s.loft([0,.5,1].map(t=>{const r=ringAtHeight(shirt,y+h*t);return [y+h*t,r[1]+out,r[2]+out,r[3],r[4]]}),paint,{open:true})
  if(top==='Bowling shirt'){
    vee(bare,.17,.075);placket(c.edge,{color:white,gloss:.9})
    lapel({color:c.trim,gloss:.16},.24,.1)
    ringed(hem,.028,.004,c.edge)
    s.sheet(3,24,(v,u)=>{const a=(u-.5)*Math.PI*1.25+Math.PI;return [Math.sin(a)*(.115+.035*v),neck+.035-.075*v,Math.cos(a)*(.115+.04*v)-.004]},c.edge)
+ }
+ const collar=(paint,open)=>s.sheet(3,24,(v,u)=>{const a=(u-.5)*Math.PI*open+Math.PI;return [Math.sin(a)*(.1+.04*v),neck+.04-.075*v,Math.cos(a)*(.1+.04*v)-.002]},paint)
+ if(top==='T-shirt'||top==='Sweater'){
+   const rib=top==='Sweater'?{...c.edge,pattern:patterns.ribs}:c.edge
+   s.tube(Array.from({length:25},(_,i)=>{const a=i/24*Math.PI*2;return [Math.sin(a)*(.094*W+.009),neck+.001-.014*Math.cos(a),Math.cos(a)*(.082*W+.011)]}),[.021,.021],rib,{segs:8,steps:40})
+   if(top==='Sweater')ringed(hem-.008,.05,.006,rib)
+ }
+ if(top==='Polo'){
+   vee(bare,.13,.06,-.022);patch(-.02,.02,up(neck-.27*tall),up(neck-.1*tall),c.edge,{lift:.007,cols:2});for(let i=0;i<2;i++){const y=neck-(.16+i*.06)*tall;s.orb(0,y,front(shirt,0,y)+.01,.0095,.0095,.005,{color:white,gloss:.9},{segs:8})}
+   lapel({...c.edge},.17,.08);collar(c.edge,1.35)
+ }
+ if(top==='Shirt'){
+   vee(bare,.13,.055,-.022);placket({color:shade(c.main,-.12),gloss:.1},{color:white,gloss:.9});lapel(c.plain,.18,.085);collar(c.plain,1.35)
+   patch(.075*W,.165*W,up(mid+.0),up(mid+.1*tall),{color:shade(c.main,-.12),gloss:.1},{lift:.009})
  }
  if(top==='Varsity'){
    placket({color:c.trim},{color:'#ffe9a8',gloss:1.4})
@@ -535,7 +637,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    if(long){
      s.tube([[ax-x*.012,shoulderY+.012,0],[ax,elbow,0],[ax,wrist+.045,0]],[cap+puff,.078*fat+puff,.068*fat+puff],sleeve,{steps:16,blunt:true})
      const cuff=.074*fat+puff
-     s.tube([[ax,wrist+.06,0],[ax,wrist+.008,0]],[cuff,cuff*.94],top==='Varsity'?{...c.plain,pattern:patterns.ribs}:{...c.edge,pattern:patterns.ribs},{blunt:false})
+     s.tube([[ax,wrist+.06,0],[ax,wrist+.008,0]],[cuff,cuff*.94],top==='Varsity'?{...c.plain,pattern:patterns.ribs}:top==='Shirt'?{color:shade(c.main,-.12),gloss:.1}:{...c.edge,pattern:patterns.ribs},{blunt:false})
      if(top==='Varsity')s.tube([[ax,wrist+.042,0],[ax,wrist+.026,0]],[cuff+.004,cuff+.003],{color:white},{blunt:false})
      if(top==='Tracksuit')s.tube([[ax+x*(cap+puff),shoulderY,0],[ax+x*(.08*Math.max(.86,A)+puff),elbow,0],[ax+x*(cuff-.004),wrist+.06,0]],[.013,.013],c.glow,{flat:2.2})
      if(top==='Space suit')for(const y of [elbow+.05,elbow-.05])s.tube([[ax,y+.018,0],[ax,y-.018,0]],[.112*Math.max(.86,A)+.012,.112*Math.max(.86,A)+.012],c.edge,{blunt:false})
@@ -551,7 +653,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }
  if(look.kind==='Cat'){s.joint(id.tail);s.tube([[0,hip-.02,-.16*W-b*.3],[.03,hip-.12,-.36],[.12,hip+.02,-.5],[.1,hip+.24,-.5],[.02,hip+.32,-.42]],[.05,.052,.05,.05,.045],c.hide,{steps:28});s.orb(.02,hip+.33,-.415,.052,.06,.052,{color:shade(c.skin,.62)})}
 
- s.base=headY;s.scale=B.head;s.move(0,headY,0,B.head)
+ s.base=headY;s.scale=B.head;s.move(0,headY,0,B.head,grown?.88:1)
  headOf(s,look,c,crown)
 
  const bones=names.map(n=>{const o=new T.Bone();o.name=n;return o}),bone=Object.fromEntries(bones.map(o=>[o.name,o]))
@@ -576,7 +678,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    if(top==='Varsity')label(name[0].toUpperCase(),{y:mid+.03*tall,x:.115*W,wide:.13*W,tall:.13*W,ink:c.trim,halo:white})
  }
  return {group,mesh,bone,rest,look,
-   height:headY+crown*B.head,reach:shoulderX,hip,headY,
+   height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,
    // Where a held ball sits, in the forearm's space.
    grip:[0,-(lower+.24),.03],
    dispose(){mesh.geometry.dispose();mesh.skeleton.dispose();for(const l of labels){l.geometry.dispose();l.material.map.dispose();l.material.dispose()}}}
@@ -584,7 +686,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
 
 // The arm the bowler sees while throwing. It cups a ball at the origin.
 export function forearm(look,mat){
- const s=sculptor(26),c=colors(look),k=look.kind==='Skeleton'?.62:look.kind==='Yeti'?1.22:builds[look.build].arm>1.3?1.16:look.kind==='Alien'?.82:1
+ const s=sculptor(26),c=colors(look),k=look.kind==='Skeleton'?.62:look.kind==='Yeti'?1.22:look.kind==='Woman'?.86:builds[look.build].arm>1.3?1.16:look.kind==='Alien'?.82:1
  const wrist=new T.Vector3(.155,-.132,.075),elbow=new T.Vector3(.316,-.54,.59)
  const along=(t,out=0)=>{const p=wrist.clone().lerp(elbow,t);p.x+=out;return p.toArray()}
  const suit=look.top==='Space suit',long=longSleeves.includes(look.top)
@@ -597,7 +699,7 @@ export function forearm(look,mat){
  if(long){
    const sleeve=look.top==='Varsity'?{color:c.trim,gloss:.4}:c.cloth,fat=suit?.022:0
    s.tube([along(.4),along(1),along(1.95)],[.1+fat,.112+fat,.125+fat],sleeve,{blunt:false,steps:12})
-   s.tube([along(.27),along(.46)],[.096+fat*.5,.104+fat],look.top==='Varsity'?{...c.plain,pattern:patterns.ribs}:{...c.edge,pattern:patterns.ribs},{blunt:false})
+   s.tube([along(.27),along(.46)],[.096+fat*.5,.104+fat],look.top==='Varsity'?{...c.plain,pattern:patterns.ribs}:look.top==='Shirt'?{color:shade(c.main,-.12),gloss:.1}:{...c.edge,pattern:patterns.ribs},{blunt:false})
    if(look.top==='Varsity')s.tube([along(.34),along(.39)],[.102,.104],{color:white},{blunt:false})
    if(suit)for(const t of [.7,1])s.tube([along(t),along(t+.07)],[.137,.139],c.edge,{blunt:false})
    if(look.top==='Tracksuit')s.tube([along(.46,.1),along(1,.112),along(1.95,.125)],[.014,.014],c.glow)

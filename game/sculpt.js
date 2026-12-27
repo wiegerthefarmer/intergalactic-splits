@@ -87,6 +87,7 @@ export function sculptor(segments=24,detail=1){
  }
  // Stacked superellipses, closed at both ends. `swell` pushes the surface out.
  function loft(rings,paint,{swell,open=false,segs=segments,hem=0}={}){
+   rings=rings.map(([y,w,d,z=0,p=2])=>[y,w,d,z,p])
    if(detail<1&&rings.length>8)rings=rings.filter((_,i)=>i%2===0||i===rings.length-1)
    segs=cut(segs,14)
    const list=open?rings:[[rings[0][0],.0001,.0001,...rings[0].slice(3)],...rings,[rings.at(-1)[0],.0001,.0001,...rings.at(-1).slice(3)]]
@@ -165,7 +166,7 @@ export function sculptor(segments=24,detail=1){
  }
  return {loft,orb,tube,patch,sheet,build,
    joint(...list){joints=typeof list[0]==='function'?list[0]:()=>[[list[0],1]]},
-   move(x=0,y=0,z=0,scale=1){place.makeScale(scale,scale,scale).setPosition(x,y,z)}}
+   move(x=0,y=0,z=0,scale=1,wide=1){place.makeScale(scale*wide,scale,scale).setPosition(x,y,z)}}
 }
 export const patterns={Solid:0,Panels:1,Stripes:2,Aloha:3,Plaid:4,Flames:5,Leopard:6,Stars:7,Checks:8,strands:9,fur:10,ribs:11,denim:12}
 const cloth=`

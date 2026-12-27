@@ -28,7 +28,7 @@ Each player picks a ball skin on the start screen and keeps it for the game. Ski
 
 ## Choosing a bowler
 
-Tap a player's picture on the start screen to open the locker room. Start from one of twelve regulars or change the head, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
+Tap a player's picture on the start screen to open the locker room. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move while the pins reset, a gutter ball gets a sulk, and everyone stands on the podium at the end. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 

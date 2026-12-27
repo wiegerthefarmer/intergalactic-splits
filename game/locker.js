@@ -1,5 +1,5 @@
 // The locker room: change every part of a bowler on a live 3D stage.
-import {parts,tabs,cast,randomLook,sameLook} from './looks.js'
+import {parts,tabs,people,characters,randomLook,sameLook} from './looks.js'
 import {stage,portrait} from './stage.js'
 
 const $=s=>document.querySelector(s)
@@ -26,19 +26,22 @@ export function openLocker(player,{title,done}){
    queue=[];clearTimeout(timer)
    const place=options.scrollTop
    if(!tab){
-     const grid=document.createElement('div');grid.className='wear bodies'
-     grid.append(...cast.map(c=>{
+     options.replaceChildren(...[['Everyday people',people],['Characters',characters]].flatMap(([title,list])=>{
+     const head=document.createElement('div'),grid=document.createElement('div')
+     head.className='pickHead';head.textContent=title;grid.className='wear bodies'
+     grid.append(...list.map(c=>{
        const b=button(c.name,()=>{player.look={...c.look};changed();show.dance(c.look.move)},sameLook(player.look,c.look))
        b.prepend(picture(c.look,'body'));return b
      }))
-     options.replaceChildren(grid)
+     return [head,grid]
+     }))
    }else options.replaceChildren(...tabs[tab].keys.flatMap(key=>{
      const {label,list}=parts[key],head=document.createElement('div'),grid=document.createElement('div'),swatch=list[0].color
      head.className='pickHead';head.textContent=label;head.id='wear-'+key
      grid.className=swatch?'swatches':heads.includes(key)?'wear':'wear bodies'
      grid.setAttribute('role','group');grid.setAttribute('aria-labelledby',head.id)
      grid.append(...list.map(o=>{
-       const b=button(swatch?'':o.name,()=>{
+       const b=button(swatch?'':o.label??o.name,()=>{
          player.look={...player.look,[key]:o.name};changed()
          if(key==='move')show.dance(o.name)
        },player.look[key]===o.name)
