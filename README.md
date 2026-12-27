@@ -4,7 +4,7 @@ A single-player, ten-frame bowling game rendered in Three.js. WebGL 2 enables th
 
 Choose **Classic** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Press **G** to switch styles between rolls. Both use a first-person view.
 
-Slide sideways to move the bowler. Swipe upward on the lane to throw. The first half sets the aim, and curving the end left or right adds spin in that direction. A faster swipe gives more power. Watch the dotted path and live spin and power readings as you drag.
+Slide sideways to move the bowler. Swipe upward on the lane to throw. The first half sets the aim, and curving the end left or right adds spin in that direction. A faster swipe gives more power. Every throw strays slightly from your line, spin and speed, so repeating a shot does not guarantee the same result. Watch the dotted path and live spin and power readings as you drag.
 
 For precise shots, adjust the sliders and select **Roll** or press **Space**. Use the left and right arrow keys to aim and **A** or **D** to change spin.
 

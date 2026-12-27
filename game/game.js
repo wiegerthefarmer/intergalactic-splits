@@ -3,6 +3,7 @@ import {balls} from './balls.js'
 import {noise,sfx,unlock,mute} from './effects.js'
 import {alley} from './alley.js'
 import {impact,freshRack,pinCenter} from './physics.js'
+import {steady,release} from './throw.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),trace=[]
 function manual(enabled){
@@ -191,9 +192,11 @@ function applyRails(){
 }
 $('#bumper').onclick=toggleRails
 const boundary=.81
+// How far this throw strays from the chosen line. Zero while aiming.
+let wobble=steady
 function freePath(t){
  const q=t/14
- return offset+aim.value*.011*q+spin.value*(granny?.003:.006)*q*q*q
+ return offset+(+aim.value+wobble.aim)*.011*q+(+spin.value+wobble.spin)*(granny?.003:.006)*q*q*q
 }
 function path(t){
  const x=freePath(t)
@@ -267,6 +270,12 @@ function scores(fs){
  })
 }
 function total(p){return scores(p.frames).filter(Number.isInteger).at(-1)??0}
+// A spare can take all ten pins, after a gutter ball or in the tenth frame.
+function mark(f,j){
+ const n=f[j]
+ if(j&&f[j-1]!==10&&f[j-1]+n===10&&(j===1||f[0]===10))return '/'
+ return n===10?'X':n||'–'
+}
 function update(){
  const roster=$('#roster')
  roster.replaceChildren()
@@ -279,7 +288,7 @@ function update(){
  $('#explore strong').textContent=players.length>1?players[current].name+' · Pick a ball':'Pick a ball'
  let sc=scores(frames),html=''
  for(let i=0;i<10;i++){
- let f=frames[i]||[],marks=f.map((n,j)=>j&&f[j-1]!==10&&f[j-1]+n===10&&(j===1||f[0]===10)?'/':n===10?'X':n||'–')
+ let f=frames[i]||[],marks=f.map((n,j)=>mark(f,j))
  html+='<div class="cell '+(i===frames.length-1?'active':'')+'"><small>'+(i+1)+'</small><div>'+marks.join(' ')+'</div>'+(sc[i]??'')+'</div>'
  }
  $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+(sc.filter(Number.isInteger).at(-1)||0)+'</div>'
@@ -299,6 +308,8 @@ function roll(v=9.75){
  let bank=0
  trace.push({x:offset,z:0})
  busy=true;document.body.classList.add('busy')
+ wobble=release()
+ v*=wobble.speed
  let last=performance.now(),carry=0,elapsed=0,after=0
  const weight=balls[order[0]].lb
  const startWind=wind,duration=(granny?.93:.81)+(weight-13)*.035
@@ -343,10 +354,11 @@ function roll(v=9.75){
  raf=requestAnimationFrame(tick)
 }
 function settle(start){
- let n=pins.filter(p=>p.down).length,f=frames.at(-1),sp=n===pins.length&&n<10
+ let n=pins.filter(p=>p.down).length,f=frames.at(-1)
  f.push(n)
- sfx(n===10?'strike':sp?'spare':'score')
- $('#result').textContent=n===10?'STRIKE!':sp?'SPARE!':gutter?'GUTTER':n+' PIN'+(n===1?'':'S')
+ const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
+ sfx(st?'strike':sp?'spare':'score')
+ $('#result').textContent=st?'STRIKE!':sp?'SPARE!':gutter?'GUTTER':n+' PIN'+(n===1?'':'S')
  update()
  const standing=pins.filter(p=>!p.down).map(({x,z})=>({x,z}))
  const nextFrame=frames.length<10&&(f.length===2||n===10)
@@ -391,7 +403,7 @@ function settle(start){
 }
 function clearShot(){
  trace.length=0;ink.clear()
- ball=simulate=null;gutter=false;follow=power=wind=z=offset=0
+ ball=simulate=null;wobble=steady;gutter=false;follow=power=wind=z=offset=0
  aim.value=spin.value=0
  busy=false;document.body.classList.remove('busy')
 }
@@ -447,6 +459,9 @@ $('#players').onclick=()=>{
 }
 dlg.oncancel=e=>{if(ended)e.preventDefault()}
 $('#cancel').onclick=()=>dlg.close()
+// Closing returns focus to the button that opened the dialog, where Space
+// would press it again instead of rolling.
+dlg.addEventListener('close',()=>{if(!dlg.open)document.activeElement?.blur()})
 $('#reset').onclick=()=>{if(!busy&&!drag)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
 $('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn. After a shot tap a ball or press 1–4 to pick its weight and bowl again. Find return recenters the rack. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Tap the sliders icon for manual controls. Players starts a shared game for up to four on this device. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear all ten pins in one roll for a strike or two for a spare.','Got it')}
 $('#sound').onclick=()=>{muted=!muted;mute(muted);$('#sound').setAttribute('aria-pressed',String(muted));$('#waves').style.opacity=muted?0:1}
