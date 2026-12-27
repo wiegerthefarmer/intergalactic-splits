@@ -1,4 +1,4 @@
-// Pins use recordings from clips.js. The ball, lane and machinery are modelled.
+// The throw, pins and sweep are recordings from clips.js.
 import {clips} from './clips.js'
 const rate=44100,recorded={}
 let audio,master,hall,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
@@ -52,7 +52,7 @@ export function mute(value){
  if(master)master.gain.setTargetAtTime(value?0:.52,audio.currentTime,.012)
 }
 
-// Each struck object is a sum of decaying modes: [frequency, level, decay].
+// A tap is a sum of decaying modes: [frequency, level, decay].
 const tau=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a)
 function empty(seconds){return new Float32Array(Math.ceil(seconds*rate))}
 function strike(out,at,modes,level=1,pitch=1){
@@ -75,31 +75,6 @@ function hiss(out,at,seconds,low,high,shape){
    out[first+i]+=(y-d)*shape(i/rate)
  }
 }
-const fade=(level,decay)=>t=>level*Math.min(1,t/.0008)*Math.exp(-t/decay)
-const boards=[[88,1,.075],[163,.8,.055],[287,.6,.04],[455,.45,.026],[760,.22,.015]]
-const steel=[[310,.5,.05],[742,.6,.04],[1370,.4,.035],[2290,.25,.03]]
-function thud(out,at,level,pitch=1){
- strike(out,at,boards,level,pitch)
- hiss(out,at,.12,60,900,fade(level*1.5,.022))
-}
-// A ball turning over lane boards. The level surges unevenly as it crosses
-// them, and most of the energy sits around the lane's 270 Hz resonance.
-function rumble(seconds,low,high,level,mid,turns){
- const out=empty(seconds),bumps=[]
- for(let i=0;i<=seconds*22+2;i++)bumps.push(10**(rand(-13,3)/20))
- const surge=t=>{
-   const at=t*22,i=Math.floor(at),q=(at-i)**2*(3-2*(at-i))
-   return (bumps[i]*(1-q)+bumps[i+1]*q)*(.85+.15*Math.sin(tau*turns*t))
- }
- hiss(out,0,seconds,low,high,t=>level*surge(t))
- hiss(out,0,seconds,420,900,t=>mid*surge(t))
- for(let t=.03;t<seconds-.1;t+=rand(.03,.09))
-   strike(out,t,[[272,1,.035],[415,.35,.02],[690,.16,.012]],rand(.02,.13)*level*surge(t)/2,rand(.85,1.18))
- // Blend the tail into the start so the buffer loops cleanly.
- const n=Math.floor(.08*rate),m=out.length-n
- for(let i=0;i<n;i++)out[i]=out[i]*Math.sqrt(i/n)+out[m+i]*Math.sqrt(1-i/n)
- return out.subarray(0,m)
-}
 function room(){
  return [0,1].map(()=>{
    const out=empty(1.25)
@@ -109,37 +84,9 @@ function room(){
  })
 }
 const recipes={
- land(){const out=empty(.6);thud(out,0,.75);thud(out,.085,.2,1.12);thud(out,.15,.09,1.2);return out},
- step(){const out=empty(.3);thud(out,0,.32,1.3);hiss(out,.02,.09,700,2600,fade(.16,.03));return out},
- roll(){return rumble(3.1,130,330,3.4,.5,8.6)},
- channel(){return rumble(1.7,190,520,3.2,1.1,11)},
- rail(){const out=empty(.35);strike(out,0,[[205,1,.05],[395,.7,.035],[690,.4,.02]],.6);hiss(out,0,.05,200,1800,fade(.7,.009));return out},
- motor(){
-   const out=empty(1.1)
-   const shape=t=>Math.min(1,t/.12,(1.1-t)/.2)
-   for(let i=0;i<out.length;i++){
-     const t=i/rate,p=tau*(96*t+3*Math.sin(t*4))
-     out[i]=shape(t)*.07*(Math.sin(p)+.7*Math.sin(p*2)+.5*Math.sin(p*5)+.3*Math.sin(p*9))
-   }
-   hiss(out,0,1.1,350,1900,t=>.2*shape(t)*(.6+.4*Math.sin(tau*24*t)))
-   strike(out,.03,steel,.16);strike(out,.9,steel,.2,.85)
-   return out
- },
- rack(){
-   const out=empty(.75)
-   strike(out,0,steel,.2,.8)
-   thud(out,.07,.35,1.15);strike(out,.42,steel,.14)
-   return out
- },
- back(){
-   const out=empty(1.5)
-   hiss(out,0,1.3,70,520,t=>1.3*Math.min(1,t/.7)*Math.min(1,(1.3-t)/.08))
-   thud(out,1.27,.3,1.5)
-   return out
- },
- tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out},
+ tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out}
 }
-const variants={step:2},made={}
+const made={}
 function stereo(channels){
  const buffer=audio.createBuffer(channels.length,channels[0].length,rate)
  channels.forEach((data,i)=>buffer.getChannelData(i).set(data))
@@ -147,18 +94,16 @@ function stereo(channels){
 }
 function sample(name){
  if(!recipes[name])return recorded[name]
- const set=made[name]??=[],i=Math.floor(Math.random()*(variants[name]??1))
- let entry=set[i]??=recipes[name]()
- if(entry instanceof Float32Array)entry=set[i]=stereo([entry])
+ let entry=made[name]??=recipes[name]()
+ if(entry instanceof Float32Array)entry=made[name]=stereo([entry])
  return entry
 }
 // Build the sounds between frames so that the first throw does not stall.
-const queue=Object.keys(recipes).flatMap(name=>Array.from({length:variants[name]??1},(_,i)=>[name,i]))
+const queue=Object.keys(recipes)
 function prepare(){
- const next=queue.shift()
- if(!next)return
- const set=made[next[0]]??=[]
- set[next[1]]??=recipes[next[0]]()
+ const name=queue.shift()
+ if(!name)return
+ made[name]??=recipes[name]()
  setTimeout(prepare,12)
 }
 setTimeout(prepare,60)
@@ -189,22 +134,30 @@ function play(name,level,{delay=0,pan=0,pitch=1,wet=.08,cut=0,hold=0,offset=0}={
  if(hold){src.loop=true;src.stop(start+hold)}
  return {gain:gain.gain,src,start}
 }
-// The ball recedes down the lane and leaves the deck to the pins.
+// The recording starts as the ball lands and ends as it reaches the pins. Its
+// end is lined up with the impact, so a fast ball skips part of the middle.
 function rollBall(speed){
- const time=14.6/speed,voice=play('roll',.5,{hold:time,pitch:.84+speed/60,wet:.15,cut:1000})
+ const length=recorded.roll?.duration
+ if(!length)return
+ // Aim for the back row. An earlier impact cuts the roll short.
+ const time=16.1/speed,pitch=Math.max(.85,Math.min(1,length/time))
+ const skip=length-time*pitch
+ const level=1.15,voice=play('roll',level,{pitch,wet:0})
  if(!voice)return
- voice.gain.setValueAtTime(.8,voice.start)
- voice.gain.linearRampToValueAtTime(.55,voice.start+time*.93)
- voice.gain.linearRampToValueAtTime(0,voice.start+time)
- rolling={...voice,end:voice.start+time}
+ rolling=voice
+ if(skip>.05){
+   const {gain,start}=voice
+   gain.setValueAtTime(level,start+.14)
+   gain.linearRampToValueAtTime(0,start+.26)
+   rolling=play('roll',0,{pitch,offset:skip,wet:0})
+   rolling.gain.setValueAtTime(0,start+.14)
+   rolling.gain.linearRampToValueAtTime(level,start+.26)
+ }
 }
-function dropInGutter(pan){
- play('land',.6,{pan,pitch:1.35,wet:.3})
+function stopRoll(seconds){
  if(!rolling)return
- const now=audio.currentTime,left=rolling.end-now
- rolling.gain.cancelScheduledValues(now)
- rolling.gain.setTargetAtTime(0,now,.03)
- if(left>.1)play('channel',1.3,{pan,hold:left,wet:.25})
+ rolling.gain.cancelScheduledValues(audio.currentTime)
+ rolling.gain.setTargetAtTime(0,audio.currentTime,seconds)
  rolling=null
 }
 // The recorded strike plays untouched. A shot that only clips a few pins is
@@ -213,6 +166,7 @@ function pinContact(){
  const now=performance.now()
  if(now-lastPin>1500){
    contacts=0
+   stopRoll(.02)
    const voice=play('strike',1.6,{wet:0})
    if(voice)setTimeout(()=>{
      if(contacts>=9)return
@@ -229,17 +183,11 @@ export function sfx(type,arg=0){
  switch(type){
    case 'click':play('tick',.5,{wet:.05});break
    case 'adjust':play('tick',.25,{pitch:.8,wet:.05});break
-   case 'step':play('step',.5);play('step',.45,{delay:.24,pitch:1.08});play('step',.4,{delay:.47,pitch:.95});break
-   case 'land':play('land',.8,{wet:.3});break
    case 'roll':rollBall(arg);break
    case 'pins':pinContact();break
-   case 'rail':play('rail',.7,{pan});break
-   case 'motor':play('motor',.5,{pitch:arg?1:.86});break
-   case 'gutter':dropInGutter(pan);break
-   case 'rack':play('rack',.7,{pan:.1,wet:.35});break
-   case 'return':play('back',.6,{pan:.6});break
+   case 'gutter':stopRoll(.35);break
    case 'sweep':play('sweep',.6,{wet:0});break
-   case 'botRoll':play('roll',.3*far,{hold:1.9,pan,cut:900,wet:.5});break
+   case 'botRoll':play('roll',.2*far,{pan,cut:900,wet:.15});break
    case 'botHit':play('strike',.12*far,{pan,cut:2400,wet:.15});break
    case 'score':play('tick',.4,{pitch:.7,wet:.3});break
  }

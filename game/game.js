@@ -295,7 +295,7 @@ function readouts(){
 let gutter=false,ditch,ball,simulate,follow=0,wind=0,power=0
 function roll(v=9.75){
  if(busy||dlg.open||drag||look.active)return
- unlock();sfx('step')
+ unlock()
  let bank=0
  trace.push({x:offset,z:0})
  busy=true;document.body.classList.add('busy')
@@ -313,7 +313,7 @@ function roll(v=9.75){
      follow=q*q*.52
      draw();raf=requestAnimationFrame(tick);return
    }
-   if(!z){sfx('land');sfx('roll',v)}
+   if(!z){sfx('roll',v)}
    wind=0;follow=Math.min(1,.52+(elapsed-duration)*2.5)
    carry+=dt
    while(carry>=1/240){
