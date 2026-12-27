@@ -8,7 +8,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
   const maple=new Material(), resin=new Material(), urethane=new Material(), rubber=new Material()
   world.addContactMaterial(new ContactMaterial(maple,resin,{friction:.31,restitution:.035}))
   world.addContactMaterial(new ContactMaterial(resin,resin,{friction:.13,restitution:.46}))
-  world.addContactMaterial(new ContactMaterial(urethane,resin,{friction:.08,restitution:.39}))
+  world.addContactMaterial(new ContactMaterial(urethane,resin,{friction:.055,restitution:.12}))
   world.addContactMaterial(new ContactMaterial(maple,urethane,{friction:.12,restitution:.02}))
   for(const material of [resin,urethane])
     world.addContactMaterial(new ContactMaterial(rubber,material,{friction:.38,restitution:.16}))
@@ -37,11 +37,26 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
       if(force>1.2)hit(force)
     })
   }
-  const ball=new Body({mass,material:urethane,shape:new Sphere(.185),position:new Vec3(x,.186,13.45),
+  const ball=new Body({mass,material:urethane,shape:new Sphere(.185),position:new Vec3(x,.185,13.45),linearFactor:new Vec3(1,0,1),
     velocity:new Vec3(side,0,speed),angularVelocity:new Vec3(speed/.185,0,-side/.185)})
   world.addBody(ball)
+  // A cluster of compound pin contacts can drain the forward momentum
+  // repeatedly in one step. Preserve rolling carry, including on light balls.
+  const carry=speed*mass/(mass+1.55*5)
+  const dt=1/240
   return ()=>{
-    world.step(1/240)
+    const start=ball.position.z
+    world.step(dt)
+    if(ball.world){
+      const v=ball.velocity
+      if(v.z<carry){
+        v.z=carry
+        ball.position.z=start+carry*dt
+      }
+      // Keep lateral deflection from glancing blows but no vertical launches.
+      v.y=0
+      ball.angularVelocity.set(v.z/.185,0,-v.x/.185)
+    }
     // Absorb the shot at the pit curtain instead of firing the ball back.
     if(ball.position.z>15.8&&ball.world){
       world.removeBody(ball)

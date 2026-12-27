@@ -88,14 +88,14 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
          simulation.clock=0
          if(previous>=0)sfx('botHit',lane)
        }
-       let p
+       let p=simulation.position
        for(let i=0;i<34&&simulation.clock<phase-hitTime;i++){
-         p=simulation();simulation.clock+=1/240
+         p=simulation.position=simulation();simulation.clock+=1/240
        }
        if(p)projectile.position.set(x+p.x,p.y,-6-p.z)
      }
      previous=phase
-     projectile.visible=phase<hitTime+.27&&projectile.position.y>0
+     projectile.visible=phase<hitTime+1.65&&projectile.position.y>0
      ballShade.visible=projectile.visible&&flying
      ballShade.position.set(projectile.position.x,.008,projectile.position.z)
      const clear=phase-hitTime-1.65

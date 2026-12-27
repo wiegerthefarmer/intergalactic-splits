@@ -275,13 +275,15 @@ export function alley(canvas,context){
    const lift=1-smooth(phase/.14)+smooth((phase-.14)/.16)-smooth((phase-.71)/.16)+smooth((phase-.87)/.13)
    setter.position.y=.604+lift*.38
    bar.position.set(0,1.13-1.02*(smooth(phase/.22)-smooth((phase-.65)/.18)),-19.55-2.35*(smooth((phase-.31)/.23)-smooth((phase-.56)/.14)))
-   const chase=smooth(z/13.8),close=smooth(z/3)
+   const chase=smooth(z/13.45),close=smooth(z/3)
    const eye=mix(granny?1.84:2.64,1.24,step)
    const pitch=mix(granny?.187:.246,.336,step)
    const start=granny?4.65:5.68
    // Track from behind without overtaking the ball. Ease to a stop at the deck.
    const behind=mix(start,2.13,step)+2.15*smooth(z/5)
-   const travel=z<12?distance(z):distance(12)+2.4*(1-Math.exp(-(z-12)*.6))
+   // Ease to a fixed view before contact so the camera never overtakes a slowing ball.
+   const brake=Math.min(1,Math.max(0,(z-12)/1.45))
+   const travel=z<12?distance(z):distance(12)+distance(1.45)*(brake-.5*brake*brake)
    cam.fov=mix(aspect<.85?62:51,aspect<.85?50:41,chase)
    cam.updateProjectionMatrix()
    cam.position.set(offset*(1-chase),mix(eye,1.05,close)+.45*chase,behind-travel)
@@ -302,7 +304,7 @@ export function alley(canvas,context){
    grip.y-=wind*.133;grip.z+=wind*.1
    cam.localToWorld(grip)
    ball.position.copy(grip).lerp(pos,smooth(q))
-   ball.rotation.set(-z*6.7-wind*.6,-spin*z*.003,spin*z*.009)
+   ball.rotation.set(-distance(t)/.185-wind*.6,-spin*t*.003,spin*t*.009)
    ball.visible=!look.active&&!resetting&&t<16.3&&ball.position.y>-.34
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&q>.9
