@@ -1,6 +1,6 @@
 import {gesture} from './trails.js'
 import {balls} from './balls.js'
-import {noise,sfx,unlock,mute} from './effects.js'
+import {sfx,unlock,mute} from './effects.js'
 import {alley} from './alley.js'
 import {impact,freshRack,pinCenter} from './physics.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
@@ -313,7 +313,7 @@ function roll(v=9.75){
      follow=q*q*.52
      draw();raf=requestAnimationFrame(tick);return
    }
-   if(!z){sfx('land');noise(15/v,195,.73)}
+   if(!z){sfx('land');sfx('roll',v)}
    wind=0;follow=Math.min(1,.52+(elapsed-duration)*2.5)
    carry+=dt
    while(carry>=1/240){
