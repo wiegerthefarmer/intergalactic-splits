@@ -1,12 +1,14 @@
 import {gesture} from './trails.js'
 import {balls} from './balls.js'
-import {sfx,unlock,mute} from './effects.js'
+import {sfx,celebrate,slowCrash,unlock,mute} from './effects.js'
+import {flair} from './flair.js'
+import {recorder} from './replay.js'
 import {alley} from './alley.js'
 import {playerSetup,lastLineup,remember} from './setup.js'
 import {impact,freshRack,pinCenter} from './physics.js'
 import {steady,release} from './throw.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
-const ink=gesture($('#ink')),trace=[]
+const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
  document.body.classList.toggle('gestures',!enabled)
  $('#manual').setAttribute('aria-pressed',String(enabled))
@@ -22,7 +24,7 @@ function poly(f,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts
 function glow(color,r=12){c.shadowColor=color;c.shadowBlur=r}
 function surface(w,h){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
 function resize(){
- ink.resize()
+ ink.resize();sparks.resize()
  if(view){L=Math.min(innerWidth*.4,innerHeight*.55);view.resize();draw();return}
  W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio,2);cv.width=W*d;cv.height=H*d;c.scale(d,d)
  Y=Math.max(H*.414,W<=900&&H>570?205:125);B=H-(H>570?174:78);L=Math.min(W*.39,H*.61);F=Math.min(L*.4,Math.max(98,W*.103),H*.19)
@@ -206,9 +208,10 @@ function path(t){
  return bumpers?boundary-Math.abs(((x+boundary*5)%(boundary*4))-2*boundary):x
 }
 const backgroundPins=freshRack()
+let replay
 function draw(){
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins,ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase})
+ if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -312,7 +315,8 @@ function roll(v=9.75){
  busy=true;document.body.classList.add('busy')
  wobble=release()
  v*=wobble.speed
- let last=performance.now(),carry=0,elapsed=0,after=0
+ let last=performance.now(),carry=0,elapsed=0,after=0,fallen=0,clear=0
+ cheered=false
  const weight=balls[order[0]].lb
  const startWind=wind,duration=(granny?.93:.81)+(weight-13)*.035
  v*=1-(weight-13)*.035
@@ -349,18 +353,55 @@ function roll(v=9.75){
      if(depth<=15.6&&depth-trace.at(-1).z>=.04)
        trace.push({x:ball?.x??(gutter?ditch:path(z)),z:depth})
    }
+   if(view&&!gutter&&z>10)film.record(dt,pins,ball??{x:path(z),y:.185,z},simulate)
+   if(simulate){
+     const down=pins.filter(p=>p.down).length
+     while(fallen<down)sfx('pinDown',++fallen)
+     // Celebrate as the last pin goes, once it has clearly stayed down.
+     clear=down===pins.length?clear+dt:0
+     if(clear>.1&&!cheered)cheer(down)
+   }
    draw()
    if(after<(gutter?.45:2.05)||after<3.5&&pins.some(p=>p.settling))raf=requestAnimationFrame(tick)
    else settle(now)
  }
  raf=requestAnimationFrame(tick)
 }
+let cheered=false
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
+// Strikes in a row for this player, counting the one that n would complete.
+function streak(n){
+ const marks=frames.flatMap((f,i)=>{
+   const rolls=i===frames.length-1?[...f,n]:f
+   return rolls.map((_,j)=>mark(rolls,j))
+ })
+ let count=0
+ while(marks.at(-1-count)==='X')count++
+ return count
+}
+function announce(text,power){
+ const el=$('#result')
+ el.textContent=text
+ el.className='';void el.offsetWidth
+ el.className=power>1?'big':power?'pop':''
+ if(power)sparks.burst(power)
+}
+function cheer(n){
+ cheered=true
+ const f=[...frames.at(-1),n],row=streak(n)
+ if(mark(f,f.length-1)==='X'){
+   celebrate('strike',row)
+   announce(['STRIKE!','DOUBLE!','TURKEY!'][row-1]??row+' IN A ROW!',2+row)
+ }else{celebrate('spare');announce('SPARE!',2)}
+}
 function settle(start){
  let n=pins.filter(p=>p.down).length,f=frames.at(-1)
  f.push(n)
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
- sfx(st?'strike':sp?'spare':'score')
- $('#result').textContent=st?'STRIKE!':sp?'SPARE!':gutter?'GUTTER':n+' PIN'+(n===1?'':'S')
+ if(st||sp){
+   if(!cheered){f.pop();cheer(n);f.push(n)}
+ }else if(n>=8&&pins.length===10){celebrate('good');announce('NICE! '+n+' PINS',1)}
+ else{sfx('score');announce(gutter?'GUTTER':n+' PIN'+(n===1?'':'S'),0)}
  update()
  const standing=pins.filter(p=>!p.down).map(({x,z})=>({x,z}))
  const nextFrame=frames.length<10&&(f.length===2||n===10)
@@ -383,7 +424,8 @@ function settle(start){
    if(resetPhase<1){requestAnimationFrame(reset);return}
    resetPhase=-1
    if(ended){
-     sfx('finish')
+     const best=Math.max(...players.map(total))
+     celebrate(best===300?'perfect':'finish');sparks.burst(best===300?6:3)
      const ranked=[...players].sort((a,b)=>total(b)-total(a))
      const title=players.length===1?'Game over':total(ranked[0])===total(ranked[1])?'Tie game':ranked[0].name+' wins!'
      modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / 300').join('\n'),'Play again',()=>setup())
@@ -401,10 +443,22 @@ function settle(start){
    setLook(true,true)
    update()
  }
- requestAnimationFrame(reset)
+ if(!cheered||!view||calm.matches){requestAnimationFrame(reset);return}
+ let echo
+ document.body.classList.add('replaying')
+ film.play({
+   show(shot){replay=shot;draw()},
+   hit(){echo=slowCrash()},
+   done(skipped){
+     if(skipped)echo?.()
+     replay=null;document.body.classList.remove('replaying')
+     $('#result').textContent=''
+     start=performance.now();requestAnimationFrame(reset)
+   }
+ })
 }
 function clearShot(){
- trace.length=0;ink.clear()
+ trace.length=0;ink.clear();film.clear()
  ball=simulate=null;wobble=steady;gutter=false;follow=power=wind=z=offset=0
  aim.value=spin.value=0
  busy=false;document.body.classList.remove('busy')

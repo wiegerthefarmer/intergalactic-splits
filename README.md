@@ -20,6 +20,7 @@ Tap a ball on the rails, select a weight, or press **1–4** in rack order to fa
 
 - **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the eight neighboring lanes. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
 - **Bumpers** or **B** toggles the gutter rails between shots. The dotted guide previews bank shots.
+- Strikes, spares and hits of eight or more pins get music, an announcer and a neon burst. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
 - The speaker button mutes all sound effects, including nearby lanes. Audio starts after the first interaction.
 
 ## Build
@@ -30,5 +31,7 @@ Edit the files in `game/`. The pin simulation uses Cannon ES in `game/physics.js
 npm ci
 python3 build.py
 ```
+
+To change the announcer's lines, edit and run `tools/announcer.py`.
 
 Commit the regenerated `index.html` alongside the source changes. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.

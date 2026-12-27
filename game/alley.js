@@ -280,7 +280,7 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase}){
+ function draw({hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay}){
    ribbon(trace,opacity)
    animate({bumpers,returnTime,sfx,order,looking:look.active})
    const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
@@ -312,6 +312,13 @@ export function alley(canvas,context){
      cam.rotation.set(mix(cam.rotation.x,look.pitch,w),mix(cam.rotation.y,look.yaw,w),0)
      cam.fov=mix(cam.fov,aspect<.85?84:66,w)
      cam.updateProjectionMatrix()
+   }
+   if(replay){
+     // Circle the rack from low down. Tall screens need to stand further back.
+     const turn=mix(-.5,.42,smooth(replay.progress)),far=aspect<.85?3.5:2.7
+     cam.position.set(Math.sin(turn)*far*.62,mix(.62,1.02,replay.progress),-distance(14.55)+Math.cos(turn)*far)
+     cam.fov=aspect<.85?60:46;cam.updateProjectionMatrix()
+     cam.rotation.order='YXZ';cam.lookAt(0,.3,-distance(14.75))
    }
    cam.updateMatrixWorld()
    const t=body?.z??z
