@@ -13,8 +13,20 @@ function mark(code){
  try{history.replaceState(null,'',code?'?join='+code:location.pathname)}catch{}
 }
 // A secret that lets this device take its place back after a reload.
+const slot='neon-lanes.room'
+const forget=()=>{try{localStorage.removeItem(slot)}catch{}}
+// The room this device was last in, if there is still something to return to.
+export async function lastRoom(){
+ try{
+   const {code,key}=JSON.parse(localStorage.getItem(slot))
+   const reply=await fetch(server+'/rooms/'+code+'/peek',{method:'POST',body:key,signal:AbortSignal.timeout?.(8000)})
+   if(!reply.ok)return null
+   const found=await reply.json()
+   if(!found)forget()
+   return found&&(found.playing||found.others.length)?{code,...found}:null
+ }catch{return null}
+}
 function keyFor(code){
- const slot='neon-lanes.room'
  try{const saved=JSON.parse(localStorage.getItem(slot));if(saved?.code===code)return saved.key}catch{}
  const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
  try{localStorage.setItem(slot,JSON.stringify({code,key}))}catch{}
@@ -38,7 +50,9 @@ export function joinRoom(code,players,heard){
    get mine(){return room.members.find(m=>m.n===room.you)?.players??[]},
    send(message){if(socket?.readyState!==1)return false;socket.send(JSON.stringify(message));return true},
    lineup(list){room.send({type:'lineup',players:pack(list)})},
-   leave(){room.send({type:'leave'});end();mark()}}
+   leave(){room.send({type:'leave'});end();mark();forget()},
+   // Step out without giving up the seat.
+   drop(){end();mark()}}
  function end(){
    closed=true;clearTimeout(retry);clearInterval(pulse)
    document.removeEventListener('visibilitychange',wake);removeEventListener('online',wake);socket?.close()
@@ -56,7 +70,7 @@ export function joinRoom(code,players,heard){
      answered=Date.now()
      if(data==='pong')return
      const m=JSON.parse(data)
-     if(['gone','full','old'].includes(m.type)){end();if(m.type==='gone')mark();heard(m);return}
+     if(['gone','full','old'].includes(m.type)){end();if(m.type==='gone'){mark();forget()};heard(m);return}
      if(m.type==='room'){
        tries=0;room.live=true
        Object.assign(room,{you:m.you,boss:m.boss,members:m.members.map(o=>({...o,players:o.players.map(unpack)})),game:m.game&&{...m.game,players:m.game.players.map(unpack)}})
@@ -96,20 +110,42 @@ function drawCode(canvas,link){
  c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);c.fillStyle='#100a24'
  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))c.fillRect((x+quiet)*size,(y+quiet)*size,size,size)
 }
-// The invite screen. `on` holds what its buttons do.
-export function showLobby(room,on,{playing,about,models}){
+// Ask for a second tap before something that cannot be undone.
+export function sure(button,question,action){
+ const label=button.textContent
+ let armed=false
+ button.onclick=()=>{
+   if(armed){action();return}
+   armed=true;button.textContent=question
+   setTimeout(()=>{if(armed&&button.textContent===question)button.textContent=label;armed=false},3500)
+ }
+}
+// The invite screen. `on` holds what its buttons do. During a game `bowlers`
+// lists who is in it, and which of them can quit from this device.
+export function showLobby(room,on,{playing,about,models,bowlers}){
  const box=$('#lobby')
  if($('#qr').dataset.link!==room.link){drawCode($('#qr'),room.link);$('#qr').dataset.link=room.link}
  $('#address').textContent=room.link.replace(/^https?:\/\//,'')
- const here=room.members.filter(m=>m.players.length&&(m.online||m.n===room.you)),count=here.reduce((s,m)=>s+m.players.length,0)
- $('#guests').replaceChildren(...here.flatMap(m=>m.players.map(p=>{
+ const here=room.members.filter(m=>m.players.length&&(m.online||m.near||m.n===room.you)),count=here.reduce((s,m)=>s+m.players.length,0)
+ function row(p,text){
    const row=document.createElement('div'),name=document.createElement('b'),note=document.createElement('span')
    if(models){const face=document.createElement('img');face.alt='';face.src=portrait(p.look,{width:72,height:72});row.append(face)}
-   name.textContent=p.name;note.textContent=m.n===room.you?'You':m.n===room.boss?'Host':''
+   name.textContent=p.name;note.textContent=text
    row.append(name,note);return row
- })))
+ }
+ $('#guestsHead').textContent=playing?'Bowling now':'Who’s here'
+ $('#guests').replaceChildren(...playing?bowlers.map(({player,out,quit})=>{
+   const el=row(player,out?'Quit':'')
+   if(quit){
+     const b=document.createElement('button');b.textContent='Quit';b.setAttribute('aria-label',player.name+' quits');b.disabled=!room.live
+     sure(b,'Quit for good?',quit);el.append(b)
+   }
+   return el
+ }):here.flatMap(m=>m.players.map(p=>row(p,m.n!==room.you&&!m.online?'Away':m.n===room.you?'You':m.n===room.boss?'Host':''))))
  const host=room.members.find(m=>m.n===room.boss)?.players[0]?.name??'the host',watching=!room.mine.length
+ const late=room.game&&!playing?here.filter(m=>m.online&&m.n!==room.you&&m.ready!==room.game.id).flatMap(m=>m.players.map(p=>p.name)):[]
  $('#lobbyNote').textContent=!room.live?'Connecting…':playing?'A game is under way.'
+   :late.length&&room.running?late.join(' and ')+(late.length>1?' are':' is')+' still looking at the scores.'
    :room.running?(count<2?'Waiting for friends to scan the code or open the link.':count>=4?'All four spots are taken.':'Start when everyone is here.')
    :watching?'All four spots are taken, so you’ll watch this one.':'Waiting for '+host+' to start.'
  $('#lobbyGame').textContent=about??'';$('#lobbyGame').hidden=!about||playing||!room.running
@@ -118,7 +154,8 @@ export function showLobby(room,on,{playing,about,models}){
  $('#begin').textContent=playing?'Back to game':'Start game'
  $('#begin').onclick=()=>playing?box.close():on.start()
  $('#change').hidden=playing;$('#change').textContent=room.running?'Players & game':'Change players';$('#change').onclick=on.edit
- $('#leave').onclick=on.leave
+ $('#leave').textContent=playing?'Quit & leave':'Leave'
+ if(playing&&bowlers.some(b=>b.quit))sure($('#leave'),'Quit for good?',on.leave);else $('#leave').onclick=on.leave
  $('#share').hidden=!navigator.share
  $('#share').onclick=()=>navigator.share({title:'Neon Lanes',text:'Bowl with me in Neon Lanes',url:room.link}).catch(()=>{})
  $('#copy').onclick=async()=>{
