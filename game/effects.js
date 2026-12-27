@@ -1,5 +1,5 @@
 // The throw and pins are recordings from clips.js.
-import {clips} from './clips.js'
+import {clips,clipRate} from './clips.js'
 const rate=44100,recorded={}
 let audio,master,hall,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
 // By default iOS silences Web Audio with the ringer switch. The game has its
@@ -25,8 +25,11 @@ export function unlock(){
    hall.buffer=stereo(room())
    hall.connect(master)
    for(const name in clips){
-     const bytes=Uint8Array.from(atob(clips[name]),c=>c.charCodeAt(0))
-     audio.decodeAudioData(bytes.buffer,buffer=>{recorded[name]=buffer},()=>{})
+     const bytes=atob(clips[name]),buffer=audio.createBuffer(1,bytes.length/2,clipRate)
+     const out=buffer.getChannelData(0)
+     for(let i=0;i<out.length;i++)
+       out[i]=((bytes.charCodeAt(2*i)|bytes.charCodeAt(2*i+1)<<8)<<16>>16)/32768
+     recorded[name]=buffer
    }
    audio.onstatechange=()=>{
      if(audio.state!=='running')return
@@ -142,7 +145,7 @@ function rollBall(speed){
  // Aim for the back row. An earlier impact cuts the roll short.
  const time=16.1/speed,pitch=Math.max(.85,Math.min(1,length/time))
  const skip=length-time*pitch
- const level=1.15,voice=play('roll',level,{pitch,wet:0})
+ const level=1.6,voice=play('roll',level,{pitch,wet:0})
  if(!voice)return
  rolling=voice
  if(skip>.05){
@@ -167,11 +170,11 @@ function pinContact(){
  if(now-lastPin>1500){
    contacts=0
    stopRoll(.02)
-   const voice=play('strike',1.6,{wet:0})
+   const voice=play('strike',2.2,{wet:0})
    if(voice)setTimeout(()=>{
      if(contacts>=9)return
      const time=audio.currentTime
-     voice.gain.setTargetAtTime(1.05,time,.05)
+     voice.gain.setTargetAtTime(1.45,time,.05)
      voice.gain.setTargetAtTime(0,time+.12+contacts*.05,.14)
    },110)
  }
@@ -187,7 +190,7 @@ export function sfx(type,arg=0){
    case 'pins':pinContact();break
    case 'gutter':stopRoll(.35);break
    // Fallen pins knock together: the loose end of the strike recording.
-   case 'sweep':play('strike',.8,{offset:.7,wet:0});break
+   case 'sweep':play('strike',1.1,{offset:.7,wet:0});break
    case 'botRoll':play('roll',.2*far,{pan,cut:900,wet:.15});break
    case 'botHit':play('strike',.12*far,{pan,cut:2400,wet:.15});break
    case 'score':play('tick',.4,{pitch:.7,wet:.3});break
