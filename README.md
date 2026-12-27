@@ -58,11 +58,11 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 - **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the eight neighboring lanes. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
 - **Bumpers** or **B** toggles the gutter rails between shots. The dotted guide previews bank shots.
 - Strikes, spares and hits of eight or more pins get music and a neon burst. The announcer speaks only for three or more strikes in a row, a converted split, a cleared big rack and a perfect game. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
-- With more than one player, the next bowler steps up and waves before their turn. Tap to skip.
+- With more than one player, the next bowler steps up and waves before their turn. Tap to skip. The announcer calls them by name on the device they bowl from, using that device's own text-to-speech voice (`game/caller.js`).
 - Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
 - Six alleys: Neon, Diner, Space, Beach, Haunted and Winter. Each game gets a random one unless you pick on the start screen. They live in `game/themes.js` and need WebGL 2.
 - Twelve ball skins, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
-- The speaker button mutes all sound effects, including nearby lanes. Audio starts after the first interaction.
+- The speaker button mutes all sound effects, including nearby lanes and the name calls. Audio starts after the first interaction.
 
 ## Build
 

@@ -1,6 +1,7 @@
 import {gesture} from './trails.js'
 import {skins,picture} from './skins.js'
 import {sfx,celebrate,slowCrash,unlock,mute,theme as song} from './effects.js'
+import {callUp,hush,muteCaller} from './caller.js'
 import {flair} from './flair.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
@@ -653,8 +654,18 @@ function catchUp(){
  if(throws.has(played)&&!busy)roll(throws.get(played).v,throws.get(played))
  watch()
 }
+// The announcer calls each bowler once a turn, on the device they bowl from. A
+// phone that was asleep makes the call when it comes back.
+let called=''
+function callBowler(){
+ if(ended||players.length<2||!mine()||document.hidden)return
+ const now=[gameId,current,frames.length].join()
+ if(now===called)return
+ called=now;callUp(players[current].name)
+}
 // Say whose turn it is when it is somebody else's.
 function watch(){
+ callBowler()
  const others=away(),bowler=players[current],lost=!!gameId&&!room?.live
  document.body.classList.toggle('online',!!gameId);document.body.classList.toggle('watching',others)
  if(!others){closeWaiting();if(document.body.classList.contains('roaming'))leaveLook()}
@@ -708,7 +719,7 @@ $('#rules').onclick=()=>$('#help').click()
 $('#intro').oncancel=e=>e.preventDefault()
 function restart(settings=players){
  song(false)
- gameId=0;rolls=[];played=0;throws.clear();shot=target=null
+ gameId=0;called='';rolls=[];played=0;throws.clear();shot=target=null
  players=settings.map(({name,hand,bumpers,skin,look})=>({name,hand,bumpers,skin:skin??0,look:look??cast[0].look,frames:[[]]}))
  current=0;frames=players[0].frames;stockRack()
  view?.gather(players);view?.wear(players[0].look)
@@ -761,7 +772,7 @@ function enter(code,chosen,joined){
  if(joined)lobby()
 }
 function leaveRoom(){
- greeting?.()
+ greeting?.();hush()
  const last=room?.mine??[]
  room?.leave();room=null;hideLobby()
  if(gameId){gameId=0;ended=true}
@@ -866,7 +877,7 @@ function learn(){
  openSchool((titled?lastLineup()[0]:players[current])?.hand??1,()=>{if($('#intro').open)showCrew()})
 }
 $('#learn').onclick=$('#techniques').onclick=learn
-$('#sound').onclick=()=>{muted=!muted;mute(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
+$('#sound').onclick=()=>{muted=!muted;mute(muted);muteCaller(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
 $('#hush').onclick=()=>$('#sound').click()
 $('#wipe').onclick=()=>{leaveLook();wipe(nextUp()?.skin??0)}
 $('#games').onclick=()=>{leaveLook();minigames()}
