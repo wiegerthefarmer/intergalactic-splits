@@ -18,7 +18,7 @@ For precise shots, adjust the sliders and select **Roll** or press **Space**. Us
 
 ## Playing on separate phones
 
-Select **Play on separate phones** on the start screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and the host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them.
+Select **Play on separate phones** on the title screen or the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and the host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them.
 
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 

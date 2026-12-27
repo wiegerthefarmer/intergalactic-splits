@@ -9,7 +9,7 @@ import {impact,freshRack,rackShape,entry,pinCenter} from './physics.js'
 import {themes} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
 import {steady,release} from './throw.js'
-import {cast} from './looks.js'
+import {cast,dealLook} from './looks.js'
 import {palette} from './figure.js'
 import {stage,portrait} from './stage.js'
 import {createRoom,joinRoom,showLobby,hideLobby,invited} from './online.js'
@@ -610,7 +610,7 @@ function clearShot(){
 }
 function modal(title,text,label,action){
  $('#setup').hidden=$('#podium').hidden=true
- $('h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':''
+ $('h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
  $('#ok').onclick=()=>{dlg.close();action?.()};dlg.showModal()
 }
 // The return holds only the balls picked at the start: this player's first,
@@ -619,6 +619,26 @@ function stockRack(){
  order=players.map((_,i)=>players[(current+i)%players.length].skin)
 }
 let opening=true
+// The title screen. The players saved on this device lead the crew.
+function intro(){
+ document.body.classList.add('title');$('#intro').showModal()
+ if(view){
+   const crew=lastLineup().filter(p=>p.look).slice(0,3)
+   while(crew.length<3)crew.push({name:'',hand:1,look:dealLook(crew.map(p=>p.look))})
+   stage().crew(crew);stage().open($('#crew'))
+ }
+ $('#intro').focus({preventScroll:true})
+}
+function leaveIntro(inviting){
+ if(view)stage().close()
+ const saved=lastLineup()
+ $('#intro').close();document.body.classList.remove('title')
+ setup(saved.length?inviting?saved.slice(0,1):saved:[{name:'',hand:1,bumpers:false}],inviting)
+}
+$('#play').onclick=()=>leaveIntro(false)
+$('#friends').onclick=()=>leaveIntro(true)
+$('#rules').onclick=()=>$('#help').click()
+$('#intro').oncancel=e=>e.preventDefault()
 function restart(settings=players){
  gameId=0;rolls=[];played=0;throws.clear();shot=target=null
  players=settings.map(({name,hand,bumpers,skin,look})=>({name,hand,bumpers,skin:skin??0,look:look??cast[0].look,frames:[[]]}))
@@ -626,12 +646,12 @@ function restart(settings=players){
  view?.gather(players);view?.wear(players[0].look)
  clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update();watch()
 }
-function setup(lineup=players){
+function setup(lineup=players,inviting=false){
  const guest=!!room&&!room.running,host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
  pickedTheme=room&&pickedTheme>=0?pickedTheme:-1;pickedMode=ended||room?recall('mode',modes):modes.indexOf(mode);showChoices()
  const read=playerSetup(lineup,()=>$('#ok').click(),!!view)
- const title=guest?'Join the game':ended?'Who’s bowling?':'Players'
- const about=guest?(host?host+' invited you. ':'')+'Pick your name and look.':room?'These players bowl on this device.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
+ const title=guest?'Join the game':inviting?'Invite friends':ended?'Who’s bowling?':'Players'
+ const about=guest?(host?host+' invited you. ':'')+'Pick your name and look.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
  modal(title,about,guest?'Join':room?'Done':'Start game',()=>{
    const chosen=read()
    remember(chosen);store('mode',modes[pickedMode].name)
@@ -643,16 +663,22 @@ function setup(lineup=players){
    restart(chosen)
  })
  $('#setup').hidden=false;$('#setup').classList.toggle('guest',guest)
- $('#invite').hidden=!!room||!ended
- $('#invite').onclick=async()=>{
-   const chosen=read(),button=$('#invite'),label=button.lastChild
+ $('#invite').hidden=!!room||!ended||inviting
+ if(ended&&!room){$('#cancel').hidden=false;$('#cancel').style.display='';$('#cancel').textContent='Back'}
+ const openRoom=async()=>{
+   const chosen=read(),button=inviting?$('#ok'):$('#invite'),label=button.lastChild,idle=label.textContent
    remember(chosen);store('mode',modes[pickedMode].name)
    button.disabled=true;label.textContent='Opening a room…'
    try{const code=await createRoom();enter(code,chosen,true);dlg.close()}
-   catch{label.textContent='No connection. Try again'}
+   catch{
+     if(inviting)$('dialog p').textContent='Could not open a room. Check your connection and try again.'
+     else label.textContent='No connection. Try again'
+   }
    button.disabled=false
-   if(room)label.textContent='Play on separate phones'
+   if(room||inviting)label.textContent=inviting?idle:'Play on separate phones'
  }
+ $('#invite').onclick=openRoom
+ if(inviting){$('#ok').textContent='Get the code';$('#ok').onclick=openRoom}
  $('#ok').focus({preventScroll:true})
 }
 const gameOver=()=>ended&&gameId===room?.game?.id
@@ -742,8 +768,8 @@ $('#watch').onclick=e=>{if(e.target.id==='cover')room.send({type:'cover',owner:p
 $('#players').onclick=()=>{if(drag||busy&&!gameId)return;if(gameId)lobby();else setup()}
 dlg.oncancel=e=>{if(ended)e.preventDefault()}
 // Browsers can force a dialog closed. Without a game in progress, return to setup.
-dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open){if(room?.joined)lobby();else setup()}}
-$('#cancel').onclick=()=>dlg.close()
+dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open&&!$('#intro').open){if(room?.joined)lobby();else setup()}}
+$('#cancel').onclick=()=>{const back=ended&&!room;dlg.close();if(back)intro()}
 // Closing returns focus to the button that opened the dialog, where Space
 // would press it again instead of rolling.
 dlg.addEventListener('close',()=>{if(!$('#podium').hidden){$('#podium').hidden=true;stage().close()};if(!dlg.open)document.activeElement?.blur()})
@@ -880,18 +906,18 @@ cv.onpointercancel=e=>{
 dress(randomTheme())
 window.onresize=resize;rack();resize();update()
 document.fonts.ready.then(draw)
-const previous=lastLineup(),invitation=invited()
+const invitation=invited()
 if(invitation){
  // Wait for the room before asking anything, so a reload lands back in the game.
  modal('Join the game','Connecting…','Start my own game',leaveRoom)
  enter(invitation,[],false)
-}else setup(previous.length?previous:players)
+}else intro()
 if(view){
  let lastIdle=0
  function idle(now){
    // The ball return view moves with the finger, so it runs at the full frame rate.
    const due=look.active||!drag&&now-lastIdle>30
-   if(!busy&&!dlg.open&&!$('#lobby').open&&!document.hidden&&due){
+   if(!busy&&!dlg.open&&!$('#lobby').open&&!$('#intro').open&&!document.hidden&&due){
      lastIdle=now
      if(target)mirror(.35)
      draw()
