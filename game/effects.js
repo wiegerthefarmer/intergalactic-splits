@@ -3,6 +3,7 @@ import {clips,clipRate} from './clips.js'
 import {voices,voiceRate} from './voices.js'
 import {cues} from './music.js'
 import * as intro from './theme.js'
+import {call,rate as callRate} from './caller.js'
 const rate=44100,recorded={}
 let audio,master,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
 // By default iOS silences Web Audio with the ringer switch. The game has its
@@ -208,6 +209,16 @@ export function celebrate(kind,streak=1,special=false){
    play('finale',.6)
    if(kind==='perfect')play('say-perfect',1,{delay:1.05})
  }
+}
+// Calls a player up by name.
+export async function callUp(name){
+ const key='call-'+name,data=await call(name)
+ if(!data||!audio||document.hidden)return
+ if(!recorded[key]){
+   recorded[key]=audio.createBuffer(1,data.length,callRate)
+   recorded[key].getChannelData(0).set(data)
+ }
+ play(key,.95)
 }
 // The same crash at half speed for the replay. Returns a way to cut it short.
 export function slowCrash(){

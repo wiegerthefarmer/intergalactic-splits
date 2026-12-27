@@ -1,7 +1,7 @@
 import {gesture} from './trails.js'
 import {skins,picture} from './skins.js'
-import {sfx,celebrate,slowCrash,unlock,mute,theme as song} from './effects.js'
-import {callUp,hush,muteCaller} from './caller.js'
+import {sfx,celebrate,callUp,slowCrash,unlock,mute,theme as song} from './effects.js'
+import {call} from './caller.js'
 import {flair} from './flair.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
@@ -662,6 +662,8 @@ function callBowler(){
  const now=[gameId,current,frames.length].join()
  if(now===called)return
  called=now;callUp(players[current].name)
+ // Have the other names ready before their turns.
+ for(const p of players)if(p.driver===players[current].driver)call(p.name)
 }
 // Say whose turn it is when it is somebody else's.
 function watch(){
@@ -772,7 +774,7 @@ function enter(code,chosen,joined){
  if(joined)lobby()
 }
 function leaveRoom(){
- greeting?.();hush()
+ greeting?.()
  const last=room?.mine??[]
  room?.leave();room=null;hideLobby()
  if(gameId){gameId=0;ended=true}
@@ -877,7 +879,7 @@ function learn(){
  openSchool((titled?lastLineup()[0]:players[current])?.hand??1,()=>{if($('#intro').open)showCrew()})
 }
 $('#learn').onclick=$('#techniques').onclick=learn
-$('#sound').onclick=()=>{muted=!muted;mute(muted);muteCaller(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
+$('#sound').onclick=()=>{muted=!muted;mute(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
 $('#hush').onclick=()=>$('#sound').click()
 $('#wipe').onclick=()=>{leaveLook();wipe(nextUp()?.skin??0)}
 $('#games').onclick=()=>{leaveLook();minigames()}
