@@ -1,6 +1,7 @@
 import {gesture} from './trails.js'
 import {skins,picture} from './skins.js'
-import {sfx,celebrate,slowCrash,unlock,mute,theme as song} from './effects.js'
+import {sfx,celebrate,callUp,slowCrash,unlock,mute,theme as song} from './effects.js'
+import {call} from './caller.js'
 import {flair} from './flair.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
@@ -653,8 +654,20 @@ function catchUp(){
  if(throws.has(played)&&!busy)roll(throws.get(played).v,throws.get(played))
  watch()
 }
+// The announcer calls each bowler once a turn, on the device they bowl from. A
+// phone that was asleep makes the call when it comes back.
+let called=''
+function callBowler(){
+ if(ended||players.length<2||!mine()||document.hidden)return
+ const now=[gameId,current,frames.length].join()
+ if(now===called)return
+ called=now;callUp(players[current].name)
+ // Have the other names ready before their turns.
+ for(const p of players)if(p.driver===players[current].driver)call(p.name)
+}
 // Say whose turn it is when it is somebody else's.
 function watch(){
+ callBowler()
  const others=away(),bowler=players[current],lost=!!gameId&&!room?.live
  document.body.classList.toggle('online',!!gameId);document.body.classList.toggle('watching',others)
  if(!others){closeWaiting();if(document.body.classList.contains('roaming'))leaveLook()}
@@ -708,7 +721,7 @@ $('#rules').onclick=()=>$('#help').click()
 $('#intro').oncancel=e=>e.preventDefault()
 function restart(settings=players){
  song(false)
- gameId=0;rolls=[];played=0;throws.clear();shot=target=null
+ gameId=0;called='';rolls=[];played=0;throws.clear();shot=target=null
  players=settings.map(({name,hand,bumpers,skin,look})=>({name,hand,bumpers,skin:skin??0,look:look??cast[0].look,frames:[[]]}))
  current=0;frames=players[0].frames;stockRack()
  view?.gather(players);view?.wear(players[0].look)
