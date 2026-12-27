@@ -1,7 +1,7 @@
 // The throw and pins are recordings from clips.js.
 import {clips,clipRate} from './clips.js'
 const rate=44100,recorded={}
-let audio,master,hall,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
+let audio,master,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
 // By default iOS silences Web Audio with the ringer switch. The game has its
 // own mute button, so ask for playback and hand the speaker back when muted.
 function session(){
@@ -21,9 +21,6 @@ export function unlock(){
    limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20
    limiter.attack.value=.002;limiter.release.value=.08
    master.connect(limiter).connect(audio.destination)
-   hall=audio.createConvolver()
-   hall.buffer=stereo(room())
-   hall.connect(master)
    for(const name in clips){
      const bytes=atob(clips[name]),buffer=audio.createBuffer(1,bytes.length/2,clipRate)
      const out=buffer.getChannelData(0)
@@ -68,24 +65,6 @@ function strike(out,at,modes,level=1,pitch=1){
    for(let i=0;i<n;i++){out[first+i]+=y1;const y=k*y1-q*y2;y2=y1;y1=y}
  }
 }
-// Filtered noise. low and high are one-pole corner frequencies.
-function hiss(out,at,seconds,low,high,shape){
- const first=Math.floor(at*rate),n=Math.min(out.length-first,Math.ceil(seconds*rate))
- const a=1-Math.exp(-tau*high/rate),b=1-Math.exp(-tau*low/rate)
- let x=0,y=0,d=0
- for(let i=0;i<n;i++){
-   x+=a*(Math.random()*2-1-x);y+=a*(x-y);d+=b*(y-d)
-   out[first+i]+=(y-d)*shape(i/rate)
- }
-}
-function room(){
- return [0,1].map(()=>{
-   const out=empty(1.25)
-   for(let i=0;i<9;i++)out[Math.floor(rand(.007,.075)*rate)]+=rand(-.5,.5)
-   hiss(out,.012,1.2,160,3600,t=>.42*Math.exp(-t/.32))
-   return out
- })
-}
 const recipes={
  tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out}
 }
@@ -111,28 +90,26 @@ function prepare(){
 }
 setTimeout(prepare,60)
 
-// wet is the share sent to the room, cut a low-pass for distant lanes, and
-// hold a length in seconds for looped sounds.
-function play(name,level,{delay=0,pan=0,pitch=1,wet=.08,cut=0,hold=0,offset=0}={}){
+// cut is a low-pass for distant lanes. hold is a length in seconds for a loop.
+function play(name,level,{delay=0,pan=0,pitch=1,cut=0,hold=0,offset=0}={}){
  if(!audio||muted)return
  // Hold sounds briefly while the first tap or a return to the game wakes the audio.
  if(audio.state!=='running'){
    const at=performance.now()
    waiting=waiting.filter(v=>at-v.at<400)
-   waiting.push({at,args:[name,level,{delay,pan,pitch,wet,cut,hold,offset}]})
+   waiting.push({at,args:[name,level,{delay,pan,pitch,cut,hold,offset}]})
    return
  }
  const buffer=sample(name)
  if(!buffer)return
  const start=audio.currentTime+delay
- const src=audio.createBufferSource(),gain=audio.createGain(),side=audio.createStereoPanner(),send=audio.createGain()
+ const src=audio.createBufferSource(),gain=audio.createGain(),side=audio.createStereoPanner()
  src.buffer=buffer;src.playbackRate.value=pitch
- gain.gain.value=level;side.pan.value=pan;send.gain.value=wet
+ gain.gain.value=level;side.pan.value=pan
  let end=src
  if(cut){end=audio.createBiquadFilter();end.type='lowpass';end.frequency.value=cut;src.connect(end)}
  end.connect(gain).connect(side).connect(master)
- side.connect(send).connect(hall)
- src.onended=()=>{side.disconnect();send.disconnect()}
+ src.onended=()=>{side.disconnect()}
  src.start(start,offset)
  if(hold){src.loop=true;src.stop(start+hold)}
  return {gain:gain.gain,src,start}
@@ -145,14 +122,14 @@ function rollBall(speed){
  // Aim for the back row. An earlier impact cuts the roll short.
  const time=16.1/speed,pitch=Math.max(.85,Math.min(1,length/time))
  const skip=length-time*pitch
- const level=1.6,voice=play('roll',level,{pitch,wet:0})
+ const level=1.6,voice=play('roll',level,{pitch})
  if(!voice)return
  rolling=voice
  if(skip>.05){
    const {gain,start}=voice
    gain.setValueAtTime(level,start+.14)
    gain.linearRampToValueAtTime(0,start+.26)
-   rolling=play('roll',0,{pitch,offset:skip,wet:0})
+   rolling=play('roll',0,{pitch,offset:skip})
    rolling.gain.setValueAtTime(0,start+.14)
    rolling.gain.linearRampToValueAtTime(level,start+.26)
  }
@@ -170,7 +147,7 @@ function pinContact(){
  if(now-lastPin>1500){
    contacts=0
    stopRoll(.02)
-   const voice=play('strike',2.2,{wet:0})
+   const voice=play('strike',2.2)
    if(voice)setTimeout(()=>{
      if(contacts>=9)return
      const time=audio.currentTime
@@ -184,15 +161,15 @@ export function sfx(type,arg=0){
  if(!audio||muted||document.hidden)return
  const pan=Math.sign(arg)*.68,far=1/(1+Math.abs(arg)*.3)
  switch(type){
-   case 'click':play('tick',.5,{wet:.05});break
-   case 'adjust':play('tick',.25,{pitch:.8,wet:.05});break
+   case 'click':play('tick',.5);break
+   case 'adjust':play('tick',.25,{pitch:.8});break
    case 'roll':rollBall(arg);break
    case 'pins':pinContact();break
    case 'gutter':stopRoll(.35);break
    // Fallen pins knock together: the loose end of the strike recording.
-   case 'sweep':play('strike',1.1,{offset:.7,wet:0});break
-   case 'botRoll':play('roll',.2*far,{pan,cut:900,wet:.15});break
-   case 'botHit':play('strike',.12*far,{pan,cut:2400,wet:.15});break
-   case 'score':play('tick',.4,{pitch:.7,wet:.3});break
+   case 'sweep':play('strike',1.1,{offset:.7});break
+   case 'botRoll':play('roll',.2*far,{pan,cut:900});break
+   case 'botHit':play('strike',.12*far,{pan,cut:2400});break
+   case 'score':play('tick',.4,{pitch:.7});break
  }
 }
