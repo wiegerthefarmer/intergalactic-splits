@@ -2,6 +2,7 @@ import {gesture} from './trails.js'
 import {balls} from './balls.js'
 import {sfx,unlock,mute} from './effects.js'
 import {alley} from './alley.js'
+import {playerSetup,lastLineup,remember} from './setup.js'
 import {impact,freshRack,pinCenter} from './physics.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),trace=[]
@@ -97,7 +98,7 @@ function marble(){
  for(let [x,y,r] of [[-59,-91,22],[20,-115,22],[21,-18,29]]){a.beginPath();a.ellipse(x,y,r,r*.88,-.3,0,7);a.strokeStyle='#b07eff';a.lineWidth=5;a.stroke();a.fillStyle='#0a0221';a.fill()}
  for(let s of [-1,1]){a.save();a.scale(s,1);a.fillStyle='#ffffffbb';a.beginPath();a.ellipse(146,-137,57,10,.85,0,7);a.fill();a.restore()}
 }
-let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=false
+let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=true
 let players=[{name:'Player 1',frames,hand:1,bumpers:false}],current=0
 function rack(){pins=freshRack()}
 function scale(t){return L/(1+(L/F-1)*t/14)}
@@ -179,6 +180,7 @@ if(!view)document.body.classList.add('flat')
 function toggleRails(){
  if(busy||drag||look.active||dlg.open)return
  players[current].bumpers=!bumpers
+ remember(players)
  applyRails()
  draw()
 }
@@ -372,7 +374,7 @@ function settle(start){
      sfx('finish')
      const ranked=[...players].sort((a,b)=>total(b)-total(a))
      const title=players.length===1?'Game over':total(ranked[0])===total(ranked[1])?'Tie game':ranked[0].name+' wins!'
-     modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / 300').join('\n'),'Play again',()=>restart())
+     modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / 300').join('\n'),'Play again',()=>setup())
      return
    }
    if(nextFrame||finished){
@@ -405,47 +407,22 @@ function restart(settings=players){
  current=0;frames=players[0].frames
  clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update()
 }
-$('#players').onclick=()=>{
- if(busy||drag)return
- let count=players.length
- const names=$('#names'),counts=$('#counts')
- names.replaceChildren();counts.replaceChildren()
- function select(n){
-   count=n
-   Array.from(names.children).forEach((el,i)=>el.hidden=i>=n)
-   Array.from(counts.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n-1)))
- }
- for(let i=0;i<4;i++){
-   const input=document.createElement('input'),button=document.createElement('button')
-   input.placeholder='Player '+(i+1);input.maxLength=12;input.setAttribute('aria-label',input.placeholder)
-   input.value=players[i]?.name??''
-   input.onfocus=()=>input.select()
-   button.textContent=i+1;button.onclick=()=>select(i+1)
-   const row=document.createElement('div'),hand=document.createElement('select'),rails=document.createElement('button')
-   row.className='playerRow'
-   hand.setAttribute('aria-label',input.placeholder+' throwing hand')
-   hand.add(new Option('Right','1'));hand.add(new Option('Left','-1'))
-   hand.value=String(players[i]?.hand??1)
-   rails.setAttribute('aria-label',input.placeholder+' bumpers')
-   function toggle(on){
-     rails.setAttribute('aria-pressed',String(on))
-     rails.textContent=on?'On':'Off'
-   }
-   toggle(players[i]?.bumpers??false)
-   rails.onclick=()=>toggle(rails.getAttribute('aria-pressed')!=='true')
-   row.append(input,hand,rails)
-   names.append(row);counts.append(button)
- }
- select(count)
- modal('Players','Pass this device after each frame. Starting a new game clears all scores.','Start game',()=>{
-   restart(Array.from(names.children).slice(0,count).map(row=>{
-     const [input,hand,rails]=row.children
-     return {name:input.value.trim()||input.placeholder,hand:+hand.value,bumpers:rails.getAttribute('aria-pressed')==='true'}
-   }))
+function setup(lineup=players){
+ const read=playerSetup(lineup,()=>$('#ok').click())
+ modal(ended?'Who’s bowling?':'Players',ended?'Up to four can play. Pass this device after each frame.':'Pass this device after each frame. Starting a new game clears all scores.','Start game',()=>{
+   const chosen=read()
+   remember(chosen)
+   restart(chosen)
+   // Closing returns focus to the Players button, where Space would reopen setup.
+   document.activeElement?.blur()
  })
  $('#setup').hidden=false
+ $('#ok').focus({preventScroll:true})
 }
+$('#players').onclick=()=>{if(!busy&&!drag)setup()}
 dlg.oncancel=e=>{if(ended)e.preventDefault()}
+// Browsers can force a dialog closed. Without a game in progress, return to setup.
+dlg.onclose=()=>{if(ended&&!dlg.open)setup()}
 $('#cancel').onclick=()=>dlg.close()
 $('#reset').onclick=()=>{if(!busy&&!drag)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
 $('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','Switch on Bumpers to bank shots off the rails. Look around opens at the ball return. Drag to turn. After a shot tap a ball or press 1–4 to pick its weight and bowl again. Find return recenters the rack. Choose Classic for a one-handed swing or Granny for a slower two-handed roll between your legs with less hook. Press G to switch. Slide sideways to move. Swipe up to throw. The first half sets your aim. Bend the finish left or right to hook the ball. Swipe faster for power. Tap the sliders icon for manual controls. Players starts a shared game for up to four on this device. Keyboard controls are ← → for aim, A / D for spin and Space to roll. Clear all ten pins in one roll for a strike or two for a spare.','Got it')}
@@ -563,6 +540,8 @@ cv.onpointercancel=e=>{
 }
 window.onresize=resize;if(!view)marble();rack();resize();update()
 document.fonts.ready.then(draw)
+const previous=lastLineup()
+setup(previous.length?previous:players)
 if(view){
  let lastIdle=0
  function idle(now){
