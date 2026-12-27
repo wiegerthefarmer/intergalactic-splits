@@ -1044,7 +1044,7 @@ function learn(){
  if(titled&&view)stage().close()
  openSchool((titled?lastLineup()[0]:players[current])?.hand??1,()=>{if($('#intro').open)showCrew()})
 }
-$('#learn').onclick=$('#techniques').onclick=learn
+$('#techniques').onclick=learn
 $('#sound').onclick=()=>{muted=!muted;mute(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
 $('#hush').onclick=()=>$('#sound').click()
 $('#wipe').onclick=()=>{leaveLook();wipe(nextUp()?.skin??0)}
