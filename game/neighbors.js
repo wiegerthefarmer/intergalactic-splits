@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {impact,freshRack} from './physics.js'
+import {impact,freshRack,pinCenter} from './physics.js'
 
 const smooth=t=>T.MathUtils.smoothstep(t,0,1)
 const tau=Math.PI*2
@@ -101,12 +101,12 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      sweep.position.y=1-.86*(smooth(clear/.35)-smooth((clear-1.32)/.35))
      sweep.position.z=-19.63-2.15*(smooth((clear-.35)/.8)-smooth((clear-1.4)/.6))
      pins.forEach((p,i)=>{
-       tmp.position.set(x+p.x,p.height??.294,Math.min(-6-p.z,sweep.position.z-.17))
+       tmp.position.set(x+p.x,p.height??pinCenter,Math.min(-6-p.z,sweep.position.z-.17))
        const q=p.body?.quaternion
        if(q)tmp.quaternion.set(-q.x,-q.y,q.z,q.w)
        else tmp.quaternion.identity()
        if(clear>1.1){
-         tmp.position.set(x+p.startX,.294+.9*(1-smooth((clear-1.65)/.63)),-6-p.startZ)
+         tmp.position.set(x+p.startX,pinCenter+.9*(1-smooth((clear-1.65)/.63)),-6-p.startZ)
          tmp.quaternion.identity()
        }
        if(clear>1.1&&clear<1.65)tmp.position.y=-2

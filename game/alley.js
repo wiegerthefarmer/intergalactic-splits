@@ -1,3 +1,4 @@
+import {pinCenter} from './physics.js'
 import {laneTrail} from './trails.js'
 import {balls} from './balls.js'
 import {populate} from './neighbors.js'
@@ -131,7 +132,7 @@ export function alley(canvas,context){
  box(dark,0,1.13,-21.7,33,.54,1.9)
  box(pink,0,1.42,-20.72,33,.04,.06)
  box(cyan,0,.87,-20.72,33,.024,.06)
- const pinGeo=new T.LatheGeometry([[0,0],[.072,0],[.083,.019],[.113,.09],[.124,.14],[.122,.19],[.107,.234],[.077,.29],[.055,.341],[.05,.377],[.054,.409],[.073,.447],[.077,.478],[.069,.507],[.047,.535],[0,.549]].map(([x,y])=>new T.Vector2(x*.88,y*1.2-.294)),24)
+ const pinGeo=new T.LatheGeometry([[0,0],[.072,0],[.083,.019],[.113,.09],[.124,.14],[.122,.19],[.107,.234],[.077,.29],[.055,.341],[.05,.377],[.054,.409],[.073,.447],[.077,.478],[.069,.507],[.047,.535],[0,.549]].map(([x,y])=>new T.Vector2(x*.88,y*1.2-pinCenter)),24)
  const stripes=texture(8,256,c=>{c.fillStyle='#fff';c.fillRect(0,0,8,256);c.fillStyle='#ff0025';for(const y of [83,108])c.fillRect(0,y,8,15)})
  const porcelain=enamel(0xffffff,{map:stripes,specular:0x888888})
  const shade=texture(128,128,c=>{
@@ -279,12 +280,13 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase}){
+ function draw({hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase}){
    ribbon(trace,opacity)
    animate({bumpers,returnTime,sfx,order,looking:look.active})
    const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
    ball.children[0].material=materials[order[0]]
-   for(const mat of fadeMaterials.values())mat.opacity=.73+.27*smooth(step*1.65)
+   const showHands=smooth(q/.12)*(1-smooth((follow-.48)/.26))
+   for(const mat of fadeMaterials.values())mat.opacity=showHands
    const resetting=resetPhase>=0
    const phase=resetPhase
    bar.visible=resetting&&phase>.025&&phase<.8;setter.visible=resetting&&phase>.02&&phase<.98
@@ -315,17 +317,20 @@ export function alley(canvas,context){
    const t=body?.z??z
    const pos=v(body?.x??(gutter?ditch:path(z)),body?.y??(gutter?.08:.185),-distance(t))
    const reach=Math.max(1.31,.81/aspect)
-   const grip=v(granny?0:Math.min(.32,aspect*.31)+wind*.14,(granny?-.235:-.226),-reach)
+   const grip=v(granny?0:hand*(Math.min(.32,aspect*.31)+wind*.14),(granny?-.235:-.226),-reach)
    grip.y-=wind*.21
    grip.z+=Math.sin(step*Math.PI)*.095;grip.z+=wind*.1
    cam.localToWorld(grip)
-   ball.position.copy(grip).lerp(pos,smooth(q))
+   // Rest on the approach while aiming. Lift into the throwing hand
+   // only once the swipe is complete, then roll off at the foul line.
+   const ready=v(offset+(granny?0:hand*.29),.185,granny?.74:.64)
+   ball.position.copy(ready).lerp(grip,smooth(q/.15)).lerp(pos,smooth(q))
    ball.rotation.set(-distance(t)/.185-wind*.6,-spin*t*.003,spin*t*.009)
    ball.visible=!look.active&&!resetting&&t<16.3&&ball.position.y>-.34
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
-   ballShadow.visible=ball.visible&&q>.9
+   ballShadow.visible=ball.visible&&(q===0||q>.9)
    for(const {g,knee,sign} of arms){
-     g.visible=!look.active&&(granny||sign>0)&&follow<1
+     g.visible=!look.active&&showHands>0&&(granny||sign===hand)
      const open=Math.max(0,(follow-.52)/.48)
      g.rotation.z=sign*(wind*.24-.08)
      g.position.copy(ball.position)
@@ -333,7 +338,7 @@ export function alley(canvas,context){
      g.position.x+=sign*open*.31
      g.position.y+=open*.4
      g.rotation.x=-.14-.78*step
-     knee.visible=!look.active&&granny&&follow<.72
+     knee.visible=!look.active&&granny&&showHands>0
      knee.position.copy(cam.localToWorld(v(sign*Math.min(.64,aspect*.95),-.52-step*.24,-1.02)))
    }
    trail.forEach((p,i)=>{
@@ -346,13 +351,13 @@ export function alley(canvas,context){
      obj.visible=!!p&&!(p.height<-.35)
      shadow.visible=obj.visible&&p.z<15.6&&Math.abs(p.x)<1
      if(!obj.visible)return
-     obj.position.set(p.x,p.height??.294,-distance(p.z))
+     obj.position.set(p.x,p.height??pinCenter,-distance(p.z))
      if(resetting){
        if(p.down){
          obj.position.z=Math.min(obj.position.z,bar.position.z-.15)
          if(obj.position.z< -21.56)obj.visible=false
        }else if(phase>=.14&&phase<=.87){
-         obj.position.y=.294+lift*.38
+         obj.position.y=pinCenter+lift*.38
        }
        shadow.visible=obj.visible&&obj.position.y<.32
      }

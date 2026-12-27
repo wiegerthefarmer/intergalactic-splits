@@ -2,7 +2,7 @@ import {gesture} from './trails.js'
 import {balls} from './balls.js'
 import {noise,sfx,unlock,mute} from './effects.js'
 import {alley} from './alley.js'
-import {impact,freshRack} from './physics.js'
+import {impact,freshRack,pinCenter} from './physics.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),trace=[]
 function manual(enabled){
@@ -98,7 +98,7 @@ function marble(){
  for(let s of [-1,1]){a.save();a.scale(s,1);a.fillStyle='#ffffffbb';a.beginPath();a.ellipse(146,-137,57,10,.85,0,7);a.fill();a.restore()}
 }
 let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=false
-let players=[{name:'Player 1',frames}],current=0
+let players=[{name:'Player 1',frames,hand:1,bumpers:false}],current=0
 function rack(){pins=freshRack()}
 function scale(t){return L/(1+(L/F-1)*t/14)}
 function yAt(t){return Y+(B-Y)*(scale(t)-F)/(L-F)}
@@ -178,10 +178,16 @@ $('#face').onclick=lookButton
 if(!view)document.body.classList.add('flat')
 function toggleRails(){
  if(busy||drag||look.active||dlg.open)return
- bumpers=!bumpers;sfx('motor',bumpers)
+ players[current].bumpers=!bumpers
+ applyRails()
+ draw()
+}
+function applyRails(){
+ const enabled=players[current].bumpers
+ if(enabled!==bumpers)sfx('motor',enabled)
+ bumpers=enabled
  $('#bumper span').textContent=bumpers?'Bumpers on':'Bumpers off'
  $('#bumper').setAttribute('aria-pressed',String(bumpers))
- draw()
 }
 $('#bumper').onclick=toggleRails
 const boundary=.81
@@ -197,7 +203,7 @@ function path(t){
 const backgroundPins=freshRack()
 function draw(){
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({trace,opacity,granny,z,offset,wind,follow,path,busy,pins,ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase})
+ if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins,ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -224,7 +230,7 @@ function draw(){
    const vx=axis.x,vy=axis.y+axis.z*(y-yAt(p.z+1))/k
    if(p.axis&&p.height<.5)oval(x,y,h*.32,h*.055,'#270e3533')
    if(axis.y>.95&&!(p.height>.32)){c.save();c.globalAlpha=.22;c.translate(x,y);c.scale(1,-.94);pin(0,0,h);c.restore()}
-   pin(x-vx*k*.294,y-((p.height??.294)-vy*.294)*k,h,Math.atan2(vx,vy),Math.max(.33,Math.hypot(vx,vy)))
+   pin(x-vx*k*pinCenter,y-((p.height??pinCenter)-vy*pinCenter)*k,h,Math.atan2(vx,vy),Math.max(.33,Math.hypot(vx,vy)))
  }
  if(resetPhase>.025&&resetPhase<.81){
    const depth=13.55+2.35*Math.max(0,Math.min(1,(resetPhase-.31)/.23,(.7-resetPhase)/.14))
@@ -376,6 +382,7 @@ function settle(start){
      frames=players[current].frames
    }
    clearShot()
+   applyRails()
    chooseStyle(players[current].granny??false)
    setLook(true,true)
    update()
@@ -393,10 +400,10 @@ function modal(title,text,label,action){
  $('h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':''
  $('#ok').onclick=()=>{dlg.close();action?.()};dlg.showModal()
 }
-function restart(names=players.map(p=>p.name)){
- players=names.map(name=>({name,frames:[[]]}))
+function restart(settings=players){
+ players=settings.map(({name,hand,bumpers})=>({name,hand,bumpers,frames:[[]]}))
  current=0;frames=players[0].frames
- clearShot();setLook(false);ended=false;chooseStyle(false);rack();update()
+ clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update()
 }
 $('#players').onclick=()=>{
  if(busy||drag)return
@@ -414,11 +421,27 @@ $('#players').onclick=()=>{
    input.value=players[i]?.name??''
    input.onfocus=()=>input.select()
    button.textContent=i+1;button.onclick=()=>select(i+1)
-   names.append(input);counts.append(button)
+   const row=document.createElement('div'),hand=document.createElement('select'),rails=document.createElement('button')
+   row.className='playerRow'
+   hand.setAttribute('aria-label',input.placeholder+' throwing hand')
+   hand.add(new Option('Right','1'));hand.add(new Option('Left','-1'))
+   hand.value=String(players[i]?.hand??1)
+   rails.setAttribute('aria-label',input.placeholder+' bumpers')
+   function toggle(on){
+     rails.setAttribute('aria-pressed',String(on))
+     rails.textContent=on?'On':'Off'
+   }
+   toggle(players[i]?.bumpers??false)
+   rails.onclick=()=>toggle(rails.getAttribute('aria-pressed')!=='true')
+   row.append(input,hand,rails)
+   names.append(row);counts.append(button)
  }
  select(count)
  modal('Players','Pass this device after each frame. Starting a new game clears all scores.','Start game',()=>{
-   restart(Array.from(names.children).slice(0,count).map(el=>el.value.trim()||el.placeholder))
+   restart(Array.from(names.children).slice(0,count).map(row=>{
+     const [input,hand,rails]=row.children
+     return {name:input.value.trim()||input.placeholder,hand:+hand.value,bumpers:rails.getAttribute('aria-pressed')==='true'}
+   }))
  })
  $('#setup').hidden=false
 }
@@ -555,9 +578,10 @@ function firstPerson(x,y,s){
  const release=Math.min(1,follow/.52)
  const open=Math.max(0,(follow-.52)/.48)
  const radius=held*(1-release)*(1+wind*.14)+s*.185*release
- const side=granny?0:(1-release)*Math.min(held*.92,W*.46-x-held)
+ const throwing=players[current].hand
+ const side=granny?0:throwing*(1-release)*Math.min(held*.92,W*.46-throwing*x-held)
  const bx=x+side,by=y-radius-held*(1-release)*((granny?.31:.78)-wind*.68)
- const visible=Math.max(0,1-z/2)*(.3+.7*release)
+ const visible=Math.min(1,release*5)*Math.max(0,1-open*2)
  if(granny&&visible){
    for(const sign of [-1,1]){
      c.save();c.translate(x,B);c.scale(sign*held,held)
@@ -571,7 +595,7 @@ function firstPerson(x,y,s){
  c.globalAlpha=.24;c.drawImage(orb,x-s*.185,y,s*.37,s*.24);c.restore()
  function arms(front){
    if(!visible)return
-   for(const sign of granny?[-1,1]:[1]){
+   for(const sign of granny?[-1,1]:[throwing]){
      c.save()
      c.translate(bx+sign*held*open*.64,by-held*open*.65)
      c.scale(sign*held,held);c.globalAlpha=visible

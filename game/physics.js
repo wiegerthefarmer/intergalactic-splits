@@ -11,16 +11,19 @@ export function freshRack(){
   return pins
 }
 
+// Integrating the lathed profile as uniform disks places the center of mass
+// 0.253 units above the base. Use the same pivot for rendering and collisions.
+export const pinCenter=.253
 const up = new Vec3(0,1,0)
 export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
   const world = new World({gravity:new Vec3(0,-18,0),allowSleep:true})
   world.solver.iterations=14
   world.broadphase.useBoundingBoxes=true
   const maple=new Material(), resin=new Material(), urethane=new Material(), rubber=new Material()
-  world.addContactMaterial(new ContactMaterial(maple,resin,{friction:.31,restitution:.035}))
-  world.addContactMaterial(new ContactMaterial(resin,resin,{friction:.13,restitution:.46}))
+  world.addContactMaterial(new ContactMaterial(maple,resin,{friction:.23,restitution:.035}))
+  world.addContactMaterial(new ContactMaterial(resin,resin,{friction:.09,restitution:.56}))
   world.addContactMaterial(new ContactMaterial(urethane,resin,{friction:.055,restitution:.12}))
-  world.addContactMaterial(new ContactMaterial(rubber,resin,{friction:.38,restitution:.16}))
+  world.addContactMaterial(new ContactMaterial(rubber,resin,{friction:.27,restitution:.22}))
 
   function panel(material,x,y,z,w,h,d){
     world.addBody(new Body({material,shape:new Box(new Vec3(w/2,h/2,d/2)),position:new Vec3(x,y,z)}))
@@ -36,10 +39,15 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
   panel(rubber,0,.12,16.34,2.6,1.42,.15)
   panel(rubber,0,.96,15.15,2.6,.16,2.4)
   for(const p of pins){
-    const b=p.body=new Body({mass:1.55,material:resin,position:new Vec3(p.x,.295,p.z),linearDamping:.34,angularDamping:.57,sleepTimeLimit:.38})
-    b.addShape(new Cylinder(.082,.060,.112,10),new Vec3(0,-.238,0))
-    for(const [y,r] of [[-.123,.110],[-.044,.096],[.045,.067],[.144,.046],[.221,.055],[.294,.069]])
-      b.addShape(new Sphere(r),new Vec3(0,y,0))
+    const b=p.body=new Body({mass:1.55,material:resin,position:new Vec3(p.x,pinCenter+.001,p.z),linearDamping:.20,angularDamping:.35,sleepTimeLimit:.38})
+    b.addShape(new Cylinder(.082,.060,.112,10),new Vec3(0,.056-pinCenter,0))
+    for(const [y,r] of [[.171,.110],[.250,.096],[.339,.067],[.438,.046],[.515,.055],[.588,.069]])
+      b.addShape(new Sphere(r),new Vec3(0,y-pinCenter,0))
+    // Replace Cannon's box approximation after all colliders are attached.
+    // Transverse and axial moments from the same profile at 1.55 kg.
+    b.inertia.set(.044,.0063,.044)
+    b.invInertia.set(1/.044,1/.0063,1/.044)
+    b.updateInertiaWorld(true)
     world.addBody(b)
     b.addEventListener('collide',e=>{
       const force=Math.abs(e.contact.getImpactVelocityAlongNormal())
@@ -98,18 +106,18 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
       const {position,quaternion,velocity,angularVelocity}=p.body
       // Compound contacts can add several impulses in one solver step.
       // Dissipate excess energy but allow a short hop and fast lateral spin.
-      if(velocity.y>1.8)velocity.y=1.8
+      if(velocity.y>2.1)velocity.y=2.1
       const speed=velocity.length()
-      if(speed>8)velocity.scale(8/speed,velocity)
+      if(speed>10)velocity.scale(10/speed,velocity)
       const spin=angularVelocity.length()
-      if(spin>29)angularVelocity.scale(29/spin,angularVelocity)
+      if(spin>39)angularVelocity.scale(39/spin,angularVelocity)
       if(p.body.world&&(position.y<-.29||position.z>15.97)){
         world.removeBody(p.body)
         position.y=-1
       }
       p.axis=quaternion.vmult(up)
       p.x=position.x;p.z=position.z;p.height=position.y
-      p.down=p.axis.y<.7||position.y<.18||Math.abs(p.x)>1||p.z>15.6||p.z<10.25
+      p.down=p.axis.y<.7||position.y<.145||Math.abs(p.x)>1||p.z>15.6||p.z<10.25
     }
     return ball.position
   }

@@ -92,6 +92,15 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 @media(max-width:360px){.logo{font-size:20px;gap:4px}#options button{padding:0 7px}#options svg{display:none}.strip{gap:2px}.stats{padding:8px 6px;gap:4px}.styles button{padding:0 7px}}
 @media(max-height:570px){.gestures .strip{position:static}#swipe{display:none}#roster{top:68px;left:18%;right:34%}#roster div{padding:5px 7px}#manual{height:30px}}
 @media(max-height:570px) and (max-width:760px){#roster{top:102px;left:2%;right:2%}}
+
+.playerHead,.playerRow:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 80px 70px;gap:8px}
+.playerHead{color:#c4beda;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+.playerHead span:last-child{text-align:center}
+.playerRow select{color:white;background:#24213e;border:1px solid #ffffff35;border-radius:10px;padding:0 6px;font:16px bar}
+.playerRow button{height:41px;border-radius:10px;color:#c4beda;padding:0}
+.playerRow button[aria-pressed=true]{color:#101027;background:#32e1d6}
+#setup input{min-width:0}
+@media(max-width:440px){dialog{width:95%;padding:19px}}
 </style>
 <canvas></canvas><canvas id=ink></canvas><div id=roster></div>
 <header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
@@ -100,5 +109,5 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 <div id=explore><strong>Pick a ball</strong><div id=choices></div><div class=hint>Drag to look around · <button id=face>Face the lane</button></div></div>
 <div id=result></div>
 <footer><div id=swipe><b>Swipe up</b> to bowl · Curve to hook · Slide to move</div><div class=strip><div class=stats></div><div class=styles role=group aria-label="Throw style"><button id=classic aria-pressed=true>Classic</button><button id=granny aria-pressed=false>Granny</button></div><button id=manual aria-label="Aim and spin controls" aria-controls=sliders><svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div><section id=sliders><label>AIM <output></output><input aria-label="Aim" type=range min=-100 max=100 value=0></label><label>SPIN <output></output><input aria-label="Spin" type=range min=-100 max=100 value=0></label><button class=primary id=roll><span>ROLL<small id=weight></small></span><svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
-<dialog><h2></h2><p></p><div id=setup hidden><div id=counts></div><div id=names></div></div><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
+<dialog><h2></h2><p></p><div id=setup hidden><div id=counts></div><div class=playerHead><span>Name</span><span>Hand</span><span>Bumpers</span></div><div id=names></div></div><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
 <script>GAMEJS</script></html>
