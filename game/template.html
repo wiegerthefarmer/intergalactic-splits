@@ -1,0 +1,39 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Neon Lanes • Bowling</title>
+<style>
+@font-face{font-family:race;src:url(data:font/woff2;base64,800-italicFONT)}
+@font-face{font-family:bar;src:url(data:font/woff2;base64,700-normalFONT)}
+*{box-sizing:border-box}body{margin:0;background:#09081c;color:white;font:14px bar;user-select:none;--gold:#ffb443}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+header,footer,nav,section,button,.logo,#board,.stats{display:flex;align-items:center;justify-content:center}
+header,footer{position:absolute;width:100%}header{top:0;justify-content:space-between;padding:18px 3%;background:linear-gradient(#080817 65%,transparent);padding-bottom:44px;pointer-events:none}
+.logo{font:clamp(26px,2.8vw,48px)/.86 race;transform:skew(-4deg);gap:8px}.logo span{color:var(--gold)}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
+.logo svg{width:1.65em;height:1.25em}
+nav{gap:10px;pointer-events:auto}button{color:white;font:inherit;cursor:pointer;border:1px solid #ffffff30;background:#ffffff0c;height:42px;min-width:42px;border-radius:50%}button:hover{background:#ffffff25;filter:brightness(1.15)}
+#board,section,dialog{background:#101027ef;border:1px solid #ffffff24;border-radius:15px;box-shadow:0 8px 30px #05042050}
+#board{overflow:hidden;position:absolute;left:50%;transform:translateX(-50%);top:16px}
+.cell{text-align:center;width:min(4.1vw,65px);height:68px;border-right:1px solid #ffffff1c;font:20px race}
+.cell small{display:block;font:12px/21px bar;background:#ffffff09;color:#aaaac7}
+.cell div{font:13px/20px bar;height:20px}
+.active{background:#ffae3821;box-shadow:inset 0 0 0 1px var(--gold);border-radius:5px;color:var(--gold)}.active small{background:var(--gold);color:#191226}
+.total{font:30px race;text-align:center;width:75px;color:var(--gold)}small,label,.stats{font:12px bar;letter-spacing:1.3px}small{display:block;color:#cccbe1}
+footer{bottom:3.3%;flex-direction:column;gap:13px;pointer-events:none}
+section{pointer-events:auto;padding:16px 20px;gap:26px;border-radius:21px}
+label{display:block;width:168px}output{float:right;color:#ffc060}
+input{width:100%;margin:15px 0 5px;cursor:pointer;appearance:none;height:5px;border-radius:4px;background:linear-gradient(90deg,#494665 49%,white 49% 51%,#494665 51%)}
+input::-webkit-slider-thumb{appearance:none;background:var(--gold);width:17px;height:17px;border:2px solid white;border-radius:50%;box-shadow:0 0 10px #ffa04188}
+.primary{border-radius:13px;background:linear-gradient(#ffc853,#ff982b);color:#211328;font:24px race;gap:10px;height:54px;width:162px;box-shadow:inset 0 -4px #da6513}
+.primary:hover{background:#ffba4b}.stats{background:#0a081ccc;border:1px solid #ffffff25;border-radius:30px;padding:8px 18px;gap:10px}.stats b{color:var(--gold)}i{height:13px;width:1px;background:#ffffff55}
+dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::backdrop{background:#060417af;backdrop-filter:blur(5px)}h2,#result{font:38px race;margin:0;color:var(--gold)}dialog nav{margin-top:24px}dialog button{border-radius:12px;padding:0 16px}
+#result{position:absolute;top:47%;width:100%;text-align:center;font-size:min(13vw,110px);text-shadow:0 6px #55105c,0 0 28px #fa298d;pointer-events:none}
+.busy section,.busy .stats{visibility:hidden}
+@media(max-width:900px){header{padding:10px 4% 90px}#board{top:60px;width:min(96%,540px)}.cell{flex:1;height:60px;font-size:16px}.total{width:54px;font-size:24px}nav{gap:6px}nav button{height:36px;min-width:36px}section{gap:4vw;padding:14px}label{width:26vw;font-size:10px;letter-spacing:.3px}.primary{width:26vw;font-size:19px;gap:3px}}
+@media(max-height:570px){#board{top:4px;height:60px;width:51%}header{padding:10px 1%}.logo{font-size:20px}section{padding:6px 12px}.stats{display:none}footer{bottom:1%}.primary{height:40px}}
+</style>
+<canvas></canvas>
+<header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
+<div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Restart game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></nav></header>
+<div id=result></div>
+<footer><div class=stats></div><section><label>AIM <output></output><input aria-label="Aim" type=range min=-100 max=100 value=0></label><label>SPIN <output></output><input aria-label="Spin" type=range min=-100 max=100 value=0></label><button class=primary id=roll>ROLL<svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
+<dialog><h2></h2><p></p><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
+<script>GAMEJS</script></html>
