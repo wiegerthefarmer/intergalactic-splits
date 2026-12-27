@@ -27,7 +27,7 @@ The name of the shot shows while you drag:
 
 Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes the paths.
 
-Choose **How to play** on the title screen or **?** during a game, then **Watch throw demos** for animated examples using swipes, keyboard and controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
+Choose **How to play** on the title screen or **?** during a game. Scroll past the game basics to see every throw demonstrated with swipes, keyboard or controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
 
 Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
 

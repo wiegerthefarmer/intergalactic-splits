@@ -788,7 +788,7 @@ function clearShot(){
 }
 function modal(title,text,label,action){
  $('#highlights').hidden=true
- $('#setup').hidden=$('#podium').hidden=$('#guide').hidden=true
+ $('#setup').hidden=$('#podium').hidden=true
  $('dialog h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
  $('#ok').onclick=()=>{dlg.close();action?.()};if(!dlg.open)dlg.showModal()
 }
@@ -844,7 +844,7 @@ $('#records').onclick=()=>{
 $('#play').onclick=()=>leaveIntro(false)
 $('#resume').onclick=resume
 $('#friends').onclick=()=>leaveIntro(true)
-$('#rules').onclick=()=>$('#help').click()
+$('#rules').onclick=learn
 $('#intro').oncancel=e=>e.preventDefault()
 function restart(settings=players){
  match=newMatch()
@@ -1031,12 +1031,6 @@ $('#reset').onclick=()=>{
    :rolls.length?'You can pick this game up again with Resume last game.':'This game has not started yet.'
  modal('Quit to main menu?',text,'Quit',mainMenu)
 }
-$('#help').onclick=()=>{
- if(busy||drag)return
- modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. The shape of the swipe makes the shot, and its name shows while you drag.'+(clicks?'\n\nWith a mouse or touchpad, click the ball to pick it up, then flick up to throw. Click the lane to aim, and click again to set it.':''),'Got it')
- showGuide()
-}
-function showGuide(){$('#guide').hidden=false;dlg.scrollTop=0}
 // The techniques page. The title crew rests while it covers them.
 function learn(){
  if(busy||drag)return
@@ -1044,7 +1038,7 @@ function learn(){
  if(titled&&view)stage().close()
  openSchool((titled?lastLineup()[0]:players[current])?.hand??1,()=>{if($('#intro').open)showCrew()})
 }
-$('#techniques').onclick=learn
+$('#help').onclick=learn
 $('#sound').onclick=()=>{muted=!muted;mute(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
 $('#hush').onclick=()=>$('#sound').click()
 $('#wipe').onclick=()=>{leaveLook();wipe(nextUp()?.skin??0)}
