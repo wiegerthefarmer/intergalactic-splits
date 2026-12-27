@@ -456,8 +456,8 @@ function adjust(){
  if(performance.now()-lastClick>85){sfx('adjust');lastClick=performance.now()}
 }
 aim.oninput=spin.oninput=()=>{adjust();update()}
-document.addEventListener('pointerdown',unlock)
-document.addEventListener('keydown',unlock)
+// A touch only counts as a user gesture once the finger lifts.
+for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,unlock,true)
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')})
 window.onkeydown=e=>{
  if(busy||drag||dlg.open)return
