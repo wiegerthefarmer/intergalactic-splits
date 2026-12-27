@@ -2,7 +2,7 @@
 
 A ten-frame bowling game for one to four players, rendered in Three.js. WebGL 2 enables the 3D alley, first-person approach, reflections and tracking camera. Browsers without WebGL 2 use the simpler canvas view. Download `index.html` and open it in a browser to play offline.
 
-Each game starts by entering the players, with a throwing hand and bumpers for each. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
+Each game starts by entering the players, with a look, ball, throwing hand and bumpers for each. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
 
 Choose **Classic** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Press **G** to switch styles between rolls. Both use a first-person view.
 
@@ -19,6 +19,14 @@ For precise shots, adjust the sliders and select **Roll** or press **Space**. Us
 ## Choosing a ball
 
 Each player picks a ball skin on the start screen and keeps it for the game. Skins only change the look. Every ball weighs the same. The ball return holds only the players' balls.
+
+## Choosing a bowler
+
+Tap a player's picture on the start screen to open the locker room. Start from one of twelve regulars or change the head, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
+
+Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move while the pins reset, a gutter ball gets a sulk, and everyone stands on the podium at the end. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
+
+The options and regulars live in `game/looks.js`, the models in `game/figure.js` and the dances in `game/moves.js`.
 
 ## Around the alley
 

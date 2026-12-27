@@ -1,0 +1,140 @@
+// The small 3D stage on the start screen, and the pictures of bowlers in menus.
+import * as T from 'three'
+import {figure} from './figure.js'
+import {act,soften} from './moves.js'
+import {skins,paintSkin} from './skins.js'
+
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
+function lights(scene){
+ scene.add(new T.HemisphereLight(0xffefff,0x8f77c9,1.5))
+ for(const [at,color,power] of [[[2,4,4],0xfff1d8,2.2],[[-4,2,2],0x84dfff,1.2],[[-1,3,-4],0xff70d9,2.4]]){
+   const lamp=new T.DirectionalLight(color,power);lamp.position.set(...at);scene.add(lamp)
+ }
+}
+function studio(preserve){
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:preserve}),scene=new T.Scene()
+ lights(scene)
+ return {renderer,scene,cam:new T.PerspectiveCamera(26,1,.1,40)}
+}
+
+// Pictures. `view` is head or body, and `move` strikes a pose.
+let booth
+const album=new Map(),posing={Disco:.35,Robot:.8,'Air guitar':1.2,Flex:1.6,Spin:1.6,Shuffle:.35}
+export function portrait(look,{view='head',move,width=112,height=112}={}){
+ const key=JSON.stringify([look,view,move,width,height])
+ if(album.has(key))return album.get(key)
+ booth??=studio(true)
+ const {renderer,scene,cam}=booth,f=figure(look,{detail:.7})
+ scene.add(f.group);f.group.rotation.y=move?0:-.32
+ act(f,move??'idle',move?posing[move]:1.2)
+ renderer.setSize(width,height,false)
+ cam.aspect=width/height
+ if(view==='head'){cam.fov=13.8;cam.position.set(0,f.headY+.16,5.6);cam.lookAt(0,f.headY+.05,0)}
+ else{
+   const top=f.height+(look.hat==='Cowboy'||look.hair==='Mohawk'||look.hair==='Afro'?.25:.12),span=Math.max(top+.12,(move?2.2:1.35)/cam.aspect)
+   cam.fov=2*Math.atan(span/2/7)*180/Math.PI;cam.position.set(0,top/2+.35,7);cam.lookAt(0,top/2-.02,0)
+ }
+ cam.updateProjectionMatrix();renderer.render(scene,cam)
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
+ canvas.getContext('2d').drawImage(renderer.domElement,0,0)
+ scene.remove(f.group);f.dispose()
+ const url=canvas.toDataURL()
+ album.set(key,url)
+ if(album.size>160)album.delete(album.keys().next().value)
+ return url
+}
+
+const balls=[]
+function ballMaterial(id){
+ if(!balls[id]){
+   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128
+   paintSkin(canvas.getContext('2d'),256,128,skins[id])
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+   balls[id]=new T.MeshPhongMaterial({map,shininess:skins[id].shine,specular:skins[id].gloss??0xb2a4ce})
+ }
+ return balls[id]
+}
+let shared
+// One stage serves both the locker room and the final podium.
+export function stage(){return shared??=makeStage()}
+function makeStage(){
+ const {renderer,scene,cam}=studio(false),canvas=renderer.domElement
+ const floor=new T.Group();scene.add(floor)
+ const ball=new T.Mesh(new T.SphereGeometry(.185,40,26));scene.add(ball)
+ const dark=new T.MeshPhongMaterial({color:0x1d1738,shininess:90,specular:0x8877cc})
+ let people=[],plinths=[],turn=0,spin=0,running=false,last=0,mode='solo',since=0,dancing=null
+ function clear(){
+   for(const p of people){scene.remove(p.f.group);p.f.dispose()}
+   for(const m of plinths){floor.remove(m);m.geometry.dispose();if(m.material!==dark)m.material.dispose()}
+   people=[];plinths=[]
+ }
+ function plinth(x,z,r,h,color){
+   const base=new T.Mesh(new T.CylinderGeometry(r,r*1.04,h,56),dark);base.position.set(x,-h/2+(mode==='podium'?h:0),z)
+   const ring=new T.Mesh(new T.TorusGeometry(r*1.005,.018,10,72),new T.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;ring.position.set(x,base.position.y+h/2-.012,z)
+   floor.add(base,ring);plinths.push(base,ring)
+ }
+ // One bowler to dress, holding their ball.
+ function solo({look,name,hand,skin}){
+   const fresh=mode!=='solo'||!people.length
+   clear();mode='solo'
+   if(fresh){turn=-.35;spin=0}
+   const f=figure(look,{name,hand});scene.add(f.group);people=[{f,hand}]
+   ball.material=ballMaterial(skin);plinth(0,0,.78,.12,0x38fff2)
+ }
+ // Everyone in finishing order. The winner dances while the others clap.
+ function podium(players){
+   clear();mode='podium';ball.visible=false;dancing=null;turn=0
+   const spots=[[0,.0,.62],[-1.32,-.1,.38],[1.32,-.1,.2],[2.5,-.35,.08]]
+   players.forEach((p,i)=>{
+     const f=figure(p.look,{name:p.name,hand:p.hand}),[x,z,h]=spots[i]
+     plinth(x,z,.6,h,[0xffc53d,0xd5def0,0xff9a5c,0x8f7bd8][i]);f.group.position.set(x,h,z);scene.add(f.group)
+     people.push({f,hand:p.hand,winner:p.winner})
+   })
+ }
+ function dance(move){dancing=move?{move,start:performance.now()}:null}
+ function frame(now){
+   if(!running)return
+   requestAnimationFrame(frame)
+   const box=canvas.parentElement?.getBoundingClientRect()
+   if(!box?.width||now-last<15)return
+   const dt=Math.min(.05,(now-last)/1000);last=now
+   const d=Math.min(devicePixelRatio,2),w=Math.round(box.width),h=Math.round(box.height)
+   if(canvas.width!==Math.floor(w*d)||canvas.height!==Math.floor(h*d)){renderer.setPixelRatio(d);renderer.setSize(w,h,false)}
+   const t=now/1000,still=calm.matches
+   people.forEach(({f,hand,winner},i)=>{
+     if(mode==='solo'){
+       const age=dancing?(now-dancing.start)/1000:0
+       if(age>4.6)dancing=null
+       act(f,dancing&&!still?dancing.move:'idle',dancing?age:t,{ball:!dancing,hand});soften(f,dt)
+       if(!drag&&!still){turn+=spin*dt;spin*=Math.exp(-2.5*dt);if(Math.abs(spin)<.05)turn+=(-.35-turn)*Math.min(1,dt*(dancing?4:.6))}
+       f.group.rotation.y=turn
+       ball.visible=!dancing
+       const s=hand>0?'R':'L'
+       ball.position.set(f.grip[0],f.grip[1]+.02,f.grip[2]+.2);f.bone['elbow'+s].localToWorld(ball.position);ball.rotation.set(.3,turn,0)
+     }else{
+       act(f,still?'idle':winner?f.look.move:'Clap',t-since,{seed:i});soften(f,dt)
+     }
+   })
+   cam.aspect=w/h;cam.fov=26
+   const wide=mode==='podium'?[0,1.95,3.1,3.95,5.3][people.length]:1.7,first=people[0]?.f
+   const tall=mode==='podium'?Math.max(...people.map(p=>p.f.height+p.f.group.position.y))+.1:Math.max(2.5,first.height+.3)
+   const need=Math.max(tall+.3,wide/cam.aspect)/2/Math.tan(13*Math.PI/180)+.6
+   const middle=mode==='podium'?[0,0,-.66,0,.6][people.length]:0
+   cam.position.set(middle,tall/2+.5,need);cam.lookAt(middle,tall/2-.1,0);cam.updateProjectionMatrix()
+   renderer.render(scene,cam)
+ }
+ function open(host){
+   host.append(canvas)
+   if(!running){running=true;last=0;since=performance.now()/1000;requestAnimationFrame(frame)}
+ }
+ function close(){running=false;canvas.remove();clear()}
+ let drag=null
+ canvas.addEventListener('pointerdown',e=>{if(mode!=='solo')return;drag={x:e.clientX,turn,time:e.timeStamp};canvas.setPointerCapture(e.pointerId)})
+ canvas.addEventListener('pointermove',e=>{
+   if(!drag)return
+   const next=drag.turn+(e.clientX-drag.x)*.012
+   spin=(next-turn)/Math.max(.008,(e.timeStamp-drag.time)/1000);drag.time=e.timeStamp;turn=next
+ })
+ for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,()=>{drag=null;spin=Math.max(-9,Math.min(9,spin))})
+ return {solo,podium,dance,open,close}
+}

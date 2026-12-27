@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {figure} from './figure.js'
+import {act,deliver,soften} from './moves.js'
+import {cast,sameLook} from './looks.js'
 import {impact,freshRack,pinCenter} from './physics.js'
 
 const smooth=t=>T.MathUtils.smoothstep(t,0,1)
@@ -11,7 +14,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    return part
  }
  const colors=[0xff544b,0x40b5ff,0xef5ebe,0x15e6b8,0xffab21,0xb97bff,0xf6e644,0x429eff]
- const white=enamel(0xfff4df),chrome=enamel(0x949eb7,{specular:0xffffff}),black=enamel(0x151427)
+ const chrome=enamel(0x949eb7,{specular:0xffffff}),black=enamel(0x151427)
  const people=[]
  const tmp=new T.Object3D()
  extras.frustumCulled=false
@@ -19,37 +22,15 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g
  }
  function makeBowler(lane,index){
-   let x=lane*spacing
-   const shirt=enamel(colors[index]),skin=enamel([0xfaa469,0x904c32,0xb26749,0xf3b78d][index%4])
-   const person=group(scene,x,0,0),torso=group(person,0,.82,0)
-   oval(shirt,0,.29,0,.307,.446,.205,torso)
-   const head=group(torso,0,.96,0)
-   oval(skin,0,0,0,.264,.291,.249,head)
-   oval(black,0,.092,.061,.277,.222,.232,head)
-   oval(shirt,0,.198,0,.298,.156,.292,head)
-   oval(shirt,0,.128,-.194,.261,.03,.234,head)
-   oval(white,0,.346,0,.04,.024,.04,head)
-   box(white,0,.438,.195,.36,.052,.019,torso)
-   const limbs=[]
-   for(const sign of [-1,1]){
-     oval(black,.1*sign,.012,-.235,.021,.04,.016,head)
-     oval(skin,.25*sign,0,0,.052,.072,.055,head)
-     const leg=group(person,.146*sign,.85,0)
-     oval(navy,0,-.367,0,.125,.459,.14,leg)
-     oval(white,0,-.754,-.04,.13,.098,.214,leg)
-     oval(shirt,0,-.732,-.06,.129,.081,.21,leg)
-     const arm=group(torso,.309*sign,.49,0)
-     oval(skin,0,-.39,0,.078,.333,.087,arm)
-     oval(shirt,0,-.106,0,.119,.213,.125,arm)
-     oval(skin,0,-.67,0,.093,.126,.105,arm)
-     limbs.push({arm,leg,sign})
-   }
+   let x=lane*spacing,guest
+   const shirt=enamel(colors[index])
    const projectile=oval(shirt,0,0,0,.185,.185,.185)
    const shadow=contact(.82),ballShade=contact(.49)
    const sweep=box(navy,x,1,-19.63,1.97,.18,.09)
    const cycle=10.7+index*.47,delay=[2,6,1,4.2,1.45,7,0,5][index]
    let last=-1,simulation,pins,aim,hitTime,rate,previous=-1
-   return (time,sfx,shift)=>{
+   let before=0
+   const update=(time,sfx,shift)=>{
      x=lane*spacing+Math.sign(lane)*shift
      const age=time+delay,round=Math.floor(age/cycle),phase=age%cycle
      if(round!==last){
@@ -59,23 +40,27 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        hitTime=3+19.45/rate
        pins=freshRack().map(p=>({...p,startX:p.x,startZ:p.z}))
      }
-     const walk=smooth((phase-.6)/2.4),back=smooth((phase-6.3)/2.5)
-     const crouch=smooth((phase-2.25)/.75)-smooth((phase-3.4)/1.4)
-     const stride=Math.sin((walk-back)*tau*2)*.41
-     person.position.set(x-.31,.045*Math.abs(stride),3.23-2.58*(walk-back))
-     torso.rotation.x=-.67*crouch
-     torso.position.y=.82-.123*crouch
-     head.rotation.x=.53*crouch
-     for(const {sign,arm,leg} of limbs){
-       leg.rotation.x=sign*stride-.51*sign*crouch
-       arm.rotation.x=sign<0?stride-.48*crouch:-stride-1.2*smooth((phase-1.55)/.86)+2.45*smooth((phase-2.41)/.75)-1.25*smooth((phase-3.42)/1.14)
-       arm.rotation.z=sign*(.13+(sign<0?.83:.04)*crouch)
+     // Walk up and throw, watch the pins, then turn around and walk back.
+     const walk=smooth((phase-.6)/2.4),back=smooth((phase-6.5)/2.3),place=walk-back
+     const crouch=smooth((phase-2.25)/.75)-smooth((phase-3.5)/1.1)
+     const stride=Math.sin(place*tau*2)*.41,at=3.23-2.58*place
+     if(guest){
+       const {group:body}=guest,moving=phase>.6&&phase<4.7||phase>6.5&&phase<8.8
+       body.position.set(x-.31,0,at)
+       body.rotation.y=Math.PI*(1-smooth((phase-6.1)/.5)+smooth((phase-8.8)/.6))
+       if(moving)deliver(guest,{stride:phase>6?-stride:stride,crouch,back:smooth((phase-1.5)/.85),through:smooth((phase-2.5)/.95),recover:smooth((phase-3.6)/1),t:time,seed:index})
+       else{
+         const down=pins.filter(p=>p.down).length,since=phase-hitTime-.5
+         act(guest,since>0&&phase<6.1?down===10?guest.look.move:down<4?'Gutter':'idle':'idle',since>0&&phase<6.1?since:time,{seed:index})
+       }
+       soften(guest,Math.min(.05,time-before))
      }
-     shadow.position.set(x-.31,.01,person.position.z)
+     before=time
+     shadow.position.set(x-.31,.01,at)
      const flying=phase>=3
      if(!flying){
-       const hand=limbs[1].arm
-       projectile.position.set(0,-.78,-.083);hand.localToWorld(projectile.position)
+       if(guest){projectile.position.set(guest.grip[0],guest.grip[1]-.12,guest.grip[2]+.03);guest.bone.elbowR.localToWorld(projectile.position)}
+       else projectile.position.set(x,.8,at)
        projectile.position.lerp(new T.Vector3(x,.185,0),smooth((phase-2.76)/.24))
      }else{
        if(previous>=0&&previous<3)sfx('botRoll',lane)
@@ -114,8 +99,18 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        tmp.updateMatrix();extras.setMatrixAt(index*10+i,tmp.matrix)
      })
    }
+   return {update,
+     invite(regular){
+       if(guest){scene.remove(guest.group);guest.dispose()}
+       guest=figure(regular.look,{name:regular.name,detail:.55});scene.add(guest.group)
+     }}
  }
  for(let i=-4;i<=4;i++)if(i)people.push(makeBowler(i,people.length))
+ // The regulars nobody plays as. They arrive one per frame, so nothing stalls.
+ let arrivals=[]
+ function fill(looks){
+   arrivals=cast.filter(c=>!looks.some(look=>sameLook(look,c.look))).slice(0,people.length).map((c,i)=>[people[i],c])
+ }
  // Return hood and parallel rails on the approach.
  const hood=group(scene,1.43,0,3.05)
  box(navy,0,.42,0,.74,.83,1.12,hood)
@@ -156,7 +151,8 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  function animate({bumpers,returnTime,sfx,looking,order,shift}){
    const now=performance.now()/1000
    rails.visible=bumpers
-   people.forEach(fn=>fn(now,sfx,shift));extras.instanceMatrix.needsUpdate=true
+   const next=arrivals.shift();if(next)next[0].invite(next[1])
+   people.forEach(p=>p.update(now,sfx,shift));extras.instanceMatrix.needsUpdate=true
    const t=smooth((now-returnTime)/.91)
    rack.forEach((b,index)=>{
      const id=order[index]
@@ -170,5 +166,5 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    if(t===1&&prev<1&&looking)sfx('rack')
    prev=t
  }
- return {animate,pick,rails}
+ return {animate,pick,rails,fill}
 }

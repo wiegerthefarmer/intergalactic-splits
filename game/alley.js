@@ -2,6 +2,9 @@ import {pinCenter} from './physics.js'
 import {laneTrail} from './trails.js'
 import {skins,holes,paintSkin} from './skins.js'
 import {populate} from './neighbors.js'
+import {figure,forearm,kneecap,seeThrough} from './figure.js'
+import {act,soften} from './moves.js'
+import {sameLook} from './looks.js'
 import {themes} from './themes.js'
 import * as T from 'three'
 
@@ -157,55 +160,49 @@ export function alley(canvas,context){
  const painted=[]
  const material=id=>painted[id]??=enamel(0xffffff,{map:texture(512,256,(c,w,h)=>paintSkin(c,w,h,skins[id])),specular:skins[id].gloss??0xb2a4ce,shininess:skins[id].shine})
  const ballShadow=contact(.6)
- const skin=enamel(0xd8895a),cuff=enamel(0x18e3d2),sleeve=enamel(0x453398)
- const glove=enamel(0x191830,{shininess:14}),trim=enamel(0xffad28)
- const up=v(0,1,0)
- function bone(a,b,r,mat,parent){
-   const p=mesh(new T.CylinderGeometry(r,r*.91,1,16),mat,0,0,0,parent)
-   p.position.lerpVectors(a,b,.5)
-   p.scale.y=a.distanceTo(b)
-   p.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize())
- }
- function arm(sign){
-   const g=new T.Group();scene.add(g);g.scale.x=sign
-   // A cupped fingerless glove. Each finger curls under the ball.
-   const wrist=v(.155,-.132,.075),elbow=v(.316,-.54,.59)
-   const along=t=>wrist.clone().lerp(elbow,t)
-   bone(wrist,elbow,.072,skin,g)
-   oval(glove,.146,-.103,.052,.069,.071,.105,g)
-   oval(glove,.155,-.122,.06,.074,.063,.083,g)
-   bone(along(.28),along(1.9),.102,sleeve,g)
-   bone(along(.26),along(.34),.105,trim,g)
-   bone(along(.01),along(.24),.086,glove,g)
-   bone(along(.16),along(.19),.088,cuff,g)
-   bone(along(.06),along(.075),.087,trim,g)
-   for(let i=0;i<4;i++){
-     const z=.105-i*.042,r=.019-i*.001
-     const a=v(.145,-.101,z),b=v(.087,-.151,z),d=v(.021+i*.009,-.186+z*z*2.65,z)
-     bone(a,b,r+.003,glove,g);bone(b,d,r,skin,g)
-     oval(glove,...b.toArray(),r+.003,r+.003,r+.003,g)
-     oval(skin,...d.toArray(),r,r,r,g)
-   }
-   const base=v(.164,-.088,.098),joint=v(.148,-.034,.134),tip=v(.103,.006,.163)
-   bone(base,joint,.033,glove,g)
-   oval(glove,...joint.toArray(),.033,.033,.033,g)
-   bone(joint,tip,.025,skin,g)
-   oval(skin,...tip.toArray(),.025,.026,.024,g)
-   oval(enamel(0xf3b18e),.106,.007,.183,.014,.017,.005,g).rotation.z=-.76
-   const knee=oval(enamel(0x2c245b),0,0,0,.204,.31,.37)
+ // The bowler's own arms, and knees for the two-handed roll. They fade out
+ // after the throw without affecting the scenery.
+ const see=seeThrough()
+ const arms=[-1,1].map(sign=>{
+   const g=new T.Group(),knee=new T.Group()
+   g.scale.x=sign;scene.add(g,knee)
    return {g,knee,sign}
- }
- const arms=[arm(-1),arm(1)]
- // Clone only the player materials so fading never affects the scenery.
- const fadeMaterials=new Map()
- for(const {g,knee} of arms)for(const part of [...g.children,knee]){
-   if(!fadeMaterials.has(part.material)){
-     const material=part.material.clone()
-     material.transparent=true
-     material.depthWrite=true
-     fadeMaterials.set(part.material,material)
+ })
+ let worn
+ function wear(look){
+   if(sameLook(worn,look))return
+   worn=look
+   for(const {g,knee} of arms)for(const [slot,build] of [[g,forearm],[knee,kneecap]]){
+     for(const old of [...slot.children]){slot.remove(old);old.geometry.dispose()}
+     slot.add(build(look,see))
    }
-   part.material=fadeMaterials.get(part.material)
+ }
+ // The players as they look to each other: on the bench while waiting,
+ // and on it when somebody has something to celebrate.
+ let crew=[],lastCrew=0
+ function gather(players){
+   for(const {f} of crew){scene.remove(f.group);f.dispose()}
+   crew=players.map(p=>{const f=figure(p.look,{name:p.name,hand:p.hand});scene.add(f.group);return {f,hand:p.hand,shade:contact(.95)}})
+   fill(players.map(p=>p.look))
+ }
+ function pose(current,moment,looking){
+   const now=performance.now()/1000,dt=Math.min(.05,now-lastCrew);lastCrew=now
+   let seat=0
+   crew.forEach(({f,hand,shade},i)=>{
+     const mine=i===current,spot=mine?0:++seat
+     f.group.visible=shade.visible=!!moment||looking&&!mine
+     if(!f.group.visible)return
+     if(moment){
+       f.group.position.set(mine?0:[-1.15,1.2,-2.0][spot-1],0,mine?.95:[-.1,-.2,-.75][spot-1])
+       f.group.rotation.y=mine?0:[.35,-.35,.45][spot-1]
+       act(f,mine?moment.move:moment.move==='Gutter'?'idle':'Clap',moment.t,{seed:i,hand})
+     }else{
+       f.group.position.set([-.85,0,.85][spot-1],0,7.88+f.hip*.42);f.group.rotation.y=Math.PI+[-.12,0,.12][spot-1]
+       act(f,'Sit',now,{seed:i,hand})
+     }
+     soften(f,dt)
+     shade.position.set(f.group.position.x,.007,f.group.position.z)
+   })
  }
  const bar=new T.Group(),setter=new T.Group()
  scene.add(bar,setter)
@@ -218,7 +215,7 @@ export function alley(canvas,context){
  box(navy,0,0,0,2.03,.094,1.88,setter)
  box(pink,0,0,.945,2.02,.022,.012,setter)
  setter.position.z=-20.75
- const {animate,pick,rails}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,material}})
+ const {animate,pick,rails,fill}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,material}})
  // Batch repeated architecture while leaving moving parts independent.
  const batches=[],home=o=>({o,x:o.position.x,w:o.scale.x})
  for(const material of [navy,dark,cyan,pink]){
@@ -315,7 +312,7 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,half}){
+ function draw({hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,half,current,moment}){
    // A new rack moves the handoff. The camera waits until the ball is back.
    if(!z||!busy)gate=handoff
    const crowd=Math.min(1,(half-1)/1.5),now=performance.now()
@@ -328,7 +325,8 @@ export function alley(canvas,context){
    const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
    ball.children[0].material=material(order[0])
    const showHands=smooth(q/.12)*(1-smooth((follow-.48)/.26))
-   for(const mat of fadeMaterials.values())mat.opacity=showHands
+   see.opacity=showHands
+   pose(current,moment,look.active)
    const resetting=resetPhase>=0
    const phase=resetPhase
    bar.visible=resetting&&phase>.025&&phase<.8;setter.visible=resetting&&phase>.02&&phase<.98
@@ -368,6 +366,13 @@ export function alley(canvas,context){
      cam.position.set(Math.sin(turn)*far*.62,mix(.62,1.02,replay.progress)+crowd*1.1,-distance(look-.2)+Math.cos(turn)*far)
      cam.fov=aspect<.85?60:46;cam.updateProjectionMatrix()
      cam.rotation.order='YXZ';cam.lookAt(0,.3,-distance(look))
+   }
+   if(moment){
+     // Face the bowler, with the pinsetter at work behind them.
+     const k=smooth(moment.t/2.8),tall=aspect<.85,size=Math.max(1,crew[current].f.height/2.45)
+     cam.position.set(mix(-.75,.15,k),mix(1.15,1.75,k),.9+(tall?4.7:4.9)*size)
+     cam.fov=tall?48:40;cam.updateProjectionMatrix()
+     cam.rotation.order='YXZ';cam.lookAt(0,(tall?1.52:1.5)*size,.9)
    }
    cam.updateMatrixWorld()
    const t=body?.z??z
@@ -438,5 +443,5 @@ export function alley(canvas,context){
  }
  // Screen height of the foul line, which splits the ball from the lane.
  const foulLine=()=>(1-v(0,0,0).project(cam).y)/2*innerHeight
- return {resize,draw,dress,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
+ return {resize,draw,dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }
