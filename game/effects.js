@@ -1,4 +1,4 @@
-// The throw, pins and sweep are recordings from clips.js.
+// The throw and pins are recordings from clips.js.
 import {clips} from './clips.js'
 const rate=44100,recorded={}
 let audio,master,hall,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
@@ -186,7 +186,8 @@ export function sfx(type,arg=0){
    case 'roll':rollBall(arg);break
    case 'pins':pinContact();break
    case 'gutter':stopRoll(.35);break
-   case 'sweep':play('sweep',.6,{wet:0});break
+   // Fallen pins knock together: the loose end of the strike recording.
+   case 'sweep':play('strike',.8,{offset:.7,wet:0});break
    case 'botRoll':play('roll',.2*far,{pan,cut:900,wet:.15});break
    case 'botHit':play('strike',.12*far,{pan,cut:2400,wet:.15});break
    case 'score':play('tick',.4,{pitch:.7,wet:.3});break
