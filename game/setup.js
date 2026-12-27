@@ -44,7 +44,8 @@ function button(text,action){
  return b
 }
 // Fills the setup form and returns a function that reads the chosen players.
-export function playerSetup(lineup,start,models){
+// `room` says how many of the four spots are open to this device.
+export function playerSetup(lineup,start,models,room=()=>seats){
  const rows=Array.from({length:seats},(_,i)=>{
   const p=lineup[i]
   return p?{name:isDefault(p.name)?'':p.name,hand:p.hand,bumpers:p.bumpers,skin:p.skin??null,look:p.look??null}:blank()
@@ -81,7 +82,7 @@ export function playerSetup(lineup,start,models){
   const {known}=load()
   previous.hidden=!known.length
   edit.textContent=editing?'Done':'Edit'
-  const full=count===seats&&seat('')<0
+  const full=count>=room()&&seat('')<0
   chips.replaceChildren(...known.map(p=>{
    if(editing){
     const b=button(p.name+' ×',()=>{forget(p.name);renderChips();(chips.firstChild??names.querySelector('input')).focus()})
@@ -98,14 +99,18 @@ export function playerSetup(lineup,start,models){
    return b
   }))
  }
- function render(){
-  deal()
+ function renderCounts(){
   counts.replaceChildren(...rows.map((_,i)=>{
    const b=button(i+1,()=>{select(i+1);counts.children[i].focus()})
    b.setAttribute('aria-label',i?i+1+' players':'1 player')
    b.setAttribute('aria-pressed',String(i+1===count))
+   b.disabled=i>=Math.max(1,room())&&i+1!==count
    return b
   }))
+ }
+ function render(){
+  deal()
+  renderCounts()
   names.replaceChildren(...rows.slice(0,count).flatMap((p,i)=>{
    const row=document.createElement('div'),input=document.createElement('input'),hand=document.createElement('select')
    row.className='playerRow'
@@ -164,5 +169,8 @@ export function playerSetup(lineup,start,models){
  }
  edit.onclick=()=>{editing=!editing;renderChips()}
  render()
- return ()=>rows.slice(0,count).map((p,i)=>({...p,name:p.name.trim()||'Player '+(i+1)}))
+ const read=()=>rows.slice(0,count).map((p,i)=>({...p,name:p.name.trim()||'Player '+(i+1)}))
+ // Others came or went, so the number of open spots changed.
+ read.refresh=()=>{const at=[...counts.children].indexOf(document.activeElement);renderCounts();renderChips();counts.children[at]?.focus()}
+ return read
 }

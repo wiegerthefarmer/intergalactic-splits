@@ -28,7 +28,7 @@ const pinGroup=2
 // Where the ball enters the simulation, just short of the head pin.
 export const entry=pins=>Math.min(...pins.map(p=>p.z))-.55
 const up = new Vec3(0,1,0)
-export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1) {
+export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1,whirl=0) {
   const world = new World({gravity:new Vec3(0,-18.6,0),allowSleep:true})
   world.broadphase.useBoundingBoxes=true
   const crowded=pins.length>10
@@ -100,7 +100,8 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
     if(crowded&&(odd=!odd)===false)return ball.position
     if(ball.world){
       const {x:vx,z:vz}=ball.velocity
-      ball.angularVelocity.set(vz/radius,0,-vx/radius)
+      // A spinner turns like a top, and its side drags each pin along.
+      ball.angularVelocity.set(vz/radius,whirl*62,-vx/radius)
     }
     world.step(dt)
     const pos=ball.position
@@ -142,4 +143,20 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
     }
     return ball.position
   }
+}
+// A split: the head pin is gone and the pins left do not touch in a chain.
+// Pins that stand level with each other count as apart.
+export function isSplit(pins,full){
+ const up=pins.filter(p=>!p.down)
+ if(full!==10||up.length<2||up.length===10)return false
+ const spots=freshRack(10).map(({x,z})=>({x,z}))
+ const near=p=>spots.reduce((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)<=Math.hypot(b.x-p.x,b.z-p.z)?a:b)
+ const left=up.map(near),front=Math.min(...spots.map(s=>s.z)),row=Math.min(...spots.filter(s=>s.z>front+.01).map(s=>s.z))-front
+ if(left.some(s=>s.z===front))return false
+ const reached=[left[0]]
+ for(const a of reached)for(const b of left){
+   const rows=Math.round(Math.abs(a.z-b.z)/row),wide=Math.abs(a.x-b.x)
+   if(!reached.includes(b)&&(rows===1&&wide<row*.8||rows===2&&wide<.05))reached.push(b)
+ }
+ return reached.length<left.length
 }

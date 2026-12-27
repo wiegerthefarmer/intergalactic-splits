@@ -29,7 +29,11 @@ export function portrait(look,{view='head',move,width=112,height=112}={}){
  act(f,move??'idle',move?posing[move]:1.2)
  renderer.setSize(width,height,false)
  cam.aspect=width/height
- if(view==='head'){cam.fov=13.8;cam.position.set(0,f.headY+.16,5.6);cam.lookAt(0,f.headY+.05,0)}
+ if(view==='head'){
+   // Leave room below a man's or woman's chin, which sits lower in the picture.
+   const k=f.headSize,low=k<.8?.1:0
+   cam.fov=13.8*k*(1+low);cam.position.set(0,f.headY+(.16-low)*k,5.6);cam.lookAt(0,f.headY+(.05-low)*k,0)
+ }
  else{
    const top=f.height+(look.hat==='Cowboy'||look.hair==='Mohawk'||look.hair==='Afro'?.25:.12),span=Math.max(top+.12,(move?2.2:1.35)/cam.aspect)
    cam.fov=2*Math.atan(span/2/7)*180/Math.PI;cam.position.set(0,top/2+.35,7);cam.lookAt(0,top/2-.02,0)

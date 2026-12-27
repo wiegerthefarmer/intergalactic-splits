@@ -10,17 +10,34 @@ Set up the shot, then throw:
 
 1. Slide the ball sideways to choose where you stand.
 2. Slide sideways on the lane, beyond the foul line, to set the angle. The dotted line and ring show the path.
-3. Swipe up to throw. A faster swipe gives more power, and bending it left or right hooks the ball.
+3. Swipe up to throw. A faster swipe gives more power, and its shape makes the shot.
+
+The name of the shot shows while you drag:
+
+| Shot | Drag |
+| --- | --- |
+| Straight ball | Straight up |
+| Hook, backup ball | Bend left or right |
+| Late hook | Straight, then flick sideways at the end |
+| Curve | Bend early, then finish straight |
+| Loft | Pull the ball well back first, then swipe up |
+| Spinner | Swipe an S |
+
+Slow balls hook more than fast ones. **How to play** in the game has drawings. `game/shots.js` reads the drags and shapes the paths.
 
 Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
 
-For precise shots, adjust the sliders and select **Roll** or press **Space**. Use the left and right arrow keys for the angle, hold **Shift** with them to move, and press **A** or **D** to change the hook.
+For precise shots, adjust the sliders and select **Roll** or press **Space**. Use the left and right arrow keys for the angle, hold **Shift** with them to move, and press **A** or **D** to change the hook. **Q** and **E** break the ball earlier or later, **W** and **S** change the speed, **F** adds loft and **X** makes a spinner.
+
+With a game controller, move with the left stick, aim with the D-pad, then pull the right stick back and flick it forward to throw. It reads curves the way a swipe does. **A** throws a shot set up with the buttons: bumpers for hook, D-pad up and down for speed, left trigger for loft, right trigger for a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
 
 ## Playing on separate phones
 
-Select **Play on separate phones** on the title screen or the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and the host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them.
+Select **Play on separate phones** on the title screen or the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them.
 
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
+
+While someone on another phone bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. They live in `game/waiting.js`, and best scores stay on the device.
 
 ## Choosing a ball
 
@@ -28,7 +45,7 @@ Each player picks a ball skin on the start screen and keeps it for the game. Ski
 
 ## Choosing a bowler
 
-Tap a player's picture on the start screen to open the locker room. Start from one of twelve regulars or change the head, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
+Tap a player's picture on the start screen to open the locker room. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move while the pins reset, a gutter ball gets a sulk, and everyone stands on the podium at the end. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
@@ -38,7 +55,8 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 
 - **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the eight neighboring lanes. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
 - **Bumpers** or **B** toggles the gutter rails between shots. The dotted guide previews bank shots.
-- Strikes, spares and hits of eight or more pins get music, an announcer and a neon burst. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
+- Strikes, spares and hits of eight or more pins get music and a neon burst. The announcer speaks only for three or more strikes in a row, a converted split, a cleared big rack and a perfect game. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
+- With more than one player, the next bowler steps up and waves before their turn. Tap to skip.
 - Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
 - Six alleys: Neon, Diner, Space, Beach, Haunted and Winter. Each game gets a random one unless you pick on the start screen. They live in `game/themes.js` and need WebGL 2.
 - Twelve ball skins, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
@@ -53,6 +71,6 @@ npm ci
 python3 build.py
 ```
 
-To change the announcer's lines, edit and run `tools/announcer.py`.
+To change the announcer's lines, edit and run `tools/announcer.py`. The intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/theme.js`.
 
 Commit the regenerated `index.html` alongside the source changes. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.

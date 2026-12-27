@@ -2,8 +2,9 @@
 import {clips,clipRate} from './clips.js'
 import {voices,voiceRate} from './voices.js'
 import {cues} from './music.js'
+import * as intro from './theme.js'
 const rate=44100,recorded={}
-let audio,master,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling,nextPing=0
+let audio,master,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
 // By default iOS silences Web Audio with the ringer switch. The game has its
 // own mute button, so ask for playback and hand the speaker back when muted.
 function session(){
@@ -37,6 +38,7 @@ export function unlock(){
      waiting=[]
      for(const v of due)play(...v.args)
    }
+   if(tuneOn)startTune()
  }
  if(audio.state!=='running'){audio.resume().catch(()=>{});return}
  // Safari can also report "running" with a stopped clock. Restart it.
@@ -48,6 +50,30 @@ export function unlock(){
 document.addEventListener('visibilitychange',()=>{
  if(audio)(document.hidden?audio.suspend():audio.resume()).catch(()=>{})
 })
+// The intro song loops on the title and player screens. Phones only allow sound
+// after a tap, so it starts with the first one.
+let tuneOn=false,tune,song
+export function theme(on){
+ if(on===tuneOn)return
+ tuneOn=on
+ if(on)startTune()
+ else if(tune){
+   const {gain,src}=tune,now=audio.currentTime
+   tune=null
+   gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now,.35);src.stop(now+2)
+ }
+}
+async function startTune(){
+ if(!audio||tune)return
+ song??=audio.decodeAudioData(Uint8Array.from(atob(intro.theme),c=>c.charCodeAt(0)).buffer).catch(()=>null)
+ const buffer=await song
+ if(!buffer||!tuneOn||tune)return
+ const src=audio.createBufferSource(),gain=audio.createGain()
+ src.buffer=buffer;src.loop=true;src.loopStart=intro.lead;src.loopEnd=intro.lead+intro.length
+ gain.gain.value=.55
+ src.connect(gain).connect(master);src.start(0,intro.lead)
+ tune={src,gain}
+}
 export function mute(value){
  muted=value
  session()
@@ -160,34 +186,24 @@ function pinContact(){
  }
  lastPin=now;contacts++
 }
-// Bells climb with the count, spaced so that a full rack becomes a quick run.
-// Big racks ring only some of the pins, and the crash rolls on as more go down.
-const scale=[0,2,4,7,9,12,14,16,19,24]
+// In a big rack the recorded crash rolls on as more pins go down.
 let lastCrash=0
-function pinBell({count,total}){
- if(!audio)return
- const now=audio.currentTime,rungs=Math.min(total,20)
- if(total>10&&count>12&&now-lastCrash>.32){
-   lastCrash=now
-   play('strike',.8,{offset:.05,pan:Math.random()*.8-.4})
- }
- const rung=Math.ceil(count/total*rungs)
- if(rung===Math.ceil((count-1)/total*rungs))return
- nextPing=Math.max(now,nextPing+.05)
- const step=Math.ceil(rung/rungs*10)
- play('ping',.13+step*.011,{delay:nextPing-now,pitch:2**((scale[step-1]-12)/12)})
+function bigCrash({count,total}){
+ if(!audio||total<=10||count<=12||audio.currentTime-lastCrash<=.32)return
+ lastCrash=audio.currentTime
+ play('strike',.8,{offset:.05,pan:Math.random()*.8-.4})
 }
-// Each strike in a row lifts the fanfare a whole tone, up to three times.
-export function celebrate(kind,streak=1){
+// Each strike in a row lifts the fanfare a whole tone, up to three times. The
+// announcer speaks only for special shots.
+export function celebrate(kind,streak=1,special=false){
  if(!audio||muted||document.hidden)return
- const delay=Math.max(0,Math.min(.25,nextPing-audio.currentTime))
  if(kind==='strike'){
-   play('fanfare',.62,{delay,pitch:2**(Math.min(3,streak-1)/6)})
-   play('say-'+(['strike','double','turkey'][streak-1]??'fire'),.95,{delay:delay+.3})
+   play('fanfare',.62,{pitch:2**(Math.min(3,streak-1)/6)})
+   if(special)play('say-'+(['strike','double','turkey'][streak-1]??'fire'),.95,{delay:.3})
  }else if(kind==='spare'){
-   play('lift',.55,{delay});play('say-spare',.95,{delay:delay+.16})
+   play('lift',.55);if(special)play('say-spare',.95,{delay:.16})
  }else if(kind==='good'){
-   play('good',.45);play('say-nice',.85,{delay:.1})
+   play('good',.45)
  }else{
    play('finale',.6)
    if(kind==='perfect')play('say-perfect',1,{delay:1.05})
@@ -207,12 +223,14 @@ export function sfx(type,arg=0){
    case 'adjust':play('tick',.25,{pitch:.8});break
    case 'roll':rollBall(arg);break
    case 'pins':pinContact();break
-   case 'pinDown':pinBell(arg);break
+   case 'pinDown':bigCrash(arg);break
    case 'gutter':stopRoll(.35);break
    // Fallen pins knock together: the loose end of the strike recording.
    case 'sweep':play('strike',1.1,{offset:.7});break
    case 'botRoll':play('roll',.2*far,{pan,cut:900});break
    case 'botHit':play('strike',.12*far,{pan,cut:2400});break
+   case 'pop':play('ping',.22,{pitch:1.5});break
+   case 'gleam':for(const [i,n] of [0,4,7,12].entries())play('ping',.2,{delay:i*.07,pitch:2**(n/12)});break
    case 'score':play('tick',.4,{pitch:.7});break
  }
 }

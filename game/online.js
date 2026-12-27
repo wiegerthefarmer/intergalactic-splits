@@ -117,7 +117,7 @@ export function showLobby(room,on,{playing,about,models}){
  $('#begin').disabled=!playing&&(!room.live||!count)
  $('#begin').textContent=playing?'Back to game':'Start game'
  $('#begin').onclick=()=>playing?box.close():on.start()
- $('#change').hidden=playing;$('#change').textContent=room.running?'Players & game':'Change player';$('#change').onclick=on.edit
+ $('#change').hidden=playing;$('#change').textContent=room.running?'Players & game':'Change players';$('#change').onclick=on.edit
  $('#leave').onclick=on.leave
  $('#share').hidden=!navigator.share
  $('#share').onclick=()=>navigator.share({title:'Neon Lanes',text:'Bowl with me in Neon Lanes',url:room.link}).catch(()=>{})

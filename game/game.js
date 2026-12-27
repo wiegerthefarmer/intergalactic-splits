@@ -1,14 +1,17 @@
 import {gesture} from './trails.js'
 import {skins,picture} from './skins.js'
-import {sfx,celebrate,slowCrash,unlock,mute} from './effects.js'
+import {sfx,celebrate,slowCrash,unlock,mute,theme as song} from './effects.js'
 import {flair} from './flair.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
 import {playerSetup,lastLineup,remember} from './setup.js'
-import {impact,freshRack,rackShape,entry,pinCenter} from './physics.js'
+import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
 import {themes} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
 import {steady,release} from './throw.js'
+import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,guide} from './shots.js'
+import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
+import {controller} from './pad.js'
 import {cast,dealLook} from './looks.js'
 import {palette} from './figure.js'
 import {stage,portrait} from './stage.js'
@@ -177,10 +180,20 @@ function centerRack(){
  look.yaw=-.88;look.pitch=-.77
  draw()
 }
+// Waiting for another phone leaves the eyes free, even while the ball rolls.
+const away=()=>!!gameId&&!ended&&!mine()
+const roaming=()=>look.active&&away()
+function roam(){
+ if(!away()||look.active||dlg.open||!view)return
+ closeWaiting();drag=null
+ Object.assign(look,{active:true,blend:1,yaw:0,pitch:-.16})
+ document.body.classList.add('looking','roaming')
+ draw()
+}
 function setLook(active){
  if(busy||drag||dlg.open)return
  look.active=active;look.blend=active?1:0
- document.body.classList.toggle('looking',active)
+ document.body.classList.toggle('looking',active);document.body.classList.remove('roaming')
  $('#look span').textContent=active?'Back to bowl':'Look around'
  $('#look').setAttribute('aria-pressed',String(active))
  if(active){returnTime=performance.now()/1000;centerRack()}
@@ -188,11 +201,13 @@ function setLook(active){
 }
 // Drop the look around at once, because something is happening on the lane.
 function leaveLook(){
- look.active=false;look.blend=0;document.body.classList.remove('looking')
+ if(look.active)drag=null
+ look.active=false;look.blend=0;document.body.classList.remove('looking','roaming')
  $('#look span').textContent='Look around';$('#look').setAttribute('aria-pressed','false')
 }
 // Turn back to the lane from the ball return.
 function faceLane(){
+ if(roaming()){leaveLook();draw();return}
  if(!look.active||busy||drag)return
  look.yaw=Math.atan2(Math.sin(look.yaw),Math.cos(look.yaw))
  busy=true;document.body.classList.add('busy')
@@ -206,7 +221,7 @@ function faceLane(){
  }
  requestAnimationFrame(spinBack)
 }
-function lookButton(){look.active?faceLane():setLook(true)}
+function lookButton(){if(away()&&!look.active){roam();return};look.active?faceLane():setLook(true)}
 $('#look').onclick=lookButton
 $('#face').onclick=lookButton
 if(!view)document.body.classList.add('flat')
@@ -228,9 +243,10 @@ $('#bumper').onclick=toggleRails
 let boundary=.81
 // How far this throw strays from the chosen line. Zero while aiming.
 let wobble=steady
+// The kind of throw being set up. See shots.js.
+let {snap,loft,whirl,pace}=plain
 function freePath(t){
- const q=t/14
- return offset+(+aim.value+wobble.aim)*.011*q+(+spin.value+wobble.spin)*(granny?.003:.006)*q*q*q
+ return curve(t,{offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,snap,loft,whirl,pace})
 }
 function path(t){
  const x=freePath(t)
@@ -241,7 +257,7 @@ const backgroundPins=freshRack()
 let replay,moment
 function draw(){
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
+ if(view)return view.draw({away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -291,7 +307,7 @@ function draw(){
  }
  const t=ball?.z??z,s=scale(Math.max(0,t))
  const x=(ball?.x??(gutter?ditch:Math.max(-half-.12,Math.min(half+.12,path(z)))))*s
- const y=yAt(t)-(ball?ball.y-.185:0)*s+(gutter?.09*s:0)
+ const y=yAt(t)-(ball?ball.y-.185:gutter?0:lift(z,loft))*s+(gutter?.09*s:0)
  if(t<16&&(!ball||ball.y>-.5))firstPerson(x-pan(yAt(t)),y,s)
  c.restore()
 }
@@ -322,8 +338,15 @@ function update(){
  $('.stats').innerHTML='FRAME <b>'+frames.length+' / 10</b><i></i>'+(mode===modes[0]?'ROLL <b>'+(frames.at(-1).length+1):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'
  $('#skin').textContent=skins[order[0]].name
  $('#skin').style.setProperty('--ball',skins[order[0]].color)
+ if(!busy&&(+spin.value||snap||loft||whirl||pace!==plain.pace))shotLine()
  readouts()
  draw()
+}
+const kindOfShot=()=>({spin:+spin.value,snap,loft,whirl})
+// What this throw will be, in place of the frame count.
+function shotLine(){
+ const name=shotName(kindOfShot(),players[current].hand),n=Math.abs(spin.value)
+ $('.stats').innerHTML='<span>POWER</span> <b>'+Math.round((pace-slowest)/(fastest-slowest)*100)+'%</b><i></i><b>'+name+(n>7&&!whirl?'<span> '+n+'%</span>':'')+'</b>'
 }
 // How far the bowler can step to either side.
 const reachable=()=>half-.22
@@ -331,18 +354,23 @@ function readouts(){
  place.value=offset/reachable()*100
  for(let el of [place,aim,spin])el.previousElementSibling.textContent=el.value==0?'Center':(el.value<0?'L ':'R ')+Math.abs(el.value)+'%'
 }
-let gutter=false,ditch,ball,simulate,follow=0,wind=0,power=0
+let gutter=false,ditch,ball,simulate,follow=0,wind=0
 // `seen` is a shot from another device. It plays the same way as our own.
-function roll(v=9.75,seen=null){
+function roll(v=pace,seen=null){
  if(busy||!seen&&(dlg.open||$('#lobby').open||drag||look.active||!mine()))return
  unlock()
- let bank=0
+ let bank=0,rolling=false
  shot=seen
  if(seen){
-   drag=null;ink.clear();if(look.active)leaveLook()
+   ink.clear();if(look.active&&!roaming())leaveLook()
+   if(!look.active)drag=null
    ;({offset,wind}=seen);aim.value=seen.aim;spin.value=seen.spin
    players[current].bumpers=seen.bumpers;applyRails();setStyle(seen.granny)
+   ;({snap=0,loft=0,whirl=0}=seen)
  }
+ pace=v
+ split=isSplit(pins,full)
+ callShot()
  trace.push({x:offset,z:0})
  busy=true;document.body.classList.add('busy')
  wobble=seen?.wobble??release()
@@ -364,7 +392,7 @@ function roll(v=9.75,seen=null){
      follow=q*q*.52
      draw();raf=requestAnimationFrame(tick);return
    }
-   if(!z){sfx('roll',v)}
+   if(!rolling&&z>=flight(loft)){rolling=true;sfx('roll',v)}
    wind=0;follow=Math.min(1,.52+(elapsed-duration)*2.5)
    carry+=dt
    // If a big crash outruns the phone, let time slow down instead of the frame rate.
@@ -377,12 +405,12 @@ function roll(v=9.75,seen=null){
        z=Math.min(gate,z+v/240*(.85+.15*Math.min(1,z/13.45)))
        const nextBank=Math.floor((freePath(z)+boundary)/(2*boundary))
        if(bumpers&&nextBank!==bank){sfx('rail',path(z));bank=nextBank}
-       if(!gutter&&Math.abs(path(z))>half+.02){gutter=true;sfx('gutter',path(z));ditch=Math.sign(path(z))*(half+.12)}
+       if(!gutter&&z>=flight(loft)&&Math.abs(path(z))>half+.02){gutter=true;sfx('gutter',path(z));ditch=Math.sign(path(z))*(half+.12)}
      }else{
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half)
+           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl)
          ball=simulate()
        }
        z+=v/240
@@ -408,7 +436,13 @@ function roll(v=9.75,seen=null){
  }
  raf=requestAnimationFrame(tick)
 }
-let cheered=false
+let cheered=false,split=false
+// Name the throw as it leaves the hand.
+function callShot(){
+ const name=shotName(kindOfShot(),players[current].hand),el=$('#call')
+ el.className='';if(name==='Straight ball')return
+ el.textContent=name;void el.offsetWidth;el.className='show'
+}
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 // Strikes in a row for this player, counting the one that n would complete.
 function streak(n){
@@ -436,9 +470,9 @@ function cheer(n){
  cheered=true
  const f=[...frames.at(-1),n],row=streak(n)
  if(mark(f,f.length-1)==='X'){
-   celebrate('strike',row)
+   celebrate('strike',row,row>2||full>10)
    announce(['STRIKE!','DOUBLE!','TURKEY!'][row-1]??row+' IN A ROW!',2+row)
- }else{celebrate('spare');announce('SPARE!',2)}
+ }else{celebrate('spare',1,split);announce(split?'SPLIT MADE!':'SPARE!',2)}
 }
 function settle(start){
  let n=pins.filter(p=>p.down).length,f=frames.at(-1),standing=pins.filter(p=>!p.down).map(({x,z})=>({x,z}))
@@ -505,13 +539,13 @@ function settle(start){
    clearShot()
    applyRails()
    chooseStyle(players[current].granny??false)
-   setLook(false)
-   if(view)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
+   if(!away())leaveLook()
+   if(view&&!look.active)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    update()
-   if(next&&players.length>1)flash(gameId&&mine()?'YOUR TURN':players[current].name)
+   if(next&&players.length>1)greet()
    catchUp()
  }
- if(!cheered||!view||calm.matches){requestAnimationFrame(reset);return}
+ if(!cheered||!view||calm.matches||roaming()){requestAnimationFrame(reset);return}
  let echo
  document.body.classList.add('replaying')
  film.play({
@@ -549,10 +583,38 @@ function finale(){
 }
 // This shot's place in the shared game, and how the bowler is standing.
 const turn=()=>({game:gameId,seq:played,p:current})
-const pose=()=>({offset,aim:+aim.value,spin:+spin.value,wind,granny,bumpers})
+const pose=()=>({offset,aim:+aim.value,spin:+spin.value,wind,granny,bumpers,snap,loft,whirl,pace})
+// Bring the next bowler on screen for a moment. A tap skips it.
+let greeting=null
+// Whoever on this device bowls soonest.
+const nextUp=()=>players.map((_,i)=>players[(current+i)%players.length]).find(p=>own().includes(p))
+function greet(){
+ watch()
+ const bowler=players[current],text=gameId&&own().length===1&&own()[0]===bowler?'YOUR TURN':bowler.name
+ if(!view||calm.matches||roaming()){flash(text);return}
+ busy=true;document.body.classList.add('busy','acting')
+ announce(text,0)
+ let start,on=true
+ greeting=()=>{
+   if(!on)return
+   on=false;greeting=moment=null;busy=false
+   document.body.classList.remove('busy','acting');$('#result').textContent=''
+   cv.animate([{opacity:.16},{opacity:1}],{duration:250})
+   update();catchUp()
+ }
+ function wave(now){
+   if(!on)return
+   start??=now
+   moment={move:'Ready',t:(now-start)/1000}
+   if(moment.t>1.8){greeting();return}
+   draw();requestAnimationFrame(wave)
+ }
+ moment={move:'Ready',t:0};draw();requestAnimationFrame(wave)
+}
 // Rebuild the shared game from its rolls, after joining late or losing touch.
 function restoreGame(){
  const fresh=gameId!==room.game.id
+ greeting?.();if(fresh)song(false)
  gameId=room.game.id;target=null;shot=null;ended=false
  mode=modes.find(m=>m.name===room.game.mode)??modes[0]
  if(fresh){
@@ -573,11 +635,11 @@ function restoreGame(){
    else rack()
  }
  resetPhase=-1;moment=replay=null;document.body.classList.remove('acting','replaying')
- stockRack();clearShot();if(look.active)leaveLook()
+ stockRack();clearShot();if(look.active&&!roaming())leaveLook()
  if(fresh)view?.gather(players)
  view?.wear(players[current].look);applyRails();setStyle(players[current].granny??false);update()
  if(ended){finale();return}
- if(players.length>1&&fresh)flash(mine()?'YOUR TURN':players[current].name)
+ if(players.length>1&&fresh)greet()
 }
 // Between shots, show whatever happened on the other devices.
 function catchUp(){
@@ -592,11 +654,12 @@ function catchUp(){
 }
 // Say whose turn it is when it is somebody else's.
 function watch(){
- const away=!!gameId&&!ended&&!mine(),bowler=players[current],lost=!!gameId&&!room?.live
- document.body.classList.toggle('online',!!gameId);document.body.classList.toggle('watching',away)
+ const others=away(),bowler=players[current],lost=!!gameId&&!room?.live
+ document.body.classList.toggle('online',!!gameId);document.body.classList.toggle('watching',others)
+ if(!others){closeWaiting();if(document.body.classList.contains('roaming'))leaveLook()}
  $('#players').lastChild.textContent=gameId?'Room':'Players'
- const gone=away&&!lost&&!room.members.find(m=>m.n===bowler.driver)?.online,box=$('#watch')
- box.hidden=!gameId||ended||!away&&!lost
+ const gone=others&&!lost&&!room.members.find(m=>m.n===bowler.driver)?.online,box=$('#watch')
+ box.hidden=!gameId||ended||!others&&!lost
  $('#watch span').textContent=lost?'Reconnecting…':gone?bowler.name+' lost connection':bowler.name+' is bowling'
  $('#cover').hidden=!gone||!room.running
  $('#cover').textContent='Bowl for '+bowler.name
@@ -604,13 +667,13 @@ function watch(){
 function clearShot(){
  trace.length=0;ink.clear();film.clear()
  target=null
- ball=simulate=null;wobble=steady;gutter=false;follow=power=wind=z=offset=0
- aim.value=spin.value=0
+ ball=simulate=null;wobble=steady;gutter=false;follow=wind=z=offset=0
+ aim.value=spin.value=0;({snap,loft,whirl,pace}=plain)
  busy=false;document.body.classList.remove('busy')
 }
 function modal(title,text,label,action){
- $('#setup').hidden=$('#podium').hidden=true
- $('h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
+ $('#setup').hidden=$('#podium').hidden=$('#guide').hidden=true
+ $('dialog h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
  $('#ok').onclick=()=>{dlg.close();action?.()};dlg.showModal()
 }
 // The return holds only the balls picked at the start: this player's first,
@@ -621,7 +684,7 @@ function stockRack(){
 let opening=true
 // The title screen. The players saved on this device lead the crew.
 function intro(){
- document.body.classList.add('title');$('#intro').showModal()
+ document.body.classList.add('title');$('#intro').showModal();song(true)
  if(view){
    const crew=lastLineup().filter(p=>p.look).slice(0,3)
    while(crew.length<3)crew.push({name:'',hand:1,look:dealLook(crew.map(p=>p.look))})
@@ -640,18 +703,25 @@ $('#friends').onclick=()=>leaveIntro(true)
 $('#rules').onclick=()=>$('#help').click()
 $('#intro').oncancel=e=>e.preventDefault()
 function restart(settings=players){
+ song(false)
  gameId=0;rolls=[];played=0;throws.clear();shot=target=null
  players=settings.map(({name,hand,bumpers,skin,look})=>({name,hand,bumpers,skin:skin??0,look:look??cast[0].look,frames:[[]]}))
  current=0;frames=players[0].frames;stockRack()
  view?.gather(players);view?.wear(players[0].look)
  clearShot();applyRails();setLook(false);ended=false;chooseStyle(false);rack();update();watch()
+ if(players.length>1)greet()
 }
+let refreshSetup
+// Spots left for this device once the others in the room have theirs.
+const openSeats=()=>4-(room?.members??[]).filter(m=>m.n!==room.you&&m.online).reduce((n,m)=>n+m.players.length,0)
 function setup(lineup=players,inviting=false){
+ if(ended)song(true)
  const guest=!!room&&!room.running,host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
  pickedTheme=room&&pickedTheme>=0?pickedTheme:-1;pickedMode=ended||room?recall('mode',modes):modes.indexOf(mode);showChoices()
- const read=playerSetup(lineup,()=>$('#ok').click(),!!view)
+ const read=playerSetup(lineup,()=>$('#ok').click(),!!view,openSeats)
+ refreshSetup=read.refresh
  const title=guest?'Join the game':inviting?'Invite friends':ended?'Who’s bowling?':'Players'
- const about=guest?(host?host+' invited you. ':'')+'Pick your name and look.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
+ const about=guest?(host?host+' invited you. ':'')+'Pick your name and look. If more of you share this phone, choose how many.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
  modal(title,about,guest?'Join':room?'Done':'Start game',()=>{
    const chosen=read()
    remember(chosen);store('mode',modes[pickedMode].name)
@@ -687,6 +757,7 @@ function enter(code,chosen,joined){
  if(joined)lobby()
 }
 function leaveRoom(){
+ greeting?.()
  const last=room?.mine??[]
  room?.leave();room=null;hideLobby()
  if(gameId){gameId=0;ended=true}
@@ -699,6 +770,7 @@ function leaveRoom(){
 function lobby(){
  if(!room)return
  const playing=!!gameId&&!ended
+ if(!playing)song(true)
  showLobby(room,{
    start(){room.send({type:'start',mode:modes[pickedMode].name,theme:themes[pickedTheme<0?randomTheme():pickedTheme].name})},
    edit(){setup(room.mine.length?room.mine:lastLineup().slice(0,1));hideLobby()},
@@ -708,11 +780,12 @@ function lobby(){
 // Messages from the room.
 function heard(m){
  if(m.type==='room'){
+   if(dlg.open&&!$('#setup').hidden)refreshSetup?.()
    // A device that was here before goes straight back in.
    if(room.mine.length)room.joined=true
    if(!room.joined){
      if($('#setup').hidden||!$('#setup').classList.contains('guest')&&!room.running||!dlg.open)setup(lastLineup().slice(0,1).length?lastLineup().slice(0,1):[{name:'',hand:1,bumpers:false}])
-     else{const host=room.members.find(o=>o.n===room.boss)?.players[0]?.name;if(host)$('dialog p').textContent=host+' invited you. Pick your name and look.'}
+     else{const host=room.members.find(o=>o.n===room.boss)?.players[0]?.name;if(host)$('dialog p').textContent=host+' invited you. Pick your name and look. If more of you share this phone, choose how many.'}
      return
    }
    if(room.game){
@@ -731,7 +804,7 @@ function heard(m){
      catchUp()
    }
    if((!room.game||gameOver())&&!dlg.open||$('#lobby').open)lobby()
- }else if(m.type==='aim'&&m.game===gameId&&m.seq===played&&!busy){
+ }else if(m.type==='aim'&&m.game===gameId&&m.seq===played&&(!busy||greeting)){
    target=m
    if(!view){mirror(1);draw()}
  }
@@ -753,6 +826,7 @@ function heard(m){
 function mirror(pace){
  if(mine())return
  offset+=(target.offset-offset)*pace;wind+=(target.wind-wind)*pace;aim.value=target.aim;spin.value=target.spin
+ ;({snap=0,loft=0,whirl=0,pace=plain.pace}=target)
  if(granny!==target.granny)setStyle(target.granny)
  if(bumpers!==target.bumpers){players[current].bumpers=target.bumpers;applyRails()}
 }
@@ -774,22 +848,49 @@ $('#cancel').onclick=()=>{const back=ended&&!room;dlg.close();if(back)intro()}
 // would press it again instead of rolling.
 dlg.addEventListener('close',()=>{if(!$('#podium').hidden){$('#podium').hidden=true;stage().close()};if(!dlg.open)document.activeElement?.blur()})
 $('#reset').onclick=()=>{if(!busy&&!drag&&!gameId)modal('Restart game?','Your current score will be cleared.','Restart',restart)}
-$('#help').onclick=()=>{if(!busy&&!drag)modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. Swipe faster for power and bend the swipe left or right to hook the ball.\n\nClear every pin in one roll for a strike or two for a spare. Pin Pile-Up and Mega Rack give you one throw per frame, and every pin counts one point.\n\nChoose Classic for a one-handed swing or Granny for a slower two-handed roll with less hook. Switch on Bumpers to bank shots off the rails. Tap the sliders icon for exact controls.\n\nKeyboard: Shift with ← → to move, ← → for the angle, A / D for hook, Space to roll, G to switch throws and L to look around.','Got it')}
-$('#sound').onclick=()=>{muted=!muted;mute(muted);$('#sound').setAttribute('aria-pressed',String(muted));$('#waves').style.opacity=muted?0:1}
+$('#help').onclick=()=>{
+ if(busy||drag)return
+ modal('How to play','1. Slide the ball sideways to choose where you stand.\n2. Slide sideways on the lane to set the angle. The dotted line and ring show where the ball will go.\n3. Swipe up to throw. The shape of the swipe makes the shot, and its name shows while you drag.','Got it')
+ showGuide()
+}
+function showGuide(){
+ const card=({name,draw,pull,text})=>'<div><svg viewBox="0 0 60 98"><path d="'+draw+'"/>'+(pull?'<circle cx="30" cy="52" r="6"/>':'')+'</svg><span><b>'+name+'</b>'+text+'</span></div>'
+ $('#shots').innerHTML=guide.map(card).join('')
+ // Hooks bend the other way for left-handers.
+ $('#shots').classList.toggle('lefty',players[current].hand<0)
+ $('#guide').hidden=false;dlg.scrollTop=0
+}
+$('#sound').onclick=()=>{muted=!muted;mute(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
+$('#hush').onclick=()=>$('#sound').click()
+$('#wipe').onclick=()=>{leaveLook();wipe(nextUp()?.skin??0)}
+$('#games').onclick=()=>{leaveLook();minigames()}
+$('#roam').onclick=roam
 $('#roll').onclick=()=>roll()
 let lastClick=0
 function adjust(){
  if(performance.now()-lastClick>85){sfx('adjust');lastClick=performance.now()}
 }
 aim.oninput=spin.oninput=()=>{adjust();update()}
+// Set up the finer points of a throw from the keyboard or a controller.
+function tune(change){
+ if(busy||drag||look.active||dlg.open||!mine())return
+ change();adjust();update()
+}
+const faster=by=>pace=Math.max(slowest,Math.min(fastest,pace+by))
+const later=by=>snap=limit(Math.round((snap+by)*10)/10,1)
+const twirl=()=>whirl=whirl?0:+spin.value>0?1:-1
 place.oninput=()=>{offset=place.value/100*reachable();adjust();update()}
 // A touch only counts as a user gesture once the finger lifts.
 for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,unlock,true)
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')})
 window.onkeydown=e=>{
- if(busy||drag||dlg.open||$('#lobby').open)return
+ if(greeting&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
+ if(waitingOpen()){if(e.key==='Escape')closeWaiting();return}
+ if(busy&&!roaming()||drag||dlg.open||$('#lobby').open||$('#locker').open)return
  let k=e.key
- if(e.repeat&&['l','b','g'].includes(k.toLowerCase()))return
+ if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(/^[A-Z]$/.test(k))k=k.toLowerCase()
+ if(e.repeat&&['l','b','g','f','x'].includes(k.toLowerCase()))return
  if(k.toLowerCase()==='l'||(look.active&&k==='Escape')){lookButton();return}
  if(look.active){
    if(k==='ArrowLeft')look.yaw+=.16
@@ -803,6 +904,10 @@ window.onkeydown=e=>{
  if(e.target.closest('button')&&k===' ')return
  if(e.target.closest('nav')||k===' '&&e.target.closest('#options'))return
  if(k.toLowerCase()==='g')chooseStyle(!granny)
+ if(k==='w'||k==='s')tune(()=>faster(k==='w'?.425:-.425))
+ if(k==='q'||k==='e')tune(()=>later(k==='e'?.2:-.2))
+ if(k==='f')tune(()=>loft=loft>=1?0:loft+.5)
+ if(k==='x')tune(twirl)
  if(k===' '&&e.target.closest('.styles')&&e.target.matches(':focus-visible'))return
  if(k===' '){e.preventDefault();roll()}
  if(e.shiftKey&&/^Arrow(Left|Right)$/.test(k)){e.preventDefault();offset=limit(offset+(k==='ArrowLeft'?-.03:.03),reachable());adjust();update();return}
@@ -825,7 +930,8 @@ function sample(e,render=true){
  // throws the ball and throwing never moves the line.
  if(!drag.mode){
    if(Math.hypot(dx,dy)<10)return
-   drag.mode=Math.abs(dx)<=Math.abs(dy)?'throw':drag.onLane?'angle':'place'
+   // Curves and spinners start at a slant, so lean toward a throw when moving up.
+   drag.mode=Math.abs(dx)<=(dy>0?1.4*dy:-dy)?'throw':drag.onLane?'angle':'place'
  }
  if(drag.mode==='place'){
    offset=limit(drag.offset+dx/L,reachable())
@@ -838,16 +944,22 @@ function sample(e,render=true){
    return
  }
  if(!drag.swing&&dy<15){
-   drag.time=e.timeStamp
+   drag.time=e.timeStamp;drag.low=dx;drag.pull=Math.max(drag.pull,-dy)
    wind=Math.min(1,Math.max(0,-dy/80))
-   if(render)draw()
+   // Short screens have less room to pull back.
+   loft=Math.max(drag.kind.loft,readPull(drag.pull*Math.max(1,700/innerHeight)))
+   if(render){
+     document.body.classList.toggle('pulling',loft>0)
+     if(loft)$('.stats').innerHTML='LOFT <b>'+Math.round(loft*100)+'%</b><i></i><b>Now swipe up</b>'
+     draw()
+   }
    return
  }
  if(!drag.swing){
    drag.swing=true
    document.body.classList.add('swinging')
    if(dy<50)drag.time=Math.max(drag.time,e.timeStamp-65)
-   drag.origin=0
+   drag.origin=drag.pull>12?drag.low:0
  }
  const x=dx-drag.origin
  const last=drag.points.at(-1)
@@ -856,24 +968,26 @@ function sample(e,render=true){
  drag.points.push({x,y:dy})
  if(!render)return
  ink.paint(drag)
- const mid=dy*.55,i=drag.points.findIndex(p=>p.y>=mid)
- const a=drag.points[i-1],b=drag.points[i]
- const halfway=a.x+(b.x-a.x)*(mid-a.y)/(b.y-a.y)
- const slope=halfway/mid,bend=x-slope*dy
- spin.value=drag.spin+Math.sign(bend)*Math.max(0,Math.abs(bend)-4)*100/Math.max(38,dy*.33)
+ shape(drag.points,Math.min(1,dy/Math.max(1,e.timeStamp-drag.time)/1.15),drag)
  wind=Math.min(1,dy/110)
- power=Math.min(1,dy/Math.max(1,e.timeStamp-drag.time)/1.15)
  readouts()
  draw()
- const shape=+spin.value===0?'Straight':(+spin.value<0?'Left':'Right')+' hook '+Math.abs(spin.value)+'%'
- $('.stats').innerHTML='POWER <b>'+Math.round(power*100)+'%</b><i></i><b>'+shape+'</b>'
+ shotLine()
+}
+// Turn a swipe into a throw, on top of whatever was already set up.
+function shape(points,power,{spin:start,kind}){
+ const read=readSwipe(points)
+ spin.value=start+read.spin
+ snap=read.snap||(read.spin?0:kind.snap);whirl=read.whirl||kind.whirl
+ pace=slowest+power*(fastest-slowest)
 }
 cv.onpointerdown=e=>{
- if(busy||drag||dlg.open||e.button!==0||!look.active&&!mine())return
+ if(greeting){greeting();return}
+ if(busy&&!roaming()||drag||dlg.open||e.button!==0||!look.active&&!mine())return
  ink.clear()
  cv.setPointerCapture(e.pointerId)
  const foul=view?view.foulLine():Y+(B-Y)*.42
- drag={onLane:e.clientY<foul,yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,points:[{x:0,y:0}]}
+ drag={onLane:e.clientY<foul,yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,kind:{snap,loft,whirl,pace},pull:0,low:0,points:[{x:0,y:0}]}
 }
 cv.onpointermove=e=>{
  // Preserve bends between display frames without redrawing the scene per sample.
@@ -884,24 +998,64 @@ cv.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return
  sample(e)
  if(look.active){
-   const tap=!drag.moved
+   const tap=!drag.moved&&!roaming()
    drag=null
    if(tap&&view?.pick(e.clientX,e.clientY)!==undefined)faceLane()
    return
  }
  ink.release()
  const release=drag.swing&&drag.y-e.clientY>44
- if(!release&&drag.swing)spin.value=drag.spin
+ if(!release){spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind)}
  drag=null
- document.body.classList.remove('swinging')
- if(release)roll(6.5+power*8.5)
+ document.body.classList.remove('swinging','pulling')
+ if(release)roll()
  else{wind=0;update()}
 }
 cv.onpointercancel=e=>{
  if(drag?.id!==e.pointerId)return
  aim.value=drag.aim;spin.value=drag.spin;offset=drag.offset
- ink.clear();document.body.classList.remove('swinging')
+ ;({snap,loft,whirl,pace}=drag.kind)
+ ink.clear();document.body.classList.remove('swinging','pulling')
  drag=null;wind=0;update()
+}
+// A controller does what the drags do. See pad.js for the buttons.
+controller({
+ used:unlock,
+ menu:()=>['#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ back(){
+   const menu=['#locker','dialog','#lobby'].map($).find(d=>d.open)
+   if(greeting)greeting()
+   else if(menu)[...menu.querySelectorAll('#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
+   else if(waitingOpen())closeWaiting()
+   else if(look.active)faceLane()
+   else document.dispatchEvent(new Event('skip'))
+ },
+ look:lookButton,pause:()=>$('#players').click(),
+ looking:()=>look.active&&(!busy||roaming()),
+ turn(x,y){look.yaw+=x;look.pitch=Math.max(-1.35,Math.min(.83,look.pitch+y))},
+ ready:()=>!busy&&!drag&&!look.active&&!ended&&mine(),
+ move(by){offset=limit(offset+by,reachable());readouts();draw()},
+ // The sliders hold whole numbers, so keep the fractions until they add up.
+ aim(by){nudge(aim,by)},hook(by){nudge(spin,by)},
+ pace(by){faster(by);update()},
+ rails:toggleRails,style:()=>chooseStyle(!granny),
+ pull(amount,lob){
+   wind=amount;loft=lob;update()
+   if(loft>.05)shotLine()
+ },
+ throwNow(lob,top){if(lob>.05)loft=lob;if(top&&!whirl)twirl();roll()},
+ fling(points,power,lob,top){
+   loft=Math.max(loft,lob)
+   shape(points,power,{spin:+spin.value,kind:{snap,whirl}})
+   if(top&&!whirl)twirl()
+   roll()
+ }
+})
+let part=0
+function nudge(input,by){
+ part+=by
+ const whole=Math.trunc(part)
+ if(whole){part-=whole;input.value=+input.value+whole;update()}
 }
 dress(randomTheme())
 window.onresize=resize;rack();resize();update()
@@ -936,7 +1090,7 @@ function firstPerson(x,y,s){
  const open=Math.max(0,(follow-.52)/.48)
  const radius=held*(1-release)*(1+wind*.14)+s*.185*release
  const throwing=players[current].hand
- const side=granny?0:throwing*(1-release)*Math.min(held*.92,W*.46-throwing*x-held)
+ const side=granny?0:throwing*Math.min(1,follow*9)*(1-release)*Math.min(held*.92,W*.46-throwing*x-held)
  const bx=x+side,by=y-radius-held*(1-release)*((granny?.31:.78)-wind*.68)
  const visible=Math.min(1,release*5)*Math.max(0,1-open*2)
  if(granny&&visible){
