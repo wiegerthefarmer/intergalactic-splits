@@ -48,7 +48,7 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 #explore{display:none;position:absolute;bottom:5%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:9px 16px;background:#101027ed;border:1px solid #ffffff40;border-radius:18px;text-align:center}
 #explore button{margin:8px auto 0;height:34px;background:var(--gold);border-radius:16px;color:#18152d;padding:0 14px}
 .looking #explore{display:block}.looking footer,.busy #options,.swinging #options,.looking #bumper{display:none}
-.looking canvas{cursor:move}
+.looking canvas{cursor:move}.holding,.holding *{cursor:grabbing!important}
 @media(max-width:900px){#options{top:130px}}
 @media(max-height:570px) and (min-width:560px){#options{top:68px}}
 @media(max-height:570px){#options button{height:29px;font-size:11px}}
@@ -151,7 +151,7 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #watch{display:flex;align-items:center;gap:10px;pointer-events:auto;background:#0a081ce0;border:1px solid #ffffff30;border-radius:22px;padding:8px 16px;font-size:15px}#watch[hidden],#cover[hidden]{display:none}
 #cover{height:32px;border-radius:16px;padding:0 12px;background:var(--aqua);color:#101027;font-size:13px}
 .busy:not(.waiting) #watch,.looking #watch{visibility:hidden}
-.watching #sliders,.watching .strip,.watching #swipe,.watching #bumper,.online #reset{display:none}
+.watching #sliders,.watching .strip,.watching #swipe,.watching #bumper{display:none}
 #roster img{width:26px;height:26px;margin:-6px 0 -6px -6px;border-radius:50%;background:#4b3a8c}
 .acting #options,.acting .strip,.acting #lounge{visibility:hidden}
 #call{position:absolute;top:38%;width:100%;text-align:center;font:30px race;color:#fff;text-shadow:0 2px 8px #000c,0 0 18px #ff318c;pointer-events:none;opacity:0}
@@ -256,7 +256,7 @@ dialog:has(#setup:not([hidden])) nav,dialog:has(#guide:not([hidden])) nav{positi
 </style>
 <canvas></canvas><canvas id=ink></canvas><div id=roster></div>
 <header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
-<div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Restart game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></nav></header>
+<div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Quit to main menu"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg></button></nav></header>
 <div id=options><button id=players><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4q6 3 0 6m2 4q4 1 4 7"/></svg>Players</button><button id=look aria-pressed=false><svg viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Look around</span></button><button id=bumper aria-pressed=false><svg viewBox="0 0 24 24"><path d="M3 21L7 3M21 21L17 3"/><circle cx="12" cy="14" r="4"/></svg><span>Bumpers off</span></button></div>
 <div id=explore><div class=hint>Drag to look around · <button id=face>Face the lane</button></div></div>
 <canvas id=flair></canvas><div id=call role=status></div><div id=result></div><div id=replay><b><i></i>REPLAY</b><span>Tap to skip</span></div>

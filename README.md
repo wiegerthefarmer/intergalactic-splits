@@ -12,6 +12,8 @@ Set up the shot, then throw:
 2. Slide sideways on the lane, beyond the foul line, to set the angle. The dotted line and ring show the path.
 3. Swipe up to throw. A faster swipe gives more power, and its shape makes the shot.
 
+With a mouse or touchpad you can drag the same way, or use single clicks. Click the ball to pick it up, slide sideways to move, then flick up. The ball goes when the flick ends. Click the lane to aim and click again to set the angle. A click or **Escape** puts the ball down.
+
 The name of the shot shows while you drag:
 
 | Shot | Drag |
@@ -66,6 +68,7 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 - Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
 - Six alleys: Neon, Diner, Space, Beach, Haunted and Winter. Each game gets a random one unless you pick on the start screen. They live in `game/themes.js` and need WebGL 2.
 - Twelve ball skins, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
+- The house button quits to the main menu, after asking. A game on one device can be resumed from there. In a shared game it takes your players out and the others carry on.
 - The speaker button mutes all sound effects, including nearby lanes and the name calls. Audio starts after the first interaction.
 
 ## Build
