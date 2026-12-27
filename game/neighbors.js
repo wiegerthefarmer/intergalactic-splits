@@ -129,11 +129,18 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  }
  box(black,0,.24,2.69,.6,.53,.19,hood)
  box(navy,0,.27,1.63,.41,.1,2.1,hood)
- for(let i=0;i<3;i++){
-   const b=oval(enamel(colors[i+2],{specular:0x999999}),0,.63,2.41-.39*i,.185,.185,.185,hood)
-   for(const [x,z] of [[-.2,-.2],[.2,-.2],[.09,.27]])oval(dark,x,.96,z,.103,.035,.1,b)
+ const rack=ball.materials.map((mat,i)=>{
+   const b=ball.mesh.clone()
+   b.children[0].material=mat
+   b.children[0].userData.ball=i
+   hood.add(b)
+   return b
+ })
+ const ray=new T.Raycaster()
+ function pick(cam,x,y){
+   ray.setFromCamera(new T.Vector2(x,y),cam)
+   return ray.intersectObjects(rack.filter(b=>b.visible).map(b=>b.children[0]),false)[0]?.object.userData.ball
  }
- const returned=ball.clone();hood.add(returned)
  // Seating behind the approach.
  box(navy,0,3,9.8,32,6,.12)
  for(const y of [1.9,2.1,4.8])box(y===2.1?cyan:pink,0,y,9.7,32,.055,.06)
@@ -148,13 +155,19 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    box(cyan,sign*1.043,.268,-9.81,.104,.018,19.62,rails)
  }
  let prev=1
- return ({bumpers,returnTime,sfx,looking})=>{
+ function animate({bumpers,returnTime,sfx,looking,order}){
    const now=performance.now()/1000
    rails.visible=bumpers
    people.forEach(fn=>fn(now,sfx));extras.instanceMatrix.needsUpdate=true
-   const t=smooth((now-returnTime)/1.32)
-   returned.visible=looking;returned.position.set(0,.63,.35+t*.89);returned.rotation.x=t*5
+   const t=smooth((now-returnTime)/.91)
+   order.forEach((id,index)=>{
+     const b=rack[id]
+     b.visible=index!==0||looking
+     b.position.set(0,.63,index===0?.38+.86*t:1.24+.39*index)
+     b.rotation.x=-.96+(index===0?(t-1)*4.6:0)
+   })
    if(t===1&&prev<1&&looking)sfx('rack')
    prev=t
  }
+ return {animate,pick}
 }

@@ -1,7 +1,7 @@
 import {World, Vec3, Body, Sphere, Cylinder, Box, Material, ContactMaterial} from 'cannon-es'
 
 const up = new Vec3(0,1,0)
-export function impact(pins,x,side,speed,hit,railHit) {
+export function impact(pins,x,side,speed,hit,railHit,mass=6.6) {
   const world = new World({gravity:new Vec3(0,-18,0),allowSleep:true})
   world.solver.iterations=14
   world.broadphase.useBoundingBoxes=true
@@ -37,7 +37,7 @@ export function impact(pins,x,side,speed,hit,railHit) {
       if(force>1.2)hit(force)
     })
   }
-  const ball=new Body({mass:6.6,material:urethane,shape:new Sphere(.185),position:new Vec3(x,.186,13.45),
+  const ball=new Body({mass,material:urethane,shape:new Sphere(.185),position:new Vec3(x,.186,13.45),
     velocity:new Vec3(side,0,speed),angularVelocity:new Vec3(speed/.185,0,-side/.185)})
   world.addBody(ball)
   return ()=>{

@@ -49,7 +49,7 @@ export function sfx(type,arg=0){
    case 'click':knock(770,.09);break
    case 'adjust':knock(510,.043);break
    case 'step':knock(110,.25);knock(130,.22,.24);voice('noise',450,1500,.42,.17,.23);break
-   case 'land':knock(104,.68);break
+   case 'land':knock(96,.7);voice('sine',110,44,.32,.48);voice('noise',190,80,.44,.56);break
    case 'pins':knock(360+Math.random()*330,arg);break
    case 'rail':knock(220,.46,0,pan);voice('triangle',850,265,.21,.12,0,pan);break
    case 'motor':voice('triangle',arg?92:160,arg?160:92,.36,.09);knock(170,.25,.32);break

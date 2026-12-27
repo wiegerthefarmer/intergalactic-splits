@@ -50,13 +50,28 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 .looking canvas{cursor:move}
 @media(max-width:900px){#options{top:130px}}
 @media(max-height:570px){#options{top:68px}#options button{height:29px;font-size:11px}}
+
+#weight{color:#291628;font-size:10px;letter-spacing:.5px}
+#weight:before,#choices button:before{content:"";display:inline-block;background:radial-gradient(circle at 30% 23%,white,var(--ball) 32%,#190d3988 116%),var(--ball);border-radius:50%;width:10px;height:10px;margin-right:4px}
+#explore{bottom:3%;padding:12px 16px}
+#explore strong{font:23px race}
+#choices{display:flex;gap:7px}
+#choices button{background:#ffffff11;color:white;border:1px solid #ffffff20;border-radius:12px;padding:0 9px;font-size:13px;height:40px}
+#choices button:before{width:17px;height:17px}
+#choices button:hover,#choices button:focus{border-color:var(--ball)}
+#explore .hint{margin-top:8px;color:#cec9ee;font-size:12px}
+#explore #face{display:inline;background:none;color:#42ead6;padding:0;margin:0;height:auto;font-size:12px;border:none}
+.looking.busy #explore,.flat .hint{display:none}
+@media(max-width:365px){#choices button{padding:0 5px}}
+@media(max-height:530px){#explore{bottom:1%;padding:4px 10px}#explore strong{display:none}#choices button{margin:0;height:30px}#explore .hint{margin-top:3px}}
+#explore .hint{line-height:16px}
 </style>
 <canvas></canvas>
 <header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
 <div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Restart game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></nav></header>
 <div id=options><button id=look aria-pressed=false><svg viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Look around</span></button><button id=bumper aria-pressed=false><svg viewBox="0 0 24 24"><path d="M3 21L7 3M21 21L17 3"/><circle cx="12" cy="14" r="4"/></svg><span>Bumpers off</span></button></div>
-<div id=explore>Drag to look around<button id=face>Face the lane</button></div>
+<div id=explore><strong>Pick a ball</strong><div id=choices></div><div class=hint>Drag to look around · <button id=face>Face the lane</button></div></div>
 <div id=result></div>
-<footer><div class=strip><div class=stats></div><div class=styles role=group aria-label="Throw style"><button id=classic aria-pressed=true>Classic</button><button id=granny aria-pressed=false>Granny</button></div></div><section><label>AIM <output></output><input aria-label="Aim" type=range min=-100 max=100 value=0></label><label>SPIN <output></output><input aria-label="Spin" type=range min=-100 max=100 value=0></label><button class=primary id=roll>ROLL<svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
+<footer><div class=strip><div class=stats></div><div class=styles role=group aria-label="Throw style"><button id=classic aria-pressed=true>Classic</button><button id=granny aria-pressed=false>Granny</button></div></div><section><label>AIM <output></output><input aria-label="Aim" type=range min=-100 max=100 value=0></label><label>SPIN <output></output><input aria-label="Spin" type=range min=-100 max=100 value=0></label><button class=primary id=roll><span>ROLL<small id=weight></small></span><svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
 <dialog><h2></h2><p></p><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
 <script>GAMEJS</script></html>

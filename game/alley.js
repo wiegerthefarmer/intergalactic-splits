@@ -1,3 +1,4 @@
+import {balls} from './balls.js'
 import {populate} from './neighbors.js'
 import * as T from 'three'
 
@@ -189,6 +190,7 @@ export function alley(canvas,context){
    const hole=oval(dark,...p.toArray(),r,r,.003,ball)
    hole.quaternion.setFromUnitVectors(v(0,0,1),p.normalize())
  }
+ const materials=balls.map(({color},i)=>i?enamel(color,{specular:0x999999,shininess:97}):ball.children[0].material)
  const ballShadow=contact(.6)
  const skin=enamel(0xce7147),cuff=enamel(0x1bc6b7),sleeve=enamel(0xff8d15)
  const up=v(0,1,0)
@@ -222,7 +224,28 @@ export function alley(canvas,context){
    return {g,knee,sign}
  }
  const arms=[arm(-1),arm(1)]
- const animate=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball})
+ // Clone only the player materials so fading never affects the scenery.
+ const fadeMaterials=new Map()
+ for(const {g,knee} of arms)for(const part of [...g.children,knee]){
+   if(!fadeMaterials.has(part.material)){
+     const material=part.material.clone()
+     material.transparent=true
+     fadeMaterials.set(part.material,material)
+   }
+   part.material=fadeMaterials.get(part.material)
+ }
+ const bar=new T.Group(),setter=new T.Group()
+ scene.add(bar,setter)
+ box(navy,0,0,0,2.05,.18,.1,bar)
+ box(cyan,0,.025,.052,2.02,.02,.006,bar)
+ for(const x of [-.99,.99]){
+   box(navy,x,.54,0,.055,1.12,.063,bar)
+   box(navy,x,.48,0,.06,.94,.07,setter)
+ }
+ box(navy,0,0,0,2.03,.094,1.44,setter)
+ box(pink,0,0,.725,2.02,.022,.012,setter)
+ setter.position.z=-20.51
+ const {animate,pick}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,materials}})
  // Batch repeated architecture while leaving moving parts independent.
  for(const material of [navy,dark,cyan,pink]){
    const group=scene.children.filter(o=>o.geometry===cube&&o.material===material)
@@ -241,9 +264,17 @@ export function alley(canvas,context){
  }
  // Preserve the physical scale of the final pin deck.
  const distance=z=>z+6*Math.min(1,z/13.45)
- function draw({granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx}){
-   animate({bumpers,returnTime,sfx,looking:look.active})
+ function draw({granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase}){
+   animate({bumpers,returnTime,sfx,order,looking:look.active})
    const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
+   ball.children[0].material=materials[order[0]]
+   for(const mat of fadeMaterials.values())mat.opacity=.3+.7*smooth(step*1.65)
+   const resetting=resetPhase>=0
+   const phase=resetPhase
+   bar.visible=resetting&&phase>.025&&phase<.8;setter.visible=resetting&&phase>.02&&phase<.98
+   const lift=1-smooth(phase/.14)+smooth((phase-.14)/.16)-smooth((phase-.71)/.16)+smooth((phase-.87)/.13)
+   setter.position.y=.604+lift*.38
+   bar.position.set(0,1.13-1.02*(smooth(phase/.22)-smooth((phase-.65)/.18)),-19.55-2.35*(smooth((phase-.31)/.23)-smooth((phase-.56)/.14)))
    const chase=smooth(z/13.8),close=smooth(z/3)
    const eye=mix(granny?1.84:2.64,1.24,step)
    const pitch=mix(granny?.187:.246,.336,step)
@@ -256,10 +287,11 @@ export function alley(canvas,context){
    cam.position.set(offset*(1-chase),mix(eye,1.05,close)+.45*chase,behind-travel)
    cam.rotation.order='YXZ'
    cam.rotation.set(-mix(pitch,.166,close)-.042*chase,-Math.atan2(offset*(1-chase),24),0)
-   if(look.active){
-     cam.position.set(0,2.55,5.94)
-     cam.rotation.set(look.pitch,look.yaw,0)
-     cam.fov=aspect<.85?84:66
+   if(look.active||look.blend>0){
+     const w=look.blend
+     cam.position.lerp(v(0,2.55,5.94),w)
+     cam.rotation.set(mix(cam.rotation.x,look.pitch,w),mix(cam.rotation.y,look.yaw,w),0)
+     cam.fov=mix(cam.fov,aspect<.85?84:66,w)
      cam.updateProjectionMatrix()
    }
    cam.updateMatrixWorld()
@@ -271,7 +303,7 @@ export function alley(canvas,context){
    cam.localToWorld(grip)
    ball.position.copy(grip).lerp(pos,smooth(q))
    ball.rotation.set(-z*6.7-wind*.6,-spin*z*.003,spin*z*.009)
-   ball.visible=!look.active&&t<16.3&&ball.position.y>-.34
+   ball.visible=!look.active&&!resetting&&t<16.3&&ball.position.y>-.34
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&q>.9
    for(const {g,knee,sign} of arms){
@@ -296,6 +328,15 @@ export function alley(canvas,context){
      shadow.visible=obj.visible&&p.z<15.6&&Math.abs(p.x)<1
      if(!obj.visible)return
      obj.position.set(p.x,p.height??.245,-distance(p.z))
+     if(resetting){
+       if(p.down){
+         obj.position.z=Math.min(obj.position.z,bar.position.z-.15)
+         if(obj.position.z< -21.56)obj.visible=false
+       }else if(phase>=.14&&phase<=.87){
+         obj.position.y=.245+lift*.38
+       }
+       shadow.visible=obj.visible&&obj.position.y<.32
+     }
      shadow.position.set(p.x,.006,obj.position.z)
      const rot=p.body?.quaternion
      if(rot)obj.quaternion.set(-rot.x,-rot.y,rot.z,rot.w)
@@ -309,5 +350,5 @@ export function alley(canvas,context){
    deck.visible=true
    renderer.setRenderTarget(null);renderer.render(scene,cam)
  }
- return {resize,draw}
+ return {resize,draw,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }
