@@ -1,7 +1,7 @@
 // Pins use recordings from clips.js. The ball, lane and machinery are modelled.
 import {clips} from './clips.js'
 const rate=44100,recorded={}
-let audio,master,hall,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,crash,rolling
+let audio,master,hall,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
 // By default iOS silences Web Audio with the ringer switch. The game has its
 // own mute button, so ask for playback and hand the speaker back when muted.
 function session(){
@@ -17,8 +17,9 @@ export function unlock(){
    master=audio.createGain()
    master.gain.value=muted?0:.52
    const limiter=audio.createDynamicsCompressor()
-   limiter.threshold.value=-16;limiter.ratio.value=8
-   limiter.attack.value=.001;limiter.release.value=.16
+   // Only catch overloads. Heavier settings flatten the crack of the pins.
+   limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20
+   limiter.attack.value=.002;limiter.release.value=.08
    master.connect(limiter).connect(audio.destination)
    hall=audio.createConvolver()
    hall.buffer=stereo(room())
@@ -109,12 +110,6 @@ function room(){
 }
 const recipes={
  land(){const out=empty(.6);thud(out,0,.75);thud(out,.085,.2,1.12);thud(out,.15,.09,1.2);return out},
- // The ball drops against the padded cushion behind the pins.
- pit(){
-   const out=empty(.8)
-   thud(out,0,.65,.72);hiss(out,0,.4,50,420,fade(2,.075))
-   return out
- },
  step(){const out=empty(.3);thud(out,0,.32,1.3);hiss(out,.02,.09,700,2600,fade(.16,.03));return out},
  roll(){return rumble(3.1,130,330,3.4,.5,8.6)},
  channel(){return rumble(1.7,190,520,3.2,1.1,11)},
@@ -143,9 +138,8 @@ const recipes={
    return out
  },
  tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out},
- clap(){const out=empty(.12);hiss(out,0,.1,650,2600,fade(1.3,.012));hiss(out,.009,.1,800,2400,fade(.7,.02));return out}
 }
-const variants={step:2,clap:5},made={}
+const variants={step:2},made={}
 function stereo(channels){
  const buffer=audio.createBuffer(channels.length,channels[0].length,rate)
  channels.forEach((data,i)=>buffer.getChannelData(i).set(data))
@@ -171,7 +165,7 @@ setTimeout(prepare,60)
 
 // wet is the share sent to the room, cut a low-pass for distant lanes, and
 // hold a length in seconds for looped sounds.
-function play(name,level,{delay=0,pan=0,pitch=1,wet=.22,cut=0,hold=0,offset=0}={}){
+function play(name,level,{delay=0,pan=0,pitch=1,wet=.08,cut=0,hold=0,offset=0}={}){
  if(!audio||muted)return
  // Hold sounds briefly while the first tap or a return to the game wakes the audio.
  if(audio.state!=='running'){
@@ -195,15 +189,14 @@ function play(name,level,{delay=0,pan=0,pitch=1,wet=.22,cut=0,hold=0,offset=0}={
  if(hold){src.loop=true;src.stop(start+hold)}
  return {gain:gain.gain,src,start}
 }
-// The ball recedes down the lane, then falls into the pit behind the pins.
+// The ball recedes down the lane and leaves the deck to the pins.
 function rollBall(speed){
- const time=16.8/speed,voice=play('roll',.5,{hold:time,pitch:.84+speed/60,wet:.15,cut:1000})
+ const time=14.6/speed,voice=play('roll',.5,{hold:time,pitch:.84+speed/60,wet:.15,cut:1000})
  if(!voice)return
- voice.gain.setValueAtTime(1.25,voice.start)
- voice.gain.linearRampToValueAtTime(.95,voice.start+time*.93)
+ voice.gain.setValueAtTime(.8,voice.start)
+ voice.gain.linearRampToValueAtTime(.55,voice.start+time*.93)
  voice.gain.linearRampToValueAtTime(0,voice.start+time)
  rolling={...voice,end:voice.start+time}
- play('pit',.6,{delay:time,wet:.4})
 }
 function dropInGutter(pan){
  play('land',.6,{pan,pitch:1.35,wet:.3})
@@ -214,35 +207,21 @@ function dropInGutter(pan){
  if(left>.1)play('channel',1.3,{pan,hold:left,wet:.25})
  rolling=null
 }
-// One recorded strike follows the shot. Every contact raises it and keeps it
-// going, so a single pin gives a short knock and a full rack the whole crash.
-function pinContact(force){
+// The recorded strike plays untouched. A shot that only clips a few pins is
+// quieter and dies away early; it is never pitched, restarted or echoed.
+function pinContact(){
  const now=performance.now()
- if(now-lastPin>1500){contacts=0;crash=null}
- if(now-lastPin<11&&contacts)return
+ if(now-lastPin>1500){
+   contacts=0
+   const voice=play('strike',1.6,{wet:0})
+   if(voice)setTimeout(()=>{
+     if(contacts>=9)return
+     const time=audio.currentTime
+     voice.gain.setTargetAtTime(1.05,time,.05)
+     voice.gain.setTargetAtTime(0,time+.12+contacts*.05,.14)
+   },110)
+ }
  lastPin=now;contacts++
- const time=audio.currentTime
- if(!crash||time>crash.end){
-   // Stragglers reuse a quieter moment from later in the recording.
-   const late=contacts>1
-   const voice=play('strike',0,{offset:late?rand(.3,.7):0,pitch:rand(.96,1.04),wet:.12})
-   if(!voice)return
-   crash={...voice,end:0,level:late?.3:.5}
-   voice.gain.setValueAtTime(crash.level*1.9,time)
- }
- crash.level=Math.min(1,crash.level+.02+force*.12)
- crash.end=Math.max(crash.end,time+Math.min(1.7,.16+contacts*.09))
- const {gain,level,end}=crash
- gain.cancelScheduledValues(time)
- gain.setTargetAtTime(level*1.9,time,.012)
- gain.setTargetAtTime(0,end-.08,.06)
-}
-function applause(people,seconds){
- for(let p=0;p<people;p++){
-   const pace=rand(.17,.27),pan=rand(-.8,.8),level=rand(.08,.2),pitch=rand(.8,1.2)
-   for(let t=rand(.1,.35);t<seconds*rand(.65,1);t+=pace*rand(.92,1.08))
-     play('clap',level*(1-.6*t/seconds),{delay:t,pan,pitch,wet:.5})
- }
 }
 export function sfx(type,arg=0){
  if(!audio||muted||document.hidden)return
@@ -253,18 +232,15 @@ export function sfx(type,arg=0){
    case 'step':play('step',.5);play('step',.45,{delay:.24,pitch:1.08});play('step',.4,{delay:.47,pitch:.95});break
    case 'land':play('land',.8,{wet:.3});break
    case 'roll':rollBall(arg);break
-   case 'pins':pinContact(arg);break
+   case 'pins':pinContact();break
    case 'rail':play('rail',.7,{pan});break
    case 'motor':play('motor',.5,{pitch:arg?1:.86});break
    case 'gutter':dropInGutter(pan);break
    case 'rack':play('rack',.7,{pan:.1,wet:.35});break
    case 'return':play('back',.6,{pan:.6});break
-   case 'sweep':play('sweep',.55,{wet:.12});break
+   case 'sweep':play('sweep',.6,{wet:0});break
    case 'botRoll':play('roll',.3*far,{hold:1.9,pan,cut:900,wet:.5});break
-   case 'botHit':play('strike',.16*far,{pan,cut:2400,wet:.6,pitch:rand(.9,1.05)});break
-   case 'strike':applause(7,1.7);break
-   case 'spare':applause(4,1.1);break
-   case 'finish':applause(9,2.6);break
+   case 'botHit':play('strike',.12*far,{pan,cut:2400,wet:.15});break
    case 'score':play('tick',.4,{pitch:.7,wet:.3});break
  }
 }
