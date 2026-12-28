@@ -394,6 +394,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(orientation:portrait){.live #angle{top:50px;bottom:auto;left:0;font-size:17px}.live #board{left:14px;width:calc(100% - 28px)}#caption{max-width:calc(100% - 28px)}#event span{display:none}}
 @media(max-height:480px){.live #roster div{padding:2px 8px}}
 @media(prefers-reduced-motion:reduce){#event em:before,#tuneOut{animation:none}}
+/* Keep the replay's words clear of the corner picture on an upright phone. */
+@media(orientation:portrait){body:not(.tv) #angle{bottom:calc(1vh + 31vw + 12px)}body:not(.tv) #replay>span{bottom:-6vh}}
 /* The page is drawn while the game is still downloading. Keep the lane controls
    out of sight, but laid out for measuring, until something can answer them. */
 .loading>:not(#opening,dialog){visibility:hidden}

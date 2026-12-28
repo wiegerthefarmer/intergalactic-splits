@@ -59,7 +59,7 @@ Leave the main menu alone for 45 seconds and it tunes in to a match already unde
 
 ## Match highlights
 
-The 3D game rotates among three replay cameras. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Reduced motion disables autoplay, except on a TV display.
+The 3D game rotates among three replay cameras. After a strike or spare the bowler celebrates in a corner picture during the replay, then collects the ball from the return if they are up again. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Reduced motion disables autoplay, except on a TV display.
 
 Choose **Scorecard** at the results screen to save a PNG or share it on supported devices. In 3D, **Photo booth** lets you choose a backdrop, pose and winning bowlers or the full group.
 

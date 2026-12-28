@@ -306,10 +306,21 @@ function highlights(){
 // The TV shows people even with reduced motion. Its cameras hold still instead.
 const direct=director()
 const quiet=()=>calm.matches&&!displayOnly()
+// Away from the TV the bowler reacts in the corner picture too: the victory move
+// during the replay, or a sulk while the pins are swept after a gutter ball.
+let reaction,reacting=0
+function react(){
+ const mood=displayOnly()||!view||quiet()||moment||look.active?null
+   :replay?.instant&&cheered?players[current].look.move
+   :!replay&&resetPhase>=0&&gutter&&rolls[played-1]?.n===0?'Gutter':null
+ const now=performance.now()/1000
+ if(mood!==reaction){reaction=mood;reacting=now}
+ return mood&&{shot:'corner',inset:true,mood,t:now-reacting}
+}
 function onAir(){
  const live=displayOnly()&&(!!gameId||!!show)&&!moment&&resetPhase<0&&(replay?replay.instant:!ended||busy&&cheered)
  const tv=live?direct({now:performance.now()/1000,key:(gameId||match)+'-'+played,roll:played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,pace].join(),
-   busy,still:calm.matches&&!!view,z,gate,gutter,cleared:cheered||z>gate&&pins.every(p=>p.down),dance:players[current].look.move}):null
+   busy,still:calm.matches&&!!view,z,gate,gutter,cleared:cheered||z>gate&&pins.every(p=>p.down),dance:players[current].look.move}):react()
  const box=$('#bowlerCam'),on=!!tv?.inset
  if(box.hidden===on)box.hidden=!on
  if(on){
@@ -612,13 +623,13 @@ function settle(start){
  ended=next&&lastTurn()
  keepGame()
  const fresh=finished||nextFrame||!standing.length
- // While the pins are reset, the bowler celebrates or hides from a gutter ball.
  const tv=displayOnly(),bowler=players[current]
  // The TV celebrates in the corner picture. Then the bowler fetches the ball
  // or makes way for the next player.
  const again=!next||!ended&&following()?.i===current
- const errand=tv&&view?again?'Fetch':'Leave':undefined
- const mood=tv?errand:!view||calm.matches?null:cheered?bowler.look.move:gutter&&!n?'Gutter':null
+ // Elsewhere that follows a replay, if the same bowler is up again.
+ const replayed=cheered&&view&&clip.play&&!quiet()&&!roaming()
+ const errand=!view?undefined:tv?again?'Fetch':'Leave':replayed&&again&&!ended?'Fetch':undefined
  const caption=bowler.name+'  ·  '+$('#result').textContent
  function reset(now){
    const prev=resetPhase
@@ -626,9 +637,9 @@ function settle(start){
    // may still have been presenting the pin impact when the result arrived.
    if(tv&&prev<0)start=now
    resetPhase=Math.max(0,(now-start-530)/2140)
-   if(mood&&(tv||cheered||resetPhase>0)){
+   if(errand){
      if(!moment&&tv)announce(caption,0)
-     moment={move:mood,tv,errand,t:quiet()?1.6:(now-start-(tv||cheered?0:530))/1000}
+     moment={errand,t:(now-start)/1000}
    }else if(resetPhase>.03)$('#result').textContent=''
    document.body.classList.toggle('acting',!!moment)
    if(prev<.14&&resetPhase>=.14)sfx('motor',true)
@@ -657,7 +668,7 @@ function settle(start){
    if(next&&players.filter(p=>!out(p)).length>1)greet()
    catchUp()
  }
- if(!cheered||!view||!clip.play||quiet()||roaming()){soon(reset);return}
+ if(!replayed){soon(reset);return}
  broadcast(clip,clip.camera,'Replay',()=>{
    $('#result').textContent=''
    start=performance.now();soon(reset)
