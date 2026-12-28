@@ -1,6 +1,6 @@
 # Neon Lanes
 
-A ten-frame bowling game for one to four players, rendered in Three.js. WebGL 2 enables the 3D alley, first-person approach, reflections and tracking camera. Browsers without WebGL 2 use the simpler canvas view. Download `index.html` and open it in a browser to play offline.
+A ten-frame bowling game for one to four players, or up to four teams online, rendered in Three.js. WebGL 2 enables the 3D alley, first-person approach, reflections and tracking camera. Browsers without WebGL 2 use the simpler canvas view. Download `index.html` and open it in a browser to play offline.
 
 Each game starts by entering the players, with a look, ball, throwing hand, throw style and bumpers for each. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
 
@@ -53,9 +53,14 @@ Every character is open from the start, with a basic set of clothes, colors and 
 
 ## Resetting your bowling card
 
-In **Friends**, scroll to **Reset my progress** below **Link a device**. You must be online with the claimed card. Read the confirmation and type the exact bowler name to proceed. Cancel or enter a different name to keep your progress. This clears scores, achievements, daily progress, stars, purchases, claw prizes, equipped items and the solo save. Friends and shared matches stay. Linked devices apply the reset on sync. Update and sync each device before playing again.
+To start over, open **Friends** and choose **Reset my progress** below **Link a device**. The button shows only on a card that owns its name, and you must be online. Type the bowler's exact name to confirm. Cancel or type anything else and nothing changes. A reset cannot be undone.
 
-The prompt tells you whether the room server supports clearing published scores. Deploy the updated Worker for owner-specific leaderboard removal. Older servers still support the personal reset through synced device records.
+- **Cleared:** scores, achievements, daily progress, stars, purchases, claw machine prizes, the bowler's look and ball, the unfinished solo game and the card's scores on the online leaderboard.
+- **Kept:** the card and its name, friends, shared games and the other bowlers on the device.
+
+Linked devices reset the next time they are online with the game open. Let each one catch up before playing on it, because games it finished before the reset no longer count.
+
+The device side is in `game/card.js` and `game/progress.js`, and the server side in `server/club.js` and `server/board.js`.
 
 ## Stats and daily challenges
 
@@ -99,6 +104,8 @@ The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It acc
 
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 
+While someone on another phone bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. The arcade in the lobby has the same games. They live in `game/waiting.js`, and best scores stay on the device.
+
 ### Team league
 
 In a room the host can pick two, three or four teams. Everyone taps **Join** on a team of up to four, and bowlers who share a phone are always on the same team. At least two teams are needed to start.
@@ -107,9 +114,7 @@ Each team has its own lane, and all lanes bowl at once. Teammates take turns and
 
 A team that is done first can watch the others or play a mini game. When the last lane has finished, a team gets two points for each team it beat and one for a tie. The points add up in the room until the host goes back to **No teams**. If a phone drops out, a teammate can bowl for it. If a whole team is gone, the host can finish without it. Late arrivals watch, and bowl in the next game.
 
-The rules are in `server/league.js`, and what people see of it is in `game/league.js`. To a phone, its own lane is simply the room's game. The team choice appears once the updated Worker is deployed. Check the rooms with `node tools/league-test.mjs`.
-
-While someone on another phone bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. The arcade in the lobby has the same games. They live in `game/waiting.js`, and best scores stay on the device.
+The rules are in `server/league.js`, and what people see of it is in `game/league.js`. To a phone, its own lane is simply the room's game. The team choice appears once the updated Worker is deployed. The checks for the rooms are in `tools/league-test.mjs`.
 
 ## Friends and slow games
 
@@ -131,9 +136,9 @@ Each player picks a ball skin on the start screen and keeps it for the game. Ski
 
 Tap a player's picture on the start screen to open the pro shop. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
 
-Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move while the pins reset, a gutter ball gets a sulk, and the whole team celebrates on the podium at the end. During the game only the player who threw the ball celebrates. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
+Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move, one of twelve with three variations each, while the pins reset, a gutter ball gets a sulk, and the whole team celebrates on the podium at the end. During the game only the player who threw the ball celebrates. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
-The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk, throws and dances in `game/moves.js`. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. After changing how bowlers move, bundle `tools/motion-test.mjs` with esbuild and run it in Node.
+The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk, throws and dances in `game/moves.js`. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders.
 
 ## Around the alley
 
@@ -145,7 +150,7 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 - Twelve alleys: Neon, Diner, Space, Beach, Haunted, Winter, Deep Sea, Jungle Temple, Wild West, Tokyo Nights, Candy Shop and Cosmic Bowling. Each has its own building, machines, light and back wall. Each game gets a random one unless you pick on the start screen. They need WebGL 2.
 - **Cosmic bowling** puts any alley under black light: dark walls, glowing pins, clothes and carpet, moving beams, a mirror ball and luminous trails. Switch it on under the alleys on the start screen, or with the star button or **C** in the middle of a game. The choice stays on the device. A shared game starts with the host's choice.
 - The pin setters really work. After a roll the table picks up the standing pins, the rake clears the rest and the table sets them back down. For a new frame the rake sweeps everything and a fresh rack comes down. Ten lamps over each lane show which pins are standing, and the ball rolls home beside the lane and comes up in the hood of the ball return.
-- Twelve ball skins, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
+- Twenty ball skins, four of them clear resin, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
 - The house button quits to the main menu, after asking. A game on one device can be resumed from there. In a shared game it takes your players out and the others carry on.
 - The speaker button mutes all sound effects, including nearby lanes and the name calls. Audio starts after the first interaction.
 
@@ -165,6 +170,19 @@ python3 build.py
 ```
 
 To change the announcer's lines, edit and run `tools/announcer.py`. The speech engine that says the names is packed into `game/speech.js` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/theme.js`.
+
+Run the checks that cover what you changed. The reset check needs Node 22.15 or newer.
+
+```sh
+# How bowlers move
+npx esbuild tools/motion-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/motion-test.mjs && node /tmp/motion-test.mjs
+# The propeller hat with every hairstyle
+node tools/propeller-test.mjs
+# Resetting a bowling card, against the server code
+node --experimental-sqlite tools/reset-test.mjs
+# Team league rooms
+node tools/league-test.mjs
+```
 
 Commit the regenerated `index.html` and `version.txt` alongside the source changes. The online title screen checks for a newer build on launch and when the window regains focus. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.
 
