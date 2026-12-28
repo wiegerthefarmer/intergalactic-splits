@@ -30,6 +30,7 @@ export class Club extends DurableObject{
      CREATE TABLE IF NOT EXISTS games(id TEXT PRIMARY KEY,mode INTEGER,theme TEXT,players TEXT,moved INTEGER,nudged INTEGER DEFAULT 0,over INTEGER DEFAULT 0);
      CREATE TABLE IF NOT EXISTS seats(member TEXT,game TEXT,seen INTEGER DEFAULT 0,PRIMARY KEY(member,game)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS rolls(game TEXT,seq INTEGER,n INTEGER,data TEXT,PRIMARY KEY(game,seq)) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS resets(member TEXT PRIMARY KEY,generation INTEGER);
      CREATE TABLE IF NOT EXISTS parts(member TEXT,device TEXT,data TEXT,PRIMARY KEY(member,device)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS buzzers(endpoint TEXT PRIMARY KEY,member TEXT,device TEXT,keys TEXT);
      CREATE TABLE IF NOT EXISTS names(id TEXT PRIMARY KEY,member TEXT UNIQUE,board TEXT) WITHOUT ROWID;
@@ -63,6 +64,7 @@ export class Club extends DurableObject{
      if(!me)return {none:true}
      if(m.do==='game')return this.open(me,m)
      if(m.do==='move')return this.move(m)
+     if(m.do==='state')return {...this.state(me.id,m.device),canResetBoard:!!this.one('SELECT board FROM names WHERE member=?',me.id)?.board}
      const action={add:this.add,remove:this.remove,challenge:this.challenge,bowl:this.bowl,quit:this.quit,kick:this.kick,nudge:this.nudge,buzz:this.buzz,test:this.test,part:this.part}[m.do]
      const done=await action?.call(this,me,m)
      return {...this.state(me.id,m.device),...done}
@@ -139,11 +141,24 @@ export class Club extends DurableObject{
    this.sql.exec('UPDATE members SET token=?,code=? WHERE id=?','gone-'+id,'gone-'+id,id)
  }
  // Each device sends its own share of the games, stats and achievements.
- part(me,{device,part}){
+ async part(me,{device,part,resetName,clearBoard}){
+   const owner=this.one('SELECT board FROM names WHERE member=?',me.id)
+   if(resetName!==undefined&&(!owner||resetName!==JSON.parse(me.card).name||!Number.isSafeInteger(part?.generation)||part.generation<=0))deny('bad')
+   const previous=this.one('SELECT generation FROM resets WHERE member=?',me.id)?.generation??0
+   if(resetName!==undefined&&part.generation<=previous)deny('stale')
+   if(resetName===undefined&&previous&&part?.generation!==previous)return
    const data=JSON.stringify(part)
    if(!data||data.length>8000||!secret(device))deny('bad')
    if(this.one('SELECT COUNT(*) n FROM parts WHERE member=? AND device<>?',me.id,device).n>=limits.devices)deny('devices')
+   if(resetName!==undefined){
+     this.sql.exec('INSERT OR REPLACE INTO resets VALUES(?,?)',me.id,part.generation)
+     this.sql.exec('DELETE FROM parts WHERE member=?',me.id)
+   }
    this.sql.exec('INSERT OR REPLACE INTO parts VALUES(?,?,?)',me.id,device,data)
+   if(resetName!==undefined&&clearBoard&&secret(owner.board)){
+     await this.env.BOARD.getByName('everyone').resetBowler(owner.board,resetName,part.generation)
+     return {boardCleared:true}
+   }
  }
  // Friends.
  friend(a,b){return this.one('SELECT * FROM friends WHERE a=? AND b=?',a,b)}
@@ -299,7 +314,7 @@ export class Club extends DurableObject{
      const {name,look}=this.face(b)
      return {id:b,name,look,won,lost:this.friend(b,id)?.won??0}
    }).sort((a,b)=>a.name.localeCompare(b.name))
-   return {me:{id,code:me.code,at:me.at,claimed:!!this.one('SELECT 1 FROM names WHERE member=?',id),...JSON.parse(me.card)},friends,games:this.games(id),push:this.keys.open,buzz:!!this.one('SELECT 1 FROM buzzers WHERE member=? AND device=?',id,text(device,40)),
+   return {resetGeneration:this.one("SELECT generation FROM resets WHERE member=?",id)?.generation??0,me:{id,code:me.code,at:me.at,claimed:!!this.one('SELECT 1 FROM names WHERE member=?',id),...JSON.parse(me.card)},friends,games:this.games(id),push:this.keys.open,buzz:!!this.one('SELECT 1 FROM buzzers WHERE member=? AND device=?',id,text(device,40)),
      parts:this.all('SELECT data FROM parts WHERE member=? AND device<>?',id,text(device,40)).map(r=>JSON.parse(r.data))}
  }
  // Notifications.

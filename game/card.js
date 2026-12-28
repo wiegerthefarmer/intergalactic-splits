@@ -4,8 +4,8 @@
 import {skins} from './skins.js'
 import {cleanLook,dealLook} from './looks.js'
 import {savedBowler,storeBowler,onRemember} from './setup.js'
-import {keepOpened,linkProgress,onProgress,shareOf,renameProgress} from './progress.js'
-import {boardKey,adoptBoard} from './leaderboard.js'
+import {keepOpened,linkProgress,onProgress,shareOf,renameProgress,clearRecord,freshShare} from './progress.js'
+import {boardKey,adoptBoard,clearPending} from './leaderboard.js'
 
 const server='https://neon-lanes-rooms.aaron-visser.workers.dev',slot='neon-lanes.card.v1'
 const secret=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
@@ -24,7 +24,22 @@ const pack=({name,hand,bumpers,granny,skin,look})=>({name,hand:hand===-1?-1:1,bu
 const unpack=c=>({...c,skin:Math.max(0,skins.findIndex(s=>s.name===c.skin)),look:cleanLook(c.look)??dealLook([])})
 export const bowlerFor=name=>({hand:1,bumpers:false,granny:false,skin:0,look:dealLook([]),...Object.fromEntries(Object.entries(savedBowler(name)??{}).filter(([,v])=>v!==null)),name})
 export const cardBowler=()=>state.card&&unpack(state.card)
-const link=()=>linkProgress(state.card?.name??'',state.parts,!!state.claimed)
+const version=p=>Number.isSafeInteger(p?.generation)?p.generation:0
+function link(){
+ const name=state.card?.name??''
+ const current=version(shareOf(name))
+ linkProgress(name,state.parts.filter(p=>version(p)===current),!!state.claimed)
+}
+function applyReset(name,generation,starter){
+ clearRecord(name,generation)
+ clearPending(name)
+ state.sent=''
+ if(starter){
+   state.card={...starter,at:Math.max(Date.now(),state.card.at+1)}
+   storeBowler(unpack(state.card))
+ }
+ link();save()
+}
 link();keepOpened()
 
 async function post(action,more={}){
@@ -34,7 +49,7 @@ async function post(action,more={}){
  if(found.me)take(found)
  return found
 }
-function take({me,friends,games,push,parts,buzz}){
+function take({me,friends,games,push,parts,buzz,resetGeneration=0}){
  const {id,code,at,claimed,...card}=me
  Object.assign(state,{code,claimed,friends,games,push,parts,heard:buzz})
  // The server decides the name, because no two cards can share one.
@@ -43,6 +58,13 @@ function take({me,friends,games,push,parts,buzz}){
    state.card={...card,at}
    if(was!==card.name)renameProgress(was,card.name)
    storeBowler(unpack(card),was)
+ }
+ // Ignore old contributions before they can be added back to a fresh profile.
+ const latest=Math.max(resetGeneration,...parts.map(version))
+ if(claimed&&latest>version(shareOf(card.name))){
+   applyReset(card.name,latest,null)
+   state.card={...card,at}
+   storeBowler(unpack(state.card))
  }
  link();save()
  // The number on the Home Screen icon.
@@ -71,6 +93,27 @@ async function exchange(){
  await refreshBuzz()
 }
 export const sync=()=>next(exchange).then(()=>true,()=>false)
+// Confirm against a fresh authenticated response, never a selected local name.
+export function resetCard(){
+ return next(async()=>{
+   const expected=state.card?.name
+   if(!expected||!state.claimed)return 'Only the owner of a linked bowling card can reset it.'
+   const {me,canResetBoard}=await post('state')
+   if(!me?.claimed||me.name!==expected)return 'Card changed. Reopen Friends and try again.'
+   const board=canResetBoard?'Your published leaderboard scores will also be removed.':'Published leaderboard scores will remain on this server.'
+   const answer=prompt('Reset '+expected+' on all linked devices? This permanently clears scores, daily progress, achievements, stars, purchases, prizes, equipment and your solo save. Your card, friends and shared games stay. '+board+' Type '+expected+' to confirm.')
+   if(answer===null)return ''
+   if(answer.trim()!==expected)return 'Name did not match. Nothing changed.'
+   const generation=Math.max(Date.now(),version(shareOf(expected))+1)
+   const starter={name:expected,hand:1,granny:false,bumpers:false,skin:skins[0].name,
+     look:cleanLook({kind:'Man',build:'Classic',tone:'Peach',mood:'Happy',glasses:'None',hair:'Crop',beard:'None',dye:'Brown',hat:'None',top:'Bowling shirt',pattern:'Solid',main:'Cobalt',trim:'Cream',bottom:'Jeans',legs:'Denim',shoes:'Match',move:'Disco'})}
+   const reply=await post('part',{part:freshShare(generation),resetName:expected,clearBoard:!!canResetBoard})
+   if(!reply.me?.claimed||reply.me.name!==expected||reply.error)return 'Reset was not accepted. Check your card and connection.'
+   applyReset(expected,generation,starter)
+   await exchange()
+   return 'Progress reset. Friends kept. '+(reply.boardCleared?'Leaderboard cleared.':'Published scores unchanged.')
+ }).catch(()=> 'Could not verify the reset. Reconnect and check your stats before trying again.')
+}
 // Anything a person presses. Gives back the answer, or an error to show.
 export const ask=(action,more)=>next(()=>post(action,more)).catch(()=>({error:'offline'}))
 // Makes a card or changes it. Gives back what went wrong, if anything.

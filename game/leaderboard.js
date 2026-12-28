@@ -39,9 +39,13 @@ export function share(on){
  if(!on){state.waiting=[];state.forget=true}
  save();return sync()
 }
-export function submit(id,name,frames,mode){
+export function clearPending(name){
+ state.waiting=state.waiting.filter(g=>g.name.trim().toLowerCase()!==name.trim().toLowerCase())
+ save()
+}
+export function submit(id,name,frames,mode,generation){
  if(state.off||!published)return
- state.waiting.push({id,name,mode,frames:frames.map(f=>[...f])})
+ state.waiting.push({id,name,mode,generation,frames:frames.map(f=>[...f])})
  state.waiting=state.waiting.slice(-100);save();sync()
 }
 export async function standings(){

@@ -107,6 +107,28 @@ export function shareOf(name){
  const {name:_,...share}=p
  return share
 }
+// A reset travels as a normal device share, including on older room servers.
+export function freshShare(generation){
+ const {name,...share}=profile('')
+ return {...share,generation}
+}
+export function clearRecord(name,generation){
+ const data=read(),same=p=>normalize(p.name)===normalize(name)
+ const ids=new Set(data.recent.filter(same).map(r=>r.id))
+ const game=JSON.parse(localStorage.getItem('neon-lanes.game')||'null')
+ if(game?.players?.length===1&&same(game.players[0])){
+   ids.add(game.match+'-0')
+   localStorage.removeItem('neon-lanes.game')
+   const resume=document.querySelector('#resume')
+   if(resume)resume.hidden=true
+ }
+ data.profiles=data.profiles.filter(p=>!same(p))
+ data.profiles.push({name,...freshShare(generation)})
+ data.recent=data.recent.filter(p=>!same(p))
+ if(data.shots)data.shots=data.shots.filter(r=>!ids.has(r.id))
+ save(data)
+ if(temporary)throw Error('Cannot persist reset')
+}
 export function renameProgress(from,to){
  const data=read(),p=find(data,from)
  if(!p||normalize(from)!==normalize(to)&&find(data,to))return
@@ -151,7 +173,7 @@ export function record(id,name,frames,mode,special=[],day=today()){
  row.stars=starsOf(now)-starsOf(before);row.purse=balance(now)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
- submit(id,name,frames,mode.name)
+ submit(id,name,frames,mode.name,player.generation)
  changed()
  return row
 }
