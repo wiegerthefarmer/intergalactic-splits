@@ -48,7 +48,7 @@ export class Club extends DurableObject{
    return n<=3000
  }
  async act(m,from){
-   const cost={enter:20,peek:20,add:20,claim:150,challenge:20,nudge:20}[m.do]??1
+   const cost={enter:20,peek:20,add:20,claim:150,challenge:20,nudge:20,test:20}[m.do]??1
    if(!this.allow(from,cost))return {error:'busy'}
    const token=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m.key)))
    try{
@@ -59,8 +59,8 @@ export class Club extends DurableObject{
      if(!me)return {none:true}
      if(m.do==='game')return this.open(me,m)
      if(m.do==='move')return this.move(m)
-     const action={add:this.add,remove:this.remove,challenge:this.challenge,bowl:this.bowl,quit:this.quit,kick:this.kick,nudge:this.nudge,buzz:this.buzz,part:this.part}[m.do]
-     const done=action?.call(this,me,m)
+     const action={add:this.add,remove:this.remove,challenge:this.challenge,bowl:this.bowl,quit:this.quit,kick:this.kick,nudge:this.nudge,buzz:this.buzz,test:this.test,part:this.part}[m.do]
+     const done=await action?.call(this,me,m)
      return {...this.state(me.id,m.device),...done}
    }catch(e){
      if(e.refused)return {error:e.message}
@@ -295,7 +295,7 @@ export class Club extends DurableObject{
      const {name,look}=this.face(b)
      return {id:b,name,look,won,lost:this.friend(b,id)?.won??0}
    }).sort((a,b)=>a.name.localeCompare(b.name))
-   return {me:{id,code:me.code,at:me.at,claimed:!!this.one('SELECT 1 FROM names WHERE member=?',id),...JSON.parse(me.card)},friends,games:this.games(id),push:this.keys.open,
+   return {me:{id,code:me.code,at:me.at,claimed:!!this.one('SELECT 1 FROM names WHERE member=?',id),...JSON.parse(me.card)},friends,games:this.games(id),push:this.keys.open,buzz:!!this.one('SELECT 1 FROM buzzers WHERE member=? AND device=?',id,text(device,40)),
      parts:this.all('SELECT data FROM parts WHERE member=? AND device<>?',id,text(device,40)).map(r=>JSON.parse(r.data))}
  }
  // Notifications.
@@ -311,17 +311,33 @@ export class Club extends DurableObject{
    for(const id of ids){
      const waiting=()=>this.games(id).filter(g=>g.yours||g.fresh).length
      for(const row of this.all('SELECT * FROM buzzers WHERE member=?',id))
-       this.ctx.waitUntil(Promise.resolve().then(()=>this.send(row,{...message,waiting:waiting()})).catch(()=>{}))
+       this.ctx.waitUntil(Promise.resolve().then(()=>this.send(row,{...message,waiting:waiting()})).catch(e=>console.log('Push failed',e.message)))
    }
  }
+ // Sends one to the device that asks, and says what its push service answered.
+ async test(me,{device}){
+   const row=this.one('SELECT * FROM buzzers WHERE member=? AND device=?',me.id,text(device,40))
+   if(!row)return {test:0}
+   try{return {test:await this.send(row,{title:'Notifications work',body:'You’ll hear from Neon Lanes when it’s your turn.',tag:'test'})}}
+   catch(e){console.log('Push failed',e.message);return {test:-1}}
+ }
+ // Apple wants a signature kept for at least an hour, so it is stored.
+ async pass(origin){
+   const slot='pass '+origin,kept=await this.ctx.storage.get(slot)
+   if(kept?.until>Date.now())return kept.pass
+   const pass=await sign(origin,this.keys,home)
+   await this.ctx.storage.put(slot,{pass,until:Date.now()+6*hour})
+   return pass
+ }
  async send({endpoint,keys},message){
-   // Push services want the same signature reused for a while.
-   const {origin}=new URL(endpoint),passes=this.passes??=new Map()
-   if(!(passes.get(origin)?.until>Date.now()))passes.set(origin,{until:Date.now()+6*hour,pass:await sign(origin,this.keys,home)})
+   const {origin}=new URL(endpoint)
    const reply=await fetch(endpoint,{method:'POST',body:await seal(JSON.stringify(message),JSON.parse(keys)),redirect:'manual',
-     headers:{Authorization:passes.get(origin).pass,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:String(2*day/1000),Urgency:'high',Topic:message.tag.slice(0,32)}})
-   if(reply.status===404||reply.status===410)this.sql.exec('DELETE FROM buzzers WHERE endpoint=?',endpoint)
-   else if(!reply.ok)console.log('Push refused',origin,reply.status,(await reply.text()).slice(0,200))
+     headers:{Authorization:await this.pass(origin),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:String(2*day/1000),Urgency:'high',Topic:message.tag.slice(0,32)}})
+   const why=reply.ok?'':(await reply.text()).slice(0,200)
+   console.log(reply.ok?'Push accepted':'Push refused',origin,reply.status,why)
+   // These never work again. The device signs up afresh on its next visit.
+   if(reply.status===404||reply.status===410||/BadDeviceToken|VapidPkHashMismatch/.test(why))this.sql.exec('DELETE FROM buzzers WHERE endpoint=?',endpoint)
+   return reply.status
  }
  // Finished games stay for two weeks, abandoned ones for a month.
  async wake(){if(!await this.ctx.storage.getAlarm())await this.ctx.storage.setAlarm(Date.now()+day)}
