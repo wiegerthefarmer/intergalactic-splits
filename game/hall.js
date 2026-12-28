@@ -7,7 +7,8 @@ import {cast,people,characters} from './looks.js'
 import {skins,paintSkin,picture} from './skins.js'
 import {clawMachine,prizes} from './claw.js'
 import {pinShape} from './alley.js'
-import {leaders,career,prizesOf,addPrize} from './progress.js'
+import {leaders,career,prizesOf,addPrize,progressOf} from './progress.js'
+import {unlocked,starsNeeded,moreStars,list3} from './unlocks.js'
 
 const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion: reduce)')
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
@@ -212,7 +213,7 @@ function makeHall(){
    else call.sign(spot.use==='scores',hang)
  }
  function choose(on){
-   $('#ballRack').hidden=!on;if(on)$('#ballRack .picked')?.focus()
+   $('#ballRack').hidden=!on;if(on)stock();if(on)$('#ballRack .picked')?.focus()
    modal.classList.toggle('busy',on||playing)
  }
  const known=()=>player.name||'Player 1'
@@ -223,7 +224,10 @@ function makeHall(){
    if(!on){claw.stop();say('');$('#clawCount').textContent='';return}
    $('#clawCount').textContent=tally();say('Line up the ring, then drop')
    claw.play((what,prize)=>{
-     if(what==='win'){say('You won a '+prize+'!');$('#clawCount').textContent=tally(addPrize(known(),prize));call.sfx('gleam')}
+     if(what==='win'){
+       const {prizes:won,fresh}=addPrize(known(),prize)
+       say('You won '+(/^[AEIOU]/.test(prize)?'an ':'a ')+prize+'!');$('#clawCount').textContent=tally(won)+(fresh.length?'  ·  Unlocked '+list3(fresh):'');call.sfx('gleam')
+     }
      else say(what==='slip'?'So close! It slipped.':'Nothing this time. Try again.')
    })
  }
@@ -347,10 +351,12 @@ function makeHall(){
  $('#clawDrop').onclick=()=>use()
  $('#ballDone').onclick=()=>choose(false)
  function stock(){
+   const record=progressOf(known()),open=unlocked(record)
    $('#ballList').replaceChildren(...skins.map((s,i)=>{
-     const b=document.createElement('button');b.type='button';b.append(picture(i,96),s.name)
-     b.className=player.skin===i?'picked':'';b.setAttribute('aria-pressed',String(player.skin===i))
-     b.onclick=()=>{player.skin=i;call.keep(player);stock();$('#ballList').children[i].focus()}
+     const b=document.createElement('button');b.type='button';const locked=player.skin!==i&&!open('skin:'+s.name),need=starsNeeded(record,'skin:'+s.name)
+     b.append(picture(i,96),locked?'★ '+need:s.name)
+     b.className=player.skin===i?'picked':locked?'locked':'';if(locked){b.setAttribute('aria-disabled','true');b.setAttribute('aria-label',s.name+', locked. '+moreStars(need)+' needed')}b.setAttribute('aria-pressed',String(player.skin===i))
+     b.onclick=()=>{if(locked)return;player.skin=i;call.keep(player);stock();$('#ballList').children[i].focus()}
      return b
    }))
  }

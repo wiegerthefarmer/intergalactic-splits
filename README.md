@@ -43,13 +43,17 @@ Choose **Walk around the alley** on the title screen. Tap the floor to walk and 
 
 The claw machine is a game of aim. A prize caught near its middle always holds, and one caught by the edge may slip. There are eight kinds to collect, kept with the bowler's stats. The lobby is in `game/hall.js` and the machine in `game/claw.js`.
 
+## Unlocks
+
+Every character is open from the start, with a basic set of clothes, colors and balls. Another 42 outfits, hats, patterns, moves, shoes and balls open with stars: one for each finished game, two for each achievement and one for each kind of claw machine prize. All of them are open at 25 stars. Tapping a locked item in the locker room tries it on and says how many stars it needs. Anyone who played before unlocks keeps what they were wearing. The list and its order are in `game/unlocks.js`.
+
 ## Stats and daily challenges
 
 Choose **Stats & daily challenge** on the title screen. The **Leaderboard** button turns to the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share scores from this device online** is switched off, which also removes the scores already sent. The first board shows one bowler's games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
 
 Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
-Records start with games finished on this version. They are saved by bowler name on this browser, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats. All looks and ball skins stay available to everyone.
+Records start with games finished on this version. They are saved by bowler name on this browser, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats. 
 
 ## Phone as controller
 

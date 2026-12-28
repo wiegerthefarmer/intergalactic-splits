@@ -1,10 +1,15 @@
 // The locker room: change every part of a bowler on a live 3D stage.
 import {parts,tabs,people,characters,randomLook,sameLook} from './looks.js'
 import {stage,portrait} from './stage.js'
+import {progressOf} from './progress.js'
+import {unlocked,starsNeeded,starsOf,countOpen,total,title as nameOf,moreStars} from './unlocks.js'
 
 const $=s=>document.querySelector(s)
 const heads=['kind','mood','glasses','beard','hair','hat']
-export function openLocker(player,{title,done}){
+export function openLocker(player,{title,name,done}){
+ const record=progressOf(name??title),may=unlocked(record),note=$('#unlockNote')
+ const tally=()=>{note.textContent='★ '+starsOf(record)+'  ·  '+countOpen(record)+' of '+total+' extras unlocked'}
+ tally()
  const box=$('#locker'),bar=$('#tabs'),options=$('#wardrobe'),show=stage()
  let tab=0,queue=[],timer,open=true
  const refresh=()=>show.solo(player)
@@ -41,12 +46,21 @@ export function openLocker(player,{title,done}){
      grid.className=swatch?'swatches':heads.includes(key)?'wear':'wear bodies'
      grid.setAttribute('role','group');grid.setAttribute('aria-labelledby',head.id)
      grid.append(...list.map(o=>{
+       const id=key+':'+o.name,locked=player.look[key]!==o.name&&!may(id)
        const b=button(swatch?'':o.label??o.name,()=>{
+         if(locked){
+           // Try it on without keeping it.
+           show.solo({...player,look:{...player.look,[key]:o.name}});if(key==='move')show.dance(o.name)
+           note.textContent=nameOf(id)+' unlocks with '+moreStars(starsNeeded(record,id));return
+         }
+         tally()
          player.look={...player.look,[key]:o.name};changed()
          if(key==='move')show.dance(o.name)
        },player.look[key]===o.name)
+       if(locked){b.classList.add('locked');b.dataset.stars='★ '+starsNeeded(record,id)}
        if(swatch){b.style.setProperty('--dye',o.color);b.setAttribute('aria-label',o.name);b.title=o.name}
-       else b.prepend(picture({...player.look,[key]:o.name},heads.includes(key)?'head':'body',key==='move'?o.name:undefined))
+       if(locked)b.setAttribute('aria-label',(o.label??o.name)+', locked. '+moreStars(starsNeeded(record,id))+' needed')
+       if(!swatch)b.prepend(picture({...player.look,[key]:o.name},heads.includes(key)?'head':'body',key==='move'?o.name:undefined))
        return b
      }))
      return [head,grid]
@@ -67,13 +81,13 @@ export function openLocker(player,{title,done}){
    if(at>=0)all()[at]?.focus({preventScroll:true})
  }
  function select(i){
-   tab=i;options.scrollTop=0
+   tab=i;options.scrollTop=0;refresh();tally()
    bar.replaceChildren(...tabs.map((t,n)=>{const b=button(t.name,()=>{select(n);bar.children[n].focus()},n===i);return b}))
    bar.children[i].scrollIntoView?.({block:'nearest',inline:'nearest'})
    draw()
  }
  $('#locker h2').textContent=title
- $('#shuffle').onclick=()=>{player.look=randomLook();changed();show.dance(player.look.move)}
+ $('#shuffle').onclick=()=>{player.look=randomLook(may);changed();show.dance(player.look.move)}
  $('#dressed').onclick=()=>box.close()
  box.onclose=()=>{open=false;clearTimeout(timer);show.close();options.replaceChildren();done()}
  refresh();select(0);box.showModal();show.open($('#stage'));$('#dressed').focus({preventScroll:true})

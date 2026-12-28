@@ -82,8 +82,8 @@ export function cleanLook(look){
 }
 export const sameLook=(a,b)=>!!a&&!!b&&order.every(key=>a[key]===b[key])
 const pick=list=>list[Math.floor(Math.random()*list.length)]
-export function randomLook(){
- const look=Object.fromEntries(order.map(key=>[key,pick(parts[key].list).name]))
+export function randomLook(open=()=>true){
+ const look=Object.fromEntries(order.map(key=>[key,pick(parts[key].list.filter(o=>open(key+':'+o.name))).name]))
  // Most are people, in human skin tones. Creatures rarely wear hair.
  if(Math.random()<.6)look.kind=pick(['Man','Woman','Human'])
  if(['Man','Woman','Human'].includes(look.kind)){
