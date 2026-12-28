@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {vinyl} from './sculpt.js'
 import {figure} from './figure.js'
 import {act,deliver,soften} from './moves.js'
 import {cast,sameLook} from './looks.js'
@@ -15,6 +16,10 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  }
  const colors=[0xff544b,0x40b5ff,0xef5ebe,0x15e6b8,0xffab21,0xb97bff,0xf6e644,0x429eff]
  const chrome=enamel(0x949eb7,{specular:0xffffff}),black=enamel(0x151427)
+ // Draw the front surface once so overlapping clothes, faces and limbs
+ // don't pile up into opaque patches on the translucent bowlers.
+ const background=vinyl({transparent:true,opacity:.32,side:T.FrontSide})
+ const depth=new T.MeshBasicMaterial({transparent:true,colorWrite:false,depthWrite:true})
  const people=[]
  const tmp=new T.Object3D()
  extras.frustumCulled=false
@@ -23,14 +28,20 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  }
  function makeBowler(lane,index){
    let x=lane*spacing,guest
-   const shirt=enamel(colors[index])
+   const shirt=enamel(colors[index],{transparent:true,opacity:.42})
    const projectile=oval(shirt,0,0,0,.185,.185,.185)
    const shadow=contact(.82),ballShade=contact(.49)
+   shadow.material=shadow.material.clone()
+   shadow.material.opacity=.3
+   ballShade.material=shadow.material
    const sweep=box(navy,x,1,-19.63,1.97,.18,.09)
    const cycle=10.7+index*.47,delay=[2,6,1,4.2,1.45,7,0,5][index]
    let last=-1,simulation,pins,aim,hitTime,rate,previous=-1
    let before=0
-   const update=(time,sfx,shift)=>{
+   const update=(time,sfx,shift,title)=>{
+     if(guest)guest.group.visible=!title
+     shadow.visible=sweep.visible=!title
+     if(title){projectile.visible=ballShade.visible=false;previous=-1;return}
      x=lane*spacing+Math.sign(lane)*shift
      const age=time+delay,round=Math.floor(age/cycle),phase=age%cycle
      if(round!==last){
@@ -102,7 +113,14 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    return {update,
      invite(regular){
        if(guest){scene.remove(guest.group);guest.dispose()}
-       guest=figure(regular.look,{name:regular.name,detail:.55});scene.add(guest.group)
+       guest=figure(regular.look,{detail:.55})
+       guest.mesh.material=background
+       const surface=new T.SkinnedMesh(guest.mesh.geometry,depth)
+       surface.bind(guest.mesh.skeleton,guest.mesh.bindMatrix)
+       surface.boundingSphere=guest.mesh.boundingSphere
+       surface.renderOrder=-1
+       guest.group.add(surface)
+       scene.add(guest.group)
      }}
  }
  for(let i=-4;i<=4;i++)if(i)people.push(makeBowler(i,people.length))
@@ -148,11 +166,14 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    box(cyan,sign*1.043,.268,-9.81,.104,.018,19.62,rails)
  }
  let prev=1
- function animate({bumpers,returnTime,sfx,looking,order,shift}){
+ function animate({title,bumpers,returnTime,sfx,looking,order,shift}){
    const now=performance.now()/1000
-   rails.visible=bumpers
-   const next=arrivals.shift();if(next)next[0].invite(next[1])
-   people.forEach(p=>p.update(now,sfx,shift));extras.instanceMatrix.needsUpdate=true
+   rails.visible=!title&&bumpers
+   hood.visible=extras.visible=!title
+   const next=!title&&arrivals.shift();if(next)next[0].invite(next[1])
+   people.forEach(p=>p.update(now,sfx,shift,title))
+   if(title)return
+   extras.instanceMatrix.needsUpdate=true
    const t=smooth((now-returnTime)/.91)
    rack.forEach((b,index)=>{
      const id=order[index]

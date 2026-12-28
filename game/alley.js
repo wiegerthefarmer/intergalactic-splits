@@ -329,7 +329,7 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({tv,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,half,current,moment}){
+ function draw({title,tv,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,half,current,moment}){
    // A new rack moves the handoff. The camera waits until the ball is back.
    if(replay)gate=replay.gate
    else if(!z||!busy)gate=handoff
@@ -339,7 +339,7 @@ export function alley(canvas,context){
    widenAt=now
    widen(shift<0||!busy||Math.abs(left)<=pace?half-1:shift+Math.sign(left)*pace)
    ribbon(trace,replay?0:opacity,theme.cosmic);scatter()
-   animate({bumpers,returnTime,sfx,order,shift,looking:look.active})
+   animate({title,bumpers,returnTime,sfx,order,shift,looking:look.active})
    const q=replay?1:Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
    ball.children[0].material=material(replay?.skin??order[0])
    // Show the actual bowler on the TV, then cut to the tracking camera
@@ -425,7 +425,7 @@ export function alley(canvas,context){
    }
    if(whirl)ball.rotation.set(.5,whirl*now*.03,0,'YXZ')
    else ball.rotation.set(-distance(t)/.185-wind*.6,-spin*t*.003,spin*t*.009,'XYZ')
-   ball.visible=(!look.active||away)&&!moment&&!resetting&&t<16.3&&ball.position.y>-.34
+   ball.visible=!title&&(!look.active||away)&&!moment&&!resetting&&t<16.3&&ball.position.y>-.34
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&(q===0||q>.9);ballShadow.scale.setScalar(Math.max(.3,1-height))
    for(const {g,knee,sign} of arms){
@@ -440,11 +440,11 @@ export function alley(canvas,context){
      knee.visible=!look.active&&granny&&showHands>0
      knee.position.copy(cam.localToWorld(v(sign*Math.min(.64,aspect*.95),-.52-step*.24,-1.02)))
    }
-   target.visible=!busy&&!look.active
+   target.visible=!title&&!busy&&!look.active
    target.position.set(path(gate-.55),.016,-distance(gate-.55));target.scale.y=2.200
    trail.forEach((p,i)=>{
      const a=.16+i*.337
-     p.visible=!busy&&!look.active&&a<gate-.9
+     p.visible=!title&&!busy&&!look.active&&a<gate-.9
      p.position.set(path(a),.014,-distance(a))
    })
    let shown=0,shades=0

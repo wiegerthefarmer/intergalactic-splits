@@ -301,7 +301,7 @@ function highlights(){
 }
 function draw(){
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({tv:displayOnly()&&!calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
+ if(view)return view.draw({title:$('#intro').open,tv:displayOnly()&&!calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -868,9 +868,13 @@ function stockRack(){
 }
 const checkBuild=watchBuild($('#intro'))
 let opening=true
-// The title screen. The players saved on this device lead the crew.
+// Keep the same trio when returning from help or rotating the screen.
+let featured
 function intro(){
  document.body.classList.add('title');$('#intro').showModal();song(true);checkBuild()
+ featured=[]
+ while(featured.length<3)featured.push({name:'',hand:1,look:dealLook(featured.map(p=>p.look))})
+ if(view)draw()
  showCrew()
  $('#resume').hidden=!keptGame();$('#rejoin').hidden=true
  lastRoom().then(found=>{
@@ -888,9 +892,7 @@ function intro(){
 }
 function showCrew(){
  if(view){
-   const crew=lastLineup().filter(p=>p.look).slice(0,3)
-   while(crew.length<3)crew.push({name:'',hand:1,look:dealLook(crew.map(p=>p.look))})
-   stage().crew(crew);stage().open($('#crew'))
+   stage().crew(featured);stage().open($('#crew'))
  }
 }
 let connecting=false
