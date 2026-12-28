@@ -1,3 +1,4 @@
+import {watchBuild} from './updates.js'
 import {record,observe,specials,showResults,openProgress} from './progress.js'
 import {gesture} from './trails.js'
 import {skins,picture} from './skins.js'
@@ -844,10 +845,11 @@ function modal(title,text,label,action){
 function stockRack(){
  order=players.map((_,i)=>players[(current+i)%players.length].skin)
 }
+const checkBuild=watchBuild($('#intro'))
 let opening=true
 // The title screen. The players saved on this device lead the crew.
 function intro(){
- document.body.classList.add('title');$('#intro').showModal();song(true)
+ document.body.classList.add('title');$('#intro').showModal();song(true);checkBuild()
  showCrew()
  $('#resume').hidden=!keptGame();$('#rejoin').hidden=true
  lastRoom().then(found=>{

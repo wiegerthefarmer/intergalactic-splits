@@ -108,4 +108,4 @@ python3 build.py
 
 To change the announcer's lines, edit and run `tools/announcer.py`. The speech engine that says the names is packed into `game/speech.js` by `tools/voice/build.sh`. The intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/theme.js`.
 
-Commit the regenerated `index.html` alongside the source changes. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.
+Commit the regenerated `index.html` and `version.txt` alongside the source changes. The online title screen checks for a newer build on launch and when the window regains focus. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.
