@@ -335,7 +335,7 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({title,tv,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,half,current,moment}){
+ function draw({title,tv,live,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,half,current,moment}){
    // A new rack moves the handoff. The camera waits until the ball is back.
    if(replay)gate=replay.gate
    else if(!z||!busy)gate=handoff
@@ -490,7 +490,7 @@ export function alley(canvas,context){
      knee.visible=!look.active&&granny&&showHands>0
      knee.position.copy(cam.localToWorld(v(sign*Math.min(.64,aspect*.95),-.52-step*.24,-1.02)))
    }
-   const guided=!title&&!busy&&!look.active&&(!approach||filming.shot==='behind')
+   const guided=!live&&!title&&!busy&&!look.active&&(!approach||filming.shot==='behind')
    target.visible=guided
    target.position.set(path(gate-.55),.016,-distance(gate-.55));target.scale.y=2.200
    trail.forEach((p,i)=>{

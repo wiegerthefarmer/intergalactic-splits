@@ -27,7 +27,9 @@ export function controller(game){
    if(document.hidden)return
    const down=pad.buttons.map(b=>b.pressed||b.value>.5),tap=i=>down[i]&&!held[i]
    const [lx,ly,rx,ry]=[0,1,2,3].map(i=>pad.axes[i]??0)
-   if(down.some((d,i)=>d&&!held[i]))game.used()
+   const pressed=down.some((d,i)=>d&&!held[i])
+   if((pressed||[lx,ly,rx,ry].some(v=>Math.abs(v)>.6))&&game.stirred()){held=down;repeat=now+500;return}
+   if(pressed)game.used()
    const menu=game.menu()
    if(menu){
      swing=null

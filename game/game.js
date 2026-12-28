@@ -8,6 +8,7 @@ import {skins,picture} from './skins.js'
 import {sfx,celebrate,callUp,slowCrash,unlock,mute,theme as song} from './effects.js'
 import {call} from './caller.js'
 import {flair} from './flair.js'
+import {liveMatch,lineUp,remark,verdict,patience} from './attract.js'
 import {keepsakes} from './keepsakes.js'
 import {joinPicker} from './join.js'
 import {recorder} from './replay.js'
@@ -137,9 +138,11 @@ function pin(x,y,h,angle=0,length=1){
 // counts the ones shown here, and `throws` the shots that others have released.
 let room=null,rolls=[],played=0,gameId=0,shot=null,target=null
 const throws=new Map()
-const displayOnly=()=>room?.role==='screen'
+// `show` is the live event behind an idle menu. Nobody here controls it.
+let show=null
+const displayOnly=()=>!!show||room?.role==='screen'
 const mine=()=>!displayOnly()&&(!gameId||players[current].driver===room?.you)
-const own=()=>gameId?players.filter(p=>p.owner===room.you):players
+const own=()=>show?[]:gameId?players.filter(p=>p.owner===room.you):players
 // The chosen mode stays on this device, like the players.
 const recall=(key,list)=>{try{return Math.max(0,list.findIndex(o=>o.name===localStorage.getItem('neon-lanes.'+key)))}catch{return 0}}
 const store=(key,value)=>{try{localStorage.setItem('neon-lanes.'+key,value)}catch{}}
@@ -268,14 +271,14 @@ function path(t){
  return bumpers?boundary-Math.abs(((x+boundary*5)%(boundary*4))-2*boundary):x
 }
 const backgroundPins=freshRack()
-let replay,moment,reel=[]
+let replay,moment,reel=[],dropReplay
 const cameras=['Pin deck','Rail cam','High angle']
 function broadcast(clip,camera,title,done){
  let echo
  $('#replay strong').textContent=title
  $('#angle').textContent=cameras[camera]+'  /  '+clip.caption
  document.body.classList.add('replaying')
- clip.play({
+ dropReplay=clip.play({
    show(shot){replay={...shot,instant:title==='Replay',camera,half:clip.half,gate:clip.gate,skin:clip.skin};draw()},
    hit(){echo=slowCrash()},
    done(skipped){
@@ -304,13 +307,15 @@ function highlights(){
 const direct=director()
 const quiet=()=>calm.matches&&!displayOnly()
 function onAir(){
- const live=displayOnly()&&!!gameId&&!moment&&resetPhase<0&&(replay?replay.instant:!ended||busy&&cheered)
- const tv=live?direct({now:performance.now()/1000,key:gameId+'-'+played,roll:played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,pace].join(),
+ const live=displayOnly()&&(!!gameId||!!show)&&!moment&&resetPhase<0&&(replay?replay.instant:!ended||busy&&cheered)
+ const tv=live?direct({now:performance.now()/1000,key:(gameId||match)+'-'+played,roll:played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,pace].join(),
    busy,still:calm.matches&&!!view,z,gate,gutter,cleared:cheered||z>gate&&pins.every(p=>p.down),dance:players[current].look.move}):null
  const box=$('#bowlerCam'),on=!!tv?.inset
  if(box.hidden===on)box.hidden=!on
  if(on){
    tv.box=corner(innerWidth,innerHeight,!!replay)
+   // Stay above the score strip, which spans a tall screen.
+   if(show&&!replay&&innerWidth<innerHeight)tv.box.y-=innerWidth<=900?138:150
    const {x,y,w,h}=tv.box
    Object.assign(box.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
    box.firstChild.textContent=players[current].name
@@ -322,7 +327,7 @@ function onAir(){
 function draw(){
  const tv=onAir()
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,tv:displayOnly(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
+ if(view)return view.draw({title:$('#intro').open,tv:displayOnly(),live:!!show,shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -361,7 +366,7 @@ function draw(){
  if(bumpers){
    for(const sign of [-1,1])stroke('#3affeb',6,sign*F,Y,sign*L-pan(B),B)
  }
- if(!busy){
+ if(!busy&&!show){
  for(let t=.5;t<13;t+=.16+t*.041)oval(path(t)*scale(t)-pan(yAt(t)),yAt(t),scale(t)*.012,scale(t)*.008,'#fff')
  let x=path(13)*scale(13)-pan(yAt(13)),y=yAt(13);poly('#fff',x,y-9,x-8,y+5,x,y+2,x+8,y+5)
  }
@@ -426,10 +431,13 @@ function readouts(){
 function pulse(hit){
  if(room?.role==='remote')navigator.vibrate?.(hit?[35,40,55]:22)
 }
+// Like requestAnimationFrame, but the live event can drop what is under way.
+let era=0
+const soon=step=>{const mine=era;return requestAnimationFrame(now=>{if(mine===era)step(now)})}
 let gutter=false,ditch,ball,simulate,follow=0,wind=0
 // `seen` is a shot from another device. It plays the same way as our own.
 function roll(v=pace,seen=null){
- if(busy||!seen&&(ended||dlg.open||$('#lobby').open||drag||look.active||!mine()))return
+ if(busy||!seen&&!show&&(ended||dlg.open||$('#lobby').open||drag||look.active||!mine()))return
  unlock()
  let bank=0,rolling=false,tapped=false
  if(!seen)pulse(false)
@@ -464,7 +472,7 @@ function roll(v=pace,seen=null){
      const q=elapsed/duration
      wind=startWind*(1-q)+Math.sin(q*Math.PI)*.68
      follow=q*q*.52
-     draw();raf=requestAnimationFrame(tick);return
+     draw();raf=soon(tick);return
    }
    if(!rolling&&z>=flight(loft)){rolling=true;sfx('roll',v)}
    wind=0;follow=Math.min(1,.52+(elapsed-duration)*2.5)
@@ -505,10 +513,10 @@ function roll(v=pace,seen=null){
    draw()
    // Falling pins keep knocking others over in a big rack.
    const busyPins=pins.some(p=>p.settling)||full>10&&after-lastFall<.6
-   if(after<(gutter?.45:2.05)||after<(full>10?6:3.5)&&busyPins)raf=requestAnimationFrame(tick)
+   if(after<(gutter?.45:2.05)||after<(full>10?6:3.5)&&busyPins)raf=soon(tick)
    else settle(now)
  }
- raf=requestAnimationFrame(tick)
+ raf=soon(tick)
 }
 let cheered=false,split=false
 // Name the throw as it leaves the hand.
@@ -518,10 +526,10 @@ function callShot(){
  el.textContent=name;void el.offsetWidth;el.className='show'
 }
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
-// Strikes in a row for this player, counting the one that n would complete.
-function streak(n){
+// Strikes in a row for this player, counting a roll n that is still to be added.
+function streak(...n){
  const marks=frames.flatMap((f,i)=>{
-   const rolls=i===frames.length-1?[...f,n]:f
+   const rolls=i===frames.length-1?[...f,...n]:f
    return rolls.map((_,j)=>mark(rolls,j,i+1))
  })
  let count=0
@@ -567,7 +575,7 @@ function settle(start){
      // If the bowler lost this shot, for example in a reload, it is thrown again.
      const again=throws.get(played)
      if(mine()||out(players[current])||again&&again!==shot){document.body.classList.remove('waiting');if(again===shot)throws.delete(played);restoreGame();catchUp()}
-     else requestAnimationFrame(now=>{draw();settle(now)})
+     else soon(now=>{draw();settle(now)})
      return
    }
    if(!agreed.down){restoreGame();catchUp();return}
@@ -597,6 +605,7 @@ function settle(start){
    if(!cheered){f.pop();cheer(n);f.push(n)}
  }else if(n>=full*.8&&pins.length===full){celebrate('good');announce('NICE! '+n+' PINS',1)}
  else{sfx('score');announce(gutter?'GUTTER':n+' PIN'+(n===1?'':'S'),0)}
+ if(show)$('#caption span').textContent=verdict({n,strikes:st?streak():0,spare:sp,split,gutter,open:f.length===2&&f[0]<full})
  update()
  const {nextFrame,finished}=turnOver(n),next=nextFrame||finished
  if(finished)saveResult(players[current])
@@ -631,7 +640,7 @@ function settle(start){
    }
    if(prev<.82&&resetPhase>=.82&&!ended)sfx('rack')
    draw()
-   if(resetPhase<1){requestAnimationFrame(reset);return}
+   if(resetPhase<1){soon(reset);return}
    resetPhase=-1;moment=null
    document.body.classList.remove('acting');$('#result').textContent=''
    // Someone may have quit while the pins were being set.
@@ -648,10 +657,10 @@ function settle(start){
    if(next&&players.filter(p=>!out(p)).length>1)greet()
    catchUp()
  }
- if(!cheered||!view||!clip.play||quiet()||roaming()){requestAnimationFrame(reset);return}
+ if(!cheered||!view||!clip.play||quiet()||roaming()){soon(reset);return}
  broadcast(clip,clip.camera,'Replay',()=>{
    $('#result').textContent=''
-   start=performance.now();requestAnimationFrame(reset)
+   start=performance.now();soon(reset)
  })
 }
 // What the roll just added to the current frames leads to.
@@ -701,7 +710,7 @@ function finish(){
 // A game on this device can be picked up again after the page was closed.
 const saved='neon-lanes.game'
 function keepGame(){
- if(gameId||room)return
+ if(gameId||room||show)return
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
    else localStorage.setItem(saved,JSON.stringify({match,mode:mode.name,theme:themes[theme]?.name,
@@ -736,6 +745,7 @@ function finale(){
  const gaveUp=p=>p.quit!==undefined&&!Number.isInteger(scores(p.frames,mode)[9])
  const ranked=[...players].sort((a,b)=>gaveUp(a)-gaveUp(b)||total(b)-total(a)),stayed=ranked.filter(p=>!gaveUp(p))
  const title=players.length===1||!stayed.length?'Game over':stayed.length>1&&total(stayed[0])===total(stayed[1])?'Tie game':stayed[0].name+' wins!'
+ if(show){crown(title,ranked);return}
  modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),displayOnly()?'Show QR code':gameId?'Continue':'Play again',()=>gameId?lobby():setup())
  showResults(stayed.map(saveResult),mode)
  keepsakes(ranked.map(p=>({...p,score:total(p),winner:stayed.includes(p)&&total(p)===total(stayed[0]),quit:gaveUp(p),
@@ -754,7 +764,7 @@ let greeting=null
 // Whoever on this device bowls soonest.
 const nextUp=()=>players.map((_,i)=>players[(current+i)%players.length]).find(p=>own().includes(p))
 function greet(){
- watch()
+ watch();if(show)caption()
  const errand=displayOnly()&&view?'Arrive':undefined
  const bowler=players[current],text=gameId&&own().length===1&&own()[0]===bowler?'YOUR TURN':bowler.name
  if((!view&&!displayOnly())||quiet()||roaming()){flash(text);return}
@@ -773,9 +783,9 @@ function greet(){
    start??=now
    moment={move:'Ready',errand,t:(now-start)/1000}
    if(moment.t>(errand?errandTime:1.8)){greeting();return}
-   draw();requestAnimationFrame(wave)
+   draw();soon(wave)
  }
- moment={move:'Ready',errand,t:0};draw();requestAnimationFrame(wave)
+ moment={move:'Ready',errand,t:0};draw();soon(wave)
 }
 // Rebuild the shared game from its rolls, after joining late or losing touch.
 function restoreGame(){
@@ -916,6 +926,90 @@ function showCrew(){
  }
 }
 let connecting=false
+// Left alone, the main menu tunes in to a match that is already under way. The
+// bowlers come from attract.js. Any touch, key or button brings the menu back.
+let stirredAt=performance.now(),deaf=0,roamed=0,pointer=null
+function tuneIn(){
+ stirredAt=performance.now()
+ if(show||room||connecting||!$('#intro').open)return
+ show={kept:{players,current,mode,match,rolls,played}}
+ closeIntro();song(false);document.body.classList.add('tv','live')
+ $('#live').hidden=false;$('#tuneOut').textContent=(clicks||document.body.classList.contains('pad')?'Press any key':'Tap')+' to play'
+ roamed=0;pointer=null;nextMatch();requestAnimationFrame(bowlShow)
+}
+function nextMatch(){
+ const next=liveMatch(skins.length)
+ match=newMatch();called='';reel=[];gameId=0;throws.clear();shot=target=null
+ mode=modes[0];players=next.players;rolls=next.rolls
+ $('#event b').textContent=next.event;$('#event span').textContent=next.round
+ dress(randomTheme());replayRolls();view?.gather(players);settleIn();greet()
+}
+function caption(){
+ $('#caption b').textContent=players[current].name
+ $('#caption span').textContent=remark({players,current,frame:frames.length,pins,strikes:streak(),scores:players.map(total)})
+}
+// Bowl for whoever is up: step into place, wait a moment, swing.
+function bowlShow(now){
+ if(!show)return
+ requestAnimationFrame(bowlShow)
+ if(busy||ended){show.plan=null;return}
+ if(!show.plan){show.plan={...lineUp(pins,players[current]),from:now,wait:4200+Math.random()*4800};caption()}
+ const {plan}=show,t=now-plan.from,k=Math.min(1,t/1600),step=k*k*(3-2*k)
+ offset=limit(plan.offset,reachable())*step;aim.value=plan.aim*step;spin.value=plan.spin*step;pace=plan.pace
+ wind=Math.max(0,Math.min(1,(t-plan.wait+550)/550))*.95
+ if(t>=plan.wait){roll();return}
+ if(!view)draw()
+}
+function crown(title,ranked){
+ document.body.classList.add('crowning')
+ $('#trophy').hidden=false;$('#trophy h2').textContent=title
+ $('#trophy p').textContent=ranked.map(p=>p.name+' '+total(p)).join('  ·  ')
+ if(view){
+   const best=total(ranked[0])
+   stage().podium(ranked.map(p=>({...p,winner:total(p)===best})),true);stage().open($('#winners'))
+ }
+ show.timer=setTimeout(()=>{uncrown();nextMatch()},14000)
+}
+function uncrown(){
+ clearTimeout(show.timer);if(view)stage().close()
+ $('#trophy').hidden=true;document.body.classList.remove('crowning')
+}
+function tuneOut(){
+ const {kept}=show
+ era++;dropReplay?.();uncrown();show=null
+ greeting=moment=replay=null;resetPhase=-1
+ $('#live').hidden=true;$('#result').textContent='';$('#call').className=''
+ document.body.classList.remove('tv','live','acting','replaying','waiting')
+ ;({players,current,mode,match,rolls,played}=kept)
+ frames=players[current].frames;reel=[];ended=true;called=''
+ setStyle(players[current].granny??false);applyRails();clearShot();rack();stockRack();update();watch();intro()
+}
+// Someone is here. True if that ended the event, so the input does nothing else.
+function stirred(){
+ stirredAt=performance.now()
+ if(!show)return false
+ deaf=stirredAt+500;tuneOut()
+ return true
+}
+for(const type of ['pointerdown','pointermove','pointerup','click','keydown','keyup','wheel'])addEventListener(type,e=>{
+ // Finish the tap or key press that ended the event without pressing the menu.
+ const now=performance.now(),spent=now<deaf
+ if(spent&&type==='pointerup')deaf=now+400
+ // A nudged table should not end the event, but a hand on the mouse should.
+ if(show&&type==='pointermove'){
+   roamed+=pointer?Math.hypot(e.screenX-pointer.x,e.screenY-pointer.y):0
+   pointer={x:e.screenX,y:e.screenY}
+   if(roamed<40)return
+ }
+ if(show&&['pointerup','click','keyup'].includes(type))return
+ if(show)unlock()
+ if(stirred()||spent&&type!=='pointermove'){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()}
+},{capture:true,passive:false})
+setInterval(()=>{
+ const menu=$('#intro').open&&!room&&!connecting&&!document.hidden&&!$('#bigScreen').disabled&&!document.querySelector('dialog[open]:not(#intro)')
+ if(!menu)stirredAt=performance.now()
+ else if(performance.now()-stirredAt>patience*1000)tuneIn()
+},1000)
 function closeIntro(){
  if(view)stage().close()
  $('#intro').close();document.body.classList.remove('title')
@@ -1441,7 +1535,7 @@ cv.onpointercancel=e=>{
 }
 // A controller does what the drags do. See pad.js for the buttons.
 controller({
- used:unlock,
+ used:unlock,stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
  menu:()=>['#joinGame','#career','#school','#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
@@ -1496,7 +1590,10 @@ if(invitation){
 }else{
  intro()
  // A link straight to the techniques page.
- if(new URLSearchParams(location.search).has('learn'))learn()
+ const link=new URLSearchParams(location.search)
+ if(link.has('learn'))learn()
+ // Or straight to the live event.
+ else if(link.has('live'))tuneIn()
 }
 if(view){
  let lastIdle=0

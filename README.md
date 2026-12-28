@@ -53,6 +53,10 @@ Swipe up to throw, swipe faster for power, or curve your swipe to hook. Tap the 
 
 On TV, the camera shows the bowler in third person for both Classic and Granny throws. While nobody is moving the shot it cuts to the bowler’s face, a low side angle, the whole alley and the bench, where the others take turns showing off. Once the ball is away it cuts between a tracking shot, the rail, a crane, the far end of the lane and close views of the pins, in a different order from roll to roll, with the bowler leaning and reacting in a corner picture. The shots are picked in `game/director.js`. After a strike or spare the bowler does their victory move in the corner picture, through the replay, and a gutter ball gets a sulk there. Before each roll the bowler collects the ball from the return, and a player whose turn is over walks back to the bench. These walks are in `game/errand.js`. TVs without WebGL 2 show the player on a simpler stage. With reduced motion, the TV shows the same people and replays from cameras that hold still.
 
+## Live event
+
+Leave the main menu alone for 45 seconds and it tunes in to a match already under way, on any device. Two to four of the regulars bowl it with the real physics and scoring, shown with the TV cameras, live scores and a caption for every ball. After the winner is crowned another match comes on. Any touch, key, controller button or real mouse movement brings the menu back, and nothing from the event is saved to your stats or your resumable game. Adding `?live` to the address opens it directly. The match, the bowlers' aim and the captions are in `game/attract.js`.
+
 ## Match highlights
 
 The 3D game rotates among three replay cameras. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Reduced motion disables autoplay, except on a TV display.
