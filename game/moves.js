@@ -113,6 +113,15 @@ const dances={
  }
 }
 const others={
+ // Body english: leaning to steer a ball that has already gone.
+ Watch(f,t,{lean=0}={}){
+   const k=ease(t/.5),side=k*lean,bob=.05*sin(t*9)
+   squat(f,.2*k+bob*k,.12)
+   f.bone.chest.rotation.set(.16*k,0,-.42*side);f.bone.head.rotation.set(-.1*k,0,-.2*side)
+   f.bone.hips.position.x+=.1*side
+   for(const [name,s] of [['R',-1],['L',1]])arm(f,name,.75*k,.3+.75*k*Math.max(0,s*side)+.1*k,1.1*k)
+   shout(f,.25*k)
+ },
  // A new turn: step up, wave, then settle with fists ready.
  Ready(f,t){
    const wave=ease(t/.3)*(1-ease((t-1.15)/.3)),set=ease((t-1.15)/.35),hop=Math.max(0,sin(Math.min(1,t/.42)*PI))

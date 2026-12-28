@@ -51,11 +51,11 @@ Open **TV mode · Phone controllers** on the TV or computer. Scan its QR code on
 
 Swipe up to throw, swipe faster for power, or curve your swipe to hook. Tap the sliders for manual adjustments. Vibration on release and pin contact depends on browser support.
 
-On TV, the camera shows the bowler from behind for both Classic and Granny throws, then follows the ball down the lane. Each roll gets a reaction based on the score confirmed by the phone. Strikes, spares and shots clearing at least 80% of a full rack show the selected victory move. TVs without WebGL 2 show the player on a simpler stage. Reduced motion uses a still pose.
+On TV, the camera shows the bowler in third person for both Classic and Granny throws. While nobody is moving the shot it cuts to the bowler’s face, a low side angle and the bench, where the others take turns showing off. Once the ball is away it follows it down the lane, with the bowler leaning and reacting in a corner picture. The shots are picked in `game/director.js`. Each roll gets a reaction based on the score confirmed by the phone. Strikes, spares and shots clearing at least 80% of a full rack show the selected victory move. TVs without WebGL 2 show the player on a simpler stage. With reduced motion, the TV shows the same people and replays from cameras that hold still.
 
 ## Match highlights
 
-The 3D game rotates among three replay cameras. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Reduced motion disables autoplay.
+The 3D game rotates among three replay cameras. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Reduced motion disables autoplay, except on a TV display.
 
 Choose **Scorecard** at the results screen to save a PNG or share it on supported devices. In 3D, **Photo booth** lets you choose a backdrop, pose and winning bowlers or the full group.
 
@@ -83,7 +83,7 @@ Each player picks a ball skin on the start screen and keeps it for the game. Ski
 
 Tap a player's picture on the start screen to open the locker room. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
 
-Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move while the pins reset, a gutter ball gets a sulk, and everyone stands on the podium at the end. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
+Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move while the pins reset, a gutter ball gets a sulk, and the whole team celebrates on the podium at the end. During the game only the player who threw the ball celebrates. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
 The options and regulars live in `game/looks.js`, the models in `game/figure.js` and the dances in `game/moves.js`.
 
