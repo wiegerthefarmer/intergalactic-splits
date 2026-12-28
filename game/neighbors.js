@@ -208,14 +208,6 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    ray.setFromCamera(new T.Vector2(x,y),cam)
    return ray.intersectObjects(rack.filter(b=>b.visible).map(b=>b.children[0]),false)[0]?.object.userData.ball
  }
- // Seating behind the approach.
- box(navy,0,3,9.8,32,6,.12)
- for(const y of [1.9,2.1,4.8])box(y===2.1?cyan:pink,0,y,9.7,32,.055,.06)
- for(let i=-4;i<=4;i++){
-   box(black,i*spacing,.29,8.5,2.52,.54,1)
-   box(enamel(colors[(i+4)%8]),i*spacing,.87,8.95,2.5,.97,.24)
-   box(navy,i*spacing,.57,8.41,2.51,.19,.87)
- }
  const rails=group(scene,0,0,0)
  for(const sign of [-1,1]){
    box(navy,sign*1.043,.13,-9.81,.106,.26,19.62,rails)
