@@ -31,7 +31,11 @@ export function controller(game){
    if((pressed||[lx,ly,rx,ry].some(v=>Math.abs(v)>.6))&&game.stirred()){held=down;repeat=now+500;return}
    if(pressed)game.used()
    const menu=game.menu()
-   if(menu){
+   const lobby=menu?.id==='hall'&&game.strolling()
+   if(lobby){
+     swing=null;lobby.steer(trim(lx),trim(ly),trim(rx))
+     if(tap(0))lobby.use();if(tap(1))game.back()
+   }else if(menu){
      swing=null
      const dx=(down[15]||lx>.6?1:0)-(down[14]||lx<-.6?1:0),dy=(down[13]||ly>.6?1:0)-(down[12]||ly<-.6?1:0)
      if(!dx&&!dy)repeat=0

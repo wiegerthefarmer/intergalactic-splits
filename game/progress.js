@@ -150,6 +150,24 @@ export function ranking(profiles,index){
  return profiles.map(p=>({name:p.name,...p.stats[index]})).filter(s=>s.games)
    .sort((a,b)=>b.best-a.best||b.sum/b.games-a.sum/a.games||a.name.localeCompare(b.name))
 }
+// Bulbs evenly around the board's frame, sorted into three layers that take
+// turns to light. The rows below them change the board's height.
+function wire(){
+ const box=$('#lightbox'),w=box.clientWidth-23,h=box.clientHeight-23
+ if(w<=0)return
+ const nx=Math.round(w/25);let ny=Math.round(h/25)
+ while((nx+ny)%3)ny++
+ const spots=[]
+ for(let i=0;i<nx;i++)spots.push([i/nx*w,0])
+ for(let i=0;i<ny;i++)spots.push([w,i/ny*h])
+ for(let i=nx;i>0;i--)spots.push([i/nx*w,h])
+ for(let i=ny;i>0;i--)spots.push([0,i/ny*h])
+ const bulb=([x,y])=>{const el=node('i','');el.style.left=x+11.5+'px';el.style.top=y+11.5+'px';return el}
+ $('#bulbs').replaceChildren(...spots.map(bulb),...[0,1,2].map(k=>{
+   const lit=node('div','');lit.append(...spots.filter((_,i)=>i%3===k).map(bulb));return lit
+ }))
+}
+new ResizeObserver(wire).observe($('#lightbox'))
 // Loose plastic letters, each set a little crooked the way a hand leaves them.
 function letters(text){
  const el=node('span','','letters');el.setAttribute('aria-hidden','true')
@@ -160,19 +178,34 @@ function letters(text){
  }))
  return el
 }
-export function openProgress(names,mode=modes[0],start){
+// Claw machine prizes are kept with the bowler's other records.
+export const prizesOf=name=>find(read(),name)?.prizes??{}
+export function addPrize(name,prize){
+ const data=read()
+ let player=find(data,name)
+ if(!player){player=profile(name);data.profiles.push(player)}
+ player.prizes={...player.prizes,[prize]:(player.prizes?.[prize]??0)+1}
+ save(data);return player.prizes
+}
+// Short versions of both signs, for the lobby wall.
+export function career(name){
+ const {stats,earned}=find(read(),name)??profile(name),s=stats[0]
+ return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',earned.length+'/'+awards.length]]
+}
+export async function leaders(){
+ let rows=[]
+ try{rows=(await standings())[0].top}catch{}
+ if(!rows.length)rows=ranking(read().profiles,0)
+ return rows.slice(0,6).map(s=>[s.name,s.best])
+}
+export function openProgress(names,mode=modes[0],start,ranked=false,closed){
  const modal=$('#career'),data=read(),selector=$('#profileName')
  const profiles=[...data.profiles]
  for(const name of names)if(!profiles.some(p=>normalize(p.name)===normalize(name)))profiles.push(profile(name))
  if(!profiles.length)profiles.push(profile('Player 1'))
  selector.replaceChildren(...profiles.map((p,i)=>new Option(p.name,i)))
  selector.selectedIndex=Math.max(0,profiles.findIndex(p=>normalize(p.name)===normalize(names[0]??'')))
- let active=modes.indexOf(mode),board=false,local=false,online=null,failed=false,asked=0
- function show(metrics){
-   $('#metrics').replaceChildren(...metrics.map(([label,value])=>{
-     const el=node('div','');el.append(node('strong',value),node('span',label));return el
-   }))
- }
+ let active=modes.indexOf(mode),board=ranked,local=false,online=null,failed=false,asked=0
  async function load(){
    const turn=++asked
    online=null;failed=false
@@ -183,7 +216,7 @@ export function openProgress(names,mode=modes[0],start){
    const here=ranking(data.profiles,active),rows=local?here:online?.[active].top??[],known=local||online
    const total=local?data.profiles.reduce((n,p)=>n+p.stats.reduce((m,s)=>m+s.games,0),0):online?.reduce((n,m)=>n+m.games,0)
    const bowlers=local?here.length:online?.[active].bowlers
-   for(const [id,on] of [['#signModes',active],['#scopes',+local]])Array.from($(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(on===i)))
+   Array.from($('#scopes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(local===!!i)))
    $('#shareScores').checked=sharing()
    $('#signMode').replaceChildren(letters(modes[active].name))
    $('#ranks').replaceChildren(...rows.map((s,i)=>{
@@ -196,7 +229,7 @@ export function openProgress(names,mode=modes[0],start){
        row.setAttribute('aria-label',said+'. Show stats')
        row.onclick=()=>{
          selector.selectedIndex=profiles.findIndex(p=>p.name===s.name)
-         board=false;render();$('#views').children[0].focus()
+         turn(false)
        }
      }else li.append(node('span',said,'spoken'))
      li.append(row);return li
@@ -207,12 +240,12 @@ export function openProgress(names,mode=modes[0],start){
    // A real board has empty rails waiting for more names.
    for(let i=$('#ranks').children.length;i<8;i++){const li=node('li','');li.setAttribute('aria-hidden','true');$('#ranks').append(li)}
    $('#signTotal').replaceChildren(node('span',known?total+' games bowled in all modes, '+bowlers+(bowlers===1?' bowler in ':' bowlers in ')+modes[active].name:'','spoken'),letters('Games bowled'),letters(known?total.toLocaleString('en'):'-'))
-   $('#signNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.':'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. A bowler who plays on two devices is listed twice.'
+   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.':'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. A bowler who plays on two devices is listed twice.'
  }
  function render(){
    modal.classList.toggle('ranked',board)
-   modal.setAttribute('aria-labelledby',board?'neonSign':'careerTitle')
-   Array.from($('#views').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(board===!!i)))
+   $('#neonSign').textContent=board?'High Scores':'My Stats'
+   $('#flip').textContent=board?'My stats':'Leaderboard'
    Array.from($('#statModes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
    if(board){renderBoard();return}
    const p=profiles[selector.selectedIndex],s=p.stats[active],daily=goal()
@@ -221,35 +254,37 @@ export function openProgress(names,mode=modes[0],start){
    $('#goalTitle').textContent=daily.title
    $('#goalText').textContent=daily.task
    $('#goalStatus').textContent=amount===daily.target?'Complete ✓':amount+' / '+daily.target
-   $('#goalBar').max=daily.target;$('#goalBar').value=amount
+   $('#goalPins').innerHTML=Array.from({length:10},(_,i)=>'<svg viewBox="0 0 18 40"'+(amount*10>=daily.target*(i+1)?' class=down':'')+'><path d="M9 1c3 0 4 2 4 5 0 4-2 5-1.5 9 .7 4 5 8 5 14 0 5-2 8-3 10h-9c-1-2-3-5-3-10 0-6 4.3-10 5-14C7 11 5 10 5 6c0-3 1-5 4-5z"/><path d="M6 12h6M6 15h6"/></svg>').join('')
    $('#dailyPlay').hidden=!start
    $('#dailyPlay').textContent='Play '+modes[daily.mode].name
    $('#dailyPlay').onclick=start?()=>{modal.close();start(goal().mode,p.name)}:null
-   const metrics=[['Games',s.games],['Average',s.games?(s.sum/s.games).toFixed(1):'—'],['Best',s.games?s.best:'—'],
-     [active?'Rack clears':'Strikes',pct(s.strikes,s.racks)],active?['Pins',s.sum]:['Spares',pct(s.spares,s.attempts)],['Dailies',p.days]]
-   show(metrics)
-   $('#metricNote').textContent=active?'Rack clears count full racks knocked down in one throw.':'Strikes per fresh rack · Spares per attempt · Bonus rolls included'
+   $('#signMode').replaceChildren(node('h3',p.name,'spoken'),letters(p.name))
+   const lines=[[modes[active].name+' games',s.games],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],
+     [active?'Racks cleared':'Strikes',s.racks?pct(s.strikes,s.racks):'-'],active?['Pins',s.sum.toLocaleString('en')]:['Spares',s.attempts?pct(s.spares,s.attempts):'-'],['Challenges won',p.days]]
+   $('#tally').replaceChildren(...lines.map(([label,value])=>{
+     const li=node('li','');li.append(node('span',label+': '+(value==='-'?'none yet':value),'spoken'),letters(label),letters(value));return li
+   }))
    $('#earnedCount').textContent=p.earned.length+' / '+awards.length
-   $('#badges').replaceChildren(...awards.map(([code,icon,title,desc])=>{
+   const felt=['#b3202c','#1d6d77','#c98312','#2c3f86','#7a2a6b','#2f7040']
+   $('#badges').replaceChildren(...awards.map(([code,icon,title,desc],i)=>{
      const done=p.earned.includes(code),el=node('div','',done?'earned':'')
-     const info=node('div','')
-     info.append(node('strong',title),node('span',desc))
-     el.append(node('b',icon),info,node('span',done?'✓':'○'))
-     el.setAttribute('aria-label',title+(done?' earned':' not earned'))
+     el.style.setProperty('--felt',felt[i%felt.length]);el.style.setProperty('--tilt',(i*5%9-4)*2+'deg')
+     const patch=node('b',icon);patch.setAttribute('aria-hidden','true')
+     el.append(patch,node('strong',title),node('span',done?'Earned. ':'Not earned. ','spoken'),node('span',desc))
      return el
    }))
-   $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':'Completed games on this device. Use a different name for each bowler. Dailies count across all modes.'
+   $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':(active?'A cleared rack is every pin down in one throw.':'Strikes are per fresh rack and spares per try, bonus rolls included.')+' Counts games finished on this device. Use a different name for each bowler.'
  }
- for(const id of ['#statModes','#signModes'])$(id).replaceChildren(...modes.map(({name},i)=>{
+ $('#statModes').replaceChildren(...modes.map(({name},i)=>{
    const b=node('button',name)
    b.onclick=()=>{active=i;render()}
    return b
  }))
- $('#views').replaceChildren(...['Bowler','Leaderboard'].map((label,i)=>{
-   const b=node('button',label)
-   b.onclick=()=>{board=!!i;if(board)load();render();modal.scrollTop=0}
-   return b
- }))
+ function turn(to){
+   board=to;if(board)load()
+   render();modal.scrollTop=0;$('#flip').focus({preventScroll:true})
+ }
+ $('#flip').onclick=()=>turn(!board)
  $('#scopes').replaceChildren(...['Everyone','This device'].map((label,i)=>{
    const b=node('button',label)
    b.onclick=()=>{local=!!i;render()}
@@ -257,12 +292,12 @@ export function openProgress(names,mode=modes[0],start){
  }))
  $('#shareScores').onchange=async e=>{await share(e.target.checked);if(board)load()}
  selector.onchange=render
- $('#careerClose').onclick=$('#signClose').onclick=()=>modal.close()
- $('#signStats').onclick=()=>{board=false;render();$('#views').children[0].focus()}
+ $('#careerClose').onclick=()=>modal.close()
+ if(board)load()
  render()
  modal.showModal();modal.scrollTop=0
  const refresh=setInterval(()=>{if(+modal.dataset.day!==today())render()},30000)
- modal.onclose=()=>clearInterval(refresh)
+ modal.onclose=()=>{clearInterval(refresh);closed?.()}
 }
 
 // A score alone cannot distinguish a gutter from a miss, or identify a

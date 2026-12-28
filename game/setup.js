@@ -36,6 +36,15 @@ export function remember(players){
   if(p.name&&!known.some(k=>same(k.name,p.name)))known.push(p)
  save({known:known.slice(0,limit),lineup})
 }
+// The lobby changes one bowler's look or ball without a trip through setup.
+export function keepBowler(p){
+ const data=load(),like=o=>p.name?same(o.name,p.name):!o.name
+ const at=data.lineup.findIndex(like)
+ if(at>=0)Object.assign(data.lineup[at],{skin:p.skin,look:p.look})
+ else if(!data.lineup.length)data.lineup=[p]
+ for(const o of data.known)if(p.name&&like(o))Object.assign(o,{skin:p.skin,look:p.look})
+ save(data)
+}
 function forget(name){
  const data=load()
  data.known=data.known.filter(p=>!same(p.name,name))

@@ -14,7 +14,9 @@ import {keepsakes} from './keepsakes.js'
 import {joinPicker} from './join.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
-import {playerSetup,lastLineup,savedBowler,remember} from './setup.js'
+import {playerSetup,lastLineup,savedBowler,remember,keepBowler} from './setup.js'
+import {hall,inHall} from './hall.js'
+import {openLocker} from './locker.js'
 import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
 import {themes} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
@@ -1040,6 +1042,15 @@ $('#records').onclick=()=>{
    pickedMode=index;showChoices()
  })
 }
+$('#stroll').onclick=()=>{
+ const saved=lastLineup()[0],player={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved?.skin??0,look:saved?.look??cast[0].look}
+ stage().close()
+ const setUp=(index,name)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;showChoices()}
+ hall({player,theme:themes[theme],sfx,keep:keepBowler,
+   shop:(p,done)=>openLocker(p,{title:'Pro Shop',done}),
+   sign:(scores,done)=>openProgress([player.name||'Player 1'],modes[0],setUp,scores,done),
+   bowl:()=>leaveIntro(false),done:showCrew})
+}
 $('#play').onclick=()=>leaveIntro(false)
 $('#resume').onclick=resume
 $('#friends').onclick=()=>leaveIntro(true)
@@ -1551,16 +1562,18 @@ controller({
  used:unlock,stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#joinGame','#career','#school','#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#joinGame','#career','#school','#locker','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
    if($('#joinGame').open){$('#joinGame').close();return}
    const menu=['#career','#school','#locker','dialog','#lobby'].map($).find(d=>d.open)
    if(greeting)greeting()
    else if(menu)[...menu.querySelectorAll('#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
+   else if($('#hall').open)inHall().back()
    else if(waitingOpen())closeWaiting()
    else if(look.active)faceLane()
    else document.dispatchEvent(new Event('skip'))
  },
+ strolling:()=>$('#hall').open&&inHall().walking()&&inHall(),
  look:lookButton,pause:()=>$('#players').click(),
  looking:()=>look.active&&(!busy||roaming()),
  turn(x,y){look.yaw+=x;look.pitch=Math.max(-1.35,Math.min(.83,look.pitch+y))},

@@ -528,7 +528,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    const o=lx+x*.012,big=look.kind==='Yeti'?1.2:her?.84:grown?.94:1,foot=(y,grow,z=0)=>[y,(.078+grow)*big,(.148+grow)*big,.052+z,2.7]
    s.loft([foot(.002,-.004),foot(.012,.009),foot(.036,.009),foot(.044,0)].map(r=>r),{color:'#f2e4cb'},{segs:22,swell:(a,y,v)=>{v[0]+=o;return 0}})
    const shoe=(paint,z,rz,h)=>s.orb(o,.05,z,.074*big,h*big,rz*big,paint,{segs:18,to:Math.PI/2})
-   shoe(c.plain.color===c.edge.color?{color:shade(c.main,-.3),gloss:.7}:{color:c.main,gloss:.8},.04,.145,.095);shoe({color:c.trim,gloss:.8},.125,.075,.071);shoe({color:c.trim,gloss:.8},-.04,.07,.11)
+   const picked=look.shoes&&look.shoes!=='Match'?{color:colorOf(dyes,look.shoes),gloss:.8}:null
+   shoe(picked??(c.plain.color===c.edge.color?{color:shade(c.main,-.3),gloss:.7}:{color:c.main,gloss:.8}),.04,.145,.095);shoe({color:c.trim,gloss:.8},.125,.075,.071);shoe({color:c.trim,gloss:.8},-.04,.07,.11)
    for(let i=0;i<3;i++)s.tube([[o-.036,.127-i*.013,.045+i*.03],[o+.036,.127-i*.013,.045+i*.03]],[.0085,.0085],{color:white},{segs:5})
  }
  if(skirt){
