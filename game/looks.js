@@ -30,7 +30,7 @@ export const parts={
  trim:{label:'Second color',list:dyes},
  bottom:{label:'Bottoms',list:named('Trousers, Flares, Shorts, Skirt, Jeans')},
  legs:{label:'Bottoms color',list:dyes},
- move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle')},
+ move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle, Power punch, Drum solo, Moon bounce, Surf, Windmill, Victory march')},
  // Rental shoes take the shirt's colors unless a pair is picked.
  shoes:{label:'Bowling shoes',list:[{name:'Match',color:'linear-gradient(135deg,#fff 48%,#24212f 52%)'},...dyes]}
 }

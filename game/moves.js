@@ -57,18 +57,92 @@ function idle(f,t,{seed=0,ball=false,hand=1}={}){
  // The other hand rests on the hip.
  hip(f,free)
 }
+// Each routine has three phrases. Short celebrations advance on the next
+// replay, while longer previews flow through all three in one performance.
+const performances=new WeakMap()
+function phrase(f,move,t){
+ let p=performances.get(f)
+ if(!p||p.move!==move||t<p.last-.05){
+   p={move,last:t,index:p?.move===move?(p.index+1)%3:0}
+   performances.set(f,p)
+ }
+ p.last=t
+ return (p.index+Math.floor(t/1.48))%3
+}
 const dances={
- Disco(f,t){
-   const b=t*2,side=Math.floor(b/4)%2?-1:1,up=snap(b)%2,beat=wave(b/2)
+ 'Power punch'(f,t,v){
+   const beat=t*2.6,s=sin(beat*PI),rise=wave(beat)
+   squat(f,.2+.22*rise,.21)
+   f.bone.chest.rotation.y=.42*s
+   for(const side of ['R','L']){
+     const hit=Math.max(0,side==='R'?s:-s)
+     arm(f,side,.52+hit*[1.06,1.88,.84][v],.17+hit*(v===2?.76:0),1.94-1.8*hit)
+   }
+   f.bone.head.rotation.y=-.32*s
+   shout(f,rise)
+ },
+ 'Drum solo'(f,t,v){
+   const beat=t*[3,4,2][v],s=sin(beat*PI)
+   squat(f,.24+.15*wave(beat),.15)
+   for(const side of ['R','L']){
+     const lift=v===2?wave(beat):.5+.5*(side==='R'?s:-s)
+     arm(f,side,.65+lift*(v===2?1.48:.46),.25+(v===1?.42:0),.32+lift*.95)
+   }
+   f.bone.chest.rotation.set(.2,.28*s,0)
+   f.bone.head.rotation.x=.3*wave(beat)
+ },
+ 'Moon bounce'(f,t,v){
+   const b=(t*1.25)%1,h=Math.max(0,1-((b-.5)/.32)**2)
+   squat(f,.43*(1-ease(Math.min(b,1-b)/.18)),.1)
+   f.bone.hips.position.y+=.27*h
+   for(const side of ['R','L']){
+     const single=v===1&&side==='L'
+     arm(f,side,.24+(single?0:2.5*h),.25+(v===2?1.32*h:0),.24)
+     if(h>0)leg(f,side,single?.84*h:.18*h,v===2?.42*h:.1,.94*h)
+   }
+   shout(f,h)
+ },
+ Surf(f,t,v){
+   const sway=sin(t*3.6),tilt=v===1?-sway:sway
+   squat(f,.36+.17*sway,.26)
+   f.bone.hips.position.x=.12*tilt
+   f.bone.chest.rotation.set(v===2?.35:.09,.48*tilt,-.24*tilt)
+   f.bone.head.rotation.y=-.58*tilt
+   arm(f,'R',.18,1.4+.44*tilt,v===1?1.2:.18)
+   arm(f,'L',.18,1.4-.44*tilt,v===2?1.2:.18)
+ },
+ Windmill(f,t,v){
+   const a=t*5*(v===1?-1:1)
+   squat(f,.17+.12*wave(t*1.6),.14)
+   for(const side of ['R','L']){
+     const b=a+(v!==2&&side==='L'?PI:0)
+     arm(f,side,1.2+1.64*cos(b),.76+.55*sin(b),.25)
+   }
+   f.bone.chest.rotation.y=.34*sin(a)
+   f.bone.head.rotation.z=.15*cos(a)
+ },
+ 'Victory march'(f,t,v){
+   const s=sin(t*PI*2.5)
+   for(const side of ['R','L']){
+     const k=side==='R'?s:-s,lift=Math.max(0,k)
+     leg(f,side,lift*(v===1?1.14:.86),.08,lift*(v===1?.42:1.22))
+     arm(f,side,v===2?2.32-.4*k:.6-k,.23,v===2?.28:1.02)
+   }
+   f.bone.hips.position.x=.08*s
+   f.bone.chest.rotation.y=.21*s
+   f.bone.head.rotation.x=-.14
+ },
+ Disco(f,t,v){
+   const b=t*2,side=(Math.floor(b/4)+v)%2?-1:1,up=snap(b)%2,beat=wave(b/2)
    const hit=up<=1?up:2-up
    squat(f,.12+.2*beat,.13)
    f.bone.hips.position.x=.07*side*sin(b*PI);f.bone.hips.rotation.y=.25*side*sin(b*PI)
    const [a,o]=side>0?['R','L']:['L','R']
-   arm(f,a,mix(.5,2.9,hit),mix(-.55,.52,hit),.12);hip(f,o)
+   arm(f,a,mix(.5,2.9,hit),mix(-.55,.52,hit),.12);if(v===2)arm(f,o,2.5-hit*2,.48,.2);else hip(f,o)
    f.bone.chest.rotation.z=side*mix(.12,-.16,hit);f.bone.head.rotation.set(mix(.25,-.22,hit),side*mix(.35,-.5,hit),0);shout(f,hit)
  },
- Robot(f,t){
-   const b=t*2.4,s=snap(b,.16),i=Math.floor(s),k=s-i
+ Robot(f,t,v){
+   const b=t*2.4,s=snap(b+v,[.16,.32,.09][v]),i=Math.floor(s),k=s-i
    const pose=n=>[[1.57,.05,0,.05,1.57,.05,1.57,.35],[0,1.45,1.57,.6,0,1.45,0,-.35],[1.57,.05,1.57,-.2,.0,1.45,1.57,.0],[.1,1.45,0,.5,1.57,0,0,.5]][((n%4)+4)%4]
    const p=pose(i).map((v,j)=>mix(v,pose(i+1)[j],k)),shake=.012*sin(t*55)*(1-k)*(k<.02?1:0)
    squat(f,.1+.08*(i%2),.1)
@@ -76,15 +150,15 @@ const dances={
    f.bone.armL.rotation.set(-p[4]+shake,0,p[5]);f.bone.elbowL.rotation.set(-p[6],0,0)
    f.bone.chest.rotation.y=p[7]*.9;f.bone.head.rotation.y=-p[7]*1.6;f.bone.head.rotation.z=p[3]*.25
  },
- 'Air guitar'(f,t){
+ 'Air guitar'(f,t,v){
    const b=t*2.1,strum=sin(b*2*PI),lean=wave(b/4)
    squat(f,.34+.08*wave(b),.3)
    f.bone.chest.rotation.set(-.12-.22*lean,-.22,.1);f.bone.head.rotation.set(.12+.32*wave(b*1)-.25*lean,.12,.1*strum)
-   arm(f,'R',.42+.24*strum,.16,1.25,.75);arm(f,'L',.9,.66+.08*sin(b*3),1.05+.13*sin(b*5),.1)
+   arm(f,'R',.42+[.24,.42,.16][v]*strum,.16,1.25,.75);arm(f,'L',[.9,1.52,.52][v],.66+.08*sin(b*3),1.05+.13*sin(b*5),.1)
    f.bone.legR.rotation.y=.12*strum;shout(f,lean)
  },
- Flex(f,t){
-   const b=t*1.15,s=snap(b,.3),i=Math.floor(s),k=s-i,pump=.09*Math.max(0,sin(t*9))
+ Flex(f,t,v){
+   const b=t*1.15,s=snap(b+v,.3),i=Math.floor(s),k=s-i,pump=.09*Math.max(0,sin(t*9))
    const poses=[[.05,1.52,2.15,0],[.6,.5,1.35,.5],[.05,1.52,2.15,-.3]],p=poses[i%3].map((v,j)=>mix(v,poses[(i+1)%3][j],k))
    squat(f,.16+.05*wave(t*2),.2)
    for(const side of ['R','L']){
@@ -94,21 +168,21 @@ const dances={
    }
    f.bone.chest.rotation.set(-.08,p[3]*.7,0);f.bone.head.rotation.set(-.05,p[3]*-1.1+.3*sin(t*2),0);f.bone.chest.scale.setScalar(1+pump*.3)
  },
- Spin(f,t){
+ Spin(f,t,v){
    const b=(t/2.1)%1,turn=ease((b-.16)/.5),jump=Math.max(0,sin((b-.16)/.5*PI)),land=ease((b-.66)/.1)
    squat(f,b<.16?.5*ease(b/.16):.5*(1-ease((b-.16)/.08))+.3*land*(1-ease((b-.85)/.15)),.12+.1*land)
    if(b>.16&&b<.66)f.bone.hips.position.y+=.3*jump
-   f.bone.hips.rotation.y=turn*PI*4
+   f.bone.hips.rotation.y=turn*PI*[4,-4,2][v]
    const tuck=Math.min(1,jump*2)
    arm(f,'R',mix(.2,1.1,tuck),mix(.3,.2,tuck)+land*2.1,mix(.4,2,tuck)*(1-land)+.1);arm(f,'L',mix(.2,1.1,tuck),mix(.3,.2,tuck)+land*2.1,mix(.4,2,tuck)*(1-land)+.1)
    f.bone.head.rotation.x=-.2*land;shout(f,land);f.bone.dangle.rotation.x=.5*jump
  },
- Shuffle(f,t){
+ Shuffle(f,t,v){
    const b=t*2.1,s=sin(b*PI),c=Math.abs(sin(b*PI))
-   f.bone.hips.position.x=.2*sin(b*PI/2);f.bone.hips.position.y+=.055*c
+   f.bone.hips.position.x=[.2,-.16,.09][v]*sin(b*PI/2);f.bone.hips.position.y+=.055*c
    f.bone.hips.rotation.set(.05,.3*s,-.05*s)
    leg(f,'R',Math.max(0,s)*.75,.1,Math.max(0,s)*1.15);leg(f,'L',Math.max(0,-s)*.75,.1,Math.max(0,-s)*1.15)
-   arm(f,'R',.75-.75*s,.32,1.6);arm(f,'L',.75+.75*s,.32,1.6)
+   arm(f,'R',(v===2?1.8:.75)-.75*s,.32,1.6);arm(f,'L',.75+.75*s,.32,1.6)
    f.bone.chest.rotation.set(.08,-.42*s,.05*s);f.bone.head.rotation.set(.1*c,.2*s,.12*s)
  }
 }
@@ -166,6 +240,7 @@ export function act(f,move,t,options={}){
  rest(f)
  const dance=dances[move]??others[move]
  if(!dance)idle(f,t,options)
+ else if(dances[move])dance(f,t,phrase(f,move,t))
  else dance(f,t,options)
  life(f,t,options.seed)
 }

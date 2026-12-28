@@ -93,6 +93,59 @@ export const skins=[
  {name:'Tiger',color:'#ff9d2e',shine:80,paint(x,y,z){
    const n=Math.sin(y*13+cloud(x*2.300+1,y*2,z*2.300)*11)
    return mix(black,mix([255,140,26],[255,196,92],.5+.5*y),step(-.45,-.2,n))
+ }},
+ {name:'Mike',color:'#a6d647',glass:'#cdffed',core:.935,shine:95,paint(x,y,z){
+   // Wrap the photographed design around the resin core.
+   const lime=mix([57,142,61],[205,235,85],.5+.45*z-.06*y)
+   const u=Math.atan2(x,z),v=Math.asin(Math.max(-1,Math.min(y,1)))
+   const d=Math.acos(Math.min(1,y*Math.sin(.57)+z*Math.cos(.57)))
+   if(d<.71){
+     const ray=Math.atan2(y-.54,x)
+     if(Math.hypot(x-.095,y-.64)<.046&&z>0)return white
+     if(d<.171)return [14,24,35]
+     if(d<.32){
+       const streak=.5+.19*Math.sin(43*ray)+.12*Math.sin(93*ray+8*d)
+       return mix([8,37,55],[35,210,220],streak*step(.32,.27,d))
+     }
+     if(d<.335)return [17,61,64]
+     if(d<.638)return mix(white,[168,183,155],step(.48,.65,d))
+     return mix([43,99,39],lime,step(.648,.708,d))
+   }
+   const top=-.245+.12*u*u,low=-.965+.81*u*u
+   if(Math.abs(u)<1.05&&v<top+.05&&v>low-.072){
+     if(v>top||v<low)return mix(lime,[24,60,29],.55)
+     const tooth=Math.sqrt(Math.max(0,1-((u/.243)-Math.round(u/.243))**2*4))
+     const bottom=Math.sqrt(Math.max(0,1-Math.sin(12*u)**2))
+     if(v<top-.024&&v>top-.064-.104*tooth||v<low+.12*bottom&&Math.abs(u)<.73)return [255,242,198]
+     return v<-.831+.08*Math.cos(6*u)?[192,78,69]:[48,16,31]
+   }
+   return lime
+ }},
+ {name:'Crystal',color:'#9aebff',shine:210,glass:'#98edff',paint(x,y,z){
+   return mix([16,110,199],white,Math.abs(Math.sin(Math.atan2(z,x)*5+4*y)))
+ }},
+ {name:'Sunburst',color:'#ffb540',shine:175,glass:'#ff9f65',paint(x,y,z){
+   return Math.hypot(x,y)<.58+.25*Math.cos(5*Math.atan2(x,y))?[255,225,47]:[231,54,18]
+ }},
+ {name:'Jade',color:'#4bf691',shine:165,glass:'#a1ffcc',paint(x,y,z){
+   return mix([2,67,62],[96,255,153],.5+.5*Math.sin(y*14+cloud(x*3,y,z*3)*9))
+ }},
+ {name:'Comet',color:'#ff62cd',shine:170,paint(x,y,z){
+   const a=3*Math.atan2(z,x)+8*y
+   return mix([35,9,88],mix([245,34,181],[67,255,243],.5+.5*Math.sin(a)),step(-.4,.4,Math.cos(a)))
+ }},
+ {name:'Racing',color:'#fa2940',shine:150,paint(x,y,z){
+   const u=Math.abs(y+.23*x)
+   if(u>.33)return u<.39?white:[224,12,43]
+   return (Math.floor((Math.atan2(z,x)/tau+1)*24)+Math.floor((y+.23*x)*6))%2?white:black
+ }},
+ {name:'Pearl',color:'#f5dae8',shine:210,paint(x,y,z){
+   const u=cloud(x*3,y*3,z*3)*8
+   return [0,2,4].map(k=>207+47*Math.sin(u+k))
+ }},
+ {name:'Zenith',color:'#73ffce',shine:170,paint(x,y,z){
+   const d=Math.abs(y-.36*Math.sin(4*x+z*2))
+   return mix([11,15,60],mix([82,255,187],[185,53,255],step(-1,1,x)),Math.exp(-6*d))
  }}
 ]
 // Finger holes as x and y offsets and a radius, on a ball of radius .185.
@@ -119,11 +172,14 @@ export function picture(i,size=96){
    const x=(j%size+.5)/size*2-1,up=1-(Math.floor(j/size)+.5)/size*2,r=Math.hypot(x,up)
    if(r>=1)continue
    const out=Math.sqrt(1-r*r),y=up*cos+out*sin,z=out*cos-up*sin
-   let color=paint(x,y,z)
-   if(z>0&&holes.some(([a,b,s])=>Math.hypot(x*.185-a,y*.185-b)<s))color=black
+   const glass=skins[i].glass,core=skins[i].core??.69
+   const inside=glass&&r<core
+   let color=inside?paint(x/core,up/core,Math.sqrt(1-(r/core)**2)):glass?[174,228,255]:paint(x,y,z)
+   const hole=skins[i].name!=='Mike'&&z>0&&holes.some(([a,b,s])=>Math.hypot(x*.185-a,y*.185-b)<s)
+   if(hole)color=black
    const light=Math.max(0,-.45*x+.6*up+.66*out),spot=Math.pow(light,shine*.35)*190
-   const shade=.38+.72*light-.25*Math.pow(r,6)
-   img.data.set([...color.map(v=>v*shade+spot),255*Math.min(1,(1-r)*size/2.500)],j*4)
+   const shade=inside ? .68+.4*light:.38+.72*light-.25*Math.pow(r,6)
+   img.data.set([...color.map(v=>v*shade+spot),(glass&&!inside&&!hole?75+165*r**8:255)*Math.min(1,(1-r)*size/2.500)],j*4)
  }
  c.putImageData(img,0,0)
  pictures.set(key,canvas)

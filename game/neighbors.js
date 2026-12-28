@@ -1,3 +1,4 @@
+import {dressBall} from './glass.js'
 import * as T from 'three'
 import {vinyl} from './sculpt.js'
 import {figure} from './figure.js'
@@ -144,7 +145,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      get taken(){return live?.id},
      // Gives the lane to a real person, or back to a regular.
      seat(id,at){
-       if(live&&(live.id!==id||!at)){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live=null;queue.length=0;last=-1;projectile.material=shirt}
+       if(live&&(live.id!==id||!at)){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live=null;queue.length=0;last=-1;dressBall(projectile,null,shirt)}
        if(!at){this.invite(this.regular??cast[index%cast.length]);return}
        const p=at.player
        if(!live){live={id,shot:null,rack:freshRack(),began:0,look:null,name:null,tag:tagFor(p.name)};scene.add(live.tag);live.name=p.name}
@@ -154,7 +155,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        if(guest){scene.remove(guest.group);guest.dispose()}
        guest=figure(p.look,{name:p.name,hand:p.hand,detail:.8})
        scene.add(guest.group)
-       projectile.material=ball.material(p.skin)
+       dressBall(projectile,p.skin,ball.material(p.skin))
      },
      throw(shot){if(live)queue.push(shot)},
      invite(regular){
@@ -237,7 +238,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      b.visible=id!==undefined&&(index!==0||looking)
      if(!b.visible)return
      const shell=b.children[0]
-     shell.material=ball.material(id);shell.userData.ball=id
+     dressBall(shell,id,ball.material(id));shell.userData.ball=id
      b.position.set(0,.63,index===0?.38+.86*t:1.24+.39*index)
      b.rotation.x=-.96+(index===0?(t-1)*4.6:0)
    })
