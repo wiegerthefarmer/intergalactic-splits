@@ -3,8 +3,8 @@ import {skins,picture} from './skins.js'
 import {cleanLook,dealLook} from './looks.js'
 import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
-import {progressOf,grant} from './progress.js'
-import {unlocked,worn,starsNeeded,moreStars} from './unlocks.js'
+import {progressOf,grant,buy} from './progress.js'
+import {unlocked,worn,balance,priceOf,tag,tagged,offer,affordable} from './unlocks.js'
 const key='neon-lanes.players',limit=12,seats=4
 const $=s=>document.querySelector(s)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
@@ -40,6 +40,25 @@ export const lastLineup=()=>load().lineup
 export function savedBowler(name){
  const {lineup,known}=load()
  return lineup.find((p,i)=>same(p.name||'Player '+(i+1),name))??known.find(p=>same(p.name,name))
+}
+// A button for every ball. One that is not theirs yet shows its price, and takes
+// one tap to ask and another to buy.
+export function ballButtons({who,skin,face,pick}){
+ const record=progressOf(who),open=unlocked(record),all=[]
+ skins.forEach((s,id)=>{
+  const b=document.createElement('button'),item='skin:'+s.name,locked=id!==skin&&!open(item),label=document.createElement('span')
+  const quiet=()=>{label.textContent=locked?tag(item):s.name;b.classList.remove('asking')}
+  b.type='button';b.append(face(id),label);b.setAttribute('aria-pressed',String(id===skin));quiet()
+  if(locked){b.classList.add('locked');b.classList.toggle('sale',priceOf(item).sale);b.setAttribute('aria-label',s.name+' ball, '+tagged(item)+'. You have '+balance(record))}
+  b.onclick=()=>{
+   if(!locked){pick(id);return}
+   if(b.classList.contains('asking')&&affordable(record,item)){if(buy(who,item))pick(id);return}
+   all.forEach(other=>other.quiet())
+   b.classList.add('asking');label.textContent=offer(record,item);b.setAttribute('aria-label',s.name+' ball. '+offer(record,item)+(affordable(record,item)?'. Tap again to buy':''))
+  }
+  b.quiet=quiet;all.push(b)
+ })
+ return all
 }
 let noticed=()=>{}
 export const onRemember=action=>{noticed=action}
@@ -197,14 +216,9 @@ export function playerSetup(lineup,start,models,room=()=>seats){
    row.append(...(models?[avatar]:[]),card)
    if(choosing!==i)return row
    const picker=document.createElement('div');picker.className='skins'
-   const record=progressOf(p.name.trim()||input.placeholder),open=unlocked(record)
-   picker.append(...skins.map((skin,id)=>{
-    const locked=id!==p.skin&&!open('skin:'+skin.name)
-    const b=button('',()=>{if(locked)return;p.skin=id;choosing=-1;render();names.querySelectorAll('.ball')[i].focus()})
-    const face=document.createElement('i');face.style.backgroundImage=art(id)
-    b.append(face,locked?'★ '+starsNeeded(record,'skin:'+skin.name):skin.name);if(locked){b.className='locked';b.setAttribute('aria-disabled','true');b.setAttribute('aria-label',skin.name+', locked. '+moreStars(starsNeeded(record,'skin:'+skin.name))+' needed')};b.setAttribute('aria-pressed',String(id===p.skin))
-    return b
-   }))
+   const who=p.name.trim()||input.placeholder
+   picker.append(...ballButtons({who,skin:p.skin,face:id=>{const f=document.createElement('i');f.style.backgroundImage=art(id);return f},
+    pick(id){p.skin=id;choosing=-1;render();names.querySelectorAll('.ball')[i].focus()}}))
    return [row,picker]
   }))
   renderChips()

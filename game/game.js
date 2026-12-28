@@ -1074,7 +1074,7 @@ $('#stroll').onclick=()=>{
  stage().close()
  const setUp=(index,name)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;showChoices()}
  hall({player,theme:themes[theme],sfx,keep:keepBowler,
-   shop:(p,done)=>openLocker(p,{title:'Pro Shop',name:p.name||'Player 1',done}),
+   shop:(p,done)=>openLocker(p,{title:'Pro Shop',name:p.name||'Player 1',done,sfx}),
    sign:(scores,done)=>openProgress([player.name||'Player 1'],modes[0],setUp,scores,done),
    friends:()=>friendsBoard(),bowl:()=>leaveIntro(false),done:showCrew})
 }
