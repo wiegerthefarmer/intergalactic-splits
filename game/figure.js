@@ -52,7 +52,7 @@ const covering=['Cap','Beanie','Cowboy','Propeller']
 function colors(look){
  const skin=colorOf(tones,look.tone),main=colorOf(dyes,look.main),trim=colorOf(dyes,look.trim),legs=colorOf(dyes,look.legs),dye=colorOf(dyes,look.dye)
  const hide={color:skin,gloss:0,pattern:look.kind==='Yeti'||look.kind==='Cat'?patterns.fur:patterns.felt}
- if(look.kind==='Robot')hide.gloss=1
+ if(look.kind==='Robot')Object.assign(hide,{gloss:.85,hard:true,pattern:0})
  return {skin,main,trim,legs,dye,hide,
    cloth:{color:main,tone:trim,gloss:.1,pattern:patterns[look.pattern]},
    plain:{color:main,gloss:.1},edge:{color:trim,gloss:.14},
@@ -73,12 +73,12 @@ function faceOf(look){
  const line=x=>y+curl*(x/w)**2
  const f=(x,py)=>Math.max(height(x,py),Math.abs(x)<w&&py<line(x)+.02&&py>y-deep-.02?plate(x):0)
  // How skin follows the jaw and the corners of the mouth. The jaw takes the
- // lower lip along whole, and less of the chin.
- const flesh=([px,py,pz])=>{
+ // lower lip along whole, and less of the chin. Tin keeps its shape.
+ const tin=look.kind==='Robot',flesh=([px,py,pz])=>{
    const u=px/w,front=smooth(pz,-.02,.1),round=Math.max(0,1-u*u)**.5,top=line(px),low=top-deep*round,under=Math.max(0,low-py)
    const broad=mix(round,Math.exp(-.5*u*u),smooth(under,0,.13))
-   const jaw=front*(py>=top?0:py>low?round*(top-py)/Math.max(.001,top-low):broad*mix(1,.3,smooth(under,0,.2)))
-   const near=pz<.08?0:1-smooth(Math.hypot(u,(py-y+deep/2)/(.09+deep/2)),1,1.7),corner=near*Math.min(1.2,u*u)*(1-.85*smooth(top-py,.03,.15))
+   const jaw=front*(py>=top?0:py>low?round*(top-py)/Math.max(.001,top-low):broad*mix(1,tin?0:.3,smooth(under,0,tin?.1:.2)))
+   const near=pz<.08?0:1-smooth(Math.hypot(u,(py-y+deep/2)/(.09+deep/2)),1,tin?1.25:1.7),corner=near*Math.min(1.2,u*u)*(1-.85*smooth(top-py,.03,.15))
    return [[id.head,1-jaw-corner],[id.jaw,jaw],[id[px<0?'cornerR':'cornerL'],corner]]
  }
  const face={clay,f,plate,line,flesh,mouth:{y,w,curl,deep,near},eye:packed.eye,nose:packed.nose,brow:packed.brow}
@@ -86,13 +86,18 @@ function faceOf(look){
  return face
 }
 // Skin with a little life in it: flushed cheeks, shaded creases and a dark mouth.
-function complexion({clay},skin,her,stubble){
- const base=new T.Color(skin),flush=base.clone().lerp(new T.Color('#e8402f'),.55),deep=new T.Color('#4e0f1b'),c=new T.Color(),tint=.25+.75*smooth(base.getHSL({}).l,.05,.5)
+function complexion({clay,eye,nose},skin,her,stubble,kind){
+ const base=new T.Color(skin),flush=base.clone().lerp(new T.Color('#e8402f'),.55),deep=new T.Color({Pumpkin:'#a8480c',Robot:'#10131f',Skeleton:'#1d1220'}[kind]??'#4e0f1b'),hollow=new T.Color('#2a1a28'),warm=['Pin','Robot','Skeleton','Pumpkin'].includes(kind)?.12:1,c=new T.Color(),tint=.25+.75*smooth(base.getHSL({}).l,.05,.5)
  return i=>{
    const [,open,inside,blush]=clay.weights[i],dark=1-open
-   c.copy(base).lerp(flush,blush*(her?.5:.36)*tint)
+   c.copy(base).lerp(flush,blush*(her?.5:.36)*tint*warm)
    if(stubble){const [x,y,z]=clay.points[i],edge=mix(-.2,-.06,smooth(Math.abs(x),.12,.28));c.lerp(stubble,.42*(1-smooth(y,edge-.05,edge+.03))*smooth(z,-.1,.03))}
    c.r*=1-dark*.32;c.g*=1-dark*.5;c.b*=1-dark*.48
+   if(kind==='Skeleton'){
+     // Dark sockets, and a hole for a nose.
+     const [x,y,z]=clay.points[i],a=Math.abs(x)
+     if(z>.08)c.lerp(hollow,Math.max(1-smooth(Math.hypot(a-eye[0],y-eye[1])/eye[3],.98,1.42),1-smooth(Math.hypot((a-.018)/.026,(y+.034)/.042),.75,1.15)))
+   }
    return c.lerp(deep,inside).toArray()
  }
 }
@@ -108,15 +113,11 @@ function headOf(s,look,c,crown){
  const shell=(thick,paint,options)=>s.loft(options?.from?locks.filter(r=>r[0]>options.from):locks,paint,{segs:44,swell:thick,...options,...(face&&{segs:88})})
  const hollow=shade(c.skin,-.75),blush=new T.Color(c.skin).lerp(new T.Color('#ff3c5f'),.1+.2*new T.Color(c.skin).getHSL({}).l).getHexString()
 
- if(face){
-   s.joint((x,y,z,p)=>face.flesh(p))
-   s.clay(face.clay,{...hide,each:complexion(face,c.skin,kind==='Woman',look.beard==='Stubble'&&new T.Color(shade(c.dye,-.2)))});s.joint(id.head)
- }
- else if(kind==='Pumpkin')s.loft(rings,{...hide,gloss:.3},{segs:60,swell:a=>-.034*(1-Math.abs(Math.sin(a*5)))**1.6})
- else s.loft(rings,hide,{segs:seg})
+ s.joint((x,y,z,p)=>face.flesh(p))
+ s.clay(face.clay,{...hide,each:complexion(face,c.skin,kind==='Woman',look.beard==='Stubble'&&new T.Color(shade(c.dye,-.2)),kind)});s.joint(id.head)
 
  // Faces.
- let eyeY=.03,eyeX=.142,brow=true,mouthY=-.17,size=1
+ let eyeY=.03,eyeX=.142,mouthY=-.17
  // Two ball eyes side by side with felt lids. Everything is modelled wide awake,
  // and game/faces.js moves it.
  let rig=null
@@ -144,51 +145,28 @@ function headOf(s,look,c,crown){
    }
    s.joint(id.head)
  }
- const eyeball=()=>{const r=.1*size;eyeX=r*1.05;balls(eyeX,eyeY,f(eyeX,eyeY)-r*.25,r)}
  // Everything a sculpted head needs: eyes, brows, a nose and what is in the mouth.
- const puppet=(her,brows=c.dye)=>{
+ const puppet=(her,brows=c.dye,{nose=true,lining={color:'#5a1220',pattern:patterns.felt},tongue=true,browPaint}={})=>{
    const [ex,ey,ez,er]=face.eye,b=face.brow
    // Hats and headbands push the brows down onto the lids.
    const ceiling=covered||look.hat==='Headband'?hatEdge-.04-b*.5:1
-   brow=false;eyeY=ey;eyeX=ex;mouthY=face.mouth.y
+   eyeY=ey;eyeX=ex;mouthY=face.mouth.y
    balls(ex,ey,ez,er,her)
    for(const side of [-1,1]){
      s.joint(id[side<0?'browR':'browL'])
-     s.tube([[-.052,0],[-.015,.012],[.035,.012],[.085,-.012]].map(([q,rise])=>{const px=side*(ex+q*er/.09),y=Math.min(ceiling+rise*.6,ey+er+.05+rise),ball=(er+.014)**2-(px-side*ex)**2-(y-ey)**2;return [px,y,Math.max(f(px,y)+.004,ball>0?ez+Math.sqrt(ball):0)]}),[b*.7,b,b,b*.45],{...c.fuzz,color:shade(brows,look.dye==='Silver'||look.dye==='Blonde'?-.25:-.08)},{flat:.7,segs:10})
+     s.tube([[-.052,0],[-.015,.012],[.035,.012],[.085,-.012]].map(([q,rise])=>{const px=side*(ex+q*er/.09),y=Math.min(ceiling+rise*.6,ey+er+.05+rise),ball=(er+.014)**2-(px-side*ex)**2-(y-ey)**2;return [px,y,Math.max(f(px,y)+.004,ball>0?ez+Math.sqrt(ball):0)]}),[b*.7,b,b,b*.45],browPaint??{...c.fuzz,color:shade(brows,look.dye==='Silver'||look.dye==='Blonde'?-.25:-.08)},{flat:.7,segs:10})
    }
    s.joint(id.head)
    const browY=Math.min(ceiling,ey+er+.05);Object.assign(rig,{w:face.mouth.w,deep:face.mouth.deep,mouth:face.mouth,brow:[ex,browY,f(ex,browY)],room:covered||look.hat==='Headband'?.05:.11})
    const [ny,nx,nr,nz]=face.nose
-   s.orb(0,ny,f(0,ny)+nz*.42,nx,nr,nz,kind==='Cat'?{...hide,color:'#ff6d8e'}:{...hide,color:shade(c.skin,-.13)},{segs:20})
+   if(nose)s.orb(0,ny,f(0,ny)+nz*.42,nx,nr,nz,kind==='Cat'?{...hide,color:'#ff6d8e'}:{...hide,color:shade(c.skin,-.13)},{segs:20})
    const {w,deep}=face.mouth,back=x=>face.plate(x)-.024,low=x=>face.line(x)-deep*Math.max(0,1-(x/w)**2)**.5
    s.joint((x,y,z,p)=>face.flesh(p))
-   s.sheet(6,22,(v,u)=>{const x=(u*2-1)*w*.98;return [x,mix(low(x)-.004,face.line(x)+.02,v),mix(f(x,low(x)-.03),back(x),.35+.65*v)-.1]},{color:'#5a1220',pattern:patterns.felt})
-   s.joint(()=>[[id.jaw,.8],[id.head,.2]]);s.orb(0,low(0)+.03,f(0,low(0)-.035)-.066,w*.5,.04,.05,{color:'#e0606c',pattern:patterns.felt},{segs:16})
+   s.sheet(6,22,(v,u)=>{const x=(u*2-1)*w*.98;return [x,mix(low(x)-.004,face.line(x)+.02,v),mix(f(x,low(x)-.03),back(x),.35+.65*v)-.1]},lining)
+   s.joint(()=>[[id.jaw,.8],[id.head,.2]]);if(tongue)s.orb(0,low(0)+.03,f(0,low(0)-.035)-.066,w*.5,.04,.05,{color:'#e0606c',pattern:patterns.felt},{segs:16})
    s.joint(id.head)
-   if(mood==='Goofy')for(const side of [-1,1])s.orb(side*.024,face.line(0)-.006,back(0)-.004,.023,.034,.012,{color:'#fbf8f0'},{segs:10})
+   if(mood==='Goofy'&&tongue)for(const side of [-1,1])s.orb(side*.024,face.line(0)-.006,back(0)-.004,.023,.034,.012,{color:'#fbf8f0'},{segs:10})
  }
- const mouth=()=>on('mouth',()=>{
-   const y=mouthY,lip={color:gum,gloss:.3}
-   const grin=(w,deep,curl)=>{
-     const top=x=>y+curl*(x/w)**2,low=x=>top(x)-deep*(1-(x/w)**2)**.5
-     patch(-w,w,low,top,lip,{lift:.007,cols:18,rows:6})
-     return [top,low]
-   }
-   if(mood==='Happy'){
-     const [top,low]=grin(.135,.115,.042)
-     patch(-.115,.115,x=>Math.max(low(x),top(x)-.036),top,white,{lift:.012,cols:14})
-     patch(-.06,.06,x=>low(x)+.002,x=>low(x)+.036*(1-(x/.06)**2),{color:'#ff6f7d',gloss:.5},{lift:.012})
-   }else if(mood==='Goofy'){
-     const [top,low]=grin(.125,.08,.05)
-     for(const side of [-1,1])patch(side<0?-.043:.003,side<0?-.003:.043,x=>top(x)-.056,x=>top(x)+.002,white,{lift:.015})
-     s.tube([[.062,low(.062)+.03,f(.062,y)+.004],[.066,low(.062)-.015,f(.066,y-.05)+.03],[.066,low(.062)-.062,f(.066,y-.09)+.026]],[.026,.031,.028],{color:'#ff6f7d',gloss:.7},{flat:.5})
-   }else if(mood==='Fierce'){
-     const [top,low]=[x=>y-.008-.03*(x/.12)**2,x=>y-.066-.03*(x/.12)**2]
-     patch(-.12,.12,low,top,lip,{lift:.007})
-     for(let i=0;i<6;i++)patch(-.107+i*.036,-.074+i*.036,x=>low(x)+.009,x=>top(x)-.009,white,{lift:.012,cols:3})
-   }else if(mood==='Cool')s.tube([-.075,-.02,.05,.105].map((x,i)=>[x,y+[-.018,-.026,-.008,.032][i],f(x,y)+.004]),[.011,.015,.013,.009],{color:shade(c.skin,-.62)})
-   else s.orb(.0,y-.02,f(0,y)-.002,.03,.036,.014,lip)
- })
  if(adult(look)){
    const her=kind==='Woman'
    puppet(her)
@@ -209,18 +187,11 @@ function headOf(s,look,c,crown){
    }
    for(const x of [-.075,0,.075])s.tube([[x,.215,f(x,.215)],[x*1.05,.29,f(x,.285)-.004]],[.02,.01],{color:shade(c.skin,-.45)},{flat:.6})
  }else if(kind==='Robot'){
-   brow=false
-   patch(-.262,.262,()=>-.215,()=>.215,{color:'#0c1020',gloss:1},{lift:.012,cols:20})
-   const lamp={color:shade(c.trim,.28),glow:1.15}
-   on('eyes',()=>{for(const side of [-1,1]){
-     const x=side*.125
-     const [low,top]={Happy:[u=>.0+.065*(1-u*u)**.5,u=>.0+.1*(1-u*u)**.5+.016],Cool:[()=>.018,()=>.07],Fierce:[()=>-.01,u=>.055+side*u*.052],Goofy:side>0?[u=>.04-.062*(1-u*u)**.5,u=>.04+.062*(1-u*u)**.5]:[()=>.018,()=>.052],Sleepy:[u=>.03-.034*(1-u*u)**.5,u=>.052-.034*(1-u*u)**.5]}[mood]
-     patch(x-.062,x+.062,v=>low((v-x)/.0621),v=>top((v-x)/.0621),lamp,{lift:.018,cols:12})
-   }})
-   on('mouth',()=>{
-     const bars=[.4,.75,1,.6,.9,.5,.3]
-     bars.forEach((h,i)=>{const x=(i-3)*.034,bend=mood==='Fierce'?-.004*(i-3)**2:.005*(i-3)**2;patch(x-.012,x+.012,()=>-.125+bend-h*.032,()=>-.125+bend+h*.032,lamp,{lift:.018,cols:2})})
-   })
+   // A tin toy with a lit mouth.
+   const lamp={color:shade(c.trim,.28),glow:1.15},steel={color:shade(c.skin,-.4),gloss:1,hard:true}
+   puppet(false,c.dye,{nose:false,lining:{...lamp,glow:.85},tongue:false,browPaint:steel})
+   s.orb(0,-.03,f(0,-.03)+.012,.034,.034,.03,lamp,{segs:16})
+   for(const side of [-1,1]){const [ex,ey,,er]=face.eye;s.tube(Array.from({length:25},(_,i)=>{const a=i/24*Math.PI*2,x=side*ex+Math.cos(a)*(er+.014),y=ey+Math.sin(a)*(er+.014);return [x,y,f(side*ex,ey)+.004]}),[.014,.014],steel,{segs:8,steps:30})}
    for(const side of [-1,1]){
      s.tube([[side*.31,0,0],[side*.375,0,0]],[.095,.08],c.edge,{blunt:false,segs:16});s.orb(side*.378,0,0,.035,.05,.05,c.glow)
      for(const y of [-.25,.25])s.orb(side*.262,y,.262,.017,.017,.012,{color:shade(c.skin,-.35),gloss:1},{segs:8})
@@ -234,19 +205,13 @@ function headOf(s,look,c,crown){
    }})
    for(const [x,y,r] of [[-.29,.24,.03],[-.22,.31,.02],[.31,.21,.024]])s.orb(x,y,f(x,y)-.01,r,r,.012,{color:shade(c.skin,-.28)})
  }else if(kind==='Skeleton'){
-   brow=false
-   const socket={color:'#1a1020',gloss:.1},spark={color:shade(c.trim,.2),glow:1.2}
-   for(const side of [-1,1]){
-     const x=side*.137,tilt=mood==='Fierce'?side*.045:0
-     patch(x-.095,x+.095,v=>.02-.098*(1-((v-x)/.0951)**2)**.5,v=>.02+tilt*(v-x)/.095*side*side+(mood==='Sleepy'||mood==='Cool'?.03:.092)*(1-((v-x)/.0951)**2)**.5,socket,{cols:18,rows:8})
-     on('eyes',()=>s.orb(x,-.004,f(x,0)+.002,.032,.034,.02,spark))
-     patch(side<0?-.036:.004,side<0?-.004:.036,x=>-.125,x=>-.07-Math.abs(x)*.6,socket)
-     s.orb(side*.262,-.1,f(.262,-.1)-.028,.07,.032,.04,hide,{turn:[0,side*.7,side*.2]})
-   }
-   on('mouth',()=>{
-     patch(-.165,.165,x=>-.268+.9*x*x,x=>-.178+.9*x*x,socket,{cols:16})
-     for(let i=0;i<7;i++){const x=(i-3)*.043;for(const row of [0,1])s.orb(x,-.2-row*.043+.9*x*x,f(x,-.21)+.006,.0195,.022,.012,{color:'#fffdf2',gloss:.7},{segs:8})}
-   })
+   const socket={color:'#1a1020',gloss:.1}
+   puppet(false,shade(c.skin,-.45),{nose:false,lining:{color:'#1d1220'},tongue:false})
+   // Teeth along both lips, which meet when the jaw shuts.
+   const {deep,w}=face.mouth
+   s.joint((x,y,z,p)=>face.flesh([p[0],p[1]>face.line(p[0])-deep*.4?face.line(p[0]):face.line(p[0])-deep*Math.max(0,1-(p[0]/w)**2)**.5-.001,p[2]]))
+   for(let i=0;i<7;i++){const x=(i-3)*w*.265,low=face.line(x)-deep*Math.max(0,1-(x/w)**2)**.5;for(const y of [face.line(x)+.004,low-.004])s.orb(x,y,face.plate(x)+.004,w*.138,.03,.015,{color:'#fffdf2',gloss:.6,hard:true},{segs:10})}
+   s.joint(id.head)
    s.tube([[.12,.31,f(.12,.31)],[.17,.25,f(.17,.25)+.003],[.15,.2,f(.15,.2)+.003],[.2,.15,f(.2,.15)+.003]],[.007,.004],socket,{segs:5})
  }else if(kind==='Yeti'){
    puppet(false,'#f4f8ff')
@@ -254,32 +219,20 @@ function headOf(s,look,c,crown){
    on('jaw',()=>{for(const side of [-1,1]){const x=side*.12,y=face.line(x)-face.mouth.deep*.85;s.tube([[x,y-.012,f(x,y-.03)-.002],[x,y+.045,f(x,y-.03)+.006]],[.021,.004],{color:'#fbf8f0'})}})
    for(const side of [-1,1])s.tube([[side*.27,.21,0],[side*.42,.3,.01],[side*.46,.44,.05]],[.065,.047,.006],{color:'#f4e2b8',gloss:.5,pattern:patterns.ribs})
  }else if(kind==='Pumpkin'){
-   brow=false
-   const fire={color:'#ffd34d',glow:1.15}
-   on('eyes',()=>{for(const side of [-1,1]){
-     const x=side*.16,k=v=>(v-x)*side/.09
-     const cut={Happy:[()=>-.02,v=>.12-.13*Math.abs(k(v))],Goofy:side>0?[v=>.04-.08*(1-Math.min(1,k(v)**2))**.5,v=>.04+.08*(1-Math.min(1,k(v)**2))**.5]:[()=>-.01,()=>.035],Fierce:[v=>-.03+.03*k(v)**2,v=>.035+.06*k(v)],Cool:[()=>.0,()=>.055],Sleepy:[v=>.03-.045*(1-Math.min(1,k(v)**2))**.5,()=>.036]}[mood]
-     patch(x-.09,x+.09,...cut,{color:'#5a2208'},{lift:.004,cols:14});patch(x-.074,x+.074,v=>cut[0](v)+.01,v=>Math.max(cut[0](v)+.01,cut[1](v)-.014),fire,{lift:.013,cols:14})
-   }})
-   on('mouth',()=>{
-     const curve=mood==='Fierce'?-1.1:1.5,teeth=x=>.024*(Math.abs((x*13+20.5)%2-1)>.5),w=.225
-     for(const [k,paint,lift] of [[0,{color:'#5a2208'},.004],[.012,fire,.014]])patch(-w+k,w-k,x=>-.2+curve*x*x-.045*(1-(x/w)**2)**.5+k,x=>Math.max(-.2+curve*x*x-.045*(1-(x/w)**2)**.5+k,-.165+curve*x*x-teeth(x)+.03*(1-(x/w)**2)-k),paint,{lift,cols:48})
-     patch(-.028,.028,()=>-.085,x=>-.035-Math.abs(x)*1.7,fire,{lift:.012})
-   })
+   const fire={color:'#ffcf3d',glow:1.1},{deep,w}=face.mouth
+   puppet(false,shade(c.skin,-.6),{nose:false,lining:fire,tongue:false})
+   patch(-.034,.034,()=>-.062,x=>-.006-Math.abs(x)*1.6,fire,{lift:.006,cols:8})
+   // Square teeth, cut from the shell.
+   s.joint((x,y,z,p)=>face.flesh([p[0],p[1]>face.line(0)-deep*.45?face.line(p[0]):face.line(p[0])-deep*Math.max(0,1-(p[0]/w)**2)**.5-.001,p[2]]))
+   const tooth=(x,y,to)=>s.tube([[x,y,face.plate(x)-.012],[x,to,face.plate(x)-.012]],[.026,.024],{...hide,color:shade(c.skin,-.06)},{flat:.55,segs:8})
+   for(const x of [-.115,.1])tooth(x,face.line(x)+.02,face.line(x)-.03)
+   tooth(.0,face.line(0)-deep-.02,face.line(0)-deep+.032)
+   s.joint(id.head)
    if(!covered)s.tube([[0,.24,0],[.012,.35,0],[.07,.43,.02]],[.062,.04,.045],{color:'#5c7a2c',pattern:patterns.ribs})
  }else if(kind==='Pin'){
-   eyeX=.118;eyeY=.1;size=.88;mouthY=-.085;eyeball();mouth()
-   for(const y of [-.335,-.27])s.loft(rings.filter(r=>r[0]>y-.002&&r[0]<y+.046).map(([a,w,d,z,p])=>[a,w+.004,d+.004,z,p]),{color:'#e6202f',gloss:.6},{open:true})
+   puppet(false)
+   for(const y of [-.35,-.295])s.loft([0,.012,.024,.034].map((h,i)=>{const r=f(0,y+h)+(i%3?.013:.004);return [y+h,r,r,0,2]}),{color:'#e6202f',gloss:.6},{open:true})
  }
- if(brow){
-   const lift={Happy:.05,Cool:.012,Fierce:-.012,Goofy:.055,Sleepy:.035}[mood],tilt={Happy:-.012,Cool:.012,Fierce:.062,Goofy:0,Sleepy:-.034}[mood]
-   const paint=kind==='Human'?{color:shade(c.dye,-.25),gloss:.3}:{color:shade(c.skin,-.62),gloss:.2}
-   for(const side of [-1,1]){
-     const odd=mood==='Goofy'&&side>0?.035:0,y=eyeY+.098*size+lift+odd
-     s.tube([[-.064,-tilt*.6],[0,.018],[.068,tilt]].map(([x,up])=>{const px=side*(eyeX+x);return [px,y+up,f(px,Math.min(.33,y+up))+.008]}),[.021,.025,.011],paint,{flat:.7})
-   }
- }
-
  // Hair grows from a hairline that dips at the sides and falls to the nape.
  // Below it the hair sinks out of sight, further where a sculpted face is slimmer.
  const sunk=y=>face?mix(.14,.035,smooth(y,-.22,.04)):.03
@@ -750,7 +703,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    if(top==='Varsity')label(name[0].toUpperCase(),{y:mid+.03*tall,x:.115*W,wide:.13*W,tall:.13*W,ink:c.trim,halo:white})
  }
  return {group,mesh,bone,rest,look,rig:rig&&{...rig,scale:B.head},
-   height:headY+crown*B.head,headSize:B.head,balls:!!faceOf(look)||look.kind==='Pin',reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,chestY:shoulderY,
+   height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,chestY:shoulderY,
    // Where a held ball sits against the palm, in the right wrist's space.
    grip:[ballSize+.05*palm-.012,-.045-.05*palm,.012],handSize:palm,
    dispose(){mesh.geometry.dispose();mesh.skeleton.dispose();for(const l of labels){l.geometry.dispose();l.material.map.dispose();l.material.dispose()}}}

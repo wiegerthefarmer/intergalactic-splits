@@ -33,6 +33,9 @@ class Clay:
         q = self.grid - a - h[..., None] * ab
         if flat is not None: q = q * np.array(flat, np.float32)
         return np.linalg.norm(q, axis=-1) - (ra + (rb - ra) * h)
+    def box(self, at, half, r):
+        q = np.abs(self.grid - np.array(at, np.float32)) - (np.array(half, np.float32) - r)
+        return np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - r
     def both(self, make, k=.03, cut=False):
         for side in (-1, 1): (self.cut if cut else self.add)(make(side), k)
     def sample(self, grid, q):
@@ -110,17 +113,47 @@ builds = {
  'Yeti': dict(base, skull=(.395, .36, .335, .05), jaw=(.35, .21, .29, -.16), eye=.096, eyeY=.06, nose=(.075, .055, .05), noseY=-.05, mouth=.25, mouthY=-.165, brow=.045),
  'Alien': dict(base, skull=(.415, .33, .345, .11), jaw=(.21, .19, .26, -.19), eye=.118, gap=1.2, eyeY=.09, nose=(.028, .022, .026), noseY=-.07, mouth=.15, mouthY=-.175, brow=.02),
 }
-def head(p):
+# Heads that are not foam balls. Each returns the clay before the mouth is cut.
+def pin(c, p):
+    c.add(c.ball((0, .1, 0), (.335, .345, .325))); c.add(c.ball((0, -.32, 0), (.17, .2, .17)), .16)
+    c.add(c.ball((0, p['mouthY']-.01, .16), (p['mouth']*1.12, .15, .15)), .09)
+def pumpkin(c, p):
+    X, Y, Z = np.moveaxis(c.grid, -1, 0); around = np.arctan2(X, Z)
+    c.add(c.ball((0, -.02, 0), (.44, .325, .39)))
+    c.add(c.ball((0, p['mouthY'], .2), (p['mouth']*1.05, .15, .19)), .09)
+    c.d = c.d + .04*(1-np.abs(np.cos(around*5)))**1.5*np.clip(1.25-np.abs(Y+.02)/.34, 0, 1)
+    c.cut(c.ball((0, .35, 0), (.14, .09, .14)), .07)
+def skull(c, p):
+    c.add(c.ball((0, .1, -.015), (.348, .292, .335)))
+    c.add(c.ball((0, -.2, .06), (.225, .2, .25)), .07)
+    c.both(lambda s: c.rod((s*.13, -.085, .275), (s*.315, -.03, .06), .042, .036), .035)
+    c.add(c.ball((0, p['mouthY']-.03, .2), (p['mouth']*1.08, .13, .145)), .06)
+    ex, r = p['eye']*p['gap'], p['eye']
+    c.both(lambda s: c.ball((s*ex, p['eyeY'], .33), (r*1.24, r*1.22, .13)), .03, cut=True)
+    c.both(lambda s: c.rod((s*.014, -.012, .36), (s*.026, -.055, .36), .014, .02, (1, 1, .22)), .012, cut=True)
+def robot(c, p):
+    c.add(c.box((0, .07, 0), (.325, .27, .29), .075)); c.add(c.box((0, -.2, .012), (.285, .15, .285), .06), .022)
+    c.cut(np.abs(c.box((0, .07, 0), (.329, .274, .294), .075) + .004) + np.abs(c.grid[..., 1] + .075) - .012, .01)
+forms = {'Pin': pin, 'Pumpkin': pumpkin, 'Skeleton': skull, 'Robot': robot}
+builds |= {
+ 'Pin': dict(base, eye=.09, gap=1.06, eyeY=.105, nose=(.045, .04, .045), noseY=.0, mouth=.18, mouthY=-.095, brow=.026, ez=.26, deep=.115),
+ 'Pumpkin': dict(base, eye=.1, gap=1.18, eyeY=.075, nose=(.04, .04, .03), noseY=-.03, mouth=.255, mouthY=-.115, brow=.03, ez=.315, deep=.12, faces=3400),
+ 'Skeleton': dict(base, eye=.09, gap=1.42, eyeY=.055, nose=(0, 0, 0), noseY=-.03, mouth=.165, mouthY=-.17, brow=.02, ez=.225, deep=.11, faces=2700),
+ 'Robot': dict(base, eye=.1, gap=1.24, eyeY=.09, nose=(.03, .03, .03), noseY=-.03, mouth=.2, mouthY=-.135, brow=.02, ez=.255, deep=.115, faces=2700),
+}
+def head(p, form=None):
     # A tall dome over a wide mouth that hinges the whole face. Only the left
     # half is sculpted; the game mirrors it. The mouth is open, and the game's joints shut it.
     c = Clay((-.049, -.54, -.42), (.49, .46, .6), .007); X, Y, Z = np.moveaxis(c.grid, -1, 0); r, long = p['eye'], p['long']
     (a, b, d, y), (ja, jb, jd, jy) = p['skull'], p['jaw']
-    c.add(c.ball((0, y, -.013), (a, b, d)))
-    c.add(c.ball((0, jy-long, .055), (ja, jb, jd)), .14)
-    c.add(c.ball((0, p['mouthY']+.035-long, .2), (p['mouth']*1.02, .16, .2)), .09)
-    if p['cheek']: c.both(lambda s: c.ball((s*p['mouth']*1.02, p['mouthY']+.05-long, .2), (p['cheek']*1.1,)*3), .08)
-    ex, ey, ez = r*p['gap'], p['eyeY'], .3 - (p['gap'] - 1.05)*.25
-    my, W, curl, deep = p['mouthY']-long, p['mouth'], .035, .135
+    if form: form(c, p)
+    else:
+        c.add(c.ball((0, y, -.013), (a, b, d)))
+        c.add(c.ball((0, jy-long, .055), (ja, jb, jd)), .14)
+        c.add(c.ball((0, p['mouthY']+.035-long, .2), (p['mouth']*1.02, .16, .2)), .09)
+        if p['cheek']: c.both(lambda s: c.ball((s*p['mouth']*1.02, p['mouthY']+.05-long, .2), (p['cheek']*1.1,)*3), .08)
+    ex, ey, ez = r*p['gap'], p['eyeY'], p.get('ez', .3 - (p['gap'] - 1.05)*.25)
+    my, W, curl, deep = p['mouthY']-long, p['mouth'], .035, p.get('deep', .135)
     line = lambda x: my + curl*(x/W)**2; under = lambda x: line(x) - deep*np.sqrt(np.maximum(0, 1-(x/W)**2))
     skin = c.d.copy()
     def front(x, y):
@@ -129,9 +162,9 @@ def head(p):
         i = solid[-1]; return c.low[2] + c.step*(i + column[i]/(column[i]-column[i+1]))
     # A soft roll around the opening, then the opening itself.
     gap = np.maximum(np.maximum(Y - line(X), under(X) - Y) * .85, np.abs(X) - W*.99)
-    c.add(np.maximum(np.abs(gap) - .016, skin - .008), .014)
+    c.add(np.maximum(np.maximum(np.abs(gap) - .016, skin - .008), .03 - Z), .014)
     c.cut(np.maximum(gap, .08 - Z), .012)
-    v, n, f = c.mesh(2300, lambda q: .8 if q.z > .16 and q.y < .02 and abs(q.x) < W+.05 else .4 if q.z > .05 else .15, half=True)
+    v, n, f = c.mesh(p.get('faces', 2300), lambda q: .8 if q.z > .16 and q.y < .02 and abs(q.x) < W+.05 else .4 if q.z > .05 else .15, half=True)
     # Four masks for the paint: unused, shade in the creases, inside of the mouth, blush.
     calm = c.calm(); shade = np.mean([np.clip(c.sample(calm, v + n*h)/h, 0, 1) for h in (.014, .03, .06)], 0)
     zf = np.array([front(min(abs(x), W), np.clip(y, my-deep, my+.05)) for x, y in v[:, :2]])
@@ -150,7 +183,7 @@ def pack(v, n, f, w=None):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 only = sys.argv[1:]; out = Path(__file__).resolve().parents[2] / 'game/sculpts.js'
 def carve(name):
-    clay, look = head(builds[name]); return dict(pack(*clay), **look)
+    clay, look = head(builds[name], forms.get(name)); return dict(pack(*clay), **look)
 
 if __name__ == '__main__':
     jobs = [name for name in builds if not only or name in only]

@@ -86,29 +86,22 @@ export function express(f,t,{seed=0,part='',shout=0}={}){
  const {bone,rig}=f,mood=moods[f.look.mood]?f.look.mood:'Happy',e=at(reel(mood,part),part?t:t+seed*2.9,part!=='miss')
  // A shout opens the mouth further than the expression does.
  e.open=Math.max(e.open,shout*.9)+e.laugh*.16*Math.sin(t*15)*(.5+.5*Math.sin(t*2.3))
- if(!rig){
-   // A drawn mouth can only stretch.
-   if(part!=='miss')bone.mouth.scale.set(1+.1*e.wide,1+.45*Math.min(1,e.open)*(part?1:.5),1)
-   return
- }
  // Eyes are never quite still, and they blink.
  const beat=t*.8+seed*1.3,n=Math.floor(beat),x=e.x+(dice(n)-.5)*.16,y=e.y+(dice(n+40)-.5)*.1
  const b=(t+seed*1.7)%3.7,shut=b<.17?1-Math.abs(b-.085)/.085:0,again=b>.32&&b<.46&&dice(Math.floor((t+seed*1.7)/3.7))>.7?1:0,blink=Math.min(1,Math.max(shut,again)*1.4)
  for(const side of ['R','L']){
    const s=side==='R'?-1:1,odd=side==='L'?1:-1
    const lid=e.lid+(-.62-e.lid)*blink+y*.35,low=Math.min(1,e.low+.35*blink)
-   if(rig.w){
-     const c=bone['corner'+side].position
-     const pull=Math.max(-1.1,Math.min(1.2,e.smile+odd*e.skew*.5))
-     // A shut mouth needs more of a curve to read as a smile.
-     c.y+=((pull-1)*.036+Math.max(0,1-e.open*1.6)*pull*(pull>0?.042:.02))*rig.scale;c.x+=s*e.wide*(e.wide<0?.06:.03)*rig.scale
-     const browUp=Math.min(rig.room,e.brow+odd*e.arch*.5)-.05
-     bone['brow'+side].position.y+=browUp*rig.scale;bone['brow'+side].position.z+=(browUp<0?-.35:-.12)*browUp*rig.scale
-     bone['brow'+side].rotation.z=s*e.tilt*1.1
-   }
+   const c=bone['corner'+side].position
+   const pull=Math.max(-1.1,Math.min(1.2,e.smile+odd*e.skew*.5))
+   // A shut mouth needs more of a curve to read as a smile.
+   c.y+=((pull-1)*.036+Math.max(0,1-e.open*1.6)*pull*(pull>0?.042:.02))*rig.scale;c.x+=s*e.wide*(e.wide<0?.06:.03)*rig.scale
+   const browUp=Math.min(rig.room,e.brow+odd*e.arch*.5)-.05
+   bone['brow'+side].position.y+=browUp*rig.scale;bone['brow'+side].position.z+=(browUp<0?-.35:-.12)*browUp*rig.scale
+   bone['brow'+side].rotation.z=s*e.tilt*1.1
    bone['lid'+side].quaternion.setFromEuler(angle.set(.95-lid,0,s*e.roll,'ZYX'))
    bone['low'+side].quaternion.setFromEuler(angle.set(-.95*low,0,0,'ZYX'))
    bone['look'+side].quaternion.setFromEuler(angle.set(-y,x-s*e.cross,0,'YXZ'))
  }
- if(rig.w)bone.jaw.position.y+=(1-e.open)*rig.deep*.95*rig.scale
+ bone.jaw.position.y+=(1-e.open)*rig.deep*.95*rig.scale
 }

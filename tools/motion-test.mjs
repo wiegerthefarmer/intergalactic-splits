@@ -60,7 +60,7 @@ for(const look of looks){
      for(const s of ['R','L'])knees=Math.min(knees,new Vector3(1,0,0).applyQuaternion(bone['leg'+s].quaternion).x)
    }
    // Moods come with several expressions, and the lips never pass through each other.
-   if(f.rig?.w){
+   {
      let open=1,shut=-1
      f.group.position.z=0
      for(let t=0;t<20;t+=dt){act(f,'idle',t);tick();const y=(bone.jaw.position.y-f.rest.jaw[1])/f.rig.scale/f.rig.deep;open=Math.min(open,y);shut=Math.max(shut,y)}

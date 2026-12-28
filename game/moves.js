@@ -59,9 +59,7 @@ function squat(f,depth,out=0){
  stand(f,long*sin(out),.12+out*.7)
 }
 function life(f,t,seed=0,part=''){
- const k=(t+seed*1.7)%3.7
  express(f,t,{seed,part,shout:f.shout})
- if(k<.13&&!f.balls)f.bone.eyes.scale.y=Math.max(.06,Math.abs(k-.065)/.065)
  f.bone.dangle.rotation.x+=.05*sin(t*2.6+seed);f.bone.dangle.rotation.z+=.045*sin(t*2+seed)
  if(f.look.hat==='Propeller')f.bone.rotor.rotation.y=t*7
  f.bone.tail.rotation.set(.1*sin(t*1.7),.35*sin(t*2.3+seed),.2*sin(t*1.6))
@@ -299,7 +297,6 @@ const others={
    const a=ease(t/.5),b=ease((t-.65)/.4)
    squat(f,.16*a,.06);f.bone.chest.rotation.x=.34*a;f.bone.head.rotation.set(.38*a,.16*b*sin(t*4.2),0)
    arm(f,'L',.42*a,.05,.12);arm(f,'R',mix(.4*a,1.75,b),mix(.05,-.18,b),mix(.12,1.95,b),.12*b)
-   if(!f.balls)f.bone.eyes.scale.y=1-.8*a;f.bone.mouth.scale.set(1-.35*a,1-.5*a,1)
  },
  Clap(f,t,{seed=0}={}){
    const b=t*2.2+seed*.3,c=wave(b)
