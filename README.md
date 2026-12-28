@@ -45,7 +45,7 @@ The claw machine is a game of aim. A prize caught near its middle always holds, 
 
 ## Unlocks
 
-Every character is open from the start, with a basic set of clothes, colors and balls. Another 42 outfits, hats, patterns, moves, shoes and balls open with stars. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two and each kind of claw machine prize one. Stars are never spent, and 60 open everything. Tapping a locked item in the locker room tries it on and says how many stars it needs. Anyone who played before unlocks keeps what they were wearing. The list and its order are in `game/unlocks.js`.
+Every character is open from the start, with a basic set of clothes, colors and balls. Another 42 outfits, hats, patterns, moves, shoes and balls open with stars. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two and each kind of claw machine prize one. Stars are never spent, and 150 open everything. The pro shop explains this under **How stars work**. Tapping a locked item in the locker room tries it on and says how many stars it needs. Anyone who played before unlocks keeps what they were wearing. The list and its order are in `game/unlocks.js`.
 
 ## Stats and daily challenges
 

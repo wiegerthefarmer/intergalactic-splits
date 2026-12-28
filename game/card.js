@@ -4,7 +4,7 @@
 import {skins} from './skins.js'
 import {cleanLook,dealLook} from './looks.js'
 import {savedBowler,storeBowler,onRemember} from './setup.js'
-import {linkProgress,onProgress,shareOf,renameProgress} from './progress.js'
+import {keepOpened,linkProgress,onProgress,shareOf,renameProgress} from './progress.js'
 import {boardKey,adoptBoard} from './leaderboard.js'
 
 const server='https://neon-lanes-rooms.aaron-visser.workers.dev',slot='neon-lanes.card.v1'
@@ -25,7 +25,7 @@ const unpack=c=>({...c,skin:Math.max(0,skins.findIndex(s=>s.name===c.skin)),look
 export const bowlerFor=name=>({hand:1,bumpers:false,granny:false,skin:0,look:dealLook([]),...Object.fromEntries(Object.entries(savedBowler(name)??{}).filter(([,v])=>v!==null)),name})
 export const cardBowler=()=>state.card&&unpack(state.card)
 const link=()=>linkProgress(state.card?.name??'',state.parts,!!state.claimed)
-link()
+link();keepOpened()
 
 async function post(action,more={}){
  const reply=await fetch(server+'/club',{method:'POST',body:JSON.stringify({do:action,key:state.key,device:state.device,...more}),signal:AbortSignal.timeout?.(12000)})

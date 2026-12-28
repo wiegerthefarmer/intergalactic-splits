@@ -9,7 +9,7 @@ import {clawMachine,prizes} from './claw.js'
 import {pinShape} from './alley.js'
 import {shoeShelf,mirror} from './shop.js'
 import {leaders,career,prizesOf,addPrize,progressOf} from './progress.js'
-import {unlocked,starsNeeded,moreStars,list3} from './unlocks.js'
+import {unlocked,starsNeeded,moreStars,badge,list3} from './unlocks.js'
 
 const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion: reduce)')
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
@@ -371,7 +371,7 @@ function makeHall(){
    const record=progressOf(known()),open=unlocked(record)
    $('#ballList').replaceChildren(...skins.map((s,i)=>{
      const b=document.createElement('button');b.type='button';const locked=player.skin!==i&&!open('skin:'+s.name),need=starsNeeded(record,'skin:'+s.name)
-     b.append(picture(i,96),locked?'★ '+need:s.name)
+     b.append(picture(i,96),locked?badge(need):s.name)
      b.className=player.skin===i?'picked':locked?'locked':'';if(locked){b.setAttribute('aria-disabled','true');b.setAttribute('aria-label',s.name+', locked. '+moreStars(need)+' needed')}b.setAttribute('aria-pressed',String(player.skin===i))
      b.onclick=()=>{if(locked)return;player.skin=i;call.keep(player);stock();$('#ballList').children[i].focus()}
      return b

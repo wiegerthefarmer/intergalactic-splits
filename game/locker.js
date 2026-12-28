@@ -2,14 +2,18 @@
 import {parts,tabs,people,characters,randomLook,sameLook} from './looks.js'
 import {stage,portrait} from './stage.js'
 import {progressOf} from './progress.js'
-import {unlocked,starsNeeded,starsOf,countOpen,total,title as nameOf,moreStars} from './unlocks.js'
+import {unlocked,starsNeeded,starsOf,countOpen,total,title as nameOf,moreStars,badge,starRules,nextStep} from './unlocks.js'
 
 const $=s=>document.querySelector(s)
 const heads=['kind','mood','glasses','beard','hair','hat']
 export function openLocker(player,{title,name,done}){
  const record=progressOf(name??title),may=unlocked(record),note=$('#unlockNote')
- const tally=()=>{note.textContent='★ '+starsOf(record)+'  ·  '+countOpen(record)+' of '+total+' extras unlocked'}
+ const tally=()=>{note.textContent='★ '+starsOf(record)+'  ·  '+countOpen(record)+' of '+total+' extras open'}
  tally()
+ const why=$('#starWhy'),rules=$('#starRules')
+ rules.hidden=true;why.setAttribute('aria-expanded','false')
+ rules.textContent=starRules+' Each extra opens by itself. A badge such as '+badge(5)+' means 5 more stars to go. '+nextStep(record)
+ why.onclick=()=>{rules.hidden=!rules.hidden;why.setAttribute('aria-expanded',String(!rules.hidden))}
  const box=$('#locker'),bar=$('#tabs'),options=$('#wardrobe'),show=stage()
  let tab=0,queue=[],timer,open=true
  const refresh=()=>show.solo(player)
@@ -57,7 +61,7 @@ export function openLocker(player,{title,name,done}){
          player.look={...player.look,[key]:o.name};changed()
          if(key==='move')show.dance(o.name)
        },player.look[key]===o.name)
-       if(locked){b.classList.add('locked');b.dataset.stars='★ '+starsNeeded(record,id)}
+       if(locked){b.classList.add('locked');b.dataset.stars=badge(starsNeeded(record,id))}
        if(swatch){b.style.setProperty('--dye',o.color);b.setAttribute('aria-label',o.name);b.title=o.name}
        if(locked)b.setAttribute('aria-label',(o.label??o.name)+', locked. '+moreStars(starsNeeded(record,id))+' needed')
        if(!swatch)b.prepend(picture({...player.look,[key]:o.name},heads.includes(key)?'head':'body',key==='move'?o.name:undefined))

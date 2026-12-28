@@ -4,7 +4,7 @@ import {cleanLook,dealLook} from './looks.js'
 import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
 import {progressOf,grant} from './progress.js'
-import {unlocked,worn,starsNeeded,moreStars} from './unlocks.js'
+import {unlocked,worn,starsNeeded,moreStars,badge} from './unlocks.js'
 const key='neon-lanes.players',limit=12,seats=4
 const $=s=>document.querySelector(s)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
@@ -202,7 +202,7 @@ export function playerSetup(lineup,start,models,room=()=>seats){
     const locked=id!==p.skin&&!open('skin:'+skin.name)
     const b=button('',()=>{if(locked)return;p.skin=id;choosing=-1;render();names.querySelectorAll('.ball')[i].focus()})
     const face=document.createElement('i');face.style.backgroundImage=art(id)
-    b.append(face,locked?'★ '+starsNeeded(record,'skin:'+skin.name):skin.name);if(locked){b.className='locked';b.setAttribute('aria-disabled','true');b.setAttribute('aria-label',skin.name+', locked. '+moreStars(starsNeeded(record,'skin:'+skin.name))+' needed')};b.setAttribute('aria-pressed',String(id===p.skin))
+    b.append(face,locked?badge(starsNeeded(record,'skin:'+skin.name)):skin.name);if(locked){b.className='locked';b.setAttribute('aria-disabled','true');b.setAttribute('aria-label',skin.name+', locked. '+moreStars(starsNeeded(record,'skin:'+skin.name))+' needed')};b.setAttribute('aria-pressed',String(id===p.skin))
     return b
    }))
    return [row,picker]

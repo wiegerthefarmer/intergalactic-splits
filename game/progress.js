@@ -1,5 +1,5 @@
 import {modes,scores} from './modes.js'
-import {starsOf,opened,countOpen,total as allUnlocks,nextUp,starsNeeded,title as nameOf,moreStars,list3} from './unlocks.js'
+import {starsOf,opened,openedBefore,spread,countOpen,total as allUnlocks,nextUp,nextStep,starRules,list3} from './unlocks.js'
 import {submit,standings,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
@@ -87,11 +87,12 @@ export function linkProgress(name,parts,claimed=false){linked={name,parts,claime
 export const onProgress=action=>{changed=action}
 export function progressOf(name,data=read()){
  const own=find(data,name)??profile(name),parts=linked.name&&normalize(linked.name)===normalize(name)?linked.parts:[]
- const all={...own,card:linked.claimed&&normalize(linked.name)===normalize(name),stats:own.stats.map(s=>({...s})),earned:[...own.earned],unlocked:[...own.unlocked??[]],prizes:{...own.prizes}}
+ const all={...own,card:linked.claimed&&normalize(linked.name)===normalize(name),stats:own.stats.map(s=>({...s})),earned:[...own.earned],unlocked:[...own.unlocked??[]],later:{...own.later},prizes:{...own.prizes}}
  for(const part of parts){
    all.stats.forEach((s,i)=>{for(const k in s)s[k]=k==='best'?Math.max(s.best,part.stats?.[i]?.best||0):s[k]+(part.stats?.[i]?.[k]||0)})
    all.earned=[...new Set([...all.earned,...part.earned??[]])]
    all.unlocked=[...new Set([...all.unlocked,...part.unlocked??[]])]
+   for(const [id,n] of Object.entries(part.later??{}))all.later[id]=Math.min(all.later[id]??n,n)
    for(const [k,n] of Object.entries(part.prizes??{}))all.prizes[k]=(all.prizes[k]??0)+n
    all.days+=part.days||0
    if(part.day===all.day)all.progress=Math.max(all.progress,part.progress)
@@ -215,13 +216,25 @@ function letters(text){
  }))
  return el
 }
-// A bowler's whole record, with anything missing filled in.
 // Let a bowler keep things they had before those needed unlocking.
-export function grant(name,ids){
+export function grant(name,ids,later){
  const data=read()
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
- player.unlocked=[...new Set([...player.unlocked??[],...ids])];save(data);changed()
+ player.unlocked=[...new Set([...player.unlocked??[],...ids])]
+ if(later)player.later=later
+ save(data);changed()
+}
+// Once per device: nobody loses what opened when it took fewer stars.
+export function keepOpened(){
+ try{
+   if(localStorage.getItem('neon-lanes.stars'))return
+   for(const name of new Set([...read().profiles.map(p=>p.name),linked.name].filter(Boolean))){
+     const p=progressOf(name),ids=openedBefore(p)
+     if(ids.length)grant(name,ids,spread(p,ids))
+   }
+   localStorage.setItem('neon-lanes.stars','150')
+ }catch{}
 }
 // Claw machine prizes are kept with the bowler's other records.
 export const prizesOf=name=>progressOf(name).prizes
@@ -239,7 +252,7 @@ export function career(name){
  const {stats,earned}=progressOf(name),s=stats[0]
  return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',earned.length+'/'+awards.length]]
 }
-const comingUp=p=>{const id=nextUp(p);return id?'Next unlock: '+nameOf(id)+', '+moreStars(starsNeeded(p,id))+'. You keep every star: one a game, one a strike, two an achievement and one for each new claw machine prize.':'Everything is unlocked.'}
+const comingUp=p=>{const next=nextStep(p);return nextUp(p)?nextStep(p)+' '+starRules:nextStep(p)}
 export async function leaders(){
  let rows=[]
  try{rows=(await standings())[0].top}catch{}
