@@ -2,10 +2,11 @@ from pathlib import Path
 import base64, hashlib, subprocess
 bundle=subprocess.check_output(['node_modules/.bin/esbuild','game/game.js','--bundle','--minify'], text=True)
 s=Path('game/template.html').read_text().replace('GAMEJS',bundle)
-for font,key in [('barlow-condensed','800-italic'),('barlow','700-normal')]:
+for font,key in [('barlow-condensed','800-italic'),('barlow','700-normal'),('barlow-condensed','600-normal'),('yellowtail','400-normal')]:
  p=Path(f'node_modules/@fontsource/{font}/files/{font}-latin-{key}.woff2')
  s=s.replace(key+'FONT',base64.b64encode(p.read_bytes()).decode())
 license_text=Path('node_modules/@fontsource/barlow/LICENSE').read_text()
+license_text+='\nYellowtail\n'+Path('node_modules/@fontsource/yellowtail/LICENSE').read_text()
 license_text+='\n'+Path('node_modules/cannon-es/LICENSE').read_text()
 license_text+='\n'+Path('node_modules/three/LICENSE').read_text()
 license_text+='\njsQR (Apache-2.0)\n'+Path('node_modules/jsqr/LICENSE').read_text()

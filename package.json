@@ -2,6 +2,7 @@
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/yellowtail": "^6.0.0",
     "cannon-es": "0.20.0",
     "esbuild": "0.28.2",
     "jsqr": "^1.4.0",

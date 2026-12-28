@@ -2,6 +2,7 @@ import {onStage,fromBehind,cutIn} from './tv.js'
 import {director,corner} from './director.js'
 import {errandTime} from './errand.js'
 import {watchBuild} from './updates.js'
+import {sharing} from './leaderboard.js'
 import {record,observe,specials,showResults,openProgress} from './progress.js'
 import {gesture} from './trails.js'
 import {skins,picture} from './skins.js'
@@ -1099,6 +1100,7 @@ function setup(lineup=players,inviting=false){
    opening=false
    restart(chosen)
  })
+ $('#shareNote').hidden=!sharing()
  $('#setup').hidden=false;$('#setup').classList.toggle('guest',guest)
  // In a game on one device, a player can drop out here.
  const active=!room&&!ended?players.filter(p=>!out(p)):[]
