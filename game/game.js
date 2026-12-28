@@ -887,7 +887,7 @@ function catchUp(){
 // phone that was asleep makes the call when it comes back.
 let called=''
 function callBowler(){
- if(ended||out(players[current])||document.hidden)return
+ if(show||ended||document.body.classList.contains("title")||out(players[current])||document.hidden)return
  if(displayOnly()?players.length===1&&frames.length>1:players.length<2||!mine())return
  const now=[gameId,current,frames.length].join()
  if(now===called)return
