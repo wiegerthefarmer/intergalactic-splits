@@ -33,6 +33,7 @@ export default {
    if(asked&&request.method==='POST')return Response.json(await env.ROOMS.getByName(asked).peek((await request.text()).slice(0,40)),{headers:cors})
    const code=pathname.match(/^\/rooms\/([A-Z2-9]{5})$/)?.[1]
    if(code&&request.headers.get('Upgrade')==='websocket')return env.ROOMS.getByName(code).fetch(request)
+   if(pathname==='/club/live'&&request.headers.get('Upgrade')==='websocket')return env.CLUB.getByName('everyone').fetch(request)
    const scored=await board(request,env,pathname,cors)??await club(request,env,pathname,cors)
    if(scored)return scored
    return new Response('Not found',{status:404,headers:cors})

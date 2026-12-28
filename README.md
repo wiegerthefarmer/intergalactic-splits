@@ -99,6 +99,8 @@ Choose **Friends** on the title screen or walk up to the corkboard in the lobby.
 
 **Link a device** shows a code that works once, for 15 minutes. Linked devices share the card, its friends and slow games, the bowler's look, ball and throwing settings, and their line on the leaderboard. Stats, achievements, unlocks and prizes of the bowler named on the card are added together. Other bowlers' stats stay on each device. There is no way to recover a card if every linked device is lost.
 
+Everyone playing at the same time shares the alley. Up to seven others, and any friends, bowl on the lanes beside yours with their own look, name and pins. Tap a name to look over at them. No card is needed. **Share the alley** on the Friends board turns it off, for them and for you. `game/live.js` keeps the connection, `game/beside.js` turns each throw into one for the lane and `game/neighbors.js` bowls it. The server passes throws on and stores none of them.
+
 On the device, `game/card.js` holds the card and talks to the server, `game/friends.js` is the corkboard and `game/slow.js` presents a slow game to the lane as a room. On the server, `server/club.js` keeps the cards and games, `server/turns.js` works out whose turn it is and `server/push.js` sends notifications. The server makes its own signing keys the first time it runs. Finished games are kept for two weeks and abandoned ones for a month. `sw.js` shows the notifications and does not cache anything.
 
 ## Choosing a ball
