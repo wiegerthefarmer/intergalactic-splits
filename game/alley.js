@@ -179,7 +179,7 @@ export function alley(canvas,context){
    }
  }
  // The players as they look to each other: on the bench while waiting,
- // and on it when somebody has something to celebrate.
+ // and alone on the approach with something to celebrate.
  let crew=[],lastCrew=0
  function gather(players){
    for(const {f,shade} of crew){scene.remove(f.group);deck.remove(shade);f.dispose()}
@@ -195,15 +195,12 @@ export function alley(canvas,context){
    let seat=0
    crew.forEach(({f,hand,shade,fan},i)=>{
      const mine=i===current,spot=mine?0:++seat
-     f.group.visible=shade.visible=!!moment&&(mine||moment.move!=='Ready')||!!shot||!fan&&looking&&(!mine||!!bowling)
+     f.group.visible=shade.visible=moment?mine:!!shot&&(mine||shot.shot!=='chase')||!fan&&looking&&(!mine||!!bowling)
      if(!f.group.visible)return
      if(moment){
-       f.group.position.set(mine?0:[-1.15,1.2,-2.0][spot-1],0,mine?.95:[-.1,-.2,-.75][spot-1])
-       f.group.rotation.y=mine?0:[.35,-.35,.45][spot-1]
-       const t=Math.max(0,moment.t-spot*.13)
-       const reaction=moment.move==='Gutter'?'Gutter':spot===2&&t>.55?(moment.tv?'Cheer':'Flex'):'Clap'
-       if(!mine&&reaction==='Clap')f.group.position.y+=.18*Math.max(0,Math.sin(t*10))
-       act(f,mine?moment.move:reaction,t,{seed:i,hand})
+       // Only whoever threw the ball gets the spotlight.
+       f.group.position.set(0,0,.95);f.group.rotation.y=0
+       act(f,moment.move,moment.t,{seed:i,hand})
      }else if(mine){
        // The bowler on another phone, seen from behind.
        const {offset,wind,follow,busy,z}=bowling,k=smooth(follow/.52)
@@ -216,11 +213,10 @@ export function alley(canvas,context){
        else act(f,'idle',now,{seed:i,hand})
      }else{
        f.group.position.set([-.85,0,.85][spot-1],0,7.88+f.hip*.42);f.group.rotation.y=Math.PI+[-.12,0,.12][spot-1]
-       // On TV the bench takes turns showing off, and jumps up for a good hit.
+       // On TV the bench takes turns showing off while a player lines up.
        const star=shot?.shot==='bench'&&Math.floor(now/2.4)%(crew.length-1)===spot-1
-       if(star||shot?.mood==='Cheer'){f.group.position.z=7.1;act(f,star?f.look.move:'Cheer',now,{seed:i,hand})}
-       else act(f,shot?.mood==='Gutter'?'Gutter':'Sit',shot?.mood==='Gutter'?shot.t:now,{seed:i,hand})
-       if(shot?.mood==='Gutter')f.group.position.z=7.1
+       if(star)f.group.position.z=7.1
+       act(f,star?f.look.move:'Sit',now,{seed:i,hand})
      }
      if(!moment?.tv)soften(f,dt)
      shade.position.set(f.group.position.x,.007,f.group.position.z)

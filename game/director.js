@@ -1,5 +1,5 @@
-// Runs the TV broadcast: which camera is on, and how the bowler and the bench
-// react while the ball rolls. The phone does the bowling, so the TV can cut away
+// Runs the TV broadcast: which camera is on, and how the bowler
+// reacts while the ball rolls. The phone does the bowling, so the TV can cut away
 // whenever nobody is changing the shot.
 const waiting=[['behind',6.5],['front',3.8],['behind',6],['side',3.8],['behind',6],['bench',5]]
 const whole=waiting.reduce((sum,[,seconds])=>sum+seconds,0)

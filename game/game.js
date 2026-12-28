@@ -745,7 +745,7 @@ function finale(){
  if(view){
    const best=stayed.length?total(stayed[0]):-1
    $('#podium').hidden=false
-   stage().podium(ranked.map(p=>({...p,winner:!gaveUp(p)&&total(p)===best})));stage().open($('#podium'))
+   stage().podium(ranked.map(p=>({...p,winner:!gaveUp(p)&&total(p)===best})),displayOnly());stage().open($('#podium'))
  }
 }
 // This shot's place in the shared game, and how the bowler is standing.

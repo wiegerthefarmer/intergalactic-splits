@@ -320,7 +320,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tv #options,.tv #help,.tv footer>:not(#watch),.tv #keepsakes,.tv #change,.tv #begin:not(.back){display:none!important}
 .tv.acting #result{font-size:clamp(24px,5.6vh,84px);bottom:3%;color:white;text-shadow:0 3px 8px #02011c,0 0 20px #bd2cfc}
 .tv.acting #result:not(:empty){background:linear-gradient(90deg,transparent,#090724dc 30% 70%,transparent);padding:.18em}
-.tv>canvas{cursor:default}#bowlerCam{position:fixed;pointer-events:none;border:3px solid var(--aqua);border-radius:4px;box-shadow:0 0 22px #bd2cfc99}#bowlerCam[hidden]{display:none}
+.tv>canvas{cursor:default}.tv dialog:has(#podium:not([hidden])){width:min(92vw,150vh);max-width:none;text-align:center}.tv #podium{height:50vh}
+#bowlerCam{position:fixed;pointer-events:none;border:3px solid var(--aqua);border-radius:4px;box-shadow:0 0 22px #bd2cfc99}#bowlerCam[hidden]{display:none}
 #bowlerCam b{position:absolute;left:0;bottom:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;padding:.2em .6em;background:#0a081ce0;color:white;font:clamp(14px,1.6vw,30px) race}
 .tv #watch{font-size:clamp(17px,1.8vw,32px);border-radius:6px;border-left:4px solid var(--aqua);align-self:flex-start;margin-left:3vw}
 .tv #watch:before{content:'ON LANE';font:1em race;color:var(--aqua)}

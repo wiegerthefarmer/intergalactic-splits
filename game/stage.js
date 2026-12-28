@@ -66,7 +66,7 @@ function makeStage(){
  const floor=new T.Group();scene.add(floor)
  const ball=new T.Mesh(new T.SphereGeometry(.185,40,26));scene.add(ball)
  const dark=new T.MeshPhongMaterial({color:0x1d1738,shininess:90,specular:0x8877cc})
- let people=[],plinths=[],turn=0,spin=0,running=false,last=0,mode='solo',since=0,dancing=null
+ let people=[],plinths=[],turn=0,spin=0,running=false,last=0,mode='solo',since=0,dancing=null,party=false
  function clear(){
    for(const p of people){scene.remove(p.f.group);p.f.dispose()}
    for(const m of plinths){floor.remove(m);m.geometry.dispose();if(m.material!==dark)m.material.dispose()}
@@ -85,9 +85,11 @@ function makeStage(){
    const f=figure(look,{name,hand});scene.add(f.group);people=[{f,hand}]
    ball.material=ballMaterial(skin);plinth(0,0,.78,.12,0x38fff2)
  }
- // Everyone in finishing order. The winner dances while the others clap.
- function podium(players){
-   clear();mode='podium';ball.visible=false;dancing=null;turn=0
+ // Everyone in finishing order. The whole team celebrates: the
+ // winner dances throughout, and the others mix their own move with cheering.
+ // `lively` keeps them moving with reduced motion, for the TV.
+ function podium(players,lively){
+   clear();mode='podium';party=!!lively;ball.visible=false;dancing=null;turn=0
    const spots=[[0,.0,.62],[-1.32,-.1,.38],[1.32,-.1,.2],[2.5,-.35,.08]]
    players.forEach((p,i)=>{
      const f=figure(p.look,{name:p.name,hand:p.hand}),[x,z,h]=spots[i]
@@ -130,7 +132,8 @@ function makeStage(){
        const age=t-since-.8,turnTime=4.4,up=age>=0&&Math.floor(age/turnTime)%people.length===i
        act(f,up&&!still?f.look.move:'idle',up&&!still?age%turnTime:t+i*1.7,{seed:i});soften(f,dt)
      }else{
-       act(f,still?'idle':winner?f.look.move:'Clap',t-since,{seed:i});soften(f,dt)
+       const age=t-since,cheering=!winner&&(age+i*1.6)%6.4>4.4
+       act(f,still&&!party?'idle':cheering?'Cheer':f.look.move,age,{seed:i});soften(f,dt)
      }
    })
    cam.aspect=w/h;cam.fov=26
