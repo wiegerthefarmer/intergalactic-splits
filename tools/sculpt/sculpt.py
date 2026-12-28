@@ -1,8 +1,8 @@
-# Sculpts the puppets' heads and hands in Blender and packs them for the game.
+# Sculpts the puppets' heads in Blender and packs them for the game.
 #   pip install bpy && python tools/sculpt/sculpt.py
 # Shapes are soft blends of simple solids, meshed with OpenVDB, thinned out in
 # Blender, and written to game/sculpts.js. A head is measured from between the
-# eyes and a right hand from the wrist, both in the units of game/figure.js.
+# eyes, in the units of game/figure.js.
 import base64, json, multiprocessing, sys
 from pathlib import Path
 import numpy as np
@@ -141,34 +141,6 @@ def head(p, smile):
     look = dict(mouth=[num(q) for q in (my, W, curl, deep, front(0, my-deep*.4), front(W*.8, line(W*.8)))], eye=[num(q) for q in (ex, ey, ez, r)], nose=[p['noseY']-long*.4, *p['nose']], brow=p['brow'])
     return (v, n, f, np.stack([np.zeros(len(v)), shade, inside, blush], -1)), look
 
-def hand():
-    # A stuffed felt right hand with three fingers, hanging down: palm toward +x, thumb toward +z. The
-    # wrist is the origin and game/figure.js scales it.
-    c = Clay((-.075, -.215, -.1), (.1, .04, .155), .0028)
-    c.add(c.rod((0, .03, 0), (0, -.02, 0), .034, .036, (1.18, 1, .92)))
-    c.add(c.ball((-.002, -.056, -.004), (.034, .05, .056)), .02)
-    c.add(c.ball((.012, -.045, .028), (.024, .04, .024)), .016)
-    c.add(c.ball((.012, -.052, -.032), (.019, .035, .02)), .014)
-    part = [c.d.copy(), None, None]
-    fingers = Clay.__new__(Clay); fingers.__dict__.update(c.__dict__); fingers.d = np.full_like(c.d, 9)
-    knuckles = []
-    for i, (z, long, r) in enumerate([(.036, .94, .0215), (.0, 1.0, .0225), (-.036, .86, .0205)]):
-        fan = (z - .002) * .16
-        a, b = np.array((-.006, -.088 + abs(z)*.12, z)), np.array((-.001, -.088 - .042*long, z + fan*.5))
-        m, e = b + (.004, -.03*long, fan*.35), b + (.013, -.053*long, fan*.6)
-        one = fingers.soft(fingers.rod(a, b, r*1.08, r*.98), fingers.rod(b, m, r*.98, r*.92), .004)
-        one = fingers.soft(one, fingers.rod(m, e, r*.95, r*.88), .004)
-        fingers.d = np.minimum(fingers.d, one); c.add(one, .011)
-    thumb = c.soft(c.rod((.012, -.03, .036), (.026, -.06, .074), .026, .0235), c.rod((.026, -.06, .074), (.031, -.092, .092), .0235, .02), .006)
-    c.add(thumb, .014)
-    v, n, f = c.mesh(1500)
-    at = np.clip(((v - c.low) / c.step).round().astype(int), 0, np.array(c.d.shape) - 1); g = tuple(at.T)
-    near = np.clip((part[0][g] - thumb[g]) / .02 + .5, 0, 1) * (v[:, 2] > .025) * (fingers.d[g] > thumb[g])
-    step = lambda y, a, b: (lambda t: t*t*(3-2*t))(np.clip((y - a) / (b - a), 0, 1))
-    digit, tip = step(-v[:, 1], .074, .1), step(-v[:, 1], .117, .14)
-    w = np.stack([(1-near)*(1-digit), (1-near)*digit*(1-tip), (1-near)*digit*tip, near], 1)
-    return v, n, f, w
-
 def pack(v, n, f, w=None):
     scale = np.abs(v).max() / 32767
     raw = [np.round(v/scale).astype('<i2').tobytes(), f.astype('<u2').tobytes(), np.round(n*127).astype('i1').tobytes()]
@@ -187,5 +159,5 @@ if __name__ == '__main__':
     heads = {}
     for (name, mood), one in zip(jobs, done): heads.setdefault(name, {})[mood] = one
     text = '// Written by tools/sculpt/sculpt.py. Do not edit.\n'
-    text += 'export const heads=' + json.dumps(heads, separators=(',', ':')) + '\nexport const palm=' + json.dumps(pack(*hand()), separators=(',', ':')) + '\n'
+    text += 'export const heads=' + json.dumps(heads, separators=(',', ':')) + '\n'
     out.write_text(text); print(len(jobs), one['n'], one['f'], len(text))

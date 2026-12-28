@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {holes} from './skins.js'
 import {sculptor,vinyl,rounded,front,patterns,unpack,frontOf,finer} from './sculpt.js'
-import {heads,palm as palmClay} from './sculpts.js'
+import {heads} from './sculpts.js'
 import {tones,dyes,colorOf} from './looks.js'
 
 const mix=T.MathUtils.lerp,smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp
@@ -463,15 +463,6 @@ const thin={Skeleton:.58,Alien:.74,Robot:.9,Yeti:1.3}
 function hand(s,c,look,x,y,z,side,k,gloved,[palm,fingers,tip,thumb]){
  const paint=look.top==='Space suit'?{color:white,gloss:.4}:gloved?{color:c.trim,gloss:.3}:c.hide,tips=gloved&&look.top!=='Space suit'?c.hide:paint
  const n=look.kind==='Skeleton'?.72:1
- if(look.kind!=='Skeleton'&&look.kind!=='Robot'){
-   const clay=unpack(palmClay),order=[palm,fingers,tip,thumb],by=new Map()
-   const size=[-side*k,k,k],at=[x,y+.045,z]
-   clay.points.forEach((p,i)=>by.set(p.map((v,j)=>(v*size[j]+at[j]).toFixed(5)).join(),clay.weights[i]))
-   s.joint((px,py,pz)=>by.get([px,py,pz].map(v=>v.toFixed(5)).join()).map((w,i)=>[order[i],w]))
-   s.clay(clay,paint,{at,size});s.joint(palm)
-   if(gloved)s.tube(Array.from({length:13},(_,i)=>{const a=i/12*Math.PI*2;return [x+Math.cos(a)*.047*k,y+.06*k,z+Math.sin(a)*.043*k]}),[.012,.012],{color:white},{segs:6})
-   return
- }
  s.joint(palm);s.orb(x,y,z,.05*k*n,.075*k,.078*k*n,paint,{segs:14})
  for(let i=0;i<4;i++){
    const fz=z+(.054-i*.036)*k,len=[.88,1,.96,.8][i]*k
