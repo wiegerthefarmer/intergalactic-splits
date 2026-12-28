@@ -136,6 +136,15 @@ npm ci
 python3 build.py
 ```
 
-To change the announcer's lines, edit and run `tools/announcer.py`. The speech engine that says the names is packed into `game/speech.js` by `tools/voice/build.sh`. The intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/theme.js`.
+To change the announcer's lines, edit and run `tools/announcer.py`. The speech engine that says the names is packed into `game/speech.js` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/theme.js`.
 
 Commit the regenerated `index.html` and `version.txt` alongside the source changes. The online title screen checks for a newer build on launch and when the window regains focus. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.
+
+
+## Title music and alley sounds
+
+The first tap or key press starts one intro. Each page load rotates through Disco Double, Orbit Lanes, Diner Jump and the original theme. Use `?intro=disco`, `?intro=orbit`, `?intro=diner` or `?intro=original` to audition a particular track without changing the rotation.
+
+The alley starts on the first interaction, 1.2 seconds before the music. The same room continues under the song and comes forward as the song fades over 3.5 seconds. Starting a game early shortens the fade to 1.2 seconds. The room stays quieter during play and the song stays off when returning to the menu. The first PA call is for lane two. Subsequent calls are spaced 75–120 seconds apart and wait for a break in play. The speaker button controls everything.
+
+`game/soundtrack.js` manages playback. `build.py` embeds the new MP3s from `game/audio/` for offline play. The additional music, crowd, bowling effects and PA were generated with Sound and mixed for Neon Lanes.
