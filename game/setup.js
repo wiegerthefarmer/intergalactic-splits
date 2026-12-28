@@ -3,6 +3,8 @@ import {skins,picture} from './skins.js'
 import {cleanLook,dealLook} from './looks.js'
 import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
+import {progressOf,grant} from './progress.js'
+import {unlocked,worn,starsNeeded,moreStars} from './unlocks.js'
 const key='neon-lanes.players',limit=12,seats=4
 const $=s=>document.querySelector(s)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
@@ -24,6 +26,16 @@ function save(data){
  const named=list=>list.map(p=>({...p,skin:skins[p.skin]?.name}))
  try{localStorage.setItem(key,JSON.stringify({known:named(data.known),lineup:named(data.lineup)}))}catch{}
 }
+// Once per device: whoever played before there were unlocks keeps what they wear.
+try{
+ if(!localStorage.getItem('neon-lanes.unlocks')){
+  const {known,lineup}=load()
+  for(const [i,p] of [...lineup,...known].entries()){
+   const had=worn(p);if(had.length&&(p.name||i<lineup.length))grant(p.name||'Player '+(i+1),had)
+  }
+  localStorage.setItem('neon-lanes.unlocks','1')
+ }
+}catch{}
 export const lastLineup=()=>load().lineup
 export function savedBowler(name){
  const {lineup,known}=load()
@@ -137,7 +149,7 @@ export function playerSetup(lineup,start,models,room=()=>seats){
    const rails=button('',()=>{p.bumpers=!p.bumpers;show()})
    rails.setAttribute('aria-label',input.placeholder+' bumpers')
    const ball=button('',()=>{choosing=choosing===i?-1:i;render();names.querySelectorAll('.ball')[i].focus()})
-   const avatar=button('',()=>openLocker(p,{title:p.name.trim()||input.placeholder,done(){render();names.querySelectorAll('.avatar')[i]?.focus()}}))
+   const avatar=button('',()=>openLocker(p,{title:'Pro Shop · '+(p.name.trim()||input.placeholder),name:p.name.trim()||input.placeholder,done(){render();names.querySelectorAll('.avatar')[i]?.focus()}}))
    avatar.className='avatar'
    ball.className='ball';ball.setAttribute('aria-expanded',String(choosing===i))
    function show(){
@@ -174,10 +186,12 @@ export function playerSetup(lineup,start,models,room=()=>seats){
    row.append(...(models?[avatar]:[]),card)
    if(choosing!==i)return row
    const picker=document.createElement('div');picker.className='skins'
+   const record=progressOf(p.name.trim()||input.placeholder),open=unlocked(record)
    picker.append(...skins.map((skin,id)=>{
-    const b=button('',()=>{p.skin=id;choosing=-1;render();names.querySelectorAll('.ball')[i].focus()})
+    const locked=id!==p.skin&&!open('skin:'+skin.name)
+    const b=button('',()=>{if(locked)return;p.skin=id;choosing=-1;render();names.querySelectorAll('.ball')[i].focus()})
     const face=document.createElement('i');face.style.backgroundImage=art(id)
-    b.append(face,skin.name);b.setAttribute('aria-pressed',String(id===p.skin))
+    b.append(face,locked?'★ '+starsNeeded(record,'skin:'+skin.name):skin.name);if(locked){b.className='locked';b.setAttribute('aria-disabled','true');b.setAttribute('aria-label',skin.name+', locked. '+moreStars(starsNeeded(record,'skin:'+skin.name))+' needed')};b.setAttribute('aria-pressed',String(id===p.skin))
     return b
    }))
    return [row,picker]

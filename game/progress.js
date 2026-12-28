@@ -1,4 +1,5 @@
 import {modes,scores} from './modes.js'
+import {starsOf,opened,countOpen,total as allUnlocks,nextUp,starsNeeded,title as nameOf,moreStars,list3} from './unlocks.js'
 import {submit,standings,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
@@ -82,7 +83,7 @@ const find=(data,name)=>data.profiles.find(p=>normalize(p.name)===normalize(name
 export function record(id,name,frames,mode,special=[],day=today()){
  const result=summarize(frames,mode)
  if(!result)return
- const data=read()
+ const data=read(),before=structuredClone(progressOf(name))
  const prior=data.recent.find(row=>row.id===id)
  if(prior)return prior
  let player=find(data,name)
@@ -114,6 +115,8 @@ export function record(id,name,frames,mode,special=[],day=today()){
    }
  }
  data.recent.unshift(row)
+ const now=progressOf(name,data)
+ row.fresh=opened(before,now);row.stars=starsOf(now)-starsOf(before)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
  submit(id,name,frames,mode.name)
@@ -137,6 +140,8 @@ export function showResults(rows,mode){
    if(r.daily)notes.push('Daily challenge complete')
    else if(r.target)notes.push('Daily best '+r.progress+' / '+r.target)
    for(const code of r.earned)if(code!=='daily')notes.push(awards.find(a=>a[0]===code)[2])
+   if(r.stars)notes.push('★ +'+r.stars)
+   if(r.fresh?.length)notes.push('Unlocked '+list3(r.fresh))
    if(notes.length)box.append(node('div',r.name+'  ·  '+notes.join('  ·  ')))
  }
  box.hidden=!rows.some(Boolean)
@@ -178,20 +183,33 @@ function letters(text){
  }))
  return el
 }
-// Claw machine prizes are kept with the bowler's other records.
-export const prizesOf=name=>find(read(),name)?.prizes??{}
-export function addPrize(name,prize){
+// A bowler's whole record, with anything missing filled in.
+export function progressOf(name,data=read()){
+ const p=find(data,name)??profile(name)
+ return {...p,unlocked:p.unlocked??[],prizes:p.prizes??{}}
+}
+// Let a bowler keep things they had before those needed unlocking.
+export function grant(name,ids){
  const data=read()
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
+ player.unlocked=[...new Set([...player.unlocked??[],...ids])];save(data)
+}
+// Claw machine prizes are kept with the bowler's other records.
+export const prizesOf=name=>find(read(),name)?.prizes??{}
+export function addPrize(name,prize){
+ const data=read(),before=structuredClone(progressOf(name,data))
+ let player=find(data,name)
+ if(!player){player=profile(name);data.profiles.push(player)}
  player.prizes={...player.prizes,[prize]:(player.prizes?.[prize]??0)+1}
- save(data);return player.prizes
+ save(data);return {prizes:player.prizes,fresh:opened(before,progressOf(name,data))}
 }
 // Short versions of both signs, for the lobby wall.
 export function career(name){
  const {stats,earned}=find(read(),name)??profile(name),s=stats[0]
  return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',earned.length+'/'+awards.length]]
 }
+const comingUp=p=>{const id=nextUp(p);return id?'Next unlock: '+nameOf(id)+', '+moreStars(starsNeeded(p,id))+'. You keep every star: one a game, one a strike, two an achievement and one for each new claw machine prize.':'Everything is unlocked.'}
 export async function leaders(){
  let rows=[]
  try{rows=(await standings())[0].top}catch{}
@@ -260,7 +278,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    $('#dailyPlay').onclick=start?()=>{modal.close();start(goal().mode,p.name)}:null
    $('#signMode').replaceChildren(node('h3',p.name,'spoken'),letters(p.name))
    const lines=[[modes[active].name+' games',s.games],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],
-     [active?'Racks cleared':'Strikes',s.racks?pct(s.strikes,s.racks):'-'],active?['Pins',s.sum.toLocaleString('en')]:['Spares',s.attempts?pct(s.spares,s.attempts):'-'],['Challenges won',p.days]]
+     [active?'Racks cleared':'Strikes',s.racks?pct(s.strikes,s.racks):'-'],active?['Pins',s.sum.toLocaleString('en')]:['Spares',s.attempts?pct(s.spares,s.attempts):'-'],['Challenges won',p.days],['Stars',starsOf(progressOf(p.name,data))],['Unlocked',countOpen(progressOf(p.name,data))+'/'+allUnlocks]]
    $('#tally').replaceChildren(...lines.map(([label,value])=>{
      const li=node('li','');li.append(node('span',label+': '+(value==='-'?'none yet':value),'spoken'),letters(label),letters(value));return li
    }))
@@ -273,7 +291,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
      el.append(patch,node('strong',title),node('span',done?'Earned. ':'Not earned. ','spoken'),node('span',desc))
      return el
    }))
-   $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':(active?'A cleared rack is every pin down in one throw.':'Strikes are per fresh rack and spares per try, bonus rolls included.')+' Counts games finished on this device. Use a different name for each bowler.'
+   $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':(active?'A cleared rack is every pin down in one throw.':'Strikes are per fresh rack and spares per try, bonus rolls included.')+' Counts games finished on this device. Use a different name for each bowler. '+comingUp(progressOf(p.name,data))
  }
  $('#statModes').replaceChildren(...modes.map(({name},i)=>{
    const b=node('button',name)

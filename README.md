@@ -43,13 +43,17 @@ Choose **Walk around the alley** on the title screen. Tap the floor to walk and 
 
 The claw machine is a game of aim. A prize caught near its middle always holds, and one caught by the edge may slip. There are eight kinds to collect, kept with the bowler's stats. The lobby is in `game/hall.js` and the machine in `game/claw.js`.
 
+## Unlocks
+
+Every character is open from the start, with a basic set of clothes, colors and balls. Another 42 outfits, hats, patterns, moves, shoes and balls open with stars. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two and each kind of claw machine prize one. Stars are never spent, and 60 open everything. Tapping a locked item in the locker room tries it on and says how many stars it needs. Anyone who played before unlocks keeps what they were wearing. The list and its order are in `game/unlocks.js`.
+
 ## Stats and daily challenges
 
 Choose **Stats & daily challenge** on the title screen. The **Leaderboard** button turns to the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share scores from this device online** is switched off, which also removes the scores already sent. The first board shows one bowler's games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
 
 Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
-Records start with games finished on this version. They are saved by bowler name on this browser, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats. All looks and ball skins stay available to everyone.
+Records start with games finished on this version. They are saved by bowler name on this browser, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats. 
 
 ## Phone as controller
 
@@ -93,7 +97,7 @@ Each player picks a ball skin on the start screen and keeps it for the game. Ski
 
 ## Choosing a bowler
 
-Tap a player's picture on the start screen to open the locker room. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
+Tap a player's picture on the start screen to open the pro shop. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move while the pins reset, a gutter ball gets a sulk, and the whole team celebrates on the podium at the end. During the game only the player who threw the ball celebrates. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
