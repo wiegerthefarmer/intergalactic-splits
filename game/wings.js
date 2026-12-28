@@ -82,7 +82,7 @@ const menu=[
  ['Drinks',[['Shake','4.50'],['Slush','3.00'],['Lemonade','2.50'],['Root beer','2.50']]]
 ]
 // Marquees, menu boards and neon words share one picture. Areas are x, y, w, h.
-const area={marquee:i=>[i%4*512,Math.floor(i/4)*128,512,128],menu:[0,256,1536,512],juke:[1536,256,512,256],arcade:[0,768,1024,256],snack:[1024,768,1024,256]}
+const area={marquee:i=>[i%4*512,Math.floor(i/4)*128,512,128],menu:[0,256,1536,512],juke:[1552,272,480,224],arcade:[16,784,992,224],snack:[1040,784,992,224]}
 function prints(c){
  const inside=([x,y,w,h],draw)=>{c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);c.textBaseline='middle';draw(w,h);c.restore()}
  names.forEach(([name,color,back],i)=>inside(area.marquee(i),(w,h)=>{

@@ -329,6 +329,6 @@ function makeHall(){
  }
  return Object.assign(open,{back,use,close,steer(a,b,c){pad[0]=a;pad[1]=b;pad[2]=c},walking:()=>$('#ballRack').hidden,
    // For tests: jump somewhere and run the clock without waiting for frames.
-   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},stand(a,b,turn){x=a;z=b;heading=yaw=turn;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
+   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
 }
 export const inHall=()=>shared
