@@ -41,6 +41,8 @@ With a game controller, push the left stick sideways to move, then press **A** a
 
 Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the claw machine and the lanes. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
 
+Local bots bowl on the eight side lanes while you walk around. Other visitors check the boards, try on outfits and use the claw machine. The claw demonstration leaves your stars and the prize pile untouched.
+
 The claw machine is a game of aim. A prize caught near its middle always holds, and one caught by the edge may slip. There are eight kinds to collect, kept with the bowler's stats. The lobby is the same room that sits behind the lanes while you bowl: `game/lobby.js` builds the walls and furniture for both, and walking around in it is in `game/hall.js`. The machine is in `game/claw.js`.
 
 ## Unlocks

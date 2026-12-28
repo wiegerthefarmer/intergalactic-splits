@@ -3,7 +3,9 @@
 import * as T from 'three'
 import {figure} from './figure.js'
 import {act,walk,soften} from './moves.js'
-import {cast} from './looks.js'
+import {people,characters} from './looks.js'
+import {populate} from './neighbors.js'
+import {visitors} from './visitors.js'
 import {skins,paintSkin,picture} from './skins.js'
 import {prizes} from './claw.js'
 import {pinShape} from './alley.js'
@@ -42,15 +44,31 @@ function makeHall(){
  const boards=(mat,x,z,w,d)=>{const m=mesh(flatGeo,mat,x,.001,z,lanes);m.rotation.x=-Math.PI/2;m.scale.set(w,d,1)}
  boards(wood[0],0,(offset+rugEdge)/2,2*wide,offset+rugEdge);mesh(cube,mats.dark,0,-.2,-11,lanes).scale.set(34,.05,22)
  const mural=new T.MeshBasicMaterial();mesh(cube,mural,0,3.52,-22.7,lanes).scale.set(22,5.3,.08)
- const rack=new T.InstancedMesh(pinGeo,new T.MeshPhongMaterial({shininess:60}),90),plates=[];let n=0
+ const rack=new T.InstancedMesh(pinGeo,new T.MeshPhongMaterial({shininess:60}),10),plates=[];let n=0
  for(let i=-4;i<=4;i++){
    const x=i*laneSpacing,sign=new T.MeshBasicMaterial();boards(wood[i?2:1],x,-10.8,2,21.6)
    mesh(cube,sign,x,1.14,-20.72,lanes).scale.set(1.93,.46,.05);plates.push(sign)
-   for(let r=0;r<4;r++)for(let k=0;k<=r;k++){place.position.set(x+(k-r/2)*.4,.33,-19.45-r*.35);place.updateMatrix();rack.setMatrixAt(n++,place.matrix)}
+   if(!i)for(let r=0;r<4;r++)for(let k=0;k<=r;k++){place.position.set(x+(k-r/2)*.4,.33,-19.45-r*.35);place.updateMatrix();rack.setMatrixAt(n++,place.matrix)}
  }
- lanes.add(rack)
+ const extras=new T.InstancedMesh(pinGeo,rack.material,80)
+ lanes.add(rack,extras)
+ const shape=(geo,mat,x,y,z,w,h,d)=>{
+   const m=mesh(geo,mat,x,y,z,lanes)
+   m.scale.set(w,h,d)
+   return m
+ }
+ const bowlers=populate({scene:lanes,stroll:true,extras,spacing:laneSpacing,navy:mats.navy,
+   enamel:paint,box:(...args)=>shape(cube,...args),oval:(...args)=>shape(cube,...args),
+   contact:size=>{
+     const m=mesh(new T.CircleGeometry(size/2,16),new T.MeshBasicMaterial({color:0x120a21,transparent:true,opacity:.4}),0,0,0,lanes)
+     m.rotation.x=-Math.PI/2
+     return m
+   }})
+
  const {group,claw,hang:letter,animate}=lobby({pinGeo,mats,reflect:true,skin:i=>new T.MeshPhongMaterial({map:texture(256,128,(c,w,h)=>paintSkin(c,w,h,skins[i])),shininess:skins[i].shine,specular:skins[i].gloss??0xb2a4ce})})
  scene.add(group)
+ const bustle=visitors(scene,claw)
+ let elapsed=0
  // Things that stop a walker: x, z, half width, half depth.
  const solids=[...benches.map(x=>[x,benchZ+.08,1.25,.52]),[wide-1,shopZ,1.2,2.2],[wide-.5,ballsZ,.5,1],[clawAt[0],clawAt[1],.9,.95],[1.75,deep-.5,.65,.5],...tables.map(([x,z])=>[x,z,1.2,.65]),...plants.map(([x,z])=>[x,z,.45,.45])]
  // Where to stand for each thing, what faces it, and what its button says.
@@ -208,8 +226,11 @@ function makeHall(){
    soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading;me.group.visible=view<.5
    shade.position.set(x,.012,z);shade.visible=me.group.visible
    animate(t,dt)
+   elapsed+=dt
+   bowlers.step(elapsed,call.sfx)
+   bustle(dt,elapsed,x,z,playing)
    marker.visible=!!goal;if(goal){marker.position.set(goal.x,.02,goal.z);marker.scale.setScalar(calm.matches?1:1+.15*Math.sin(t*7))}
-   claw.step(dt);shoot(dt)
+   shoot(dt)
  }
  function resize(){
    const w=innerWidth,h=innerHeight
@@ -261,6 +282,7 @@ function makeHall(){
    $('#ballList').replaceChildren(...list)
  }
  function open(options){
+   if(!elapsed)bowlers.fill([options.player.look,characters[1].look,...people.slice(3).map(p=>p.look)])
    call=options;player=options.player;x=-1.85;z=3.2;heading=yaw=Math.PI;pitch=0;goal=null;near=null;pace=0;view=0
    const {theme}=options
    for(const m of [mural,wood[0],wood[1],...plates])m.map?.dispose()

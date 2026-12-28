@@ -76,7 +76,7 @@ export function clawMachine(pinGeo,sign){
  }
  fill()
  const go=next=>{state=next;since=0},near=(a,b,by)=>Math.abs(b-a)<=by?b:a+Math.sign(b-a)*by
- function step(dt){
+ function step(dt,demo=null){
    since+=dt
    const open=state==='idle'||state==='aim'||state==='down'||state==='drop'?0:1
    grip+=(open-grip)*Math.min(1,dt*9)
@@ -113,10 +113,12 @@ export function clawMachine(pinGeo,sign){
      if(t.m.position.y<=floor+.15){t.m.position.y=floor+.15;t.fall=null}
    }
    if(held)held.m.position.set(x,y-.23,z)
-   claw.position.set(x,y,z);rail.position.z=z;cable.position.set(x,(y+2.62)/2,z);cable.scale.y=2.62-y
-   for(const f of fingers)f.rotation.x=-.5+.62*grip
+   // A spectator sees the carriage move without touching the player's prize state.
+   const [cx,cy,cz]=demo??[x,y,z]
+   claw.position.set(cx,cy,cz);rail.position.z=cz;cable.position.set(cx,(cy+2.62)/2,cz);cable.scale.y=2.62-cy
+   for(const f of fingers)f.rotation.x=-.5+.62*(demo?demo[3]:grip)
    spot.visible=state==='aim';spot.position.set(x,floor+.03,z)
-   stick.rotation.set(state==='aim'?drive[1]*.35:0,0,state==='aim'?-drive[0]*.35:0)
+   stick.rotation.set(demo?demo[4]:state==='aim'?drive[1]*.35:0,0,state==='aim'?-drive[0]*.35:0)
  }
  step(0)
  return {group,step,
