@@ -199,7 +199,8 @@ function setStyle(twoHanded){
 $('#classic').onclick=()=>chooseStyle(false)
 $('#granny').onclick=()=>chooseStyle(true)
 let bumpers=false,returnTime=-10
-let resetPhase=-1,order=[0,1,2,3]
+// `clearing` means that every pin goes, and a full rack comes next.
+let resetPhase=-1,clearing=false,order=[0,1,2,3]
 const look={active:false,yaw:0,pitch:0,blend:0}
 function centerRack(){
  look.yaw=-.88;look.pitch=-.77
@@ -346,7 +347,7 @@ function onAir(){
 function draw(){
  const tv=onAir()
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,tv:displayOnly(),live:!!show,shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
+ if(view)return view.draw({title:$('#intro').open,tv:displayOnly(),live:!!show,shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -651,7 +652,7 @@ function settle(start){
  if(finished)saveResult(players[current])
  ended=next&&lastTurn()
  keepGame()
- const fresh=finished||nextFrame||!standing.length
+ const fresh=clearing=finished||nextFrame||!standing.length
  if(!shot&&!show&&!displayOnly())shareShot(describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''}))
  const tv=displayOnly(),bowler=players[current]
  // The TV celebrates in the corner picture. Then the bowler fetches the ball

@@ -9,17 +9,12 @@ import {skins} from './skins.js'
 import {clawMachine} from './claw.js'
 import {shoeShelf,mirror} from './shop.js'
 import {leaders,career} from './progress.js'
+import {texture} from './paint.js'
 
 // The lobby's own coordinates start `offset` behind the foul line: its back wall
 // is at z = deep and the carpet ends at z = rugEdge.
-export const wide=13.1,deep=6,offset=7.2,rugEdge=-1.1,laneSpacing=2.86
+export const wide=13.1,deep=6,offset=7.2,rugEdge=-1.1
 export const clawAt=[3.7,deep-.85],benches=[-7.4,-3.7,0,3.7,7.4],benchZ=1.21,shopZ=1.2,mirrorZ=4.65,ballsZ=-2.5,signsZ=[0,4],tables=[[-8.4,4.1],[7.6,4.1]],plants=[[-12.3,5.3],[11.2,5.35]]
-export function texture(w,h,paint){
- const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
- paint(canvas.getContext('2d'),w,h)
- const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
- return t
-}
 // The loud carpet every alley seems to have.
 function carpet(c,w,h){
  c.fillStyle='#1b1040';c.fillRect(0,0,w,h);c.lineCap='round'
@@ -76,50 +71,6 @@ function corkboard(c,w,h){
  for(const [x,y,turn] of [[450,80,.05],[630,64,-.04],[460,325,-.05],[635,318,.04]])pinned(x,y,140,185,turn,'#fffdf2',(pw,ph)=>{
    c.fillStyle='#1d6d77';c.fillRect(-pw/2,0,pw,40);c.fillStyle='#8fd3d0';c.beginPath();c.arc(0,95,40,0,7);c.fill();c.fillStyle='#2b1a1c';c.fillRect(-42,150,84,14)
  })
-}
-// The number over a lane, on a 512 x 128 canvas.
-export function plate(c,theme,i){
- const [back,halo,digits,chevrons]=theme.sign
- c.fillStyle=back;c.fillRect(0,0,512,128);c.font='italic 900 100px sans-serif';c.textAlign='center'
- c.shadowColor=halo;c.shadowBlur=20;c.fillStyle=digits;c.fillText('0'+(i+1),256,101)
- c.fillStyle=chevrons;c.font='bold 88px sans-serif';c.fillText('»',88,95);c.fillText('«',424,95)
-}
-// Walls, ceiling, gutters and pin decks, measured from the foul line.
-export function shell(box,{plaster,navy,dark,oak,darkOak,cyan,pink}){
- box(navy,0,6,-5.8,34,.3,38.4)
- for(const sign of [-1,1]){
-   box(plaster,sign*13.2,2.9,-5.1,.22,6.3,36.8)
-   box(oak,sign*13.06,.55,-3.7,.1,1.1,33.8);box(darkOak,sign*13.03,1.13,-3.7,.14,.08,33.8)
-   box(cyan,sign*13.06,4.72,-5.1,.05,.05,36.8);box(pink,sign*13.06,4.56,-5.1,.05,.05,36.8)
-   // The masking units at the back of the pin decks.
-   box(plaster,sign*12.1,3.5,-22.75,2.25,5.4,.08)
-   box(cyan,sign*12.1,4.72,-22.68,2.25,.05,.05);box(pink,sign*12.1,4.56,-22.68,2.25,.05,.05)
-   for(let n=0;n<6;n++){
-     box(dark,sign*13,3,-21+n*4,.34,6,.28)
-     box(n%2?pink:cyan,sign*12.82,2.9,-21+n*4,.018,2.9,.06)
-   }
- }
- box(dark,0,.43,-22.39,28,1.1,.12)
- box(dark,0,1.13,-21.7,33,.54,1.9)
- box(pink,0,1.42,-20.72,33,.04,.06)
- box(cyan,0,.87,-20.72,33,.024,.06)
- for(let i=-4;i<=4;i++){
-   const x=i*laneSpacing,glow=i?pink:cyan
-   box(dark,x,.006,0,2.84,.012,.095)
-   if(!i)box(cyan,x,.012,.06,2.8,.009,.018)
-   for(const sign of [-1,1]){
-     // Sideboards flank the end of the lane and continue into the pit.
-     box(navy,x+sign*1.29,.422,-20.91,.12,.9,2.83)
-     box(glow,x+sign*1.29,.878,-20.91,.115,.018,2.83)
-     box(navy,x+sign*1.35,.02,-10.8,.16,.17,21.6)
-     box(glow,x+sign*1.33,.113,-10.8,.03,.014,21.6)
-     box(navy,x+sign*1.13,-.13,-10.8,.27,.06,21.6)
-   }
-   for(let n=-1;n<5;n++){
-     box(navy,x,5.52,3-n*5,.68,.2,4.7)
-     box(n%2?cyan:pink,x,5.4,3-n*5,.19,.05,4.4)
-   }
- }
 }
 const cube=new T.BoxGeometry(),round=new T.SphereGeometry(1,24,16)
 const lit=color=>new T.MeshBasicMaterial({color})
