@@ -34,9 +34,9 @@ async function post(action,more={}){
  if(found.me)take(found)
  return found
 }
-function take({me,friends,games,push,parts}){
+function take({me,friends,games,push,parts,buzz}){
  const {id,code,at,claimed,...card}=me
- Object.assign(state,{code,claimed,friends,games,push,parts})
+ Object.assign(state,{code,claimed,friends,games,push,parts,heard:buzz})
  // The server decides the name, because no two cards can share one.
  if(!state.card||at>state.card.at||card.name!==state.card.name){
    const was=state.card?.name??card.name
@@ -124,20 +124,21 @@ export function buzzState(){
  if(Notification.permission==='denied')return 'blocked'
  return state.buzz&&Notification.permission==='granted'?'on':'off'
 }
-async function subscribe(){
+async function subscribe(fresh){
  const worker=await navigator.serviceWorker.register('sw.js'),key=bytes(state.push)
  await navigator.serviceWorker.ready
  let sub=await worker.pushManager.getSubscription()
  const used=sub?.options.applicationServerKey
- if(used&&new Uint8Array(used).some((n,i)=>n!==key[i])){await sub.unsubscribe();sub=null}
+ if(sub&&(fresh||used&&new Uint8Array(used).some((n,i)=>n!==key[i]))){await sub.unsubscribe();sub=null}
  return sub??await worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})
 }
 // Browsers replace subscriptions now and then, so check on every visit.
 async function refreshBuzz(){
  if(buzzState()!=='on')return
  try{
-   const sub=await subscribe()
-   if(sub.endpoint!==state.buzzed&&!(await post('buzz',{sub})).error){state.buzzed=sub.endpoint;save()}
+   // The server drops a sign-up once its push service refuses it.
+   const lost=state.heard===false,sub=await subscribe(lost&&!!state.buzzed)
+   if((lost||sub.endpoint!==state.buzzed)&&!(await post('buzz',{sub})).error){state.buzzed=sub.endpoint;save()}
  }catch{}
 }
 export async function setBuzz(on){
@@ -148,12 +149,14 @@ export async function setBuzz(on){
  }
  if(await Notification.requestPermission()!=='granted')return false
  try{
-   const sub=await subscribe()
+   const sub=await subscribe(true)
    if((await ask('buzz',{sub})).error)return false
    state.buzz=true;state.buzzed=sub.endpoint;save()
    return true
  }catch{return false}
 }
+// Sends a notification to this device and gives back how that went.
+export const testBuzz=()=>ask('test')
 if(state.card){
  sync()
  for(const event of ['online','focus'])addEventListener(event,()=>sync())
