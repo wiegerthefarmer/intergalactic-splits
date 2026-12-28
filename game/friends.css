@@ -42,6 +42,7 @@
 #memberCode b{display:block;font-size:27px;letter-spacing:2px;user-select:text;white-space:nowrap}#clubhouse #inviteLink{margin-top:8px;height:42px;padding:0 16px;border:0;color:#fff6df;background:#c0121f;box-shadow:0 3px 0 #75070f}
 #clubPlate,#claim{width:100%;max-width:440px;margin-top:22px;padding:18px 22px;border-radius:7px;color:#1e1b20;display:grid;gap:16px;background:repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(#cfccd2,#96929c);box-shadow:0 7px 16px #000a,inset 0 1px #fff}
 #buzzRow{display:flex;gap:12px;align-items:center;font-size:18px}#clubhouse #buzz{appearance:auto;-webkit-appearance:auto;width:26px;height:26px;flex:none;accent-color:#c0121f}#buzzRow small{font:600 14px/1.3 sign;letter-spacing:.2px;color:#3b363e}#buzzRow small:empty{display:none}
+#buzzHome{margin:0;padding:12px 14px 12px 34px;border-radius:4px;background:#fffef0;color:#29252c;font:600 16px/1.35 sign;letter-spacing:.2px}#buzzHome li+li{margin-top:6px}#buzzHome b{color:#a30f1a}
 #addFriend>div,#claim>div,#plateRow{display:flex;gap:8px;margin-top:6px}#plateRow{margin:0}
 #clubPlate button,#claim button{height:44px;padding:0 16px;border:2px solid #29252c;color:#f3e9da;background:linear-gradient(#4b4650,#2d2931)}#plateRow button{flex:1}
 #club b:not([hidden]){font:15px bar;background:#ff3d6e;color:#fff;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px}
