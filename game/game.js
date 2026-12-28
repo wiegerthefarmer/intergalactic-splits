@@ -133,7 +133,8 @@ function pin(x,y,h,angle=0,length=1){
 // counts the ones shown here, and `throws` the shots that others have released.
 let room=null,rolls=[],played=0,gameId=0,shot=null,target=null
 const throws=new Map()
-const mine=()=>!gameId||players[current].driver===room?.you
+const displayOnly=()=>room?.role==='screen'
+const mine=()=>!displayOnly()&&(!gameId||players[current].driver===room?.you)
 const own=()=>gameId?players.filter(p=>p.owner===room.you):players
 // The chosen mode stays on this device, like the players.
 const recall=(key,list)=>{try{return Math.max(0,list.findIndex(o=>o.name===localStorage.getItem('neon-lanes.'+key)))}catch{return 0}}
@@ -230,7 +231,7 @@ function faceLane(){
  }
  requestAnimationFrame(spinBack)
 }
-function lookButton(){if(away()&&!look.active){roam();return};look.active?faceLane():setLook(true)}
+function lookButton(){if(displayOnly())return;if(away()&&!look.active){roam();return};look.active?faceLane():setLook(true)}
 $('#look').onclick=lookButton
 $('#face').onclick=lookButton
 if(!view)document.body.classList.add('flat')
@@ -696,7 +697,7 @@ function finale(){
  const gaveUp=p=>p.quit!==undefined&&!Number.isInteger(scores(p.frames,mode)[9])
  const ranked=[...players].sort((a,b)=>gaveUp(a)-gaveUp(b)||total(b)-total(a)),stayed=ranked.filter(p=>!gaveUp(p))
  const title=players.length===1||!stayed.length?'Game over':stayed.length>1&&total(stayed[0])===total(stayed[1])?'Tie game':stayed[0].name+' wins!'
- modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),gameId?'Continue':'Play again',()=>gameId?lobby():setup())
+ modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),displayOnly()?'Show QR code':gameId?'Continue':'Play again',()=>gameId?lobby():setup())
  showResults(stayed.map(saveResult),mode)
  keepsakes(ranked.map(p=>({...p,score:total(p),winner:stayed.includes(p)&&total(p)===total(stayed[0]),quit:gaveUp(p),
    marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,themes[theme]?.name,!!view)
@@ -897,7 +898,7 @@ $('#bigScreen').onclick=async e=>{
  try{
    const code=await createRoom()
    if($('#intro').open){closeIntro();enter(code,[],true,'screen')}
-   label.textContent='Phone as controller'
+   label.textContent='TV mode · Phone controllers'
  }catch{label.textContent='Connection failed · Retry'}
  finally{button.disabled=false}
 }
@@ -1001,7 +1002,7 @@ function lobby(){
  const playing=!!gameId&&!ended
  if(!playing)song(true)
  // Tell the others that this phone is done with the scores.
- if(gameOver()&&readyFor!==room.code+gameId&&room.send({type:'ready',game:gameId}))readyFor=room.code+gameId
+ if(!displayOnly()&&gameOver()&&readyFor!==room.code+gameId&&room.send({type:'ready',game:gameId}))readyFor=room.code+gameId
  showLobby(room,{
    start(){room.send({type:'start',mode:modes[pickedMode].name,theme:themes[pickedTheme<0?randomTheme():pickedTheme].name,after:room.game?.id})},
    edit(){setup(room.mine.length?room.mine:lastLineup().slice(0,1));hideLobby()},
@@ -1053,7 +1054,7 @@ function heard(m){
  else if(['gone','full','old','moved','unreachable'].includes(m.type)){
    connecting=false
    const why={gone:'This invite has expired. Ask for a new link, or start your own game.',full:'That room is full. You can start your own game.',old:'This page is out of date. Reload it to join.',moved:'This game is now open in another tab.',unreachable:'Could not reach the game room. Check your connection.'}[m.type]
-   if(m.type==='moved'||m.type==='unreachable'&&room){const link=room.link;if(m.type==='unreachable'&&room.joined){$('#lobbyNote').textContent=why;return}if(m.type==='unreachable')return void($('dialog p').textContent=why);room=null;hideLobby();ended=true;modal('Opened elsewhere',why,'Play here',()=>location.assign(link));return}
+   if(m.type==='moved'||m.type==='unreachable'&&room){const link=displayOnly()?location.href:room.link;if(m.type==='unreachable'&&room.joined){$('#lobbyNote').textContent=why;return}if(m.type==='unreachable')return void($('dialog p').textContent=why);room=null;hideLobby();ended=true;modal('Opened elsewhere',why,'Play here',()=>location.assign(link));return}
    leaveRoom();$('dialog p').textContent=why
  }
 }
@@ -1080,7 +1081,7 @@ function skipOn(){
  keepGame();greet()
  if(!busy)catchUp()
 }
-$('#players').onclick=()=>{if(drag||busy&&!gameId)return;if(gameId)lobby();else setup()}
+$('#players').onclick=()=>{if(displayOnly()||drag||busy&&!gameId)return;if(gameId)lobby();else setup()}
 dlg.oncancel=e=>{
  if(!ended)return
  e.preventDefault()
@@ -1152,6 +1153,7 @@ window.onkeydown=e=>{
    if(k==='Enter'||k===' '&&e.target.closest('button')||arrow&&e.target.matches('input,select'))return
  }
  if(e.repeat&&!arrow&&!['a','d','w','s','q','e'].includes(k))return
+ if(displayOnly()&&k!=='m'&&k!=='Home')return
  if(k==='h'||k==='?'){e.preventDefault();$('#help').click();return}
  if(k==='m'){$('#sound').click();return}
  if(k==='p'){$('#players').click();return}

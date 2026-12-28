@@ -47,7 +47,7 @@ Records start with games finished on this version. They are saved by bowler name
 
 ## Phone as controller
 
-Open **Phone as controller** on the TV or computer. Scan its QR code on up to four phones. The first bowler chooses the game and alley, then starts the match. The screen watches without taking a seat. The existing online room service carries aim, throws and scores.
+Open **TV mode · Phone controllers** on the TV or computer. Scan its QR code on up to four phones. The first bowler chooses the game and alley, then starts the match. The TV only displays the game. All four seats stay available for phones, and the TV cannot take over a disconnected player’s turn. The existing online room service carries aim, throws and scores.
 
 Swipe as usual or tap **Tilt** with the phone level to set hook before release. On a supported phone, allow motion access if prompted, then hold **Swing** for a gentle forward swing in clear space. Keep a firm grip on the phone. Releasing the button before the swing cancels it. Sensors require a secure browser context and stay local. Vibration on release and pin contact depends on browser support.
 

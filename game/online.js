@@ -14,7 +14,9 @@ function mark(code){
 }
 // A secret that lets this device take its place back after a reload.
 const slot='neon-lanes.room'
-const forget=()=>{try{localStorage.removeItem(slot)}catch{}}
+// A display must never reclaim a player's seat, even in the same browser.
+const storageFor=role=>role==='screen'?sessionStorage:localStorage
+const forget=role=>{try{storageFor(role).removeItem(slot)}catch{}}
 // The room this device was last in, if there is still something to return to.
 export async function lastRoom(){
  try{
@@ -27,9 +29,9 @@ export async function lastRoom(){
  }catch{return null}
 }
 function keyFor(code,role){
- try{const saved=JSON.parse(localStorage.getItem(slot));if(saved?.code===code)return saved.key}catch{}
+ try{const saved=JSON.parse(storageFor(role).getItem(slot));if(saved?.code===code)return saved.key}catch{}
  const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
- try{localStorage.setItem(slot,JSON.stringify({code,key,role}))}catch{}
+ try{storageFor(role).setItem(slot,JSON.stringify({code,key,role}))}catch{}
  return key
 }
 // Skins travel by name, and everything from another device is checked.
@@ -43,14 +45,17 @@ export async function createRoom(){
 }
 // `heard` gets every message. The connection repairs itself until it is closed.
 export function joinRoom(code,players,heard,role){
- const key=keyFor(code,role)
+ const key=keyFor(code,role),display=role==='screen'
  let socket,closed=false,tries=0,retry,pulse,answered=0
  const room={code,role,link:linkTo(code)+(role?'&remote=1':''),live:false,you:undefined,boss:undefined,members:[],game:null,
-   get running(){return room.you===room.boss},
+   get running(){return !display&&room.you===room.boss},
    get mine(){return room.members.find(m=>m.n===room.you)?.players??[]},
-   send(message){if(socket?.readyState!==1)return false;socket.send(JSON.stringify(message));return true},
+   send(message){
+     if(socket?.readyState!==1||display&&message.type!=='leave')return false
+     socket.send(JSON.stringify(message));return true
+   },
    lineup(list){room.send({type:'lineup',players:pack(list)})},
-   leave(){room.send({type:'leave'});end();mark();forget()},
+   leave(){room.send({type:'leave'});end();mark();forget(role)},
    // Step out without giving up the seat.
    drop(){end();mark()}}
  function end(){
@@ -62,7 +67,7 @@ export function joinRoom(code,players,heard,role){
    const ws=socket=new WebSocket(server.replace(/^http/,'ws')+'/rooms/'+code)
    answered=Date.now()
    ws.onopen=()=>{
-     ws.send(JSON.stringify({type:'hello',v:version,key,players:pack(players)}))
+     ws.send(JSON.stringify({type:'hello',v:version,key,players:display?[]:pack(players)}))
      pulse=setInterval(()=>{if(Date.now()-answered>40000)drop();else if(ws.readyState===1)ws.send('ping')},15000)
    }
    ws.onmessage=({data})=>{
@@ -70,7 +75,7 @@ export function joinRoom(code,players,heard,role){
      answered=Date.now()
      if(data==='pong')return
      const m=JSON.parse(data)
-     if(['gone','full','old'].includes(m.type)){end();if(m.type==='gone'){mark();forget()};heard(m);return}
+     if(['gone','full','old'].includes(m.type)){end();if(m.type==='gone'){mark();forget(role)};heard(m);return}
      if(m.type==='room'){
        tries=0;room.live=true
        Object.assign(room,{you:m.you,boss:m.boss,members:m.members.map(o=>({...o,players:o.players.map(unpack)})),game:m.game&&{...m.game,players:m.game.players.map(unpack)}})
@@ -126,7 +131,7 @@ export function sure(button,question,action){
 // lists who is in it, and which of them can quit from this device.
 export function showLobby(room,on,{playing,about,models,bowlers}){
  const box=$('#lobby'),tv=room.role==='screen'
- $('#lobbyTitle').textContent=tv?'Scan to bowl':room.role?'Phone controller':'Invite friends'
+ $('#lobbyTitle').textContent=tv?'TV mode · Scan to bowl':room.role?'Phone controller':'Invite friends'
  $('#begin').classList.toggle('back',playing)
  if($('#qr').dataset.link!==room.link){drawCode($('#qr'),room.link);$('#qr').dataset.link=room.link}
  $('#address').textContent=room.link.replace(/^https?:\/\//,'')
@@ -149,7 +154,7 @@ export function showLobby(room,on,{playing,about,models,bowlers}){
  const host=room.members.find(m=>m.n===room.boss)?.players[0]?.name??'the host',watching=!room.mine.length
  const late=room.game&&!playing?here.filter(m=>m.online&&m.n!==room.you&&m.ready!==room.game.id).flatMap(m=>m.players.map(p=>p.name)):[]
  $('#lobbyNote').textContent=!room.live?'Connecting…':playing?'A game is under way.'
-   :tv?count?'Start the game on '+host+'’s phone.':'Scan with up to four phones. The first bowler picks the alley and starts the game.'
+   :tv?count?'Start the game on '+host+'’s phone.':'Display only. Scan with up to four phones. The first phone picks the alley and starts the game.'
    :room.role&&room.running?'Choose Players & game to set the alley. Start when everyone is ready.'
    :late.length&&room.running?late.join(' and ')+(late.length>1?' are':' is')+' still looking at the scores.'
    :room.running?(count<2?'Waiting for friends to scan the code or open the link.':count>=4?'All four spots are taken.':'Start when everyone is here.')
