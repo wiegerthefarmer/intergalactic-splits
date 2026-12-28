@@ -1,3 +1,4 @@
+import {dressBall} from './glass.js'
 // The building around the lanes, shared by the bowling view and the lobby you
 // can walk around in, so both are the same alley.
 import * as T from 'three'
@@ -206,11 +207,12 @@ export function lobby({pinGeo,mats,skin,reflect}){
  // The till and a bell.
  box(black,wide-1.75,1.22,z0+1.4,.36,.3,.42);box(glowA,wide-1.94,1.27,z0+1.4,.01,.1,.26);mesh(round,paint(0xffc53d,{shininess:140}),wide-1.8,1.1,z0-.7).scale.set(.08,.06,.08)
  const ballRack=new T.Group();ballRack.position.set(wide-.55,0,ballsZ);east.add(ballRack)
- for(const [y,x] of [[.45,-.12],[.95,.02],[1.45,.16]]){box(chrome,x-.16,y,0,.05,.05,1.75,ballRack);box(chrome,x+.14,y,0,.05,.05,1.75,ballRack)}
+ for(const [y,x] of [[.38,-.12],[.8,-.04],[1.22,.04],[1.64,.12]]){box(chrome,x-.16,y,0,.05,.05,1.75,ballRack);box(chrome,x+.14,y,0,.05,.05,1.75,ballRack)}
  for(const z of [-.88,.88])box(darkOak,0,.85,z,.62,1.7,.07,ballRack)
  skins.forEach((s,i)=>{
-   const m=mesh(round,skin(i),[-.12,.02,.16][i/4|0],.64+(i/4|0)*.5,-.6+i%4*.4,ballRack)
-   m.scale.setScalar(.175);m.rotation.set(.3,i,0)
+   const m=mesh(round,skin(i),-.12+.08*Math.floor(i/5),.57+Math.floor(i/5)*.42,-.72+i%5*.36,ballRack)
+   dressBall(m,i,m.material)
+   m.scale.setScalar(.16);m.rotation.set(.3,i,0)
  })
  for(const g of [span,west,middle,east])pack(g)
  const regulars=[[people[3],[wide-.95,z0+.65],-Math.PI/2,east],[characters[1],[tables[0][0]-.95,tables[0][1]-.75],.9,guests],[people[4],[benches[1]-.4,benchZ-.53],Math.PI,guests,true]].map(([who,[x,z],turn,parent,seated])=>{

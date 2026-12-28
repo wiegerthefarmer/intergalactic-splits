@@ -1,3 +1,4 @@
+import {dressBall} from './glass.js'
 import {pinCenter} from './physics.js'
 import {laneTrail} from './trails.js'
 import {skins,holes,paintSkin} from './skins.js'
@@ -332,7 +333,8 @@ export function alley(canvas,context){
    ribbon(trace,replay?0:opacity,theme.cosmic);scatter()
    animate({title,bumpers,returnTime,sfx,order,shift,looking:look.active})
    const q=replay?1:Math.min(1,follow/.52),stroke=Math.sqrt(q),step=smooth(stroke),open=Math.max(0,(follow-.52)/.48)
-   ball.children[0].material=material(replay?.skin??order[0])
+   const skinId=replay?.skin??order[0]
+   dressBall(ball.children[0],skinId,material(skinId))
    // The TV shows the actual bowler until the ball is on its way, then a
    // tracking camera. See director.js. Every angle uses the actual ball path.
    const filming=shot&&crew[current]?shot:null,approach=!!filming&&!filming.inset
