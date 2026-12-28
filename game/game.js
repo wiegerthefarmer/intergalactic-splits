@@ -175,7 +175,7 @@ function dress(i,black=cosmic){
 function choices(el,list,chosen,choose){
  el.replaceChildren(...list.map((item,i)=>{
    const b=document.createElement('button')
-   b.type='button';b.textContent=item.name
+   b.type='button';b.textContent=item.label??item.name
    b.setAttribute('aria-pressed',String(i===chosen))
    if(item.glowA!==undefined)for(const [key,color] of [['--a',item.sign[0]],['--b',item.gold]])b.style.setProperty(key,color)
    b.onclick=()=>{choose(i);el.children[i].focus()}

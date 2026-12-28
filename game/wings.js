@@ -307,7 +307,7 @@ export function wings(west,east){
    dress(theme,tone){
      for(const m of built){m.geometry.dispose();m.removeFromParent()}
      built=[]
-     const shows=sheet([cell[0]*frames,cell[1]*games]),put=(group,list)=>{group.add(...list);built.push(...list)}
+     const shows=sheet([cell[0]*frames,cell[1]*games]),put=(group,list)=>{for(const m of list)m.frustumCulled=true;group.add(...list);built.push(...list)}
      for(const [group,make] of [[west,arcade],[east,snackBar]]){
        const k=kit(tone),flat={shows,signs:sheet([2048,1024]),words:sheet([2048,1024])};make(k,flat,theme)
        put(group,[...k.meshes(mats),flat.signs.mesh(printed),flat.words.mesh(neon)])

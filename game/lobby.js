@@ -12,6 +12,7 @@ import {leaders,career} from './progress.js'
 import {texture} from './paint.js'
 import {wings} from './wings.js'
 import {hallWide} from './plan.js'
+import {fuse} from './kit.js'
 
 // The lobby's own coordinates start `offset` behind the foul line: its back wall
 // is at z = deep and the carpet ends at z = rugEdge. The lobby itself is `wide`
@@ -95,8 +96,8 @@ function pack(group){
 // Everything behind the bowlers. `mats` are the shell's materials, `skin` gives
 // the material of a ball, and `reflect` turns the dressing mirror into a real one.
 export function lobby({pinGeo,mats,skin,reflect}){
- const group=new T.Group(),span=new T.Group(),west=new T.Group(),middle=new T.Group(),east=new T.Group(),guests=new T.Group()
- group.add(span,west,middle,east,guests)
+ const group=new T.Group(),span=new T.Group(),roof=new T.Group(),west=new T.Group(),middle=new T.Group(),east=new T.Group(),guests=new T.Group()
+ group.add(span,roof,west,middle,east,guests)
  const {plaster,oak,darkOak,cyan:glowA,pink:glowB}=mats,chrome=paint(0xb9bcc8,{shininess:110}),black=paint(0x17121e),cream=lit(0xffefc4),red=paint(0xe04a36),leaf=paint(0x2f9a54),pot=paint(0xc8643a),cloth=paint(0xf2e3c3)
  let into=span
  const mesh=(geo,mat,x,y,z,parent=into)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m}
@@ -109,12 +110,13 @@ export function lobby({pinGeo,mats,skin,reflect}){
  box(chrome,0,.01,rugEdge,2*hallWide,.03,.07)
  box(plaster,0,2.9,deep+.1,2*hallWide+.2,6.3,.2);box(oak,0,.55,deep-.02,2*hallWide,1.1,.08);box(darkOak,0,1.13,deep-.05,2*hallWide,.08,.12)
  // A lower ceiling, and the beam that faces the lanes.
+ into=roof
  const above=paint(0x2a1a36),edge=rugEdge-.07
  box(above,0,5.95,(deep+rugEdge)/2,2*hallWide,.1,deep-rugEdge+.1)
  box(plaster,0,5.62,edge,2*hallWide,.76,.16);box(darkOak,0,5.24,edge,2*hallWide,.08,.22);box(glowA,0,5.32,edge-.1,2*hallWide,.035,.03);box(glowB,0,5.93,edge-.1,2*hallWide,.035,.03)
+ for(const x of [-10,-5,0,5,10])for(const z of [1,4]){box(cream,x,5.84,z,1.7,.05,.34);box(chrome,x,5.87,z,1.84,.05,.48)}
  into=middle
  box(glowA,0,4.72,deep-.03,2*wide,.05,.05);box(glowB,0,4.56,deep-.03,2*wide,.05,.05)
- for(const x of [-10,-5,0,5,10])for(const z of [1,4]){box(cream,x,5.84,z,1.7,.05,.34);box(chrome,x,5.87,z,1.84,.05,.48)}
  // Benches face the lanes.
  for(const x of benches){
    box(red,x,.57,benchZ,2.5,.19,.87);box(red,x,1,benchZ+.52,2.5,.75,.16)
@@ -180,16 +182,16 @@ export function lobby({pinGeo,mats,skin,reflect}){
    dressBall(m,i,m.material)
    m.scale.setScalar(.16);m.rotation.set(.3,i,0)
  })
- for(const g of [span,west,middle,east])pack(g)
+ for(const g of [span,roof,west,middle,east]){fuse(g,[...Object.values(mats),above]);pack(g)}
  const rooms=wings(west,east)
  const regulars=[[people[3],[wide-.95,z0+.65],-Math.PI/2,east],[characters[1],[tables[0][0]-.95,tables[0][1]-.75],.9,guests],[people[4],[benches[1]-.4,benchZ-.53],Math.PI,guests,true]].map(([who,[x,z],turn,parent,seated])=>{
    const f=figure(who.look,{detail:.5});f.group.position.set(x,seated?.42*f.hip:0,z);f.group.rotation.y=turn;parent.add(f.group);return {f,seated}
  })
- return {group,claw,serve:rooms.serve,mats:rooms.mats,
+ return {group,roof,claw,serve:rooms.serve,mats:rooms.mats,
    // Under the black light the carpet glows.
    dress(theme,tone){rooms.dress(theme,tone);carpeting.emissive.set(theme.cosmic?0x8f86c8:0);above.color.set(theme.plaster).multiplyScalar(.45)},
    // The side walls move out when the lanes widen.
-   widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=1+shift/hallWide},
+   widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=roof.scale.x=1+shift/hallWide},
    animate(t,dt){regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt)},
    async hang(name){
      repaint(1,{title:'My Stats',color:'#1fc4ff',head:name,rows:career(name)})

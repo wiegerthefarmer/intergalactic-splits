@@ -532,7 +532,8 @@ export function alley(canvas,context){
      if(seen&&!lounge.group.parent)scene.add(lounge.group)
      else if(!seen)lounge.group.removeFromParent()
      if(seen){
-       lounge.animate(now/1000,pace/2.6)
+       // One camera looks in over the lobby, from above its ceiling.
+       lounge.roof.visible=filming?.shot!=='alley';lounge.animate(now/1000,pace/2.6)
        if(!greeted&&(look.active||approach)){greeted=true;lounge.hang(owner)}
      }
    }

@@ -143,3 +143,38 @@ export function finishes(spread){
  if(spread)for(const m of Object.values(mats))spreading(m,spread)
  return mats
 }
+// Melts plain colored meshes that never move into one or two, which draw much
+// faster. Anything with a picture on it, see-through or in `keep` is left alone,
+// and so is everything inside an object with `userData.moves`.
+const melted={
+ matte:new T.MeshPhongMaterial({vertexColors:true,shininess:30,side:T.DoubleSide}),
+ gloss:new T.MeshPhongMaterial({vertexColors:true,shininess:110,specular:0x777777,side:T.DoubleSide}),
+ plain:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+}
+export function fuse(group,keep=[]){
+ const found={matte:[],gloss:[],plain:[]}
+ const look=o=>{
+   if(o.userData.moves)return
+   const m=o.material
+   if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.type==='Mesh'&&!m.map&&!m.transparent&&!m.vertexColors&&!m.userData.spread&&!keep.includes(m)&&(m.isMeshBasicMaterial||m.isMeshPhongMaterial))found[m.isMeshBasicMaterial?'plain':m.shininess>50?'gloss':'matte'].push(o)
+   for(const child of o.children)look(child)
+ }
+ group.updateMatrixWorld(true);look(group)
+ const inverse=group.matrixWorld.clone().invert(),move=new T.Matrix4()
+ for(const [kind,list] of Object.entries(found)){
+   if(list.length<2)continue
+   const position=[],normal=[],color=[],index=[]
+   for(const o of list){
+     const {attributes,index:order}=o.geometry,start=position.length/3,{position:a,normal:b}=attributes
+     move.multiplyMatrices(inverse,o.matrixWorld);facing.getNormalMatrix(move);tint.copy(o.material.color)
+     if(o.material.emissive)tint.add(cool.copy(o.material.emissive).multiplyScalar(.5))
+     for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(move);n.fromBufferAttribute(b,i).applyMatrix3(facing).normalize();position.push(p.x,p.y,p.z);normal.push(n.x,n.y,n.z);color.push(tint.r,tint.g,tint.b)}
+     for(let i=0;i<(order?order.count:a.count);i++)index.push(start+(order?order.getX(i):i))
+     o.removeFromParent()
+   }
+   const geo=new T.BufferGeometry()
+   geo.setAttribute('position',new T.Float32BufferAttribute(position,3));geo.setAttribute('normal',new T.Float32BufferAttribute(normal,3));geo.setAttribute('color',new T.Float32BufferAttribute(color,3));geo.setIndex(index)
+   group.add(new T.Mesh(geo,melted[kind]))
+ }
+ return group
+}

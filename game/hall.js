@@ -203,11 +203,19 @@ function makeHall(){
    const tall=cam.aspect<.85
    view+=((playing?1:0)-view)*(jump||calm.matches?1:Math.min(1,dt*5))
    const s=Math.sin(yaw),c=Math.cos(yaw),far=tall?4.3:4
-   // Stay on the walker's side of the walls beside the lobby.
-   const back=z-c*far,room=(at,by)=>by<wallEnd-.4?clamp(at,-hallWide+.25,hallWide-.25):Math.abs(x)<wide+.1?clamp(at,-wide+.3,wide-.3):x>0?clamp(at,wide+.5,hallWide-.25):clamp(at,-hallWide+.25,-wide-.5)
-   const cx=room(x-s*far,back)
+   // Nothing may come between the camera and the walker, so it moves in when
+   // one of the walls beside the lobby would.
+   const see=(a,b)=>{
+     a=clamp(a,-hallWide+.25,hallWide-.25)
+     for(const wall of [-wide-.1,wide+.1]){
+       const at=(wall-x)/(a-x||1e-6)
+       if(at>0&&at<1&&z+(b-z)*at>wallEnd-.4){const k=Math.max(0,at-.35/Math.abs(a-x));a=x+(a-x)*k;b=z+(b-z)*k}
+     }
+     return [a,b]
+   }
+   const [cx,cz]=see(x-s*far,z-c*far)
    // Stay in front of the claw machine and the drinks machine.
-   from.set(cx,2.75+pitch*2,clamp(back,-9,cx>.9&&cx<4.9?4.1:deep-.25));to.set(x+s*2.2,1.95-pitch*1.6,z+c*2.2)
+   from.set(cx,2.75+pitch*2,clamp(cz,-9,cx>.9&&cx<4.9?4.1:deep-.25));to.set(x+s*2.2,1.95-pitch*1.6,z+c*2.2)
    // Step in and look over the walker's head at whatever is in front of them.
    const show=near&&near.use!=='bowl'&&!goal&&pace<.2&&!drag&&!looked?1:0
    lean+=(show-lean)*(jump?1:Math.min(1,dt*3.5))
@@ -216,7 +224,8 @@ function makeHall(){
      const [fx,fz]=seen.face,d=Math.hypot(fx-x,fz-z)||1,step=tall?2.2:2.9
      // Things at eye level are seen past the walker's shoulder instead.
      const side=seen.beside??0,sx=-(fz-z)/d*side,sz=(fx-x)/d*side
-     from.lerp(aimAt.set(room(x+sx-(fx-x)/d*step,z),side?2.5:3.45,clamp(z+sz-(fz-z)/d*step,-9,deep-.3)),lean)
+     const [ax,az]=see(x+sx-(fx-x)/d*step,z+sz-(fz-z)/d*step)
+     from.lerp(aimAt.set(ax,side?2.5:3.45,clamp(az,-9,deep-.3)),lean)
      to.lerp(aimAt.set(fx+sx*.45,seen.hit[1]-(side?.3:.55),fz+sz*.45),lean)
    }
    if(view>.001){
@@ -320,6 +329,6 @@ function makeHall(){
  }
  return Object.assign(open,{back,use,close,steer(a,b,c){pad[0]=a;pad[1]=b;pad[2]=c},walking:()=>$('#ballRack').hidden,
    // For tests: jump somewhere and run the clock without waiting for frames.
-   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},stand(a,b,turn){x=a;z=b;heading=yaw=turn;goal=near=null;looked=true;shoot(0,true)}})
+   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},stand(a,b,turn){x=a;z=b;heading=yaw=turn;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
 }
 export const inHall=()=>shared

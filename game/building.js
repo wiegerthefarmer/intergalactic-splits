@@ -20,9 +20,9 @@ function lanesAndMasks(k,mid,t,style){
    if(!lane)k.box(glowA,[0,.012,.06],[2.8,.009,.018],{kind:'glow'})
    both(s=>k.sheet(dark,(u,v)=>[x+s*(.995+.275*u),-.004-.105*Math.sin(pi*u),-21.6*v],far?3:6,1,{kind:'gloss',to:body,shade:u=>u,flip:s>0}))
    // Light over the pins, and the glow it leaves on the back of the bay.
-   k.box(deck,[x,maskLow+.015,maskZ-.2],[1.9,.03,.06],{kind:'glow'})
    k.sheet(0x000000,(u,v)=>[x+(u-.5)*2.4,.02+1.05*v,-21.95],1,3,{kind:'haze',to:deck,shade:(u,v)=>.1+.42*v*v})
    const m=lane?k:mid
+   m.box(deck,[x,maskLow+.015,maskZ-.2],[1.9,.03,.06],{kind:'glow'})
    m.box(mask,[x,maskLow+.25,maskZ],[2.85,.5,.16],{kind:'gloss'})
    both(s=>m.box(mask,[x+s*1.36,(maskLow+maskTop)/2+.2,maskZ],[.14,maskTop-maskLow-.4,.17],{kind:'gloss'}))
    m.box(mask,[x,maskTop-.07,maskZ],[2.86,.16,.24],{kind:'gloss'})
