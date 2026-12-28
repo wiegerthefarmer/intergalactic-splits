@@ -2,7 +2,7 @@ import {pinCenter} from './physics.js'
 import {laneTrail} from './trails.js'
 import {skins,holes,paintSkin} from './skins.js'
 import {populate} from './neighbors.js'
-import {figure,forearm,kneecap,seeThrough} from './figure.js'
+import {figure,forearm,kneecap,seeThrough,wristAt} from './figure.js'
 import {errand,errandBall} from './errand.js'
 import {act,deliver,soften,approachPose,heldBall} from './moves.js'
 import {cast,sameLook} from './looks.js'
@@ -153,9 +153,11 @@ export function alley(canvas,context){
  target.rotation.x=-Math.PI/2
  const ball=new T.Group();scene.add(ball)
  mesh(new T.SphereGeometry(.185,56,36),porcelain,0,0,0,ball)
+ // Left-handers get a mirrored drilling.
+ const drilled=new T.Group();ball.add(drilled)
  for(const [x,y,r] of holes){
    const p=v(x,y,Math.sqrt(.185**2-x*x-y*y))
-   const hole=oval(dark,...p.toArray(),r,r,.003,ball)
+   const hole=oval(dark,...p.toArray(),r,r,.003,drilled)
    hole.quaternion.setFromUnitVectors(v(0,0,1),p.normalize())
  }
  // Skins are painted the first time a ball needs them.
@@ -170,6 +172,17 @@ export function alley(canvas,context){
    g.scale.x=sign;scene.add(g,knee)
    return {g,knee,sign}
  })
+ // How the hand sits on a ball at `at`, for a right arm: the palm between the
+ // ball and the bowler, with the fingers pointing away from the elbow. The two
+ // hands of a granny roll hold the sides instead. The left arm is a mirror image.
+ function grasp(at,sign,both){
+   const local=(x,y,z)=>{const p=cam.localToWorld(v(x*sign,y,z)).sub(at);p.x*=sign;return p.normalize()}
+   const out=local(0,0,0).add(local(.4,-1,-.4).multiplyScalar(.35))
+   if(both)out.multiplyScalar(.55).add(v(1,-.1,0))
+   out.normalize()
+   const up=local(.4,-1.1,-.3).negate();up.addScaledVector(out,-up.dot(out)).normalize()
+   return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(up.clone().cross(out),up,out))
+ }
  let worn
  function wear(look){
    if(sameLook(worn,look))return
@@ -473,6 +486,14 @@ export function alley(canvas,context){
    }
    if(whirl)ball.rotation.set(.5,whirl*now*.03,0,'YXZ')
    else ball.rotation.set(-distance(t)/.185-wind*.6,-spin*t*.003,spin*t*.009,'XYZ')
+   // A held ball turns with the hand, then starts to roll as it leaves.
+   const freed=q<1?.34*Math.max(0,(stroke-.89)/.11):.34+.66*open
+   drilled.scale.x=hand
+   if(!tv&&!replay&&!filming&&!look.active&&q>0&&q<1){
+     const held=granny?new T.Quaternion().setFromAxisAngle(v(1,0,0),-.3):grasp(ball.position,hand,false)
+     if(!granny&&hand<0)held.set(held.x,-held.y,-held.z,held.w)
+     ball.quaternion.slerp(held,smooth((stroke-.06)/.2)*(1-smooth((stroke-.89)/.11)))
+   }
    ball.visible=!title&&(!look.active||away)&&!moment&&!resetting&&t<16.3&&ball.position.y>-.34
    if(moment?.errand&&moment.errand!=='Leave'){
      const {f}=crew[current]
@@ -480,21 +501,26 @@ export function alley(canvas,context){
    }
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&!moment&&(q===0||q>.9);ballShadow.scale.setScalar(Math.max(.3,1-height))
-   for(const {g,knee,sign,hand:palm,sleeve,wrist,axis} of arms){
+   for(const {g,knee,sign,hand:palm,sleeve,axis,hold} of arms){
      g.visible=!look.active&&showHands>0&&(granny||sign===hand)
      knee.visible=g.visible&&granny
      if(!g.visible)continue
-     // The hand turns under the ball and lets go within arm's reach, just short
-     // of the foul line. The ball runs ahead while the hand rises. Following it
-     // any further would stretch the arm across the screen.
-     const turn=smooth((stroke-.48)/.49),freed=q<1?.34*Math.max(0,(stroke-.89)/.11):.34+.66*open,rise=1-(1-freed)**2
-     const reach=cam.position.z-1.3
-     g.position.copy(ball.position);g.position.z=Math.max(reach,g.position.z)
-     if(freed>0)g.position.lerp(v(offset+sign*(.2+(granny?.22:.2)*rise),.2+(granny?.6:.78)*rise,reach+.1*rise),smooth(freed/.3))
-     palm.rotation.set(-.2-.96*turn+.88*rise,.19*turn+.15*rise,(granny?.04:-.37)*(1-turn)-1.48*rise,'YXZ')
+     // The hand lets go within arm's reach, just short of the foul line. The
+     // ball runs ahead while the hand rises. Following it any further would
+     // stretch the arm across the screen.
+     const rise=1-(1-freed)**2,reach=cam.position.z-1.3
+     g.position.copy(ball.position)
+     if(freed>0){
+       g.position.z=Math.max(reach,g.position.z)
+       g.position.lerp(v(offset+sign*(.2+(granny?.22:.2)*rise)*Math.min(1,aspect/.8),.2+(granny?.6:.78)*rise,reach+.1*rise),smooth(freed/.3))
+     }
+     palm.quaternion.copy(grasp(g.position,sign,granny))
+     // Turn the palm inward as it rises, like the end of a handshake.
+     if(!granny)palm.rotateY(.75*rise)
+     hold(granny?'cup':'grip',smooth((stroke-.26)/.12)*(1-smooth(freed/.3)))
      // The forearm runs from the wrist to an elbow just out of view. The
      // group is mirrored for the left arm, so its x is too.
-     sleeve.position.copy(wrist).applyQuaternion(palm.quaternion)
+     sleeve.position.copy(wristAt).applyQuaternion(palm.quaternion)
      const elbow=cam.localToWorld(v(sign*Math.min(.45,aspect*.59),-.67,-.44)).sub(g.position)
      elbow.x*=sign
      sleeve.quaternion.setFromUnitVectors(axis,elbow.sub(sleeve.position).normalize())

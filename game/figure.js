@@ -1,5 +1,6 @@
 // Turns a look into a jointed 3D bowler that faces +z.
 import * as T from 'three'
+import {holes} from './skins.js'
 import {sculptor,vinyl,rounded,front,patterns} from './sculpt.js'
 import {tones,dyes,colorOf} from './looks.js'
 
@@ -684,10 +685,44 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    dispose(){mesh.geometry.dispose();mesh.skeleton.dispose();for(const l of labels){l.geometry.dispose();l.material.map.dispose();l.material.dispose()}}}
 }
 
-// The arm the bowler sees while throwing. The hand cups a ball at the origin.
-// The sleeve starts at the wrist and points along `axis`, so each can turn alone.
+// The hand the bowler sees while throwing, in three poses around a ball at the
+// origin: "grip" has two fingers and the thumb in the holes, "cup" lies flat for
+// the two-handed roll, and "free" has let go. The palm faces the ball from +z with
+// the fingers pointing up. Every pose has the same vertices, so they can blend.
+const ballSize=.185
+export const wristAt=new T.Vector3(.015,-.19,.215)
+function gloved(pose,n,glove,tips,under){
+ const s=sculptor(26),free=pose==='free',grip=pose==='grip'
+ // A point above the ball, seen from the palm's side. Negative heights sink in.
+ const on=(x,y,up)=>[x,y,Math.sqrt((ballSize+up)**2-x*x-y*y)]
+ const between=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
+ s.orb(...on(0,-.085,.03),.083,.068,.04,glove,{turn:[.42,0,0]})
+ s.orb(...on(.01,-.135,.042),.068,.066,.05,glove,{turn:[.7,0,0]})
+ const [far,near]=holes
+ // Pointer to little finger: knuckle, then the middle joint and tip in each pose.
+ const fingers=[
+  {root:[-.066,-.045],grip:[on(-.086,.024,.034),on(-.098,.088,.022)],flat:[[-.074,.036],[-.088,.105]],free:[[-.084,.035,.232],[-.104,.098,.2]]},
+  {root:[-.024,-.03],grip:[on(-.038,.034,.046),on(far[0],far[1],-.03)],flat:[[-.03,.05],[-.036,.122]],free:[[-.032,.058,.235],[-.042,.128,.2]]},
+  {root:[.02,-.032],grip:[on(.023,.038,.05),on(near[0],near[1],-.03)],flat:[[.02,.046],[.022,.118]],free:[[.02,.056,.236],[.022,.124,.202]]},
+  {root:[.06,-.052],grip:[on(.077,.006,.034),on(.092,.058,.021)],flat:[[.066,.02],[.076,.08]],free:[[.072,.024,.23],[.084,.078,.2]]},
+ ]
+ fingers.forEach((f,i)=>{
+   const size=(.0235-(i===3?.004:i*.0005))*n,root=on(...f.root,.036)
+   const [mid,tip]=free?f.free:grip?f.grip:[on(...f.flat[0],.032),on(...f.flat[1],.021)]
+   s.orb(...root,size+.006,size+.006,size+.006,glove)
+   s.tube([root,mid],[size+.004,size+.003],glove,{steps:4})
+   s.orb(...mid,size+.0055,size+.0055,size+.0055,under)
+   s.tube([mid,tip],[size,size*(grip&&(i===1||i===2)?.72:.88)],tips,{steps:5})
+ })
+ const root=on(-.052,-.115,.036),[mid,tip]=free?[[-.116,-.082,.222],[-.142,-.02,.206]]:grip?[on(-.098,-.062,.034),on(-.03,-.022,-.005)]:[on(-.112,-.078,.032),on(-.13,-.008,.024)]
+ s.tube([root,between(root,mid,.5),mid],[.037*n,.032*n],glove,{steps:6})
+ s.orb(...mid,.03*n,.03*n,.03*n,under)
+ s.tube([mid,tip],[.027*n,.023*n],tips,{steps:5})
+ return s.build()
+}
+// The forearm starts at the wrist and points along `axis`, so it turns by itself.
 export function forearm(look,mat){
- const s=sculptor(26),palm=sculptor(26),c=colors(look),k=look.kind==='Skeleton'?.62:look.kind==='Yeti'?1.22:look.kind==='Woman'?.86:builds[look.build].arm>1.3?1.16:look.kind==='Alien'?.82:1
+ const s=sculptor(26),c=colors(look),k=look.kind==='Skeleton'?.62:look.kind==='Yeti'?1.22:look.kind==='Woman'?.86:builds[look.build].arm>1.3?1.16:look.kind==='Alien'?.82:1
  const wrist=new T.Vector3(.155,-.132,.075),elbow=new T.Vector3(.316,-.54,.59)
  const along=(t,out=0)=>{const p=wrist.clone().lerp(elbow,t);p.x+=out;return p.toArray()}
  const suit=look.top==='Space suit',long=longSleeves.includes(look.top)
@@ -696,7 +731,6 @@ export function forearm(look,mat){
  if(look.kind==='Skeleton'&&!long){s.tube([along(.1,.05),along(.6,.06),along(1.8,.06)],[.026,.022,.034],c.hide)}
  if(look.kind==='Robot'&&!long)for(let i=0;i<5;i++)s.tube([along(.34+i*.13),along(.38+i*.13)],[.088,.09],{color:shade(c.skin,-.35),gloss:1},{blunt:false})
  if(look.kind==='Cat'&&!long)for(let i=0;i<4;i++)s.tube([along(.4+i*.17),along(.45+i*.17)],[.077+i*.003,.078+i*.003],{color:shade(c.skin,-.45),pattern:patterns.fur},{blunt:false})
- palm.orb(.146,-.103,.052,.069,.071,.105,glove);palm.orb(.155,-.122,.06,.074,.063,.083,glove)
  if(long){
    const sleeve=look.top==='Varsity'?{color:c.trim,gloss:.4}:c.cloth,fat=suit?.022:0
    s.tube([along(.4),along(1),along(1.95)],[.1+fat,.112+fat,.125+fat],sleeve,{blunt:false,steps:12})
@@ -714,15 +748,21 @@ export function forearm(look,mat){
  // Glove cuff with a glowing strap.
  s.tube([along(.01),along(.25)],[.08,.09],glove,{blunt:false});s.tube([along(.13),along(.18)],[.091,.093],{color:shade(c.main,.1),glow:.75},{blunt:false});s.tube([along(.23),along(.27)],[.094,.095],under,{blunt:false})
  const n=look.kind==='Skeleton'?.74:Math.min(1.15,k)
- for(let i=0;i<4;i++){
-   const z=.105-i*.042,r=(.0205-i*.001)*n
-   const a=[.145,-.101,z],b=[.087,-.151,z],d=[.021+i*.009,-.186+z*z*2.65,z]
-   palm.tube([a,[.122,-.133,z],b],[r+.004,r+.004],glove);palm.tube([b,[.055,-.176+z*z*1.4,z],d],[r,r*.92],tips);palm.orb(...b,r+.0045,r+.0045,r+.0045,under)
- }
- palm.tube([[.164,-.088,.098],[.158,-.06,.12],[.148,-.034,.134]],[.036*n,.033*n],glove);palm.tube([[.148,-.034,.134],[.128,-.012,.151],[.103,.006,.163]],[.027*n,.025*n],tips)
- if(!suit&&look.kind!=='Skeleton'&&look.kind!=='Robot')palm.orb(.106,.007,.183,.014,.017,.005,{color:shade(c.skin,.45),gloss:.9},{turn:[0,0,-.76]})
+ const poses=Object.fromEntries(['grip','cup','free'].map(name=>[name,gloved(name,n,glove,tips,under)]))
  const sleeve=s.build();sleeve.translate(-wrist.x,-wrist.y,-wrist.z)
- return {hand:new T.Mesh(palm.build(),mat),sleeve:new T.Mesh(sleeve,mat),wrist,axis:elbow.clone().sub(wrist).normalize()}
+ const hand=new T.Mesh(poses.free.clone(),mat);hand.frustumCulled=false
+ let shown
+ // Blend from the open hand to a pose holding the ball.
+ function hold(name,amount){
+   if(shown===name+amount)return
+   shown=name+amount
+   for(const part of ['position','normal']){
+     const out=hand.geometry.attributes[part],a=poses.free.attributes[part].array,b=poses[name].attributes[part].array
+     for(let i=0;i<a.length;i++)out.array[i]=a[i]+(b[i]-a[i])*amount
+     out.needsUpdate=true
+   }
+ }
+ return {hand,sleeve:new T.Mesh(sleeve,mat),axis:elbow.clone().sub(wrist).normalize(),hold}
 }
 // The knee that comes into view in a two-handed roll.
 export function kneecap(look,mat){
