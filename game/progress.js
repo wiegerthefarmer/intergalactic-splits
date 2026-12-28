@@ -178,14 +178,34 @@ function letters(text){
  }))
  return el
 }
-export function openProgress(names,mode=modes[0],start){
+// Claw machine prizes are kept with the bowler's other records.
+export const prizesOf=name=>find(read(),name)?.prizes??{}
+export function addPrize(name,prize){
+ const data=read()
+ let player=find(data,name)
+ if(!player){player=profile(name);data.profiles.push(player)}
+ player.prizes={...player.prizes,[prize]:(player.prizes?.[prize]??0)+1}
+ save(data);return player.prizes
+}
+// Short versions of both signs, for the lobby wall.
+export function career(name){
+ const {stats,earned}=find(read(),name)??profile(name),s=stats[0]
+ return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',earned.length+'/'+awards.length]]
+}
+export async function leaders(){
+ let rows=[]
+ try{rows=(await standings())[0].top}catch{}
+ if(!rows.length)rows=ranking(read().profiles,0)
+ return rows.slice(0,6).map(s=>[s.name,s.best])
+}
+export function openProgress(names,mode=modes[0],start,ranked=false,closed){
  const modal=$('#career'),data=read(),selector=$('#profileName')
  const profiles=[...data.profiles]
  for(const name of names)if(!profiles.some(p=>normalize(p.name)===normalize(name)))profiles.push(profile(name))
  if(!profiles.length)profiles.push(profile('Player 1'))
  selector.replaceChildren(...profiles.map((p,i)=>new Option(p.name,i)))
  selector.selectedIndex=Math.max(0,profiles.findIndex(p=>normalize(p.name)===normalize(names[0]??'')))
- let active=modes.indexOf(mode),board=false,local=false,online=null,failed=false,asked=0
+ let active=modes.indexOf(mode),board=ranked,local=false,online=null,failed=false,asked=0
  async function load(){
    const turn=++asked
    online=null;failed=false
@@ -273,10 +293,11 @@ export function openProgress(names,mode=modes[0],start){
  $('#shareScores').onchange=async e=>{await share(e.target.checked);if(board)load()}
  selector.onchange=render
  $('#careerClose').onclick=()=>modal.close()
+ if(board)load()
  render()
  modal.showModal();modal.scrollTop=0
  const refresh=setInterval(()=>{if(+modal.dataset.day!==today())render()},30000)
- modal.onclose=()=>clearInterval(refresh)
+ modal.onclose=()=>{clearInterval(refresh);closed?.()}
 }
 
 // A score alone cannot distinguish a gutter from a miss, or identify a

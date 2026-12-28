@@ -30,20 +30,22 @@ export const parts={
  trim:{label:'Second color',list:dyes},
  bottom:{label:'Bottoms',list:named('Trousers, Flares, Shorts, Skirt, Jeans')},
  legs:{label:'Bottoms color',list:dyes},
- move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle')}
+ move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle')},
+ // Rental shoes take the shirt's colors unless a pair is picked.
+ shoes:{label:'Bowling shoes',list:[{name:'Match',color:'linear-gradient(135deg,#fff 48%,#24212f 52%)'},...dyes]}
 }
 export const tabs=[
  {name:'Bowlers',keys:[]},
  {name:'Body',keys:['kind','build','tone']},
  {name:'Face',keys:['mood','glasses','beard']},
  {name:'Hair',keys:['hair','dye','hat']},
- {name:'Outfit',keys:['top','pattern','main','trim','bottom','legs']},
+ {name:'Outfit',keys:['top','pattern','main','trim','bottom','legs','shoes']},
  {name:'Move',keys:['move']}
 ]
 const order=Object.keys(parts)
 const bowler=(name,text)=>{
  const picks=text.split(', ')
- return {name,look:Object.fromEntries(order.map((key,i)=>[key,picks[i]]))}
+ return {name,look:Object.fromEntries(order.map((key,i)=>[key,picks[i]??'Match']))}
 }
 // Everyday people.
 export const people=[

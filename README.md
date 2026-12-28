@@ -37,6 +37,12 @@ Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and 
 
 With a game controller, push the left stick sideways to move, then press **A** and use the same stick for the angle (left and right) and the power (up and down). **A** or **B** goes back to moving. Pull the right stick back and flick it forward to throw. It reads curves the way a swipe does, and the power stays as you set it. The bumpers add hook, the left trigger adds loft and the right trigger makes a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
 
+## Walk around the alley
+
+Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the claw machine and the lanes. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
+
+The claw machine is a game of aim. A prize caught near its middle always holds, and one caught by the edge may slip. There are eight kinds to collect, kept with the bowler's stats. The lobby is in `game/hall.js` and the machine in `game/claw.js`.
+
 ## Stats and daily challenges
 
 Choose **Stats & daily challenge** on the title screen. The **Leaderboard** button turns to the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share scores from this device online** is switched off, which also removes the scores already sent. The first board shows one bowler's games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.

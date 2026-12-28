@@ -346,6 +346,32 @@ dialog:has(#setup:not([hidden])) nav{position:sticky;bottom:-28px;background:#10
 /* With Reduce Motion the lights breathe slowly and nothing blinks. */
 @media(prefers-reduced-motion:reduce){#neonSign,#marquee svg{animation:none}#bulbs>div{animation:breathe 6s ease-in-out infinite}#bulbs>div:nth-last-child(2){animation-delay:-4s}#bulbs>div:last-child{animation-delay:-2s}}
 @keyframes breathe{50%{opacity:.55}}
+/* The lobby fills the screen. Its controls look like the alley's own signs. */
+#hall{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#150a14;overflow:hidden}
+#hall [hidden]{display:none!important}
+#hallView{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;outline:0}
+#hall button{font:600 16px sign;letter-spacing:.6px;text-transform:uppercase;border:2px solid #29252c;border-radius:6px;color:#fbeedb;background:linear-gradient(#5a2a27ee,#3d1a1bee);box-shadow:0 3px 0 #1a1218,inset 0 1px #ffffff30;height:42px;padding:0 13px}
+#hall #hallClose{position:absolute;left:12px;top:max(12px,env(safe-area-inset-top))}
+#hallFoot{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:11px;pointer-events:none}#hallFoot>*{pointer-events:auto}
+#hallTip{pointer-events:none!important;color:#fff;font:600 15px sign;letter-spacing:.3px;text-shadow:0 1px 5px #000,0 0 2px #000}
+#hall #hallUse{height:54px;padding:0 26px;font-size:22px;color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47);box-shadow:0 4px 0 #1a1218,0 0 26px #ffc04c}
+#hallSpots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:640px;padding:0 10px}
+#hallSay{position:absolute;top:72px;left:0;right:0;text-align:center;font:40px/1.1 script;color:#fff;text-shadow:0 0 4px #1fc4ff,0 0 14px #1fc4ff,0 0 34px #1fc4ff,0 2px 6px #000;pointer-events:none;padding:0 16px}
+#hall.busy #hallSay{top:23%;font-size:33px}#hall.busy #hallSpots,#hall.busy #hallUse,#hall.busy #hallTip{display:none}
+#clawPad{display:grid;grid-template-columns:repeat(3,58px) 108px;grid-template-rows:repeat(3,48px);gap:5px;align-items:center;justify-items:stretch}
+#clawPad button{height:48px;padding:0;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+#hall #clawDrop{grid-area:1/4/4/5;width:100px;height:100px;margin-left:12px;border-radius:50%;font-size:24px;background:radial-gradient(circle at 38% 30%,#ff8a80,#d8182b 55%,#8a0a18);box-shadow:0 6px 0 #4b0610,0 0 24px #ff3b4a80}
+#clawPad [data-y="-1"]{grid-area:1/2}#clawPad [data-x="-1"]{grid-area:2/1}#clawPad [data-x="1"]{grid-area:2/3}#clawPad [data-y="1"]{grid-area:3/2}
+#clawCount{color:#fff;font:600 17px sign;text-shadow:0 1px 5px #000}
+#ballRack{position:absolute;inset:auto 0 0;margin:auto;max-width:560px;max-height:78dvh;overflow:auto;padding:16px 14px max(16px,env(safe-area-inset-bottom));background:linear-gradient(#a8693a,#6e3c22);border-top:4px solid #e9b36e;box-shadow:0 -10px 34px #000b}
+#ballRack h2{font:40px/1 script;color:#fff3d2;text-align:center;margin:2px 0 12px;text-shadow:0 2px 5px #0009}
+#ballList{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+#hall #ballList button{display:flex;flex-direction:column;align-items:center;gap:4px;height:auto;padding:7px 2px;font-size:14px;background:#2b1210b0;box-shadow:none}
+#ballList canvas{position:static;width:58px;height:58px;cursor:inherit}
+#hall #ballList .picked{border-color:#ffd778;background:#7c1420;box-shadow:0 0 14px #ffc04c}
+#hall #ballDone{width:100%;color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47)}
+#doors #stroll{height:42px;color:#ff8fd0;border-color:#ff5bb5}body.flat #stroll{display:none}
+@media(max-height:520px){#hallTip{display:none}#hallSay{top:10px;font-size:32px}#hall #hallSpots button{height:34px;font-size:14px;padding:0 9px}#clawPad{position:absolute;right:14px;bottom:4px}#clawCount{position:absolute;left:14px;bottom:8px}#ballList{grid-template-columns:repeat(6,1fr)}}
 #shareNote{font-size:12px;color:#c6c3de}
 #highlights{text-align:center;color:var(--aqua);overflow-wrap:anywhere}
 #highlights button{margin:8px auto}
@@ -484,7 +510,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id=poster class=mine><small>Today’s challenge</small><strong id=goalTitle></strong><div id=goalText></div><div id=goalPins aria-hidden=true></div><div id=goalStatus></div><button id=dailyPlay></button><div id=goalReset>New challenge at midnight UTC</div></div>
 <h3 id=patchHead class=mine>Achievements<span id=earnedCount></span></h3><div id=badges class=mine></div><div id=progressNote></div>
 </dialog>
-<dialog id=intro tabindex=-1 aria-labelledby=sign><button id=hush aria-label="Toggle sound" aria-pressed=false><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><h1 id=sign aria-label="Neon Lanes"><span aria-hidden=true>NE<svg viewBox="0 0 38 38"><circle fill="#ffb443" cx="19" cy="19" r="19"/><g fill="#100c20"><circle cx="16" cy="9" r="3"/><circle cx="25" cy="11" r="3"/><circle cx="17" cy="18" r="3"/></g></svg>N</span><span aria-hidden=true>LANES</span></h1><div id=crew aria-hidden=true></div><div id=doors><button id=rejoin hidden></button><button id=resume hidden>Resume last game</button><button class=primary id=play>Play</button><div id=roomDoors><button id=friends><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Host game</button><button id=join>Join game</button></div><button id=bigScreen><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>TV mode · Phone controllers</button><button id=records><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7M17 5h4q0 7-5 7M12 14v6m-5 1h10"/></svg>Stats &amp; daily challenge</button><button id=rules>How to play</button></div></dialog>
+<dialog id=intro tabindex=-1 aria-labelledby=sign><button id=hush aria-label="Toggle sound" aria-pressed=false><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><h1 id=sign aria-label="Neon Lanes"><span aria-hidden=true>NE<svg viewBox="0 0 38 38"><circle fill="#ffb443" cx="19" cy="19" r="19"/><g fill="#100c20"><circle cx="16" cy="9" r="3"/><circle cx="25" cy="11" r="3"/><circle cx="17" cy="18" r="3"/></g></svg>N</span><span aria-hidden=true>LANES</span></h1><div id=crew aria-hidden=true></div><div id=doors><button id=rejoin hidden></button><button id=resume hidden>Resume last game</button><button class=primary id=play>Play</button><div id=roomDoors><button id=friends><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Host game</button><button id=join>Join game</button></div><button id=bigScreen><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>TV mode · Phone controllers</button><button id=stroll><svg viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12M9 21v-7h6v7"/></svg>Walk around the alley</button><button id=records><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7M17 5h4q0 7-5 7M12 14v6m-5 1h10"/></svg>Stats &amp; daily challenge</button><button id=rules>How to play</button></div></dialog>
+<dialog id=hall aria-label="Walk around the alley"><canvas id=hallView tabindex=0 aria-label="The alley lobby. Use the arrow keys to walk, or the buttons below to go somewhere."></canvas>
+<button id=hallClose><span>Main menu</span></button><div id=hallSay role=status></div>
+<div id=hallFoot><button id=hallUse hidden></button><div id=hallTip>Tap to walk · Drag to look around</div><div id=hallSpots role=group aria-label="Walk to"></div>
+<div id=clawPad hidden><button data-x=0 data-y=-1 aria-label="Claw back">▲</button><button data-x=-1 data-y=0 aria-label="Claw left">◀</button><button data-x=1 data-y=0 aria-label="Claw right">▶</button><button data-x=0 data-y=1 aria-label="Claw forward">▼</button><button id=clawDrop>Drop</button></div><div id=clawCount></div></div>
+<div id=ballRack hidden><h2>Pick your ball</h2><div id=ballList></div><button id=ballDone>Done</button></div></dialog>
 <dialog id=school tabindex=-1 aria-labelledby=schoolTitle><div id=schoolTop><h2 id=schoolTitle>How to play</h2><button id=schoolClose aria-label="Close">×</button><div id=ways role=group aria-label="Controls"><button>Swipe</button><button>Keyboard</button><button>Controller</button></div></div><div id=guide>
 <div><h3>Game basics</h3>
 <p>Play ten frames, solo or with up to three friends. Share a device or invite friends by link or QR code.</p>
