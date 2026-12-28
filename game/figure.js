@@ -10,7 +10,7 @@ const shade=(hex,by)=>{
  return '#'+(by<0?c.lerp(new T.Color('#180a26'),-by):c.lerp(new T.Color('#ffffff'),by)).getHexString()
 }
 const white='#fffaf0',ink='#17131f',gum='#7c1f33'
-const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL']
+const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor']
 const id=Object.fromEntries(names.map((n,i)=>[n,i]))
 const builds={
  Classic:{leg:.8,wide:1,belly:0,arm:1,head:1,tall:1,shoulder:1},
@@ -414,7 +414,7 @@ function headOf(s,look,c,crown){
    if(hat==='Cap'){s.orb(0,crown+.066,0,.035,.02,.035,c.edge);s.orb(0,hatEdge+.13,front(rings,0,Math.min(crown-.08,hatEdge+.1))+.052,.068,.062,.02,{color:white},{turn:[-.45,0,0]});s.orb(0,hatEdge+.13,front(rings,0,Math.min(crown-.08,hatEdge+.1))+.066,.04,.036,.014,c.edge,{turn:[-.45,0,0]})}
    else{
      s.tube([[0,crown+.04,0],[0,crown+.16,0]],[.018,.014],{color:'#c9cfdd',gloss:1})
-     on('dangle',()=>{for(const side of [-1,1])s.orb(side*.14,crown+.165,0,.14,.012,.045,side<0?{color:'#ff3f5f',gloss:.6}:{color:'#36c9ff',gloss:.6},{turn:[side*.35,0,0]});s.orb(0,crown+.172,0,.032,.028,.032,{color:'#ffd23b',gloss:.8})})
+     on('rotor',()=>{for(const side of [-1,1])s.orb(side*.14,crown+.165,0,.14,.012,.045,side<0?{color:'#ff3f5f',gloss:.6}:{color:'#36c9ff',gloss:.6},{turn:[side*.35,0,0]});s.orb(0,crown+.172,0,.032,.028,.032,{color:'#ffd23b',gloss:.8})})
    }
  }
  if(hat==='Beanie'){
@@ -488,7 +488,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const crown=rounded(skulls[look.kind],5).at(-1)[0]
  const headY=neck+(grown?.485:.40-(look.kind==='Pin'?0:look.kind==='Pumpkin'||look.kind==='Cat'?.05:.0))*B.head
  // Joints in the rest pose, arms straight down.
- const at={hips:[0,hip,0],chest:[0,hip+.14*tall,0],head:[0,neck,0],eyes:[0,headY+(grown?0:.03*B.head),0],mouth:[0,headY-(grown?.225:.18)*B.head,.26*B.head],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W]}
+ const at={hips:[0,hip,0],chest:[0,hip+.14*tall,0],head:[0,neck,0],eyes:[0,headY+(grown?0:.03*B.head),0],mouth:[0,headY-(grown?.225:.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W]}
  for(const [side,x] of [['R',-1],['L',1]]){
    at['arm'+side]=[x*shoulderX,shoulderY,0];at['elbow'+side]=[x*shoulderX,elbow,0]
    at['leg'+side]=[x*legX,hip-.05,0];at['knee'+side]=[x*legX,knee,0];at['ankle'+side]=[x*legX,ankle,0]
@@ -659,7 +659,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  headOf(s,look,c,crown)
 
  const bones=names.map(n=>{const o=new T.Bone();o.name=n;return o}),bone=Object.fromEntries(bones.map(o=>[o.name,o]))
- const parent={chest:'hips',head:'chest',eyes:'head',mouth:'head',dangle:'head',tail:'hips',armR:'chest',armL:'chest',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
+ const parent={chest:'hips',head:'chest',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',armR:'chest',armL:'chest',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
  const rest={}
  for(const n of names){
    const from=parent[n]?at[parent[n]]:[0,0,0]

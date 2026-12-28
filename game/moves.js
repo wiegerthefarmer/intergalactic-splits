@@ -39,7 +39,7 @@ function life(f,t,seed=0){
  const k=(t+seed*1.7)%3.7
  if(k<.13)f.bone.eyes.scale.y=Math.max(.06,Math.abs(k-.065)/.065)
  f.bone.dangle.rotation.x+=.05*sin(t*2.6+seed);f.bone.dangle.rotation.z+=.045*sin(t*2+seed)
- if(f.look.hat==='Propeller')f.bone.dangle.rotation.set(0,t*7,0)
+ if(f.look.hat==='Propeller')f.bone.rotor.rotation.y=t*7
  f.bone.tail.rotation.set(.1*sin(t*1.7),.35*sin(t*2.3+seed),.2*sin(t*1.6))
 }
 const shout=(f,open)=>f.bone.mouth.scale.set(1+.1*open,1+.45*open,1)
