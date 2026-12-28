@@ -59,6 +59,13 @@ for(const look of looks){
      // Knees face roughly the way the hips do, or a skirt would wrap around the legs.
      for(const s of ['R','L'])knees=Math.min(knees,new Vector3(1,0,0).applyQuaternion(bone['leg'+s].quaternion).x)
    }
+   // Moods come with several expressions, and the lips never pass through each other.
+   if(f.rig?.w){
+     let open=1,shut=-1
+     f.group.position.z=0
+     for(let t=0;t<20;t+=dt){act(f,'idle',t);tick();const y=(bone.jaw.position.y-f.rest.jaw[1])/f.rig.scale/f.rig.deep;open=Math.min(open,y);shut=Math.max(shut,y)}
+     assert.ok(shut<1&&shut-open>.15,`${look.kind} ${look.mood} moves the jaw from ${open} to ${shut}`)
+   }
    f.dispose();count++
  }
 }

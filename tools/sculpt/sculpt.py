@@ -110,9 +110,9 @@ builds = {
  'Yeti': dict(base, skull=(.395, .36, .335, .05), jaw=(.35, .21, .29, -.16), eye=.096, eyeY=.06, nose=(.075, .055, .05), noseY=-.05, mouth=.25, mouthY=-.165, brow=.045),
  'Alien': dict(base, skull=(.415, .33, .345, .11), jaw=(.21, .19, .26, -.19), eye=.118, gap=1.2, eyeY=.09, nose=(.028, .022, .026), noseY=-.07, mouth=.15, mouthY=-.175, brow=.02),
 }
-def head(p, smile):
+def head(p):
     # A tall dome over a wide mouth that hinges the whole face. Only the left
-    # half is sculpted; the game mirrors it.
+    # half is sculpted; the game mirrors it. The mouth is open, and the game's joints shut it.
     c = Clay((-.049, -.54, -.42), (.49, .46, .6), .007); X, Y, Z = np.moveaxis(c.grid, -1, 0); r, long = p['eye'], p['long']
     (a, b, d, y), (ja, jb, jd, jy) = p['skull'], p['jaw']
     c.add(c.ball((0, y, -.013), (a, b, d)))
@@ -120,7 +120,7 @@ def head(p, smile):
     c.add(c.ball((0, p['mouthY']+.035-long, .2), (p['mouth']*1.02, .16, .2)), .09)
     if p['cheek']: c.both(lambda s: c.ball((s*p['mouth']*1.02, p['mouthY']+.05-long, .2), (p['cheek']*1.1,)*3), .08)
     ex, ey, ez = r*p['gap'], p['eyeY'], .3 - (p['gap'] - 1.05)*.25
-    my, W, curl, deep = p['mouthY']-long, p['mouth'], .035 if smile else -.004, .135 if smile else .028
+    my, W, curl, deep = p['mouthY']-long, p['mouth'], .035, .135
     line = lambda x: my + curl*(x/W)**2; under = lambda x: line(x) - deep*np.sqrt(np.maximum(0, 1-(x/W)**2))
     skin = c.d.copy()
     def front(x, y):
@@ -149,15 +149,12 @@ def pack(v, n, f, w=None):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 only = sys.argv[1:]; out = Path(__file__).resolve().parents[2] / 'game/sculpts.js'
-def carve(job):
-    name, mood = job; clay, look = head(builds[name], mood == 'smile')
-    return dict(pack(*clay), **look)
+def carve(name):
+    clay, look = head(builds[name]); return dict(pack(*clay), **look)
 
 if __name__ == '__main__':
-    jobs = [(name, mood) for name in builds if not only or name in only for mood in ('rest', 'smile')]
-    with multiprocessing.get_context('fork').Pool(4) as pool: done = pool.map(carve, jobs, 1)
-    heads = {}
-    for (name, mood), one in zip(jobs, done): heads.setdefault(name, {})[mood] = one
+    jobs = [name for name in builds if not only or name in only]
+    with multiprocessing.get_context('fork').Pool(4) as pool: heads = dict(zip(jobs, pool.map(carve, jobs, 1)))
     text = '// Written by tools/sculpt/sculpt.py. Do not edit.\n'
     text += 'export const heads=' + json.dumps(heads, separators=(',', ':')) + '\n'
-    out.write_text(text); print(len(jobs), one['n'], one['f'], len(text))
+    out.write_text(text); print(len(jobs), 'heads', len(text))

@@ -98,7 +98,7 @@ function flare(f,swung,dt){
 
 // How quickly each joint follows a new pose. The body leads and the ends of the
 // limbs arrive last, so nothing starts or stops all at once.
-const haste={hips:1.35,spine:1.25,chest:1.1,neck:1,head:.85,elbowR:.85,elbowL:.85,dangle:1.2,rotor:1.2}
+const haste={hips:1.35,spine:1.25,chest:1.1,neck:1,head:.85,elbowR:.85,elbowL:.85,dangle:1.2,rotor:1.2,lidR:4,lidL:4,lowR:3,lowL:3,lookR:3,lookL:3}
 const drag=Q()
 // Glide toward each new pose, so that switching moves never jumps, with planted
 // feet held still.

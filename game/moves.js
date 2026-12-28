@@ -5,6 +5,7 @@
 // `f.feet` stay where they are put while the body moves above them.
 import {Vector3,Quaternion,Euler} from 'three'
 import {settle,grab,placeOf,sides,outward} from './limbs.js'
+import {express} from './faces.js'
 export {soften} from './limbs.js'
 
 const sin=Math.sin,cos=Math.cos,PI=Math.PI
@@ -16,7 +17,7 @@ const wave=t=>.5-.5*cos(t*2*PI)
 
 export function rest(f){
  for(const [n,b] of Object.entries(f.bone)){b.position.set(...f.rest[n]);b.rotation.set(0,0,0);b.scale.set(1,1,1)}
- f.feet={R:null,L:null};f.hands={R:null,L:null};f.quick=f.steps=f.holding=false
+ f.feet={R:null,L:null};f.hands={R:null,L:null};f.shout=0;f.quick=f.steps=f.holding=false
  for(const side of sides)curl(f,side,.26)
 }
 // Close the fingers, from 0 for flat to about 1.5 for a fist.
@@ -57,14 +58,15 @@ function squat(f,depth,out=0){
  f.bone.hips.position.y-=long*(1-cos(a)*cos(out))+.012
  stand(f,long*sin(out),.12+out*.7)
 }
-function life(f,t,seed=0){
+function life(f,t,seed=0,part=''){
  const k=(t+seed*1.7)%3.7
+ express(f,t,{seed,part,shout:f.shout})
  if(k<.13&&!f.balls)f.bone.eyes.scale.y=Math.max(.06,Math.abs(k-.065)/.065)
  f.bone.dangle.rotation.x+=.05*sin(t*2.6+seed);f.bone.dangle.rotation.z+=.045*sin(t*2+seed)
  if(f.look.hat==='Propeller')f.bone.rotor.rotation.y=t*7
  f.bone.tail.rotation.set(.1*sin(t*1.7),.35*sin(t*2.3+seed),.2*sin(t*1.6))
 }
-const shout=(f,open)=>f.bone.mouth.scale.set(1+.1*open,1+.45*open,1)
+const shout=(f,open)=>{f.shout=open}
 
 // How each mood carries itself: sway of the hips, slump, swing of the arms, bounce.
 const manners={Happy:[1,0,1.1,1.15],Cool:[1.5,.03,.9,.8],Fierce:[.7,.09,1.2,1],Goofy:[1.4,-.05,1.35,1.5],Sleepy:[.9,.17,.55,.6]}
@@ -312,6 +314,8 @@ const others={
    f.bone.head.rotation.set(-.18,.15*sin(t*2+seed),0);shout(f,1)
  }
 }
+// How it shows on the face.
+const feelings={Cheer:'joy',Clap:'joy',Gutter:'miss',Watch:'hope',Ready:'aim'}
 export function act(f,move,t,options={}){
  // A dance can be asked for a moment after the frame it is first drawn in.
  t=Math.max(0,t)
@@ -321,7 +325,7 @@ export function act(f,move,t,options={}){
  if(!dance)idle(f,t,options)
  else if(dances[move])dance(f,t,phrase(f,move,t))
  else dance(f,t,options)
- life(f,t,options.seed)
+ life(f,t,options.seed,dances[move]?'joy':feelings[move])
  settle(f)
  if(holding)steady(f,options.hand??1)
 }
@@ -435,7 +439,7 @@ function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,t=0}){
 export function deliver(f,{t,seed=0,hand=1,...throwing}){
  rest(f);f.mode='throw'
  const holds=bowl(f,{...throwing,hand,t})
- life(f,t,seed);settle(f)
+ life(f,t,seed,'aim');settle(f)
  if(holds>0)steady(f,hand,holds)
 }
 // The two-handed roll. Feet stay planted wide while the ball swings back between
@@ -476,7 +480,7 @@ export function letGo(f,p,t){
 export function underhand(f,{p,finish=0,wind=0,t,seed=0}){
  rest(f);f.mode='throw'
  const swing=scoop(f,{p,finish,wind,t})
- life(f,t,seed);settle(f);scoopHands(f,swing)
+ life(f,t,seed,'aim');settle(f);scoopHands(f,swing)
 }
 // TV cameras share the phone's release clock. At follow=.52 the ball
 // leaves the hands and the existing simulation takes over.
@@ -533,7 +537,7 @@ export function pickUp(f,k,from,{hand=1,t=0,seed=0},out){
  carry(f,hand,t)
  if(under<1)for(const side of sides){hang(f,side,.25,.12,.5);palm(f,side,side===a?under:0);curl(f,side,.3)}
  if(under>0){const {arm,elbow}={arm:f.bone['arm'+a],elbow:f.bone['elbow'+a]},qa=arm.quaternion.clone(),qe=elbow.quaternion.clone();carry(f,hand,t);arm.quaternion.slerpQuaternions(qa,arm.quaternion.clone(),under);elbow.quaternion.slerpQuaternions(qe,elbow.quaternion.clone(),under)}
- life(f,t,seed);settle(f);f.holding=k>.45
+ life(f,t,seed,'aim');settle(f);f.holding=k>.45
  spot.lerpVectors(rack,carried,held);spot.y+=.07*sin(PI*held)
  const at=spot.clone()
  for(const side of sides)beside(f,side,at,{weight:grip*(side===a?1-under:1),under:.05})
