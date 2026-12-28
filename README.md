@@ -2,15 +2,17 @@
 
 A ten-frame bowling game for one to four players, rendered in Three.js. WebGL 2 enables the 3D alley, first-person approach, reflections and tracking camera. Browsers without WebGL 2 use the simpler canvas view. Download `index.html` and open it in a browser to play offline.
 
-Each game starts by entering the players, with a look, ball, throwing hand and bumpers for each. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
+Each game starts by entering the players, with a look, ball, throwing hand, throw style and bumpers for each. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
 
-Choose **Classic** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Press **G** to switch styles between rolls. Both use a first-person view.
+Choose **Classic** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style on the start screen, and press **G** or tap the style under the lane to switch between rolls. The game remembers the last one each player used. Both use a first-person view.
 
 Set up the shot, then throw:
 
 1. Slide the ball sideways to choose where you stand.
 2. Slide sideways on the lane, beyond the foul line, to set the angle. The dotted line and ring show the path.
 3. Swipe up to throw. A faster swipe gives more power, and its shape makes the shot.
+
+With a mouse or touchpad you can drag the same way, or use single clicks. Click the ball to pick it up, slide sideways to move, then flick up. The ball goes when the flick ends. Click the lane to aim and click again to set the angle. A click or **Escape** puts the ball down.
 
 The name of the shot shows while you drag:
 
@@ -25,7 +27,7 @@ The name of the shot shows while you drag:
 
 Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes the paths.
 
-**Learn the throws** on the title screen, also under **?** during a game, shows every technique with a moving demo for swipes, keyboard and controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
+Choose **How to play** on the title screen or **?** during a game. Scroll past the game basics to see every throw demonstrated with swipes, keyboard or controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
 
 Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
 
@@ -33,9 +35,21 @@ For precise shots, adjust the sliders and select **Roll** or press **Space**. Us
 
 With a game controller, push the left stick sideways to move, then press **A** and use the same stick for the angle (left and right) and the power (up and down). **A** or **B** goes back to moving. Pull the right stick back and flick it forward to throw. It reads curves the way a swipe does, and the power stays as you set it. The bumpers add hook, the left trigger adds loft and the right trigger makes a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
 
+## Stats and daily challenges
+
+Choose **Stats & daily challenge** on the title screen. Select a bowler to see their games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
+
+Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
+
+Records start with games finished on this version. They are saved by bowler name on this browser, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats. All looks and ball skins stay available to everyone.
+
 ## Playing on separate phones
 
-Select **Play on separate phones** on the title screen or the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them.
+Select **Play on separate phones** on the title screen or the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them or remove them. After closing the game, open it again and tap **Rejoin your game** on the title screen. A room lasts a day.
+
+To quit while the others carry on, tap **Room** and then **Quit** beside your name. The others skip your turns and your score stays on the board. In a game on one device, the same choice is under **Players**, and an unfinished game can be picked up with **Resume last game**.
+
+After a game everyone returns to the room, and the host starts the next one. Phones that went to sleep in the last three minutes are still included.
 
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 
@@ -62,6 +76,7 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 - Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
 - Six alleys: Neon, Diner, Space, Beach, Haunted and Winter. Each game gets a random one unless you pick on the start screen. They live in `game/themes.js` and need WebGL 2.
 - Twelve ball skins, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
+- The house button quits to the main menu, after asking. A game on one device can be resumed from there. In a shared game it takes your players out and the others carry on.
 - The speaker button mutes all sound effects, including nearby lanes and the name calls. Audio starts after the first interaction.
 
 ## Build

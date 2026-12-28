@@ -235,6 +235,7 @@ function build(){
 }
 // The controls or the hand changed, so tell it again from the start.
 function retell(){
+ Array.from($('#controlTips').children).forEach((tip,i)=>tip.hidden=i!==way)
  for(const card of cards){
    card.how.textContent=words(card.lesson.does[way]);card.t=0;card.stale=true
    const frames=[];card.film={frames,reel:film(card.lesson,hand,frames),done:false}
