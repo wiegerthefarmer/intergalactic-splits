@@ -139,7 +139,7 @@ builds |= {
  'Pin': dict(base, eye=.09, gap=1.06, eyeY=.105, nose=(.045, .04, .045), noseY=.0, mouth=.18, mouthY=-.095, brow=.026, ez=.26, deep=.115),
  'Pumpkin': dict(base, eye=.1, gap=1.18, eyeY=.075, nose=(.04, .04, .03), noseY=-.03, mouth=.255, mouthY=-.115, brow=.03, ez=.315, deep=.12, faces=3400),
  'Skeleton': dict(base, eye=.09, gap=1.42, eyeY=.055, nose=(0, 0, 0), noseY=-.03, mouth=.165, mouthY=-.17, brow=.02, ez=.225, deep=.11, faces=2700),
- 'Robot': dict(base, eye=.1, gap=1.24, eyeY=.09, nose=(.03, .03, .03), noseY=-.03, mouth=.2, mouthY=-.135, brow=.02, ez=.255, deep=.115, faces=2700),
+ 'Robot': dict(base, eye=.1, gap=1.24, eyeY=.09, nose=(.03, .03, .03), noseY=-.03, mouth=.2, mouthY=-.135, brow=.02, ez=.255, deep=.09, faces=2700),
 }
 def head(p, form=None):
     # A tall dome over a wide mouth that hinges the whole face. Only the left

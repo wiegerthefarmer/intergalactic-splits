@@ -76,8 +76,8 @@ function faceOf(look){
  // lower lip along whole, and less of the chin. Tin keeps its shape.
  const tin=look.kind==='Robot',flesh=([px,py,pz])=>{
    const u=px/w,front=smooth(pz,-.02,.1),round=Math.max(0,1-u*u)**.5,top=line(px),low=top-deep*round,under=Math.max(0,low-py)
-   const broad=mix(round,Math.exp(-.5*u*u),smooth(under,0,.13))
-   const jaw=front*(py>=top?0:py>low?round*(top-py)/Math.max(.001,top-low):broad*mix(1,tin?0:.3,smooth(under,0,tin?.1:.2)))
+   const broad=tin?round:mix(round,Math.exp(-.5*u*u),smooth(under,0,.13))
+   const jaw=front*(py>=top?0:py>low?round*(top-py)/Math.max(.001,top-low):broad*mix(1,tin?0:.3,smooth(under,0,tin?.125:.2)))
    const near=pz<.08?0:1-smooth(Math.hypot(u,(py-y+deep/2)/(.09+deep/2)),1,tin?1.25:1.7),corner=near*Math.min(1.2,u*u)*(1-.85*smooth(top-py,.03,.15))
    return [[id.head,1-jaw-corner],[id.jaw,jaw],[id[px<0?'cornerR':'cornerL'],corner]]
  }
