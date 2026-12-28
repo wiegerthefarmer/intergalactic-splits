@@ -51,6 +51,8 @@ Open **TV mode · Phone controllers** on the TV or computer. Scan its QR code on
 
 Swipe as usual or tap **Tilt** with the phone level to set hook before release. On a supported phone, allow motion access if prompted, then hold **Swing** for a gentle forward swing in clear space. Keep a firm grip on the phone. Releasing the button before the swing cancels it. Sensors require a secure browser context and stay local. Vibration on release and pin contact depends on browser support.
 
+On TV, the camera shows the bowler from behind for both Classic and Granny throws, then follows the ball down the lane. Each roll gets a reaction based on the score confirmed by the phone. Strikes, spares and shots clearing at least 80% of a full rack show the selected victory move. TVs without WebGL 2 show the player on a simpler stage. Reduced motion uses a still pose.
+
 ## Match highlights
 
 The 3D game rotates among three replay cameras. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Reduced motion disables autoplay.

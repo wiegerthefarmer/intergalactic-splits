@@ -1,3 +1,4 @@
+import {onStage,fromBehind} from './tv.js'
 import {watchBuild} from './updates.js'
 import {record,observe,specials,showResults,openProgress} from './progress.js'
 import {gesture} from './trails.js'
@@ -300,7 +301,7 @@ function highlights(){
 }
 function draw(){
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
+ if(view)return view.draw({tv:displayOnly()&&!calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -351,8 +352,11 @@ function draw(){
  const t=ball?.z??z,s=scale(Math.max(0,t))
  const x=(ball?.x??(gutter?ditch:Math.max(-half-.12,Math.min(half+.12,path(z)))))*s
  const y=yAt(t)-(ball?ball.y-.185:gutter?0:lift(z,loft))*s+(gutter?.09*s:0)
- if(t<16&&(!ball||ball.y>-.5))firstPerson(x-pan(yAt(t)),y,s)
+ const behind=displayOnly()&&!moment&&!calm.matches&&follow<.52&&resetPhase<0&&!ended
+ if(!behind&&t<16&&(!ball||ball.y>-.5))firstPerson(x-pan(yAt(t)),y,s)
  c.restore()
+ if(behind)fromBehind(c,W,H,players[current],picture(order[0],320),{hand:players[current].hand,wind,offset,granny,follow,busy,t:performance.now()/1000,seed:current})
+ if(moment&&displayOnly())onStage(c,W,H,players[current],moment)
 }
 function total(p){return scores(p.frames,mode).filter(Number.isInteger).at(-1)??0}
 // A spare can take the whole rack, after a gutter ball or in the tenth frame.
@@ -474,7 +478,7 @@ function roll(v=pace,seen=null){
      // Celebrate as the last pin goes, once it has clearly stayed down.
      clear=down===pins.length?clear+stepped:0
      // For a shot from elsewhere, wait to hear that the pins fell there too.
-     if(clear>.1&&!cheered&&(!shot||rolls[played]))cheer(down)
+     if(clear>.1&&!cheered&&(!shot||rolls[played]?.n===down))cheer(down)
    }
    draw()
    // Falling pins keep knocking others over in a big rack.
@@ -507,7 +511,7 @@ function announce(text,power){
  el.textContent=text
  el.className='';void el.offsetWidth
  el.className=power>1?'big':power?'pop':''
- if(power)sparks.burst(power)
+ if(power)sparks.burst(power,displayOnly())
 }
 // A short message that clears itself.
 function flash(text){
@@ -578,12 +582,26 @@ function settle(start){
  keepGame()
  const fresh=finished||nextFrame||!standing.length
  // While the pins are reset, the bowler celebrates or hides from a gutter ball.
- const mood=!view||calm.matches?null:cheered?players[current].look.move:gutter&&!n?'Gutter':null
+ const tv=displayOnly(),bowler=players[current]
+ // The TV uses the confirmed score, even if a slow display simulated a
+ // different pinfall. Fit every reaction into the existing reset interval.
+ const big=st||sp||n>=full*.8
+ const reaction=big?bowler.look.move:!n?'Gutter':n>=full*.5?'Cheer':'Clap'
+ const mood=tv?reaction:!view||calm.matches?null:cheered?bowler.look.move:gutter&&!n?'Gutter':null
+ const caption=bowler.name+'  ·  '+$('#result').textContent
  function reset(now){
    const prev=resetPhase
+   // Start the TV shot clock on its first rendered frame. A slow GPU
+   // may still have been presenting the pin impact when the result arrived.
+   if(tv&&prev<0)start=now
    resetPhase=Math.max(0,(now-start-530)/2140)
-   if(resetPhase>.03&&!moment)$('#result').textContent=''
-   if(mood&&(cheered||resetPhase>0))moment={move:mood,t:(now-start-(cheered?0:530))/1000}
+   if(mood&&(tv||cheered||resetPhase>0)){
+     if(!moment&&tv){
+       announce(caption,0)
+       if(big&&!calm.matches)sparks.burst(st?3:2,true)
+     }
+     moment={move:mood,tv,t:calm.matches?1.6:(now-start-(tv||cheered?0:530))/1000,still:calm.matches}
+   }else if(resetPhase>.03)$('#result').textContent=''
    document.body.classList.toggle('acting',!!moment)
    if(prev<.14&&resetPhase>=.14)sfx('motor',true)
    if(prev<.31&&resetPhase>=.31)sfx('sweep')
@@ -719,7 +737,7 @@ const nextUp=()=>players.map((_,i)=>players[(current+i)%players.length]).find(p=
 function greet(){
  watch()
  const bowler=players[current],text=gameId&&own().length===1&&own()[0]===bowler?'YOUR TURN':bowler.name
- if(!view||calm.matches||roaming()){flash(text);return}
+ if((!view&&!displayOnly())||calm.matches||roaming()){flash(text);return}
  busy=true;document.body.classList.add('busy','acting')
  announce(text,0)
  let start,on=true
@@ -757,7 +775,7 @@ function restoreGame(){
  if(fresh)view?.gather(players)
  settleIn()
  if(ended){finale();return}
- if(players.length>1&&fresh)greet()
+ if(fresh&&(players.length>1||displayOnly()&&!played))greet()
 }
 // Play the agreed rolls through the score sheet to find whose turn it is.
 function replayRolls(){
@@ -795,11 +813,12 @@ function catchUp(){
  if(throws.has(played)&&!busy)roll(throws.get(played).v,throws.get(played))
  watch()
 }
-// The announcer calls each bowler once a turn, on the device they bowl from. A
+// Call each turn on the bowler’s device and the shared display. A
 // phone that was asleep makes the call when it comes back.
 let called=''
 function callBowler(){
- if(ended||out(players[current])||players.length<2||!mine()||document.hidden)return
+ if(ended||out(players[current])||document.hidden)return
+ if(displayOnly()?players.length===1&&frames.length>1:players.length<2||!mine())return
  const now=[gameId,current,frames.length].join()
  if(now===called)return
  called=now;callUp(players[current].name)
@@ -815,7 +834,9 @@ function watch(){
  $('#players').lastChild.textContent=gameId?'Room':'Players'
  const gone=others&&!lost&&!room.members.find(m=>m.n===bowler.driver)?.online,box=$('#watch')
  box.hidden=!gameId||ended||!others&&!lost
- $('#watch span').textContent=lost?'Reconnecting…':gone?bowler.name+' lost connection':bowler.name+' is bowling'
+ $('#watch span').textContent=displayOnly()&&!lost&&!gone
+   ?bowler.name+'  ·  Frame '+frames.length+'  /  Ball '+(frames.at(-1).length+1)
+   :lost?'Reconnecting…':gone?bowler.name+' lost connection':bowler.name+' is bowling'
  $('#cover').hidden=!gone||!room.running
  $('#cover').textContent='Bowl for '+bowler.name
  $('#skip').hidden=$('#cover').hidden;$('#skip').textContent='Remove'
@@ -1480,7 +1501,7 @@ function firstPerson(x,y,s){
  const throwing=players[current].hand
  const side=granny?0:throwing*Math.min(1,follow*9)*(1-release)*Math.min(held*.92,W*.46-throwing*x-held)
  const bx=x+side,by=y-radius-held*(1-release)*((granny?.31:.78)-wind*.68)
- const visible=Math.min(1,release*5)*Math.max(0,1-open*2)
+ const visible=displayOnly()?0:Math.min(1,release*5)*Math.max(0,1-open*2)
  if(granny&&visible){
    for(const sign of [-1,1]){
      c.save();c.translate(x,B);c.scale(sign*held,held)

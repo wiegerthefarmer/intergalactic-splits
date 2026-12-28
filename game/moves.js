@@ -155,7 +155,7 @@ export function act(f,move,t,options={}){
  life(f,t,options.seed)
 }
 // The walk, slide and swing of a throw, for bowlers on other lanes.
-export function deliver(f,{stride,crouch,back,through,recover,t,seed}){
+export function deliver(f,{stride,crouch,back,through,recover,t,seed,hand=1}){
  rest(f)
  const {bone}=f
  squat(f,.62*crouch)
@@ -164,9 +164,40 @@ export function deliver(f,{stride,crouch,back,through,recover,t,seed}){
  bone.chest.rotation.set(.5*crouch+.05,.12*stride,.0);bone.head.rotation.set(-.42*crouch,0,0)
  // Backswing, then through to a high finish.
  const swing=-stride*.7-1.25*back+3.3*through-2.05*recover
- arm(f,'R',swing,.12,.16+.5*Math.max(0,through-recover))
- arm(f,'L',stride*.7+.25*crouch,.16+1.05*crouch,.35)
+ arm(f,hand>0?'R':'L',swing,.12,.16+.5*Math.max(0,through-recover))
+ arm(f,hand>0?'L':'R',stride*.7+.25*crouch,.16+1.05*crouch,.35)
  life(f,t,seed)
+}
+// TV cameras share the phone's release clock. At follow=.52 the ball
+// leaves the hands and the existing simulation takes over.
+export function approachPose(f,{follow,wind,granny,busy,hand,t,seed}){
+ const p=Math.sqrt(Math.min(1,follow/.52)),finish=ease((follow-.52)/.42)
+ if(!granny){
+   if(!busy)act(f,'idle',t,{seed,hand,ball:true})
+   else deliver(f,{stride:.3*sin(p*2*PI),crouch:ease((p-.35)/.65),back:wind,through:ease((p-.66)/.6)+.36*finish,recover:0,t,seed,hand})
+   return
+ }
+ // Plant both feet, rock the ball between the knees and follow through.
+ rest(f)
+ const dip=.45+.42*p-.3*finish,spread=.45
+ squat(f,dip,spread)
+ f.bone.hips.position.y-=f.hip*cos(dip)*(1-cos(spread))
+ f.bone.chest.rotation.x=.55+.44*p-.5*finish
+ f.bone.head.rotation.x=-f.bone.chest.rotation.x*.8
+ for(const side of ['R','L']){
+   const outward=side==='R'?-1:1
+   f.bone['leg'+side].position.x+=.09*outward
+   arm(f,side,.77-.94*wind+.23*p+1.05*finish,-(f.reach-.13)/.63,.2)
+ }
+ life(f,t,seed)
+}
+export function heldBall(f,hand,granny,out){
+ const elbow=f.bone[hand>0?'elbowR':'elbowL']
+ out.set(...f.grip)
+ if(granny)out.y+=.13
+ elbow.localToWorld(out)
+ if(granny)out.x=f.group.position.x
+ return out
 }
 // Glide toward each new pose, so that switching moves never jumps.
 export function soften(f,dt,rate=13){

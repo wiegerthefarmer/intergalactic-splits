@@ -48,12 +48,12 @@ export function flair(canvas){
    else{frame=0;c.clearRect(0,0,W,H)}
  }
  // power: 1 for a good hit, 2 for a spare, 3 and up for strikes in a row.
- function burst(power){
+ function burst(power,sides=false){
    if(calm.matches)return
    const reach=Math.min(W,H),x=W/2,y=H*.42
-   const waves=power>2?Math.min(4,power-1):1
+   const waves=sides?2:power>2?Math.min(4,power-1):1
    for(let wave=0;wave<waves;wave++){
-     const wx=x+(wave?(wave%2?-1:1)*W*.26:0),wy=y-(wave?H*.1:0)
+     const wx=sides?W*(wave?.87:.13):x+(wave?(wave%2?-1:1)*W*.26:0),wy=y-(wave?H*.1:0)
      const count=wave?26:[0,22,44,70][Math.min(3,power)]
      for(let i=0;i<count;i++){
        const angle=Math.random()*Math.PI*2,speed=reach*(.35+Math.random()*1.5)*(power>1?1:.65)
@@ -63,7 +63,7 @@ export function flair(canvas){
      for(let i=0;i<Math.min(3,power);i++)
        rings.push({x:wx,y:wy,age:-wave*.24-i*.11,life:.75,size:reach*(.55+i*.2),color:colors[(i+wave)%4]})
    }
-   glow=power>1?1:.4
+   glow=sides?0:power>1?1:.4
    if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
  }
  return {resize,burst}

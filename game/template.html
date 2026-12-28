@@ -323,7 +323,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #handset button{height:40px;border-radius:20px;padding:0 18px;background:#241949;border-color:#9382cf;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;user-select:none}
 #handset button:active,#tilt[aria-pressed=true]{background:var(--aqua);color:#07091b}
 .pulling #handset,.busy #handset,.watching #handset,.swinging #handset,.tv #options,.tv #help,.tv footer>:not(#watch),.tv #keepsakes,.tv #change,.tv #begin:not(.back){display:none!important}
-.tv>canvas{cursor:default}.tv #watch{font-size:clamp(17px,1.8vw,32px)}
+.tv.acting #result{font-size:clamp(24px,5.6vh,84px);bottom:3%;color:white;text-shadow:0 3px 8px #02011c,0 0 20px #bd2cfc}
+.tv.acting #result:not(:empty){background:linear-gradient(90deg,transparent,#090724dc 30% 70%,transparent);padding:.18em}
+.tv>canvas{cursor:default}.tv #watch{font-size:clamp(17px,1.8vw,32px);border-radius:6px;border-left:4px solid var(--aqua);align-self:flex-start;margin-left:3vw}
+.tv #watch:before{content:'ON LANE';font:1em race;color:var(--aqua)}
 .tv #lobby{width:min(94%,620px)}.tv #qr{width:min(34vw,32vh,260px);height:auto}
 @media(max-height:550px){#doors #bigScreen{height:34px}#handset{position:absolute;bottom:55px;right:1vw;width:220px}}
 #angle{position:absolute;left:5%;bottom:13%;padding:8px 16px;border-left:4px solid var(--aqua);background:#09051edb;font:clamp(19px,3vw,34px) race}
