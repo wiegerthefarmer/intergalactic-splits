@@ -39,7 +39,7 @@ With a game controller, push the left stick sideways to move, then press **A** a
 
 ## Stats and daily challenges
 
-Choose **Stats & daily challenge** on the title screen. Select a bowler to see their games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
+Choose **Stats & daily challenge** on the title screen. The **Leaderboard** tab ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share scores from this device online** is switched off, which also removes the scores already sent. The **Bowler** tab shows one bowler's games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
 
 Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
@@ -74,6 +74,8 @@ Select **Host game** on the title screen or **Play on separate phones** on the p
 To quit while the others carry on, tap **Room** and then **Quit** beside your name. The others skip your turns and your score stays on the board. In a game on one device, the same choice is under **Players**, and an unfinished game can be picked up with **Resume last game**.
 
 After a game everyone returns to the room, and the host starts the next one. Phones that went to sleep in the last three minutes are still included.
+
+The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It accepts scores only from the published page, works out each score from the scorecard itself, and shows them under the name typed in.
 
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 

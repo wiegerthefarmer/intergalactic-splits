@@ -1,4 +1,5 @@
 import {modes,scores} from './modes.js'
+import {submit,standings,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
 // spare attempts separately, including the fill balls in the tenth frame.
@@ -115,6 +116,7 @@ export function record(id,name,frames,mode,special=[],day=today()){
  data.recent.unshift(row)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
+ submit(id,name,frames,mode.name)
  return row
 }
 
@@ -143,6 +145,11 @@ export function showResults(rows,mode){
  box.append(button)
 }
 
+// Bowlers with a finished game in this mode, best score first.
+export function ranking(profiles,index){
+ return profiles.map(p=>({name:p.name,...p.stats[index]})).filter(s=>s.games)
+   .sort((a,b)=>b.best-a.best||b.sum/b.games-a.sum/a.games||a.name.localeCompare(b.name))
+}
 export function openProgress(names,mode=modes[0],start){
  const modal=$('#career'),data=read(),selector=$('#profileName')
  const profiles=[...data.profiles]
@@ -150,8 +157,47 @@ export function openProgress(names,mode=modes[0],start){
  if(!profiles.length)profiles.push(profile('Player 1'))
  selector.replaceChildren(...profiles.map((p,i)=>new Option(p.name,i)))
  selector.selectedIndex=Math.max(0,profiles.findIndex(p=>normalize(p.name)===normalize(names[0]??'')))
- let active=modes.indexOf(mode)
+ let active=modes.indexOf(mode),board=false,local=false,online=null,failed=false,asked=0
+ function show(metrics){
+   $('#metrics').replaceChildren(...metrics.map(([label,value])=>{
+     const el=node('div','');el.append(node('strong',value),node('span',label));return el
+   }))
+ }
+ async function load(){
+   const turn=++asked
+   online=null;failed=false
+   try{const found=await standings();if(turn===asked)online=found}catch{if(turn===asked)failed=true}
+   if(turn===asked&&modal.open&&board)render()
+ }
+ function renderBoard(){
+   const here=ranking(data.profiles,active),rows=local?here:online?.[active].top??[],known=local||online
+   const total=local?data.profiles.reduce((n,p)=>n+p.stats.reduce((m,s)=>m+s.games,0),0):online?.reduce((n,m)=>n+m.games,0)
+   const games=local?here.reduce((n,s)=>n+s.games,0):online?.[active].games
+   show([['Games, all modes',total],[modes[active].name+' games',games],['Bowlers',local?here.length:online?.[active].bowlers]].map(([label,n])=>[label,known?n.toLocaleString():'–']))
+   Array.from($('#scopes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(local===!!i)))
+   $('#shareScores').checked=sharing()
+   $('#ranks').replaceChildren(...rows.map((s,i)=>{
+     // Equal best scores share a place.
+     const place=rows.findIndex(o=>o.best===s.best)+1
+     const li=node('li',''),b=node(local?'button':'div','',s.you?'you':''),who=node('span','')
+     who.append(node('strong',s.name+(s.you?' (you)':'')),node('small',s.games+(s.games===1?' game':' games')+' · average '+(s.sum/s.games).toFixed(1)))
+     b.append(node('b',place),who,node('em',s.best))
+     if(local)b.setAttribute('aria-label',place+', '+s.name+', best '+s.best+', '+s.games+' games. Show stats')
+     if(local)b.onclick=()=>{
+       selector.selectedIndex=profiles.findIndex(p=>p.name===s.name)
+       board=false;render();$('#views').children[0].focus()
+     }
+     li.append(b);return li
+   }))
+   if(!rows.length)$('#ranks').append(node('li',known?'Nobody has finished a '+modes[active].name+' game here yet.':failed?'The online leaderboard can’t be reached right now.':'Loading scores…'))
+   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'Ranked by best score. Counts every game finished on this device.':'Top 50 by best score. Counts games finished since the online leaderboard opened. A bowler who plays on two devices is listed twice.'
+ }
  function render(){
+   modal.classList.toggle('ranked',board)
+   $('#careerTitle').textContent=board?'Leaderboard':'My stats'
+   Array.from($('#views').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(board===!!i)))
+   Array.from($('#statModes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
+   if(board){renderBoard();return}
    const p=profiles[selector.selectedIndex],s=p.stats[active],daily=goal()
    modal.dataset.day=daily.day
    const amount=p.day===daily.day?Math.min(p.progress,daily.target):0
@@ -164,9 +210,7 @@ export function openProgress(names,mode=modes[0],start){
    $('#dailyPlay').onclick=start?()=>{modal.close();start(goal().mode,p.name)}:null
    const metrics=[['Games',s.games],['Average',s.games?(s.sum/s.games).toFixed(1):'—'],['Best',s.games?s.best:'—'],
      [active?'Rack clears':'Strikes',pct(s.strikes,s.racks)],active?['Pins',s.sum]:['Spares',pct(s.spares,s.attempts)],['Dailies',p.days]]
-   $('#metrics').replaceChildren(...metrics.map(([label,value])=>{
-     const el=node('div','');el.append(node('strong',value),node('span',label));return el
-   }))
+   show(metrics)
    $('#metricNote').textContent=active?'Rack clears count full racks knocked down in one throw.':'Strikes per fresh rack · Spares per attempt · Bonus rolls included'
    $('#earnedCount').textContent=p.earned.length+' / '+awards.length
    $('#badges').replaceChildren(...awards.map(([code,icon,title,desc])=>{
@@ -178,13 +222,23 @@ export function openProgress(names,mode=modes[0],start){
      return el
    }))
    $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':'Completed games on this device. Use a different name for each bowler. Dailies count across all modes.'
-   Array.from($('#statModes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
  }
  $('#statModes').replaceChildren(...modes.map(({name},i)=>{
    const b=node('button',name)
    b.onclick=()=>{active=i;render()}
    return b
  }))
+ $('#views').replaceChildren(...['Bowler','Leaderboard'].map((label,i)=>{
+   const b=node('button',label)
+   b.onclick=()=>{board=!!i;if(board)load();render();modal.scrollTop=0}
+   return b
+ }))
+ $('#scopes').replaceChildren(...['Everyone','This device'].map((label,i)=>{
+   const b=node('button',label)
+   b.onclick=()=>{local=!!i;render()}
+   return b
+ }))
+ $('#shareScores').onchange=async e=>{await share(e.target.checked);if(board)load()}
  selector.onchange=render
  $('#careerClose').onclick=()=>modal.close()
  render()
