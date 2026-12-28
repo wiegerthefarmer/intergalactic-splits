@@ -9,17 +9,16 @@ import {skins} from './skins.js'
 import {clawMachine} from './claw.js'
 import {shoeShelf,mirror} from './shop.js'
 import {leaders,career} from './progress.js'
+import {texture} from './paint.js'
+import {wings} from './wings.js'
+import {hallWide} from './plan.js'
+import {fuse} from './kit.js'
 
 // The lobby's own coordinates start `offset` behind the foul line: its back wall
-// is at z = deep and the carpet ends at z = rugEdge.
-export const wide=13.1,deep=6,offset=7.2,rugEdge=-1.1,laneSpacing=2.86
+// is at z = deep and the carpet ends at z = rugEdge. The lobby itself is `wide`
+// on each side, up to the walls that the arcade and the snack bar share with it.
+export const wide=13.1,deep=6,offset=7.2,rugEdge=-1.1,wallEnd=-1.75
 export const clawAt=[3.7,deep-.85],benches=[-7.4,-3.7,0,3.7,7.4],benchZ=1.21,shopZ=1.2,mirrorZ=4.65,ballsZ=-2.5,signsZ=[0,4],tables=[[-8.4,4.1],[7.6,4.1]],plants=[[-12.3,5.3],[11.2,5.35]]
-export function texture(w,h,paint){
- const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
- paint(canvas.getContext('2d'),w,h)
- const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
- return t
-}
 // The loud carpet every alley seems to have.
 function carpet(c,w,h){
  c.fillStyle='#1b1040';c.fillRect(0,0,w,h);c.lineCap='round'
@@ -77,50 +76,6 @@ function corkboard(c,w,h){
    c.fillStyle='#1d6d77';c.fillRect(-pw/2,0,pw,40);c.fillStyle='#8fd3d0';c.beginPath();c.arc(0,95,40,0,7);c.fill();c.fillStyle='#2b1a1c';c.fillRect(-42,150,84,14)
  })
 }
-// The number over a lane, on a 512 x 128 canvas.
-export function plate(c,theme,i){
- const [back,halo,digits,chevrons]=theme.sign
- c.fillStyle=back;c.fillRect(0,0,512,128);c.font='italic 900 100px sans-serif';c.textAlign='center'
- c.shadowColor=halo;c.shadowBlur=20;c.fillStyle=digits;c.fillText('0'+(i+1),256,101)
- c.fillStyle=chevrons;c.font='bold 88px sans-serif';c.fillText('»',88,95);c.fillText('«',424,95)
-}
-// Walls, ceiling, gutters and pin decks, measured from the foul line.
-export function shell(box,{plaster,navy,dark,oak,darkOak,cyan,pink}){
- box(navy,0,6,-5.8,34,.3,38.4)
- for(const sign of [-1,1]){
-   box(plaster,sign*13.2,2.9,-5.1,.22,6.3,36.8)
-   box(oak,sign*13.06,.55,-3.7,.1,1.1,33.8);box(darkOak,sign*13.03,1.13,-3.7,.14,.08,33.8)
-   box(cyan,sign*13.06,4.72,-5.1,.05,.05,36.8);box(pink,sign*13.06,4.56,-5.1,.05,.05,36.8)
-   // The masking units at the back of the pin decks.
-   box(plaster,sign*12.1,3.5,-22.75,2.25,5.4,.08)
-   box(cyan,sign*12.1,4.72,-22.68,2.25,.05,.05);box(pink,sign*12.1,4.56,-22.68,2.25,.05,.05)
-   for(let n=0;n<6;n++){
-     box(dark,sign*13,3,-21+n*4,.34,6,.28)
-     box(n%2?pink:cyan,sign*12.82,2.9,-21+n*4,.018,2.9,.06)
-   }
- }
- box(dark,0,.43,-22.39,28,1.1,.12)
- box(dark,0,1.13,-21.7,33,.54,1.9)
- box(pink,0,1.42,-20.72,33,.04,.06)
- box(cyan,0,.87,-20.72,33,.024,.06)
- for(let i=-4;i<=4;i++){
-   const x=i*laneSpacing,glow=i?pink:cyan
-   box(dark,x,.006,0,2.84,.012,.095)
-   if(!i)box(cyan,x,.012,.06,2.8,.009,.018)
-   for(const sign of [-1,1]){
-     // Sideboards flank the end of the lane and continue into the pit.
-     box(navy,x+sign*1.29,.422,-20.91,.12,.9,2.83)
-     box(glow,x+sign*1.29,.878,-20.91,.115,.018,2.83)
-     box(navy,x+sign*1.35,.02,-10.8,.16,.17,21.6)
-     box(glow,x+sign*1.33,.113,-10.8,.03,.014,21.6)
-     box(navy,x+sign*1.13,-.13,-10.8,.27,.06,21.6)
-   }
-   for(let n=-1;n<5;n++){
-     box(navy,x,5.52,3-n*5,.68,.2,4.7)
-     box(n%2?cyan:pink,x,5.4,3-n*5,.19,.05,4.4)
-   }
- }
-}
 const cube=new T.BoxGeometry(),round=new T.SphereGeometry(1,24,16)
 const lit=color=>new T.MeshBasicMaterial({color})
 export const paint=(color,extra)=>new T.MeshPhongMaterial({color,shininess:30,...extra})
@@ -141,8 +96,8 @@ function pack(group){
 // Everything behind the bowlers. `mats` are the shell's materials, `skin` gives
 // the material of a ball, and `reflect` turns the dressing mirror into a real one.
 export function lobby({pinGeo,mats,skin,reflect}){
- const group=new T.Group(),span=new T.Group(),west=new T.Group(),middle=new T.Group(),east=new T.Group(),guests=new T.Group()
- group.add(span,west,middle,east,guests)
+ const group=new T.Group(),span=new T.Group(),roof=new T.Group(),west=new T.Group(),middle=new T.Group(),east=new T.Group(),guests=new T.Group()
+ group.add(span,roof,west,middle,east,guests)
  const {plaster,oak,darkOak,cyan:glowA,pink:glowB}=mats,chrome=paint(0xb9bcc8,{shininess:110}),black=paint(0x17121e),cream=lit(0xffefc4),red=paint(0xe04a36),leaf=paint(0x2f9a54),pot=paint(0xc8643a),cloth=paint(0xf2e3c3)
  let into=span
  const mesh=(geo,mat,x,y,z,parent=into)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m}
@@ -150,13 +105,18 @@ export function lobby({pinGeo,mats,skin,reflect}){
  const flat=(map,x,y,z,w,h,ry=0,see=false)=>{const m=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:see}),x,y,z);m.rotation.y=ry;return m}
  const tube=(text,color,size,w,h)=>texture(w,h,c=>neon(c,text,w/2,h/2,size,color))
  // Carpet and the back wall.
- const rug=texture(512,512,carpet);rug.wrapS=rug.wrapT=T.RepeatWrapping;rug.repeat.set(6.5,1.8)
- const ground=mesh(new T.PlaneGeometry(2*wide,deep-rugEdge),new T.MeshPhongMaterial({map:rug,shininess:4}),0,.004,(deep+rugEdge)/2);ground.rotation.x=-Math.PI/2
- box(chrome,0,.01,rugEdge,2*wide,.03,.07)
- box(plaster,0,2.9,deep+.1,2*wide+.2,6.3,.2);box(oak,0,.55,deep-.02,2*wide,1.1,.08);box(darkOak,0,1.13,deep-.05,2*wide,.08,.12)
- box(glowA,0,4.72,deep-.03,2*wide,.05,.05);box(glowB,0,4.56,deep-.03,2*wide,.05,.05)
+ const rug=texture(512,512,carpet);rug.wrapS=rug.wrapT=T.RepeatWrapping;rug.repeat.set(12.8,1.8)
+ const carpeting=new T.MeshPhongMaterial({map:rug,emissiveMap:rug,emissive:0,shininess:4}),ground=mesh(new T.PlaneGeometry(2*hallWide,deep-rugEdge),carpeting,0,.004,(deep+rugEdge)/2);ground.rotation.x=-Math.PI/2
+ box(chrome,0,.01,rugEdge,2*hallWide,.03,.07)
+ box(plaster,0,2.9,deep+.1,2*hallWide+.2,6.3,.2);box(oak,0,.55,deep-.02,2*hallWide,1.1,.08);box(darkOak,0,1.13,deep-.05,2*hallWide,.08,.12)
+ // A lower ceiling, and the beam that faces the lanes.
+ into=roof
+ const above=paint(0x2a1a36),edge=rugEdge-.07
+ box(above,0,5.95,(deep+rugEdge)/2,2*hallWide,.1,deep-rugEdge+.1)
+ box(plaster,0,5.62,edge,2*hallWide,.76,.16);box(darkOak,0,5.24,edge,2*hallWide,.08,.22);box(glowA,0,5.32,edge-.1,2*hallWide,.035,.03);box(glowB,0,5.93,edge-.1,2*hallWide,.035,.03)
+ for(const x of [-10,-5,0,5,10])for(const z of [1,4]){box(cream,x,5.84,z,1.7,.05,.34);box(chrome,x,5.87,z,1.84,.05,.48)}
  into=middle
- for(const x of [-10,-5,0,5,10])for(const z of [1,4]){box(cream,x,5.68,z,1.7,.05,.34);box(chrome,x,5.71,z,1.84,.05,.48)}
+ box(glowA,0,4.72,deep-.03,2*wide,.05,.05);box(glowB,0,4.56,deep-.03,2*wide,.05,.05)
  // Benches face the lanes.
  for(const x of benches){
    box(red,x,.57,benchZ,2.5,.19,.87);box(red,x,1,benchZ+.52,2.5,.75,.16)
@@ -191,12 +151,20 @@ export function lobby({pinGeo,mats,skin,reflect}){
    mesh(bowl,pot,x,.25,z)
    for(let i=0;i<9;i++){const l=mesh(round,leaf,x+Math.cos(i*2.4)*.3,.95+i%3*.2,z+Math.sin(i*2.4)*.3);l.scale.set(.08,.5,.2);l.rotation.set(Math.sin(i*2.4)*.6,i,-Math.cos(i*2.4)*.6)}
  }
+ // The walls between the lobby and the rooms on each side.
+ const partition=side=>{
+   const mid=(deep+wallEnd)/2,long=deep-wallEnd,x=side*(wide+.1)
+   box(plaster,x,2.95,mid,.2,5.9,long);box(oak,x,.55,mid,.28,1.1,long);box(darkOak,x,1.13,mid,.34,.08,long)
+   box(darkOak,x,2.9,wallEnd,.4,5.8,.3);box(glowA,x,2.9,wallEnd-.165,.05,5,.03)
+ }
  // The two signs share a wall.
- into=west
+ into=west;partition(-1)
  const signs=signsZ.map(z=>{const map=texture(900,1000,()=>{});flat(map,-wide+.13,2.95,z,3.05,3.39,Math.PI/2,true);return map})
  const repaint=(i,what)=>{const map=signs[i];board(map.image.getContext('2d'),900,1000,what);map.needsUpdate=true}
  // Pro shop: a striped awning over a counter, shoes in cubbyholes, balls on a rack.
- into=east
+ into=east;partition(1)
+ // A low wall behind the balls.
+ box(darkOak,wide+.02,.95,ballsZ,.14,1.9,2.1);box(glowB,wide+.02,1.92,ballsZ,.16,.03,2.12)
  const z0=shopZ,stripes=[paint(0xc9202f),paint(0xf8ecd0)]
  box(paint(0x8a2a3a),wide-.12,2.35,z0,.12,2.4,4.3)
  const shelves=shoeShelf();shelves.position.set(wide-.3,0,z0);shelves.rotation.y=-Math.PI/2;east.add(shelves)
@@ -214,14 +182,17 @@ export function lobby({pinGeo,mats,skin,reflect}){
    dressBall(m,i,m.material)
    m.scale.setScalar(.16);m.rotation.set(.3,i,0)
  })
- for(const g of [span,west,middle,east])pack(g)
+ for(const g of [span,roof,west,middle,east]){fuse(g,[...Object.values(mats),above]);pack(g)}
+ const rooms=wings(west,east)
  const regulars=[[people[3],[wide-.95,z0+.65],-Math.PI/2,east],[characters[1],[tables[0][0]-.95,tables[0][1]-.75],.9,guests],[people[4],[benches[1]-.4,benchZ-.53],Math.PI,guests,true]].map(([who,[x,z],turn,parent,seated])=>{
    const f=figure(who.look,{detail:.5});f.group.position.set(x,seated?.42*f.hip:0,z);f.group.rotation.y=turn;parent.add(f.group);return {f,seated}
  })
- return {group,claw,
+ return {group,roof,claw,serve:rooms.serve,mats:rooms.mats,
+   // Under the black light the carpet glows.
+   dress(theme,tone){rooms.dress(theme,tone);carpeting.emissive.set(theme.cosmic?0x8f86c8:0);above.color.set(theme.plaster).multiplyScalar(.45)},
    // The side walls move out when the lanes widen.
-   widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=1+shift/wide},
-   animate(t,dt){regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)})},
+   widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=roof.scale.x=1+shift/hallWide},
+   animate(t,dt){regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt)},
    async hang(name){
      repaint(1,{title:'My Stats',color:'#1fc4ff',head:name,rows:career(name)})
      repaint(0,{title:'High Scores',color:'#ff2b98',head:'Classic',rows:[['Loading']]})

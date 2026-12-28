@@ -1,14 +1,22 @@
 import {dressBall} from './glass.js'
-import {pinCenter} from './physics.js'
+import {pinCenter,freshRack,rackShape} from './physics.js'
 import {laneTrail} from './trails.js'
 import {skins,holes,paintSkin} from './skins.js'
 import {populate} from './neighbors.js'
 import {figure,forearm,kneecap,seeThrough,wristAt} from './figure.js'
+import {blackLight} from './sculpt.js'
 import {errand,errandBall} from './errand.js'
 import {act,deliver,soften,approachPose,heldBall,heldTurn,handoff,letGo,covered} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {themes} from './themes.js'
-import {texture,shell,plate,lobby,laneSpacing,offset} from './lobby.js'
+import {lobby,offset} from './lobby.js'
+import {texture} from './paint.js'
+import {building,toneOf} from './building.js'
+import {machines} from './machines.js'
+import {glowing,spreadOf} from './kit.js'
+import {bloom} from './glow.js'
+import {flooring,backdrop,laneSigns} from './surfaces.js'
+import {laneSpacing,sides,near} from './plan.js'
 import * as T from 'three'
 
 const mix=T.MathUtils.lerp, smooth=x=>T.MathUtils.smoothstep(x,0,1)
@@ -19,9 +27,11 @@ const solid=color=>new T.MeshBasicMaterial({color})
 const enamel=(color,extra={})=>new T.MeshPhongMaterial({color,shininess:42,...extra})
 export const pinShape=around=>new T.LatheGeometry([[0,0],[.052,0],[.074,.019],[.113,.09],[.124,.14],[.122,.19],[.107,.234],[.077,.29],[.055,.341],[.05,.377],[.054,.409],[.073,.447],[.077,.478],[.069,.507],[.047,.535],[0,.549]].map(([x,y])=>new T.Vector2(x*.88,y*1.2-pinCenter)),around)
 export function alley(canvas,context){
- const renderer=new T.WebGLRenderer({canvas,context,antialias:true,alpha:false})
+ const renderer=new T.WebGLRenderer({canvas,context,antialias:false,alpha:false}),light=bloom(renderer)
+ // Count everything that goes into a picture, reflections included.
+ renderer.info.autoReset=false
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.025,65)
- scene.background=new T.Color('#0b081f')
+ scene.background=new T.Color('#0b081f');cam.layers.enable(1)
  const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,28,18)
  function mesh(geo,mat,x=0,y=0,z=0,parent=scene){
    const obj=new T.Mesh(geo,mat);obj.position.set(x,y,z);parent.add(obj);return obj
@@ -32,42 +42,19 @@ export function alley(canvas,context){
  function oval(mat,x,y,z,w,h,d,parent){
    const obj=mesh(sphere,mat,x,y,z,parent);obj.scale.set(w,h,d);return obj
  }
- const navy=enamel(0x18142c),dark=solid(0x0b081c),cyan=solid(0x56ffff),pink=solid(0xff50ae)
+ const navy=enamel(0x18142c),dark=solid(0x0b081c),cyan=glowing(solid(0x56ffff)),pink=glowing(solid(0xff50ae))
  const plaster=enamel(0x4a2350,{shininess:30}),oak=enamel(0xa8693a,{shininess:30}),darkOak=enamel(0x5d3420,{shininess:30})
  const sky=new T.HemisphereLight(),lamps=[];scene.add(sky)
  for(const at of [[3,6,2],[-4,3,-3],[4,1,-4]]){
    const lamp=new T.DirectionalLight();lamp.position.set(...at);scene.add(lamp);lamps.push(lamp)
  }
  const deck=new T.Group();scene.add(deck)
- const mirror=new T.WebGLRenderTarget(640,360)
+ const mirror=new T.WebGLRenderTarget(640,360,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const floorGeo=new T.PlaneGeometry(1,1)
- const floors=[[],[],[]]
- function floor(x,z,w,d,kind,strength){
-   const mat=new T.ShaderMaterial({
-     uniforms:{wood:{value:null},shine:{value:mirror.texture},tint:{value:new T.Color()},strength:{value:strength},repeatUV:{value:new T.Vector2(w/2,d/6)}},
-     vertexShader:`varying vec2 grain;varying vec4 pos;void main(){
-       grain=uv;pos=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=pos;}`,
-     fragmentShader:`uniform sampler2D wood,shine;uniform vec3 tint;uniform float strength;
-       uniform vec2 repeatUV;varying vec2 grain;varying vec4 pos;
-       void main(){
-         vec3 base=texture2D(wood,grain*repeatUV).rgb*tint;
-         vec2 uv=pos.xy/pos.w*vec2(.5,-.5)+.5;
-         uv.y+=.009*(base.r-.5);
-         vec3 reflection=texture2D(shine,uv).rgb;
-         float light=.8+.18*cos(grain.y*32.);
-         gl_FragColor=vec4(base*light+reflection*strength,1.);
-         #include <colorspace_fragment>
-       }`
-   })
-   floors[kind].push(mat)
-   const p=mesh(floorGeo,mat,x,0,z,deck);p.rotation.x=-Math.PI/2;p.scale.set(w,d,1)
-   return p
- }
- floor(0,5,34,10,0,.09)
- box(dark,0,-.2,-11,34,.05,22,deck)
- shell(box,{plaster,navy,dark,oak,darkOak,cyan,pink})
- const mural=new T.MeshBasicMaterial(),signs=[]
- const wall=box(mural,0,3.52,-22.7,22,5.3,.08)
+ // How much wider than usual the middle lane is. The scenery reads it directly.
+ const spread=spreadOf()
+ const floors=flooring(deck,mirror.texture,spread),hall=building(spread),mural=backdrop(),signs=laneSigns(spread)
+ scene.add(hall.group,mural.mesh,signs.mesh)
  const pinGeo=pinShape(24)
  const stripes=texture(8,256,c=>{c.fillStyle='#fff';c.fillRect(0,0,8,256);c.fillStyle='#ff0025';for(const y of [83,108])c.fillRect(0,y,8,15)})
  // Blacklight makes the white glow softly. The stripes stay red.
@@ -85,22 +72,13 @@ export function alley(canvas,context){
  const pins=new T.InstancedMesh(pinGeo,porcelain,105),pinShades=new T.InstancedMesh(floorGeo,shadow,105)
  pins.frustumCulled=pinShades.frustumCulled=false
  scene.add(pins);deck.add(pinShades)
- const obj=new T.Object3D(),shadeObj=new T.Object3D()
+ const sideways=v(1,0,0),obj=new T.Object3D(),shadeObj=new T.Object3D()
  shadeObj.rotation.x=-Math.PI/2;shadeObj.scale.set(.47,.47*1.4,1)
  const other=enamel(0x9681ae,{map:stripes,emissiveMap:stripes})
- const extras=new T.InstancedMesh(pinGeo,other,80);scene.add(extras)
+ const extras=new T.InstancedMesh(pinShape(14),other,near*20),distant=new T.InstancedMesh(pinShape(9),other,(sides-near)*20);distant.layers.set(1);scene.add(extras,distant)
+ const works=machines(scene,{pinGeo:pinShape(9),pinMat:other,spread})
 
- // Whatever stands beside the lane moves out when the lane widens.
- const outer=[],marks=[]
- let lane
- for(let i=-4;i<=4;i++){
-   const x=i*laneSpacing
-   const board=floor(x,-10.8,2,21.6,i?2:1,i?.24:.42)
-   if(i)outer.push([board,x]);else lane=board
-   const sign=new T.MeshBasicMaterial();signs.push(sign)
-   const plate=box(sign,x,1.14,-20.72,1.93,.46,.05)
-   if(i)outer.push([plate,x])
- }
+ const marks=[]
  for(let i=-3;i<=3;i++){
    marks.push([oval(dark,i*.215,.005,1.64,.034,.004,.034),i*.215])
    const arrow=mesh(new T.ConeGeometry(.054,.27,4),dark,i*.22,.003,-5.4+Math.abs(i)*.42)
@@ -165,7 +143,7 @@ export function alley(canvas,context){
    await Promise.all(['600 40px sign','40px script'].map(f=>document.fonts.load(f)))
    await new Promise(done=>setTimeout(done,400))
    lounge=lobby({pinGeo:pinShape(16),mats:{plaster,oak,darkOak,cyan,pink},skin:material})
-   lounge.group.position.z=offset;lounge.widen(shift);scene.add(lounge.group)
+   lounge.group.position.z=offset;lounge.widen(shift);if(theme)lounge.dress(theme,toneOf(theme));scene.add(lounge.group)
    // Get everything ready for the graphics chip now, not in the middle of a throw.
    renderer.compile(scene,cam)
    lounge.group.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)})
@@ -218,54 +196,51 @@ export function alley(canvas,context){
      shade.position.set(f.group.position.x,.007,f.group.position.z)
    })
  }
- const bar=new T.Group(),setter=new T.Group()
- scene.add(bar,setter)
- box(navy,0,0,0,2.05,.18,.1,bar)
- box(cyan,0,.025,.052,2.02,.02,.006,bar)
- for(const x of [-.99,.99]){
-   box(navy,x,.54,0,.055,1.12,.063,bar)
-   box(navy,x,.48,0,.06,.94,.07,setter)
- }
- box(navy,0,0,0,2.03,.094,1.88,setter)
- box(pink,0,0,.945,2.02,.022,.012,setter)
- setter.position.z=-20.75
- const {animate,pick,rails,fill,host,throwFor,laneOf}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,material}})
- // Batch repeated architecture while leaving moving parts independent.
- const batches=[],home=o=>({o,x:o.position.x,w:o.scale.x})
- for(const material of [navy,dark,cyan,pink,plaster,oak,darkOak]){
-   const group=scene.children.filter(o=>o.geometry===cube&&o.material===material)
-   const batch=new T.InstancedMesh(cube,material,group.length)
-   batch.frustumCulled=false
-   group.forEach(o=>scene.remove(o))
-   scene.add(batch);batches.push([batch,group.map(home)])
- }
- // Boxes across the middle stretch and boxes beside the lane move out.
- const moving=[bar,setter,rails].flatMap(g=>g.children).map(home)
+ const {animate,pick,rails,fill,host,throwFor,laneOf}=populate({scene,extras,distant,works,contact,navy,cyan,ball:{mesh:ball,material}})
+ // The bumper rails move out when the lane widens.
+ const moving=rails.children.map(o=>({o,x:o.position.x}))
  let shift=-1,widenAt=0
- function fit(o,x,w){
-   o.position.x=x+(Math.abs(x)>.9?Math.sign(x)*shift:0)
-   o.scale.x=w+(Math.abs(x)<.1&&w>1.5?2*shift:0)
- }
  function widen(next){
    if(next===shift)return
-   shift=next
-   for(const [batch,parts] of batches){
-     parts.forEach(({o,x,w},i)=>{fit(o,x,w);o.updateMatrix();batch.setMatrixAt(i,o.matrix)})
-     batch.instanceMatrix.needsUpdate=true
-   }
-   for(const {o,x,w} of moving)fit(o,x,w)
-   for(const [o,x] of outer)o.position.x=x+Math.sign(x)*shift
+   shift=spread.value=next
+   for(const {o,x} of moving)o.position.x=x+Math.sign(x)*shift
    for(const [o,x] of marks)o.position.x=x*(1+shift)
-   wall.scale.x=22+2*shift
-   lounge?.widen(shift)
-   lane.scale.x=2+2*shift;lane.material.uniforms.repeatUV.value.x=1+shift
+   works.widen(shift);floors.widen(shift);lounge?.widen(shift)
  }
+ // The full rack for a lane of this width.
+ const racks=new Map()
+ function rackFor(half){
+   const key=half.toFixed(3)
+   if(!racks.has(key)){let rows=4;while(rows<14&&rackShape(rows*(rows+1)/2).half<half-.01)rows++;racks.set(key,freshRack(rows*(rows+1)/2))}
+   return racks.get(key)
+ }
+ // Lamps above the pins, one for each pin in the order of a fresh rack.
+ const regular=freshRack(),seats=new WeakMap(),lamps10=Array(10).fill(true)
+ let racked,struck=-9,armed=true
+ function showStanding(pins,now){
+   if(pins!==racked){
+     racked=pins
+     if(pins.length<=10)for(const p of pins)seats.set(p,regular.reduce((best,q,i)=>Math.hypot(p.x-q.x,p.z-q.z)<Math.hypot(p.x-regular[best].x,p.z-regular[best].z)?i:best,0))
+   }
+   const up=pins.filter(p=>!p.down).length
+   if(pins.length<=10){lamps10.fill(false);for(const p of pins)if(!p.down)lamps10[seats.get(p)]=true}
+   else for(let i=0;i<10;i++)lamps10[i]=i<Math.ceil(up/pins.length*10)
+   if(up)armed=true
+   else if(armed&&pins.length){armed=false;struck=now}
+   // Everything flashes when the last pin goes down.
+   const since=now-struck
+   if(!up&&since<2.6)for(let i=0;i<10;i++)lamps10[i]=Math.floor(since*9+i)%3===0
+   works.lamp(0,lamps10)
+   return since<2.6&&!up?(1-since/2.6)*(armed?0:1):0
+ }
+ // A ball on its way back to the hood.
+ const homing=ball.clone();scene.add(homing);homing.visible=false
  // Dust, snow or embers drifting through the room.
  const speck=texture(32,32,c=>{
    const g=c.createRadialGradient(16,16,0,16,16,16)
    g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');c.fillStyle=g;c.fillRect(0,0,32,32)
  })
- const seeds=Array.from({length:220},()=>[Math.random(),Math.random(),Math.random()])
+ const seeds=Array.from({length:420},()=>[Math.random(),Math.random(),Math.random()])
  const drift=new T.BufferAttribute(new Float32Array(seeds.length*3),3)
  const motes=new T.Points(new T.BufferGeometry().setAttribute('position',drift),new T.PointsMaterial({map:speck,transparent:true,depthWrite:false}))
  motes.frustumCulled=false;deck.add(motes)
@@ -275,44 +250,50 @@ export function alley(canvas,context){
    if(!theme.motes)return
    const t=performance.now()/1000,{fall,sway}=theme.motes
    seeds.forEach(([a,b,c],i)=>{
-     const y=((b*5-t*fall*(.6+c*.8))%5+5)%5
-     drift.setXYZ(i,(a-.5)*11+Math.sin(t*.7+c*40)*sway,y,4-c*23+Math.cos(t*.5+a*40)*sway)
+     const y=((b*7-t*fall*(.6+c*.8))%7+7)%7
+     drift.setXYZ(i,(a-.5)*26+Math.sin(t*.7+c*40)*sway,y,4-c*25+Math.cos(t*.5+a*40)*sway)
    })
    drift.needsUpdate=true
  }
  function dress(next){
    theme=next
-   porcelain.emissive.set(theme.cosmic?0x8c8aa6:0);other.emissive.set(theme.cosmic?0x2c2a52:0)
+   porcelain.emissive.set(theme.cosmic?0x8c8aa6:0x1c1a20);other.emissive.set(theme.cosmic?0x4a467c:0x100e14)
    scene.background.set(theme.background)
    // The aiming line has to stand out from the wood.
    for(const mat of [guide,target.material])mat.color.set(theme.line??0xff1470)
    navy.color.set(theme.body);plaster.color.set(theme.plaster);dark.color.set(theme.dark);cyan.color.set(theme.glowA);pink.color.set(theme.glowB)
-   sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]
-   lamps.forEach((lamp,i)=>{lamp.color.set(theme.lamps[i][0]);lamp.intensity=theme.lamps[i][1]})
-   const old=new Set([mural.map,...signs.map(m=>m.map),...floors.flat().map(m=>m.uniforms.wood.value)])
-   for(const tex of old)tex?.dispose()
-   const boards=paint=>{
-     const tex=texture(1024,2048,paint)
-     tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=8
-     return tex
-   }
-   const lane=boards(theme.floor),approach=theme.approach?boards(theme.approach):lane
-   floors.forEach((mats,kind)=>mats.forEach(({uniforms})=>{
-     uniforms.wood.value=kind?lane:approach
-     uniforms.tint.value.set(theme.tints[kind])
-   }))
-   mural.map=texture(4096,1024,theme.wall)
-   signs.forEach((mat,i)=>mat.map=texture(512,128,c=>plate(c,theme,i)))
+   sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]*.8
+   lamps.forEach((lamp,i)=>{lamp.color.set(theme.lamps[i][0]);lamp.intensity=theme.lamps[i][1]*(i?.95:1.15)})
+   hall.dress(theme);works.dress(theme,toneOf(theme));lounge?.dress(theme,toneOf(theme))
+   floors.dress(theme);mural.dress(theme);signs.dress(theme)
    if(theme.motes){motes.material.color.set(theme.motes.color);motes.material.size=theme.motes.size}
  }
- const reflectionCam=cam.clone()
+ const reflectionCam=cam.clone();reflectionCam.layers.set(0)
  let aspect
+ // Slow devices step down: first fewer pixels, then less scenery. If a step does
+ // not help, something else is holding the picture back, so it is undone.
+ const tiers=[[1.6,.5],[1.25,.4],[1,.3],[.8,.25]]
+ let tier=0,pace60=16,slow=0,tried=null,lastDraw=0,settled=false
  function resize(){
    aspect=innerWidth/innerHeight
-   renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2100000/(innerWidth*innerHeight))))
+   const [ratio,mirrored]=tiers[tier]
+   renderer.setPixelRatio(Math.min(devicePixelRatio,ratio,Math.sqrt(2100000/(innerWidth*innerHeight))))
    renderer.setSize(innerWidth,innerHeight,false)
-   mirror.setSize(Math.ceil(innerWidth*.5),Math.ceil(innerHeight*.5))
+   mirror.setSize(Math.ceil(innerWidth*mirrored),Math.ceil(innerHeight*mirrored))
+   light.shine=tier<3;light.resize()
    cam.aspect=aspect
+ }
+ function govern(now){
+   const dt=now-lastDraw;lastDraw=now
+   if(settled||dt>120||dt<4)return
+   pace60+=(dt-pace60)*.04
+   slow=pace60>25?slow+1:0
+   if(slow<110)return
+   slow=0
+   if(tried!==null&&pace60>tried*.92){tier--;settled=true}
+   else if(tier<tiers.length-1){tried=pace60;tier++}
+   else settled=true
+   resize()
  }
  // Preserve the physical scale of the final pin deck.
  // Ease out the extra six units of rendered lane before entering physics.
@@ -323,7 +304,9 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({title,tv,live,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,half,current,moment}){
+ function draw({title,tv,live,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment}){
+   govern(performance.now());renderer.info.reset()
+   blackLight.value=theme.cosmic?1:0
    // A new rack moves the handoff. The camera waits until the ball is back.
    if(replay)gate=replay.gate
    else if(!z||!busy)gate=handoff
@@ -333,7 +316,7 @@ export function alley(canvas,context){
    widenAt=now
    widen(shift<0||!busy||Math.abs(left)<=pace?half-1:shift+Math.sign(left)*pace)
    ribbon(trace,replay?0:opacity,theme.cosmic);scatter()
-   animate({title,bumpers,returnTime,sfx,order,shift,looking:look.active})
+   animate({title,bumpers,returnTime,sfx,order,shift,looking:look.active,wide:tier<2&&(look.active||!!shot&&!shot.inset)})
    const q=replay?1:Math.min(1,follow/.52),stroke=Math.sqrt(q),step=smooth(stroke),open=Math.max(0,(follow-.52)/.48)
    const skinId=replay?.skin??order[0]
    dressBall(ball.children[0],skinId,material(skinId))
@@ -345,12 +328,12 @@ export function alley(canvas,context){
    pose(current,moment,look.active,(away||filming)&&{offset,wind,follow,busy,z,granny},filming,offset)
    const resetting=resetPhase>=0
    const phase=resetPhase
-   bar.visible=resetting&&phase>.025&&phase<.8;setter.visible=resetting&&phase>.02&&phase<.98
-   const lift=1-smooth(phase/.14)+smooth((phase-.14)/.16)-smooth((phase-.71)/.16)+smooth((phase-.87)/.13)
-   setter.position.y=.714+lift*.38
-   const front=-19.55+(13.45-gate)
-   setter.scale.z=1+(13.45-gate)/1.88;setter.position.z=-20.75+(13.45-gate)/2
-   bar.position.set(0,1.13-1.02*(smooth(phase/.22)-smooth((phase-.65)/.18)),front-(21.9+front)*(smooth((phase-.31)/.23)-smooth((phase-.56)/.14)))
+   const above=replay?.camera===2||filming?.shot==='above',time=now/1000
+   const machine=works.work({phase,fresh,deep:13.45-gate,crowd,spots:gate<13.45?rackFor(half):regular,hidden:title||above})
+   hall.front.visible=!above;works.show(!title,above);signs.show(!title,above)
+   works.turn(still?0:time,fresh&&phase>.3&&phase<.7&&crowd===0);hall.step(time,still)
+   const party=replay||title?0:showStanding(state,time)
+   floors.light(time,still?0:party)
    // With reduced motion the TV cuts straight to the end of the tracking shot.
    const seen=tv&&still||filming?.shot==='rack'?gate:z
    const chase=smooth(seen/gate),close=smooth(seen/3)
@@ -387,8 +370,8 @@ export function alley(canvas,context){
        cam.lookAt(at.x-hand*.25,1.52*size,at.z)
      }else if(filming.shot==='alley'){
        // The whole room, with the neighbors bowling.
-       cam.position.set(-5.6,4.1,tall?9.2:7.6);cam.fov=tall?66:50
-       cam.lookAt(tall?-.4:1.2,.7,-4.5)
+       cam.position.set(-7.2,4.9,tall?9.4:8.6);cam.fov=tall?68:54
+       cam.lookAt(tall?-.4:2.4,1.7,-6.5)
      }else if(filming.shot==='bench'){
        cam.position.set(-1.1,1.75,tall?1.9:3.1);cam.fov=tall?52:42
        cam.lookAt(0,1.2,7.6)
@@ -474,6 +457,13 @@ export function alley(canvas,context){
      const {f}=crew[current]
      errandBall(f,moment.errand,moment.t,hand,ball.position);heldTurn(f,hand,ball.quaternion);ball.visible=true
    }
+   // The last ball rolls home on its track while the pins are being set.
+   const home=resetting&&!moment?.errand?(phase-.1)/.72:-1
+   homing.visible=home>0&&home<1&&!title
+   if(homing.visible){
+     const far=home*(.35+.65*home);homing.position.set(laneSpacing/2+shift,.33,-19.3+18.9*far);homing.rotation.x=far*18.9/.185*.6
+     dressBall(homing.children[0],order[0],material(order[0]))
+   }
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&!moment&&(q===0||q>.9);ballShadow.scale.setScalar(Math.max(.3,1-height))
    for(const {g,knee,sign,hand:palm,sleeve,axis,hold} of arms){
@@ -514,18 +504,19 @@ export function alley(canvas,context){
      if(p.height<-.35)continue
      let low=p.z<15.6&&Math.abs(p.x)<half
      obj.position.set(p.x,p.height??pinCenter,-6-p.z)
+     let tip=0
      if(resetting){
-       if(p.down){
-         obj.position.z=Math.min(obj.position.z,bar.position.z-.15)
-         if(obj.position.z< -21.56)continue
-       }else if(phase>=.14&&phase<=.87){
-         obj.position.y=pinCenter+lift*.38
-       }
+       // The rake takes the fallen pins. A clean sweep takes the rest as well.
+       if(p.down||fresh&&phase<.56){
+         const to=machine.rake-.17
+         if(obj.position.z>to){tip=p.down?0:Math.min(1,(obj.position.z-to)*2.2);obj.position.z=to;obj.position.y-=tip*.12}
+         if(obj.position.z< -21.62)continue
+       }else if(phase>=.14&&phase<=.87)obj.position.y=pinCenter+machine.lift
        low=obj.position.y<.32
      }
      const rot=p.body?.quaternion
      if(rot)obj.quaternion.set(-rot.x,-rot.y,rot.z,rot.w)
-     else obj.quaternion.identity()
+     else obj.quaternion.setFromAxisAngle(sideways,-tip*1.4)
      obj.updateMatrix();pins.setMatrixAt(shown++,obj.matrix)
      if(!low)continue
      shadeObj.position.set(p.x,.006,obj.position.z)
@@ -533,7 +524,7 @@ export function alley(canvas,context){
    }
    pins.count=shown;pinShades.count=shades
    pins.instanceMatrix.needsUpdate=pinShades.instanceMatrix.needsUpdate=true
-   reflectionCam.copy(cam)
+   reflectionCam.copy(cam);reflectionCam.layers.set(0)
    reflectionCam.position.y*=-1
    reflectionCam.rotation.x*=-1
    if(lounge){
@@ -541,7 +532,8 @@ export function alley(canvas,context){
      if(seen&&!lounge.group.parent)scene.add(lounge.group)
      else if(!seen)lounge.group.removeFromParent()
      if(seen){
-       lounge.animate(now/1000,pace/2.6)
+       // One camera looks in over the lobby, from above its ceiling.
+       lounge.roof.visible=filming?.shot!=='alley';lounge.animate(now/1000,pace/2.6)
        if(!greeted&&(look.active||approach)){greeted=true;lounge.hang(owner)}
      }
    }
@@ -552,25 +544,25 @@ export function alley(canvas,context){
    renderer.setRenderTarget(mirror);renderer.render(scene,reflectionCam)
    deck.visible=true
    if(furniture)lounge.group.visible=true
-   renderer.setRenderTarget(null);renderer.render(scene,cam)
+   renderer.setRenderTarget(light.target);renderer.render(scene,cam)
    if(filming?.inset)cutIn(filming.box,crew[current].f)
+   light.finish((theme.glow??1)*(1+party*.8))
  }
  // A second, smaller picture of the bowler over the tracking shot.
- const close=new T.PerspectiveCamera(36,1,.1,40)
+ const close=new T.PerspectiveCamera(36,1,.1,40);close.layers.enable(1)
  function cutIn({x,y,w,h},f){
    const at=f.group.position,size=Math.max(1,f.height/2.45)
    close.aspect=w/h;close.updateProjectionMatrix()
    close.position.set(at.x-.5,1.55,at.z-4.3*size);close.lookAt(at.x,1.3*size,at.z)
    // The mirror image belongs to the main camera, so leave it out here.
-   const mats=floors.flat(),shine=mats.map(m=>m.uniforms.strength.value)
-   for(const m of mats)m.uniforms.strength.value=0
-   renderer.setScissorTest(true)
-   renderer.setViewport(x,innerHeight-y-h,w,h);renderer.setScissor(x,innerHeight-y-h,w,h)
-   renderer.render(scene,close)
-   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)
-   mats.forEach((m,i)=>m.uniforms.strength.value=shine[i])
+   floors.shine(false)
+   const {target}=light,d=target.width/innerWidth,spot=[x*d,(innerHeight-y-h)*d,w*d,h*d].map(Math.round)
+   target.viewport.set(...spot);target.scissor.set(...spot);target.scissorTest=true
+   renderer.setRenderTarget(target);renderer.render(scene,close)
+   target.viewport.set(0,0,target.width,target.height);target.scissor.copy(target.viewport);target.scissorTest=false
+   floors.shine(true)
  }
  // Screen height of the foul line, which splits the ball from the lane.
  const foulLine=()=>(1-v(0,0,0).project(cam).y)/2*innerHeight
- return {host,throwFor,laneOf,resize,draw,stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
+ return {host,throwFor,laneOf,resize,draw,lights(lane,on){spread.lit.value[lane+sides]=on?1:0},quality(n){tier=n;settled=true;resize()},stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }

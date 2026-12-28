@@ -239,16 +239,21 @@ vec3 wear(vec3 a,vec3 b,int kind,vec2 p){
  return a;
 }`
 // Felt and patterned cloth, glowing trim and light around the edges.
+// Black light makes white and bright cloth glow. 1 when it is on.
+export const blackLight={value:0}
 export function vinyl(options={}){
  const mat=new T.MeshPhongMaterial({color:0xffffff,vertexColors:true,shininess:58,specular:0xffffff,side:T.DoubleSide,...options})
  mat.onBeforeCompile=s=>{
+   s.uniforms.blackLight=blackLight
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 tone,finish;attribute vec2 weave;varying vec3 vTone,vFinish;varying vec2 vWeave;')
      .replace('#include <begin_vertex>','#include <begin_vertex>\nvTone=tone;vFinish=finish;vWeave=weave;')
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+cloth)
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float blackLight;\n'+cloth)
      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=wear(diffuseColor.rgb,vTone,int(vFinish.z+.5),vWeave);if(vFinish.x<.2&&vFinish.y<.01)diffuseColor.rgb*=.88+.24*fuzz(vWeave*190.);')
      .replace('#include <specularmap_fragment>','float specularStrength=vFinish.x;')
      .replace('#include <emissivemap_fragment>',`float edge=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),3.);
-       totalEmissiveRadiance+=diffuseColor.rgb*vFinish.y+(diffuseColor.rgb*.5+.06)*edge*.55;diffuseColor.rgb*=1.-vFinish.y*.8;`)
+       totalEmissiveRadiance+=diffuseColor.rgb*vFinish.y+(diffuseColor.rgb*.5+.06)*edge*.55;diffuseColor.rgb*=1.-vFinish.y*.8;
+       float brightest=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
+       totalEmissiveRadiance+=blackLight*(diffuseColor.rgb*vec3(.75,.75,1.)+.12*brightest)*smoothstep(.25,.9,brightest)*.55;`)
  }
  return mat
 }

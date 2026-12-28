@@ -8,7 +8,7 @@ import {progressOf} from './progress.js'
 import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
 import {modes} from './modes.js'
-import {themes} from './themes.js'
+import {themes,alleyName} from './themes.js'
 import {pals,onNearby} from './live.js'
 
 document.head.append(Object.assign(document.createElement('style'),{textContent:css}))
@@ -41,7 +41,7 @@ async function press(button,action,more){
  return found.error?null:found
 }
 async function start(friends,mode,button){
- const found=await press(button,'challenge',{friends,mode,theme:themes[Math.floor(Math.random()*themes.length)].name})
+ const found=await press(button,'challenge',{friends,mode,theme:alleyName(themes[Math.floor(Math.random()*themes.length)],Math.random()<.3)})
  if(found?.started){chosen.clear();play(found.started)}
 }
 async function play(game,button){

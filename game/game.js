@@ -18,7 +18,7 @@ import {playerSetup,lastLineup,savedBowler,remember,keepBowler} from './setup.js
 import {hall,inHall} from './hall.js'
 import {openLocker} from './locker.js'
 import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
-import {themes} from './themes.js'
+import {themes,underBlacklight,alleyName,findAlley} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
 import {steady,release} from './throw.js'
 import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName} from './shots.js'
@@ -161,17 +161,21 @@ function randomTheme(){
  const last=theme<0?recall('theme',themes):theme
  return (last+1+Math.floor(Math.random()*(themes.length-1)))%themes.length
 }
-function dress(i){
- if(!view||i===theme)return
- theme=i
+// Cosmic bowling puts any alley under black light. The choice stays on this device.
+let cosmic=recall('cosmic',[{name:'off'},{name:'on'}])===1,pickedCosmic=cosmic
+const lit=()=>theme<0?null:cosmic?underBlacklight(themes[theme]):themes[theme]
+function dress(i,black=cosmic){
+ if(!view||i===theme&&black===cosmic)return
+ theme=i;cosmic=black
  const {gold,aqua}=themes[i],root=document.body.style
  root.setProperty('--gold',gold);root.setProperty('--aqua',aqua)
- view.dress(themes[i]);store('theme',themes[i].name)
+ view.dress(lit());store('theme',themes[i].name)
+ const always=!!themes[i].cosmic,button=$('#cosmic');button.hidden=always;button.setAttribute('aria-pressed',String(cosmic))
 }
 function choices(el,list,chosen,choose){
  el.replaceChildren(...list.map((item,i)=>{
    const b=document.createElement('button')
-   b.type='button';b.textContent=item.name
+   b.type='button';b.textContent=item.label??item.name
    b.setAttribute('aria-pressed',String(i===chosen))
    if(item.glowA!==undefined)for(const [key,color] of [['--a',item.sign[0]],['--b',item.gold]])b.style.setProperty(key,color)
    b.onclick=()=>{choose(i);el.children[i].focus()}
@@ -182,7 +186,17 @@ function showChoices(){
  choices($('#modes'),modes,pickedMode,i=>{pickedMode=i;showChoices()})
  $('#about').textContent=modes[pickedMode].about+' Best possible score: '+perfect(modes[pickedMode])+'.'
  choices($('#themes'),[{name:'Surprise me'},...themes],pickedTheme+1,i=>{pickedTheme=i-1;showChoices()})
+ // One of the alleys never turns its black light off.
+ const always=!!themes[pickedTheme]?.cosmic,uv=$('#uv')
+ uv.setAttribute('aria-checked',String(always||pickedCosmic));uv.disabled=always
 }
+$('#uv').onclick=()=>{pickedCosmic=!pickedCosmic;showChoices()}
+// The light switch also works in the middle of a game.
+function flipCosmic(){
+ if(!view||theme<0||themes[theme].cosmic)return
+ dress(theme,!cosmic);store('cosmic',cosmic?'on':'off');draw();keepGame()
+}
+$('#cosmic').onclick=flipCosmic
 let granny=false
 function chooseStyle(twoHanded){
  if(busy||drag||dlg.open||!mine())return
@@ -199,7 +213,8 @@ function setStyle(twoHanded){
 $('#classic').onclick=()=>chooseStyle(false)
 $('#granny').onclick=()=>chooseStyle(true)
 let bumpers=false,returnTime=-10
-let resetPhase=-1,order=[0,1,2,3]
+// `clearing` means that every pin goes, and a full rack comes next.
+let resetPhase=-1,clearing=false,order=[0,1,2,3]
 const look={active:false,yaw:0,pitch:0,blend:0}
 function centerRack(){
  look.yaw=-.88;look.pitch=-.77
@@ -346,7 +361,7 @@ function onAir(){
 function draw(){
  const tv=onAir()
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,tv:displayOnly(),live:!!show,shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
+ if(view)return view.draw({title:$('#intro').open,tv:displayOnly(),live:!!show,shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -651,7 +666,7 @@ function settle(start){
  if(finished)saveResult(players[current])
  ended=next&&lastTurn()
  keepGame()
- const fresh=finished||nextFrame||!standing.length
+ const fresh=clearing=finished||nextFrame||!standing.length
  if(!shot&&!show&&!displayOnly())shareShot(describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''}))
  const tv=displayOnly(),bowler=players[current]
  // The TV celebrates in the corner picture. Then the bowler fetches the ball
@@ -755,7 +770,7 @@ function keepGame(){
  if(gameId||room||show)return
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
-   else localStorage.setItem(saved,JSON.stringify({match,mode:mode.name,theme:themes[theme]?.name,
+   else localStorage.setItem(saved,JSON.stringify({match,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
      players:players.map(({frames,skin,...p})=>({...p,skin:skins[skin].name})),
      rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n})}))
  }catch{}
@@ -773,7 +788,7 @@ function resume(){
  closeIntro();song(false)
  gameId=0;called='';throws.clear();shot=target=null;opening=false
  mode=modes.find(m=>m.name===g.mode)??modes[0]
- const i=themes.findIndex(t=>t.name===g.theme);if(i>=0)dress(i)
+ const [i,black]=findAlley(g.theme);if(i>=0)dress(i,black)
  match=g.match??newMatch()
  rolls=g.rolls;players=g.players;replayRolls()
  view?.gather(players);settleIn()
@@ -791,7 +806,7 @@ function finale(){
  modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),displayOnly()?'Show QR code':gameId?'Continue':'Play again',()=>gameId?lobby():setup())
  showResults(stayed.map(saveResult),mode)
  keepsakes(ranked.map(p=>({...p,score:total(p),winner:stayed.includes(p)&&total(p)===total(stayed[0]),quit:gaveUp(p),
-   marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,themes[theme]?.name,!!view)
+   marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,theme<0?undefined:themes[theme].name+(cosmic&&!themes[theme].cosmic?' · Cosmic':''),!!view)
  if(view){
    const best=stayed.length?total(stayed[0]):-1
    $('#podium').hidden=false
@@ -837,8 +852,8 @@ function restoreGame(){
  mode=modes.find(m=>m.name===room.game.mode)??modes[0]
  if(fresh){
    reel=[];$('#postcard').close();throws.clear();hideLobby();if(dlg.open)dlg.close()
-   const i=themes.findIndex(t=>t.name===room.game.theme)
-   if(i>=0)dress(i)
+   const [i,black]=findAlley(room.game.theme)
+   if(i>=0)dress(i,black)
    opening=false
  }
  players=room.game.players;replayRolls()
@@ -1075,7 +1090,7 @@ $('#stroll').onclick=()=>{
  const saved=lastLineup()[0],player={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved?.skin??0,look:saved?.look??cast[0].look}
  stage().close()
  const setUp=(index,name)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;showChoices()}
- hall({player,theme:themes[theme],sfx,keep:keepBowler,
+ hall({player,theme:lit(),sfx,keep:keepBowler,
    shop:(p,done)=>openLocker(p,{title:'Pro Shop',name:p.name||'Player 1',done,sfx}),
    sign:(scores,done)=>openProgress([player.name||'Player 1'],modes[0],setUp,scores,done),
    friends:()=>friendsBoard(),bowl:()=>leaveIntro(false),done:showCrew})
@@ -1125,18 +1140,18 @@ function setup(lineup=players,inviting=false){
  const host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
  const firstPhone=room?.role==='remote'&&!host
  const guest=!!room&&!room.running&&!firstPhone
- pickedTheme=room&&pickedTheme>=0?pickedTheme:-1;pickedMode=ended||room?recall('mode',modes):modes.indexOf(mode);showChoices()
+ pickedTheme=room&&pickedTheme>=0?pickedTheme:-1;if(!room)pickedCosmic=cosmic;pickedMode=ended||room?recall('mode',modes):modes.indexOf(mode);showChoices()
  const read=playerSetup(lineup,()=>$('#ok').click(),!!view,openSeats)
  refreshSetup=read.refresh
  const title=firstPhone?'Set up the lane':guest?'Join the game':inviting?'Invite friends':ended?'Who’s bowling?':'Players'
  const about=firstPhone?'You’re the first phone. Pick your bowler, game and alley for the big screen.':guest?(host?host+' invited you. ':'')+'Pick your name and look. If more of you share this phone, choose how many.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
  modal(title,about,guest||firstPhone?'Join':room?'Done':'Start game',()=>{
    const chosen=read()
-   remember(chosen);store('mode',modes[pickedMode].name)
+   remember(chosen);store('mode',modes[pickedMode].name);store('cosmic',pickedCosmic?'on':'off')
    if(room){room.lineup(chosen);room.joined=true;if(room.game&&!gameOver())catchUp();else lobby();return}
    mode=modes[pickedMode]
    // The alley behind the first start screen is already a random one.
-   if(pickedTheme>=0||!opening)dress(pickedTheme<0?randomTheme():pickedTheme)
+   dress(pickedTheme<0?opening?theme:randomTheme():pickedTheme,pickedCosmic)
    opening=false
    restart(chosen)
  })
@@ -1208,10 +1223,10 @@ function lobby(){
  // Tell the others that this phone is done with the scores.
  if(!displayOnly()&&gameOver()&&readyFor!==room.code+gameId&&room.send({type:'ready',game:gameId}))readyFor=room.code+gameId
  showLobby(room,{
-   start(){room.send({type:'start',mode:modes[pickedMode].name,theme:themes[pickedTheme<0?randomTheme():pickedTheme].name,after:room.game?.id})},
+   start(){room.send({type:'start',mode:modes[pickedMode].name,theme:alleyName(themes[pickedTheme<0?randomTheme():pickedTheme],pickedCosmic),after:room.game?.id})},
    edit(){setup(room.mine.length?room.mine:lastLineup().slice(0,1));hideLobby()},
    leave:()=>leaveRoom(playing)
- },{playing,models:!!view,bowlers:playing?players.map((p,i)=>({player:p,out:p.quit!==undefined,quit:p.owner===room.you&&p.quit===undefined?()=>{quitGame(i);$('#lobby').close()}:null})):[],about:modes[pickedMode].name+' · '+(pickedTheme<0?'Surprise alley':themes[pickedTheme].name)})
+ },{playing,models:!!view,bowlers:playing?players.map((p,i)=>({player:p,out:p.quit!==undefined,quit:p.owner===room.you&&p.quit===undefined?()=>{quitGame(i);$('#lobby').close()}:null})):[],about:modes[pickedMode].name+' · '+(pickedTheme<0?'Surprise alley':themes[pickedTheme].name)+(pickedCosmic&&!themes[pickedTheme]?.cosmic?' · Cosmic':'')})
 }
 // Slow games with friends. Each visit plays back what the others bowled since
 // last time, then it is this player's turn for a frame.
@@ -1412,6 +1427,7 @@ window.onkeydown=e=>{
  if(displayOnly()&&k!=='m'&&k!=='Home')return
  if(k==='h'||k==='?'){e.preventDefault();$('#help').click();return}
  if(k==='m'){$('#sound').click();return}
+ if(k==='c'){flipCosmic();return}
  if(k==='p'){$('#players').click();return}
  if(k==='Home'){e.preventDefault();$('#reset').click();return}
  if(k==='l'||look.active&&k==='Escape'){lookButton();return}
