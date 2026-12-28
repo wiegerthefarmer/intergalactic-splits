@@ -70,7 +70,7 @@ function makeHall(){
  const bustle=visitors(scene,claw)
  let elapsed=0
  // Things that stop a walker: x, z, half width, half depth.
- const solids=[...benches.map(x=>[x,benchZ+.08,1.25,.52]),[wide-1,shopZ,1.2,2.2],[wide-.5,ballsZ,.5,1],[clawAt[0],clawAt[1],.9,.95],[1.75,deep-.5,.65,.5],...tables.map(([x,z])=>[x,z,1.2,.65]),...plants.map(([x,z])=>[x,z,.45,.45])]
+ const solids=[...benches.map(x=>[x,benchZ+.08,1.25,.52]),[wide-1,shopZ,1.2,2.2],[wide-.5,ballsZ,.5,1],[clawAt[0],clawAt[1],.9,.95],[1.75,deep-.5,.65,.5],...tables.map(([x,z])=>[x,z,1.2,.65]),...plants.map(([x,z])=>[x,z,.45,.45]),...[-3,-1,1,3].map(lane=>[lane*laneSpacing+Math.sign(lane)*1.43,3.7-offset,.34,1.25])]
  // Where to stand for each thing, what faces it, and what its button says.
  const spots=[
   {name:'High scores',say:'Read the high scores',at:[2.7-wide,signsZ[0]],face:[-wide,signsZ[0]],hit:[-wide,2.9,signsZ[0],.5,3.4,3.2],use:'scores'},

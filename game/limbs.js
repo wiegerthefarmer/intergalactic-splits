@@ -56,11 +56,14 @@ function plant(f,side,amount,lift=0){
  leg(f,side,lift?{...spec,y:(spec.y??0)+lift}:spec)
  for(const part of ['leg','knee','ankle','toe'])f.bone[part+side].quaternion.slerp(solved[part],amount)
 }
-// Bring a wrist to a point. `twist` lifts the elbow outward.
-export function reach(f,side,point,twist=.5){
- bend(f,f.bone['clav'+side],'arm'+side,'elbow'+side,'wrist'+side,point,1,twist*outward(side),knee,pose)
- f.bone['arm'+side].quaternion.copy(knee);f.bone['elbow'+side].quaternion.copy(pose)
+// `f.hands` names where each wrist should be, and how firmly it is held there.
+function hold(f,side){
+ const spec=f.hands[side]
+ bend(f,f.bone['clav'+side],'arm'+side,'elbow'+side,'wrist'+side,spec.at,1,(spec.twist??.12)*outward(side),knee,pose)
+ const w=spec.weight??1
+ f.bone['arm'+side].quaternion.slerp(knee,w);f.bone['elbow'+side].quaternion.slerp(pose,w)
 }
+export const grab=f=>{for(const side of sides)if(f.hands[side])hold(f,side)}
 const whole=Q(),dir=V()
 // Moves are written for a stiff back and shoulders. Share each turn among the
 // joints that would really make it, ending with the same reach.
@@ -95,12 +98,17 @@ export function soften(f,dt,rate=13){
    const last=b.userData
    if(!last.q){last.q=b.quaternion.clone();last.p=b.position.clone();continue}
    const k=1-Math.exp(-dt*rate*(haste[name]??1)*(f.quick?3.2:1))
-   if((name==='elbowR'||name==='elbowL')&&!f.quick&&!f.cradle){
+   if((name==='elbowR'||name==='elbowL')&&!f.quick&&!f.holding){
      // A loose hand trails behind the forearm.
      drag.copy(b.quaternion).invert().multiply(last.q)
      bone['wrist'+name.at(-1)].quaternion.slerp(drag,.45)
    }
    b.quaternion.copy(last.q.slerp(b.quaternion,k));b.position.copy(last.p.lerp(b.position,k))
+ }
+ // Hands on the ball stay on it, whatever the back is still doing.
+ for(const side of sides)if(f.hands[side]){
+   hold(f,side)
+   for(const part of ['arm','elbow'])bone[part+side].userData.q.copy(bone[part+side].quaternion)
  }
  // Feet that stand still step around when the body turns on the spot.
  const heading=f.group.rotation.y,swung=heading-(f.heading??heading),speed=dt>0?Math.abs(Math.atan2(Math.sin(swung),Math.cos(swung)))/dt:0

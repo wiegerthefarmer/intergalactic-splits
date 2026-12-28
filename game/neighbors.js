@@ -2,14 +2,15 @@ import {dressBall} from './glass.js'
 import * as T from 'three'
 import {vinyl} from './sculpt.js'
 import {figure} from './figure.js'
-import {act,deliver,soften,heldBall,paces,walk as strolls} from './moves.js'
-const clamp=x=>T.MathUtils.clamp(x,0,1)
+import {act,deliver,underhand,soften,heldBall,heldTurn,handoff,followTime,pickUp,standOff,paces,walk as strolls} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {impact,freshRack,pinCenter} from './physics.js'
 import {tagFor} from './nametag.js'
 
 const smooth=t=>T.MathUtils.smoothstep(t,0,1)
-const tau=Math.PI*2
+const clamp=x=>T.MathUtils.clamp(x,0,1),turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
+// Neighboring lanes share a ball return, and the bowler fetches from its side.
+const returnZ=4.25,returnOf=lane=>Math.sign(lane)*(lane%2?1:-1)
 export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras,spacing,contact,ball,stroll=false}){
  const lowPoly=new T.SphereGeometry(1,14,10)
  function oval(...args){
@@ -39,6 +40,9 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    ballShade.material=shadow.material
    const sweep=box(navy,x,1,-19.63,1.97,.18,.09)
    const cycle=10.7+index*.47,delay=[2,6,1,4.2,1.45,7,0,5][index]
+   const loose=handoff(),waiting=new T.Vector3(),turned=new T.Quaternion(),rollAxis=new T.Vector3(1,0,0)
+   // Some of the regulars roll it with two hands.
+   let two=false,hand=1
    let last=-1,simulation,pins,aim,hitTime,rate,previous=-1
    let before=0
    // Someone playing on another device. They wait at the line until their next
@@ -59,7 +63,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      let phase=age%cycle
      if(live){
        // Keep up with someone who bowls faster than this.
-       if(live.shot&&time-live.began>Math.max(9.2,hitTime+3.9)){live.rack=live.shot.fresh?freshRack():live.shot.left.map(p=>({x:p.x,z:p.z}));live.shot=null}
+       if(live.shot&&time-live.began>Math.max(10.7,hitTime+3.9)){live.rack=live.shot.fresh?freshRack():live.shot.left.map(p=>({x:p.x,z:p.z}));live.shot=null}
        while(queue.length>2)queue.shift()
        if(!live.shot&&queue.length){
          live.shot=queue.shift();live.began=time;previous=-1;simulation=null
@@ -75,34 +79,66 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        hitTime=3+19.45/rate
        pins=freshRack().map(p=>({...p,startX:p.x,startZ:p.z}))
      }
-     // Walk up and throw, watch the pins, then turn around and walk back.
-     const walk=smooth((phase-.6)/2.4),back=smooth((phase-6.5)/2.3),place=walk-back
-     const length=live?1.3:2.58,at=.65+length*(1-place)
+     // Walk up and throw, watch the pins, walk back to the return for the ball,
+     // then carry it to the start of the approach.
+     const length=two?1.5:live?1.6:2.4,home=.65+length,line=x-(two?0:hand*(guest?.reach??.31)),side=returnOf(lane)
+     const rackX=x+side*1.43,standX=rackX-side*(guest?standOff(guest):.8)
+     const p=two?clamp((phase-1.95)/1.05):clamp((phase-.8)/2.2),flying=phase>=3
+     let at=home,across=line
      if(guest){
-       const {group:body}=guest,moving=phase>.6&&phase<4.95||phase>6.5&&phase<8.8
-       body.position.set(x-.31,0,at)
-       body.rotation.y=Math.PI*(1-smooth((phase-6.1)/.5)+smooth((phase-8.8)/.6))
-       if(moving&&phase>6)strolls(guest,paces(guest,length,back,length/1.7),time,{seed:index})
-       else if(moving)deliver(guest,{p:clamp((phase-.8)/2.2),finish:clamp((phase-3)/.42),recover:smooth((phase-4.1)/.85),gone:length*walk,length,t:time,seed:index})
-       else{
-         const down=pins.filter(p=>p.down).length,since=phase-hitTime-.5
-         const mood=live?live.shot?.mark?guest.look.move:live.shot&&!live.shot.n?'Gutter':'idle':down===10?guest.look.move:down<4?'Gutter':'idle'
-         act(guest,since>0&&phase<6.1?mood:'idle',since>0&&phase<6.1?since:time,{seed:index,ball:phase<=.6})
+       const {group:body}=guest,finish=clamp((phase-3)/followTime)
+       if(phase<6.3){
+         const done=two?smooth((phase-.5)/1.4):smooth((phase-.6)/2.4)
+         at=.65+length*(1-done);body.position.set(across,0,at);body.rotation.y=Math.PI
+         if(phase>.5&&phase<(two?1.9:0))strolls(guest,paces(guest,length,done,length/1.3),time,{seed:index,ball:true,hand})
+         else if(phase>(two?1.9:.6)&&phase<(two?4.3:4.95)){
+           if(two)underhand(guest,{p,finish,t:time,seed:index})
+           else deliver(guest,{p,finish,recover:smooth((phase-4.1)/.85),gone:length*done,length,t:time,seed:index,hand})
+         }else{
+           const down=pins.filter(p=>p.down).length,since=phase-hitTime-.5
+           const mood=live?live.shot?.mark?guest.look.move:live.shot&&!live.shot.n?'Gutter':'idle':down===10?guest.look.move:down<4?'Gutter':'idle'
+           act(guest,since>0?mood:'idle',since>0?since:time,{seed:index,ball:phase<=.6,hand})
+         }
+       }else{
+         const go=(ax,az,bx,bz,k,from,to,a,b)=>{
+           across=ax+(bx-ax)*k;at=az+(bz-az)*k
+           const way=Math.atan2(bx-ax,bz-az),far=Math.hypot(bx-ax,bz-az)
+           body.position.set(across,0,at)
+           body.rotation.y=turnTo(turnTo(from,way,smooth((phase-a)/.4)),to,smooth((phase-b+.45)/.45))
+           return paces(guest,far,k,far/(b-a)*1.2)
+         }
+         const face=side*Math.PI/2
+         if(phase<8.2)strolls(guest,go(line,.65,standX,returnZ,smooth((phase-6.3)/1.9),Math.PI,face,6.3,8.2),time,{seed:index,hand})
+         else if(phase<9.25){
+           across=standX;at=returnZ;body.position.set(across,0,at);body.rotation.y=face
+           body.updateWorldMatrix(true,false)
+           waiting.set(rackX,.6,returnZ);if(stroll)scene.localToWorld(waiting)
+           guest.lifting=pickUp(guest,(phase-8.2)/1.05,waiting,{hand,t:time,seed:index},guest.lifted??=new T.Vector3())
+         }else if(phase<10.6)strolls(guest,go(standX,returnZ,line,home,smooth((phase-9.25)/1.35),face,Math.PI,9.25,10.6),time,{seed:index,hand,ball:true})
+         else{across=line;body.position.set(line,0,home);body.rotation.y=Math.PI;act(guest,'idle',time,{seed:index,ball:true,hand})}
        }
        soften(guest,Math.min(.05,time-before))
      }
      before=time
-     shadow.position.set(x-.31,.01,at)
-     const flying=phase>=3
-     if(!flying){
-       if(guest){heldBall(guest,1,false,projectile.position)}
-       else projectile.position.set(x,.8,at)
-       if(stroll&&guest)scene.worldToLocal(projectile.position)
-       projectile.position.lerp(new T.Vector3(x,.185,0),smooth((phase-2.76)/.24))
+     shadow.position.set(across,.01,at)
+     const fetching=phase>7.2&&phase>hitTime+1.65
+     if(fetching&&phase<8.2){
+       // The ball comes up out of the return and rolls to a stop.
+       projectile.position.set(rackX,.6,returnZ-.75+.75*smooth((phase-7.2)/.8))
+     }else if(!flying||fetching){
+       if(guest){
+         heldBall(guest,hand,two&&phase>=1.9&&phase<3,projectile.position)
+         if(phase>=8.2&&phase<9.25)projectile.position.lerp(guest.lifting,1-smooth((phase-9.05)/.2))
+         heldTurn(guest,hand,projectile.quaternion)
+         if(stroll){scene.worldToLocal(projectile.position);projectile.quaternion.premultiply(scene.getWorldQuaternion(turned).invert())}
+       }else projectile.position.set(x,.8,at)
+       if(!flying){projectile.position.y=Math.max(.185,projectile.position.y);loose.hold(projectile.position,x)}
      }else{
        if(previous>=0&&previous<3)sfx('botRoll',lane)
        const travel=(phase-3)*rate
        projectile.position.set(x+(live?alongPath(live.shot.path,travel):aim*travel/20),.185,-travel)
+       loose.ease(projectile.position,phase)
+       projectile.quaternion.setFromAxisAngle(rollAxis,-travel/.185*.4)
        if(live&&Math.abs(projectile.position.x-x)>1.02)projectile.position.y=.08
      }
      const missed=live&&(!live.shot||Math.abs(live.shot.path.at(-1))>1.02)
@@ -121,9 +157,9 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        if(p)projectile.position.set(x+p.x,p.y,-6-p.z)
      }
      previous=phase
-     projectile.visible=phase<hitTime+(missed?0:1.65)&&projectile.position.y>0
+     projectile.visible=(phase<hitTime+(missed?0:1.65)||fetching)&&projectile.position.y>0
      if(live)live.tag.position.set(shadow.position.x,guest.height+.42,at)
-     ballShade.visible=projectile.visible&&flying
+     ballShade.visible=projectile.visible&&flying&&!fetching
      ballShade.position.set(projectile.position.x,.008,projectile.position.z)
      const clear=phase-hitTime-1.65
      sweep.position.y=1-.86*(smooth(clear/.35)-smooth((clear-1.32)/.35))
@@ -151,10 +187,12 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        const p=at.player
        if(!live){live={id,shot:null,rack:freshRack(),began:0,look:null,name:null,tag:tagFor(p.name)};scene.add(live.tag);live.name=p.name}
        else if(live.name!==p.name){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live.tag=tagFor(p.name);live.name=p.name;scene.add(live.tag)}
+       two=p.granny===true
        if(sameLook(live.look,p.look))return
        live.look=p.look
        if(guest){scene.remove(guest.group);guest.dispose()}
        guest=figure(p.look,{name:p.name,hand:p.hand,detail:.8})
+       hand=p.hand===-1?-1:1
        scene.add(guest.group)
        dressBall(projectile,p.skin,ball.material(p.skin))
      },
@@ -164,6 +202,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        if(live)return
        if(guest){scene.remove(guest.group);guest.dispose()}
        guest=figure(regular.look,{detail:.55})
+       hand=1;two=index%4===2
        if(stroll){scene.add(guest.group);return}
        guest.mesh.material=background
        const surface=new T.SkinnedMesh(guest.mesh.geometry,depth)
@@ -175,6 +214,28 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      }}
  }
  for(let i=-4;i<=4;i++)if(i)people.push(makeBowler(i,people.length))
+ // A ball return for each pair of neighboring lanes. The middle lane has its own.
+ const returns=[]
+ {
+   const cube=new T.BoxGeometry(),hull=enamel(0x23265c),rail=enamel(0xaab4cc,{specular:0xffffff}),trim=new T.MeshBasicMaterial({color:0x2fd6e8}),pit=enamel(0x100f1f)
+   const parts=[[hull,0,.41,2.95,.62,.82,.9],[pit,0,.6,3.402,.44,.34,.01],[trim,0,.835,2.95,.5,.03,.7],[rail,-.115,.42,4.1,.045,.05,1.5],[rail,.115,.42,4.1,.045,.05,1.5],[hull,-.24,.4,4.1,.09,.15,1.5],[hull,.24,.4,4.1,.09,.15,1.5],[hull,0,.25,4.86,.57,.5,.12],[hull,0,.2,4.1,.12,.4,.3]]
+   for(const material of [hull,rail,trim,pit]){
+     const some=parts.filter(p=>p[0]===material),m=new T.InstancedMesh(cube,material,some.length*4)
+     m.frustumCulled=false;scene.add(m);returns.push([m,some])
+   }
+ }
+ let placed=-1
+ function place(shift){
+   if(placed===shift)return
+   placed=shift
+   for(const [m,some] of returns){
+     [-3,-1,1,3].forEach((lane,k)=>some.forEach(([,x,y,z,w,h,d],i)=>{
+       tmp.position.set(lane*spacing+Math.sign(lane)*(shift+1.43)+x,y,z);tmp.quaternion.identity();tmp.scale.set(w,h,d);tmp.updateMatrix();m.setMatrixAt(k*some.length+i,tmp.matrix)
+     }))
+     m.instanceMatrix.needsUpdate=true
+   }
+   tmp.scale.set(1,1,1)
+ }
  // The regulars nobody plays as. They arrive one per frame, so nothing stalls.
  let arrivals=[]
  function fill(looks){
@@ -184,6 +245,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  if(stroll)return {fill,step(time,sfx){
    const next=arrivals.shift()
    if(next)next[0].invite(next[1])
+   place(0)
    for(const p of people)p.update(time,sfx,0,false)
    extras.instanceMatrix.needsUpdate=true
  }}
@@ -230,6 +292,8 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    rails.visible=!title&&bumpers
    hood.visible=extras.visible=!title
    const next=!title&&arrivals.shift();if(next)next[0].invite(next[1])
+   for(const [m] of returns)m.visible=!title
+   place(shift)
    people.forEach(p=>p.update(now,sfx,shift,title))
    if(title)return
    extras.instanceMatrix.needsUpdate=true

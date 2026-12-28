@@ -5,7 +5,7 @@ import {skins,holes,paintSkin} from './skins.js'
 import {populate} from './neighbors.js'
 import {figure,forearm,kneecap,seeThrough,wristAt} from './figure.js'
 import {errand,errandBall} from './errand.js'
-import {act,deliver,soften,approachPose,heldBall,covered} from './moves.js'
+import {act,deliver,soften,approachPose,heldBall,heldTurn,handoff,letGo,covered} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {themes} from './themes.js'
 import {texture,shell,plate,lobby,laneSpacing,offset} from './lobby.js'
@@ -128,7 +128,7 @@ export function alley(canvas,context){
  // Skins are painted the first time a ball needs them.
  const painted=[]
  const material=id=>painted[id]??=enamel(0xffffff,{map:texture(512,256,(c,w,h)=>paintSkin(c,w,h,skins[id])),specular:skins[id].gloss??0xb2a4ce,shininess:skins[id].shine})
- const ballShadow=contact(.6)
+ const loose=handoff(),ballShadow=contact(.6)
  // The bowler's own arms, and knees for the two-handed roll. They fade out
  // after the throw without affecting the scenery.
  const see=seeThrough()
@@ -205,7 +205,7 @@ export function alley(canvas,context){
          f.group.position.set(offset-(bowling.granny?0:hand*f.reach),0,bowling.granny?.78:.55+runUp*(1-covered(Math.sqrt(Math.min(1,follow/.52)))))
          if(shot.mood)act(f,shot.mood,shot.t,{seed:i,hand,lean:shot.lean,granny:bowling.granny})
          else approachPose(f,{...bowling,length:runUp,t:now,seed:i,hand})
-       }else if(busy)deliver(f,{p:Math.sqrt(Math.min(1,follow/.52)),finish:Math.max(0,(follow-.52)/.48),recover:smooth((z-7)/5),gone:.55*k,length:.55,t:now,seed:i,hand})
+       }else if(busy)deliver(f,{p:Math.sqrt(Math.min(1,follow/.52)),finish:letGo(f,Math.sqrt(Math.min(1,follow/.52)),now),recover:smooth((z-7)/5),gone:.55*k,length:.55,t:now,seed:i,hand})
        else act(f,'idle',now,{seed:i,hand})
      }else{
        f.group.position.set([-.85,0,.85][spot-1],0,7.88+f.hip*.42);f.group.rotation.y=Math.PI+[-.12,0,.12][spot-1]
@@ -453,14 +453,14 @@ export function alley(canvas,context){
      grip.x=mix(grip.x,pos.x,smooth(land));grip.y=mix(grip.y,pos.y,smooth(land));grip.z=mix(grip.z,pos.z,land*land)
      ball.position.lerp(grip,lift)
    }
-   if(approach){
-     const f=crew[current].f
-     heldBall(f,hand,granny,ball.position)
-     ball.position.lerp(pos,smooth((q-.62)/.38))
-     ball.position.y=Math.max(.185,ball.position.y)
+   if(filming&&crew[current]){
+     // The ball stays in the hand until it is let go.
+     if(q<1){heldBall(crew[current].f,hand,granny,ball.position);ball.position.y=Math.max(.185,ball.position.y);loose.hold(ball.position,path(0),pos.z)}
+     else if(t<4&&!body)loose.ease(ball.position,now*.001)
    }
    if(whirl)ball.rotation.set(.5,whirl*now*.03,0,'YXZ')
    else ball.rotation.set(-distance(t)/.185-wind*.6,-spin*t*.003,spin*t*.009,'XYZ')
+   if(approach&&q<1)granny?ball.quaternion.setFromAxisAngle(v(1,0,0),-.3):heldTurn(crew[current].f,hand,ball.quaternion)
    // A held ball turns with the hand, then starts to roll as it leaves.
    const freed=q<1?.34*Math.max(0,(stroke-.89)/.11):.34+.66*open
    drilled.scale.x=hand
@@ -472,7 +472,7 @@ export function alley(canvas,context){
    ball.visible=!title&&(!look.active||away)&&!moment&&!resetting&&t<16.3&&ball.position.y>-.34
    if(moment?.errand&&moment.errand!=='Leave'){
      const {f}=crew[current]
-     errandBall(f,moment.errand,moment.t,p=>heldBall(f,hand,false,p),ball.position);ball.visible=true
+     errandBall(f,moment.errand,moment.t,hand,ball.position);heldTurn(f,hand,ball.quaternion);ball.visible=true
    }
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&!moment&&(q===0||q>.9);ballShadow.scale.setScalar(Math.max(.3,1-height))

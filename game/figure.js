@@ -10,7 +10,7 @@ const shade=(hex,by)=>{
  return '#'+(by<0?c.lerp(new T.Color('#180a26'),-by):c.lerp(new T.Color('#ffffff'),by)).getHexString()
 }
 const white='#fffaf0',ink='#17131f',gum='#7c1f33'
-const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor','spine','neck','clavR','clavL','wristR','wristL','toeR','toeL']
+const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor','spine','neck','clavR','clavL','wristR','wristL','toeR','toeL','fingersR','fingersL','tipsR','tipsL','thumbR','thumbL']
 const id=Object.fromEntries(names.map((n,i)=>[n,i]))
 const builds={
  Classic:{leg:.8,wide:1,belly:0,arm:1,head:1,tall:1,shoulder:1},
@@ -447,16 +447,17 @@ function mixHex(a,b,t){return '#'+new T.Color(a).lerp(new T.Color(b),t).getHexSt
 const longSleeves=['Varsity','Hoodie','Tuxedo','Tracksuit','Space suit','Shirt','Sweater']
 // Thickness of the bare forearm for each kind of bowler.
 const thin={Skeleton:.58,Alien:.74,Robot:.9,Yeti:1.3}
-function hand(s,c,look,x,y,z,side,k,gloved){
+function hand(s,c,look,x,y,z,side,k,gloved,[palm,fingers,tip,thumb]){
  const paint=look.top==='Space suit'?{color:white,gloss:.4}:gloved?{color:c.trim,gloss:.3}:c.hide,tips=gloved&&look.top!=='Space suit'?c.hide:paint
  const n=look.kind==='Skeleton'?.72:1
- s.orb(x,y,z,.064*k*n,.075*k,.078*k*n,paint,{segs:14})
+ s.joint(palm);s.orb(x,y,z,.05*k*n,.075*k,.078*k*n,paint,{segs:14})
  for(let i=0;i<4;i++){
    const fz=z+(.054-i*.036)*k,len=[.88,1,.96,.8][i]*k
-   s.tube([[x+side*.012*k,y-.035*k,fz],[x+side*.018*k,y-.085*len,fz]],[.0225*k*n,.0215*k*n],paint,{segs:8})
-   s.tube([[x+side*.018*k,y-.088*len,fz],[x-side*.004*k,y-.138*len,fz+.004]],[.02*k*n,.0165*k*n],tips,{segs:8})
+   s.joint(fingers);s.tube([[x+side*.012*k,y-.035*k,fz],[x+side*.018*k,y-.085*len,fz]],[.0225*k*n,.0215*k*n],paint,{segs:8})
+   s.joint(tip);s.tube([[x+side*.018*k,y-.088*len,fz],[x+side*.012*k,y-.138*len,fz+.002]],[.02*k*n,.0165*k*n],tips,{segs:8})
  }
- s.tube([[x-side*.02*k,y+.01,z+.055*k],[x-side*.045*k,y-.035*k,z+.104*k],[x-side*.042*k,y-.075*k,z+.112*k]],[.027*k*n,.023*k*n,.019*k*n],paint,{segs:8})
+ s.joint(thumb);s.tube([[x-side*.02*k,y+.01,z+.055*k],[x-side*.045*k,y-.035*k,z+.104*k],[x-side*.042*k,y-.075*k,z+.112*k]],[.027*k*n,.023*k*n,.019*k*n],paint,{segs:8})
+ s.joint(palm)
  if(gloved){s.tube(Array.from({length:13},(_,i)=>{const a=i/12*Math.PI*2;return [x+Math.cos(a)*.058*k,y+.066*k,z+Math.sin(a)*.062*k]}),[.016,.016],{color:white},{segs:6})}
 }
 
@@ -485,6 +486,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const W=B.wide,A=B.arm*(thin[look.kind]??1),tall=B.tall
  const hip=B.leg,neck=hip+.6*tall,shoulderY=neck-.165*tall,shoulderX=.268*W*B.shoulder+.012,upper=.3*tall,lower=.27*tall
  const elbow=shoulderY-upper,wrist=elbow-lower,legX=.125*W,knee=hip*.53,ankle=.1
+ // How big the hands are.
+ const palm=Math.max(.95,Math.min(1.3,B.arm*(look.kind==='Yeti'?1.18:1.06)))
  const crown=rounded(skulls[look.kind],5).at(-1)[0]
  const headY=neck+(grown?.485:.40-(look.kind==='Pin'?0:look.kind==='Pumpkin'||look.kind==='Cat'?.05:.0))*B.head
  // Joints in the rest pose, arms straight down.
@@ -492,6 +495,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  for(const [side,x] of [['R',-1],['L',1]]){
    at['arm'+side]=[x*shoulderX,shoulderY,0];at['elbow'+side]=[x*shoulderX,elbow,0]
    at['clav'+side]=[x*.05*W,shoulderY-.01,0];at['wrist'+side]=[x*shoulderX,wrist,0]
+   const hx=x*shoulderX,hy=wrist-.045
+   at['fingers'+side]=[hx+x*.012*palm,hy-.035*palm,0];at['tips'+side]=[hx+x*.018*palm,hy-.085*palm,0];at['thumb'+side]=[hx-x*.02*palm,hy+.01,.055*palm]
    at['leg'+side]=[x*legX,hip-.05,0];at['knee'+side]=[x*legX,knee,0];at['ankle'+side]=[x*legX,ankle,0];at['toe'+side]=[x*legX,.03,.11]
  }
  const top=look.top,b=B.belly
@@ -660,7 +665,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
      // A studded wristband.
      s.tube([[ax,wrist+.09,0],[ax,wrist+.045,0]],[r*1.05,r*1.02],c.dark,{blunt:false});for(let i=0;i<6;i++){const a=i/6*Math.PI*2;s.tube([[ax+Math.cos(a)*r,wrist+.067,Math.sin(a)*r],[ax+Math.cos(a)*(r+.034),wrist+.067,Math.sin(a)*(r+.034)]],[.013,.002],{color:'#dfe5f2',gloss:1.5},{segs:6})}
    }
-   s.joint(id['wrist'+side]);hand(s,c,look,ax,wrist-.045,0,x,Math.max(.95,Math.min(1.3,B.arm*(look.kind==='Yeti'?1.18:1.06))),(side==='R')===(throws>0))
+   s.joint(id['wrist'+side]);hand(s,c,look,ax,wrist-.045,0,x,palm,(side==='R')===(throws>0),['wrist','fingers','tips','thumb'].map(n=>id[n+side]))
  }
  if(look.kind==='Cat'){s.joint(id.tail);s.tube([[0,hip-.02,-.16*W-b*.3],[.03,hip-.12,-.36],[.12,hip+.02,-.5],[.1,hip+.24,-.5],[.02,hip+.32,-.42]],[.05,.052,.05,.05,.045],c.hide,{steps:28});s.orb(.02,hip+.33,-.415,.052,.06,.052,{color:shade(c.skin,.62)})}
 
@@ -668,7 +673,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  headOf(s,look,c,crown)
 
  const bones=names.map(n=>{const o=new T.Bone();o.name=n;return o}),bone=Object.fromEntries(bones.map(o=>[o.name,o]))
- const parent={spine:'hips',chest:'spine',neck:'chest',head:'neck',clavR:'chest',clavL:'chest',wristR:'elbowR',wristL:'elbowL',toeR:'ankleR',toeL:'ankleL',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',armR:'clavR',armL:'clavL',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
+ const parent={spine:'hips',chest:'spine',neck:'chest',head:'neck',clavR:'chest',clavL:'chest',wristR:'elbowR',wristL:'elbowL',toeR:'ankleR',toeL:'ankleL',fingersR:'wristR',fingersL:'wristL',tipsR:'fingersR',tipsL:'fingersL',thumbR:'wristR',thumbL:'wristL',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',armR:'clavR',armL:'clavL',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
  const rest={}
  for(const n of names){
    const from=parent[n]?at[parent[n]]:[0,0,0]
@@ -690,8 +695,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }
  return {group,mesh,bone,rest,look,
    height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,chestY:shoulderY,
-   // Where a held ball sits, in the wrist's space.
-   grip:[0,-.24,.03],
+   // Where a held ball sits against the palm, in the right wrist's space.
+   grip:[ballSize+.05*palm-.012,-.045-.05*palm,.012],handSize:palm,
    dispose(){mesh.geometry.dispose();mesh.skeleton.dispose();for(const l of labels){l.geometry.dispose();l.material.map.dispose();l.material.dispose()}}}
 }
 
