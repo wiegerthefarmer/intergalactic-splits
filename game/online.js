@@ -135,7 +135,7 @@ export function showLobby(room,on,{playing,about,models,bowlers}){
  $('#lobbyTitle').textContent=tv?'Scan to bowl':room.role?'Phone controller':'Invite friends'
  $('#begin').classList.toggle('back',playing)
  if($('#qr').dataset.link!==room.link){drawCode($('#qr'),room.link);$('#qr').dataset.link=room.link}
- $('#address').textContent=tv?room.link:room.link.replace(/^https?:\/\//,'')
+ $('#address').textContent=tv?page:room.link.replace(/^https?:\/\//,'')
  const here=room.members.filter(m=>m.players.length&&(m.online||m.near||m.n===room.you)),count=here.reduce((s,m)=>s+m.players.length,0)
  function row(p,text){
    const row=document.createElement('div'),name=document.createElement('b'),note=document.createElement('span')
