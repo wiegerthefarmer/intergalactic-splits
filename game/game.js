@@ -443,7 +443,9 @@ function faceNeighbor(lane){
  if(!look.active)return
  facing=lane
  // Far enough round to see both the bowler and their pins.
- look.yaw=-(Math.atan(lane*2.86/4)*.6+Math.atan(lane*2.86/26)*.4);look.pitch=-.17
+ // The giant racks need a wider lane, which moves the others outwards.
+ const x=lane*2.86+Math.sign(lane)*(half-1),near=half>1.3?.78:.6
+ look.yaw=-(Math.atan(x/4)*near+Math.atan(x/26)*(1-near));look.pitch=-.17
  draw()
 }
 const inRoom=o=>!!room&&room.members.some(m=>m.n!==room.you&&m.players.some(p=>p.name===o.name&&JSON.stringify(p.look)===JSON.stringify(o.look)))
