@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {figure} from './figure.js'
 import {people} from './looks.js'
-import {act,walk,soften} from './moves.js'
+import {act,walk,soften,cycleOf} from './moves.js'
 import {clawAt} from './lobby.js'
 
 const smooth=T.MathUtils.smoothstep
@@ -16,7 +16,7 @@ export function visitors(scene,claw){
    const f=figure(look,{detail:.55})
    f.group.position.set(x,0,z);f.group.rotation.y=heading
    scene.add(f.group,shadow)
-   return {look,f,shadow,stride:0}
+   return {look,f,shadow,stride:.3}
  }
  const shopper=guest(6,10,1.7,1.57),gamer=guest(5,4,3.65,0),fan=guest(7,-6,2.55,-1.57)
  const styles=[{}, {top:'Bowling shirt',pattern:'Flames',main:'Ink',trim:'Tangerine',hat:'Cowboy'},
@@ -34,8 +34,8 @@ export function visitors(scene,claw){
      const angle=target-g.rotation.y
      g.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*9)
      if(d>.06){
-       p.x+=step*dx/d;p.z+=step*dz/d;bot.stride+=step*5.7
-       walk(f,.41*Math.sin(bot.stride),t)
+       p.x+=step*dx/d;p.z+=step*dz/d;bot.stride+=step/cycleOf(f,1.48)
+       walk(f,{phase:bot.stride,speed:1.48},t)
      }else act(f,pose,t)
      g.visible=shadow.visible=Math.hypot(x-p.x,z-p.z)>.67
      shadow.position.set(p.x,.014,p.z)

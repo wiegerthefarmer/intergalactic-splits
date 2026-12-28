@@ -500,7 +500,9 @@ function roll(v=pace,seen=null){
  cheered=false
  // A big rack would stop a real ball halfway.
  const heft=1+(rackShape(full).rows-4)*.12
- const startWind=wind,duration=granny?1.035:.915
+ const startWind=wind,
+  // The TV shows the whole four-step approach. A phone only sees the arm.
+  duration=granny?1.035:displayOnly()?1.75:.915
  v*=.895
  if(granny)v*=.78
  function tick(now){
