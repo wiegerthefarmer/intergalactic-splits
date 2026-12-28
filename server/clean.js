@@ -18,3 +18,10 @@ export function cleanRoll(m){
  const list=v=>Array.isArray(v)?v.slice(0,105):[]
  return {n:Math.max(0,Math.min(105,Math.round(number(m.n,105)))),down:list(m.down).map(i=>number(i,105)),standing:list(m.standing).map(q=>[number(q?.[0],20),number(q?.[1],30)])}
 }
+// What friends see of each other while both have the game open.
+const whole=(v,max)=>Math.max(0,Math.min(max,Math.round(number(v,max))))
+export const cleanAt=m=>m&&typeof m==='object'?{player:cleanPlayer(m.player),mode:text(m.mode,20),frame:whole(m.frame,10),score:whole(m.score,2000)}:null
+export function cleanShot(m){
+ const {n,down,standing}=cleanRoll(m)
+ return {n,down,standing,full:whole(m.full,105),fresh:m.fresh===true,mark:['X','/'].includes(m.mark)?m.mark:'',v:Math.max(4,number(m.v,30)),path:(Array.isArray(m.path)?m.path:[]).slice(0,8).map(x=>number(x,3))}
+}

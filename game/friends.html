@@ -21,9 +21,10 @@
  </div>
 </div>
 <div id=clubPlate hidden>
- <label id=buzzRow><input type=checkbox id=buzz><span>Notify me when it’s my turn<small></small></span></label>
+ <label id=buzzRow class=switch><input type=checkbox id=buzz><span>Notify me when it’s my turn<small></small></span></label>
  <ol id=buzzHome hidden><li>Tap <b>Link a device</b> below to get a code.</li><li>Tap your browser’s Share button, then <b>Add to Home Screen</b>.</li><li>Open Neon Lanes from the Home Screen, go to Friends, tap <b>I have a card on another device</b> and enter the code.</li><li>Tick this box there.</li></ol>
  <button type=button id=buzzTest hidden>Send a test notification</button>
+ <label class=switch><input type=checkbox id=sideBySide><span>Share the alley<small>People playing at the same time see each other’s name, look and throws on the lanes beside them.</small></span></label>
  <form id=addFriend><label for=friendCode>Got a friend’s code?</label><div><input id=friendCode maxlength=9 autocomplete=off autocapitalize=characters spellcheck=false placeholder="ABCD-2345"><button>Add</button></div></form>
  <div id=plateRow><button id=rename>Change name</button><button id=linkOut>Link a device</button></div>
 </div>

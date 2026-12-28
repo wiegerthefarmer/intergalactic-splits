@@ -155,6 +155,8 @@ export async function setBuzz(on){
    return true
  }catch{return false}
 }
+// Whether this device shares the alley with everyone else who is playing.
+export function setLive(on){state.live=on;save()}
 // Sends a notification to this device and gives back how that went.
 export const testBuzz=()=>ask('test')
 if(state.card){

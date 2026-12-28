@@ -1,7 +1,7 @@
 // The friends corkboard: slow games, friends, and the bowling card.
 import page from './friends.html'
 import css from './friends.css'
-import {club,onClub,sync,ask,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,waitingGames} from './card.js'
+import {club,onClub,sync,ask,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,setLive,waitingGames} from './card.js'
 import {home,drawCode,sure} from './online.js'
 import {lastLineup} from './setup.js'
 import {progressOf} from './progress.js'
@@ -9,6 +9,7 @@ import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
 import {modes} from './modes.js'
 import {themes} from './themes.js'
+import {pals,onNearby} from './live.js'
 
 document.head.append(Object.assign(document.createElement('style'),{textContent:css}))
 document.body.insertAdjacentHTML('beforeend',page)
@@ -88,9 +89,9 @@ function slip(g){
  return s
 }
 function tag(f){
- const t=el('button','',null,editing?'tag gone':'tag'),img=el('img','')
+ const t=el('button','',null,editing?'tag gone':pals().has(f.id)?'tag live':'tag'),img=el('img','')
  img.alt='';img.src=face(f.look)
- t.append(el('i',editing?'Remove':'My name is'),img,el('strong',f.name),el('span',f.won||f.lost?'You '+f.won+' – '+f.lost+' them':'No games yet'))
+ t.append(el('i',editing?'Remove':pals().has(f.id)?'Bowling now':'My name is'),img,el('strong',f.name),el('span',f.won||f.lost?'You '+f.won+' – '+f.lost+' them':'No games yet'))
  t.type='button'
  if(editing){
    const label=t.firstChild;let armed=false
@@ -132,7 +133,7 @@ function render(){
    return
  }
  // Leave the board alone while nothing changed, so buttons keep their focus.
- const now=JSON.stringify([club.games,club.friends,[...chosen],editing,mode])
+ const now=JSON.stringify([club.games,club.friends,[...chosen],editing,mode,[...pals()]])
  if(now!==drawn){
    drawn=now
    $('#slips').replaceChildren(...club.games.map(slip))
@@ -151,13 +152,14 @@ function render(){
  $('#memberCode b').textContent=dash(club.code)
  const qr=$('#memberQr');if(qr.dataset.link!==link()){drawCode(qr,link());qr.dataset.link=link()}
  $('#inviteLink').textContent=navigator.share?'Invite a friend':'Copy invite link'
+ $('#sideBySide').checked=club.live!==false
  const buzz=buzzState()
  $('#buzzHome').hidden=buzz!=='home'
  $('#buzzTest').hidden=buzz!=='on'
  $('#buzz').checked=buzz==='on';$('#buzz').disabled=['home','none','blocked'].includes(buzz)
  $('#buzzRow small').textContent={home:'iPhone and iPad only allow this when Neon Lanes is on your Home Screen.',none:'This browser can’t show notifications. Your turn also shows on the main menu.',blocked:'Notifications are blocked for this site. Allow them in your browser’s settings.'}[buzz]??''
 }
-onClub(render)
+onClub(render);onNearby(render)
 async function refresh(){
  const online=await sync()
  if(box.open&&club.card&&!online)note(why.offline)
@@ -220,6 +222,7 @@ $('#buzz').onchange=async e=>{
  if(want)note(done?'You’ll get a notification when it’s your turn.':'Notifications are still off.')
  render()
 }
+$('#sideBySide').onchange=e=>setLive(e.target.checked)
 $('#buzzTest').onclick=async()=>{
  const {test,error}=await testBuzz()
  note(error?why[error]??why.offline:test>=200&&test<300?'Sent. If nothing pops up within a minute, open your phone’s Settings, then Notifications, then Neon Lanes, and allow banners and sounds. Check that no Focus is on.':'The notification didn’t go out (code '+(test??'none')+'). Turn the switch off and on, then try again.',true)

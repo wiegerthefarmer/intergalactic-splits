@@ -4,6 +4,7 @@ import {figure} from './figure.js'
 import {act,deliver,soften} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {impact,freshRack,pinCenter} from './physics.js'
+import {tagFor} from './nametag.js'
 
 const smooth=t=>T.MathUtils.smoothstep(t,0,1)
 const tau=Math.PI*2
@@ -38,13 +39,34 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    const cycle=10.7+index*.47,delay=[2,6,1,4.2,1.45,7,0,5][index]
    let last=-1,simulation,pins,aim,hitTime,rate,previous=-1
    let before=0
+   // Someone playing on another device. They wait at the line until their next
+   // throw arrives, then bowl it the way it really went.
+   let live=null
+   const queue=[]
+   const alongPath=(path,travel)=>{
+     const at=Math.min(path.length-1.001,travel/19.45*(path.length-1)),i=Math.floor(at)
+     return path[i]+(path[i+1]-path[i])*(at-i)
+   }
    const update=(time,sfx,shift,title)=>{
      if(guest)guest.group.visible=!title
+     if(live)live.tag.visible=!title
      shadow.visible=sweep.visible=!title
      if(title){projectile.visible=ballShade.visible=false;previous=-1;return}
      x=lane*spacing+Math.sign(lane)*shift
-     const age=time+delay,round=Math.floor(age/cycle),phase=age%cycle
-     if(round!==last){
+     const age=time+delay,round=live?last:Math.floor(age/cycle)
+     let phase=age%cycle
+     if(live){
+       // Keep up with someone who bowls faster than this.
+       if(live.shot&&time-live.began>Math.max(9.2,hitTime+3.9)){live.rack=live.shot.fresh?freshRack():live.shot.left.map(p=>({x:p.x,z:p.z}));live.shot=null}
+       while(queue.length>2)queue.shift()
+       if(!live.shot&&queue.length){
+         live.shot=queue.shift();live.began=time;previous=-1;simulation=null
+         rate=Math.max(6,Math.min(13,live.shot.v*1.05));hitTime=3+19.45/rate
+         pins=live.shot.pins.map(p=>({...p,startX:p.x,startZ:p.z}))
+       }
+       if(!live.shot)pins=live.rack.map(p=>({...p,startX:p.x,startZ:p.z}))
+       phase=live.shot?time-live.began:0
+     }else if(round!==last){
        last=round;previous=-1;simulation=null
        aim=Math.sin(round*23+index*31+.3)*.51
        rate=8.8+Math.cos(round*41+index)*1.65
@@ -54,7 +76,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      // Walk up and throw, watch the pins, then turn around and walk back.
      const walk=smooth((phase-.6)/2.4),back=smooth((phase-6.5)/2.3),place=walk-back
      const crouch=smooth((phase-2.25)/.75)-smooth((phase-3.5)/1.1)
-     const stride=Math.sin(place*tau*2)*.41,at=3.23-2.58*place
+     const stride=Math.sin(place*tau*2)*.41,at=live?1.95-1.3*place:3.23-2.58*place
      if(guest){
        const {group:body}=guest,moving=phase>.6&&phase<4.7||phase>6.5&&phase<8.8
        body.position.set(x-.31,0,at)
@@ -62,7 +84,8 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        if(moving)deliver(guest,{stride:phase>6?-stride:stride,crouch,back:smooth((phase-1.5)/.85),through:smooth((phase-2.5)/.95),recover:smooth((phase-3.6)/1),t:time,seed:index})
        else{
          const down=pins.filter(p=>p.down).length,since=phase-hitTime-.5
-         act(guest,since>0&&phase<6.1?down===10?guest.look.move:down<4?'Gutter':'idle':'idle',since>0&&phase<6.1?since:time,{seed:index})
+         const mood=live?live.shot?.mark?guest.look.move:live.shot&&!live.shot.n?'Gutter':'idle':down===10?guest.look.move:down<4?'Gutter':'idle'
+         act(guest,since>0&&phase<6.1?mood:'idle',since>0&&phase<6.1?since:time,{seed:index})
        }
        soften(guest,Math.min(.05,time-before))
      }
@@ -76,11 +99,15 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      }else{
        if(previous>=0&&previous<3)sfx('botRoll',lane)
        const travel=(phase-3)*rate
-       projectile.position.set(x+aim*travel/20,.185,-travel)
+       projectile.position.set(x+(live?alongPath(live.shot.path,travel):aim*travel/20),.185,-travel)
+       if(live&&Math.abs(projectile.position.x-x)>1.02)projectile.position.y=.08
      }
-     if(phase>=hitTime&&phase<hitTime+1.65){
+     const missed=live&&(!live.shot||Math.abs(live.shot.path.at(-1))>1.02)
+     if(phase>=hitTime&&phase<hitTime+1.65&&!missed){
        if(!simulation){
-         simulation=impact(pins,aim*.9725,aim*rate/20,rate,()=>{})
+         // The pins that stood on the other device stand here too.
+         if(live){const {path}=live.shot,end=path.at(-1);simulation=impact(pins.filter(p=>p.falls),end,(end-path.at(-2))*(path.length-1)/19.45*rate,rate,()=>{})}
+         else simulation=impact(pins,aim*.9725,aim*rate/20,rate,()=>{})
          simulation.clock=0
          if(previous>=0)sfx('botHit',lane)
        }
@@ -91,12 +118,14 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        if(p)projectile.position.set(x+p.x,p.y,-6-p.z)
      }
      previous=phase
-     projectile.visible=phase<hitTime+1.65&&projectile.position.y>0
+     projectile.visible=phase<hitTime+(missed?0:1.65)&&projectile.position.y>0
+     if(live)live.tag.position.set(shadow.position.x,guest.height+.42,at)
      ballShade.visible=projectile.visible&&flying
      ballShade.position.set(projectile.position.x,.008,projectile.position.z)
      const clear=phase-hitTime-1.65
      sweep.position.y=1-.86*(smooth(clear/.35)-smooth((clear-1.32)/.35))
      sweep.position.z=-19.63-2.15*(smooth((clear-.35)/.8)-smooth((clear-1.4)/.6))
+     for(let i=pins.length;i<10;i++){tmp.position.set(x,-2,0);tmp.updateMatrix();extras.setMatrixAt(index*10+i,tmp.matrix)}
      pins.forEach((p,i)=>{
        tmp.position.set(x+p.x,p.height??pinCenter,Math.min(-6-p.z,sweep.position.z-.17))
        const q=p.body?.quaternion
@@ -106,12 +135,30 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
          tmp.position.set(x+p.startX,pinCenter+.9*(1-smooth((clear-1.65)/.63)),-6-p.startZ)
          tmp.quaternion.identity()
        }
-       if(clear>1.1&&clear<1.65)tmp.position.y=-2
+       if(clear>1.1&&(clear<1.65||live&&!live.shot.fresh&&p.falls))tmp.position.y=-2
        tmp.updateMatrix();extras.setMatrixAt(index*10+i,tmp.matrix)
      })
    }
-   return {update,
+   return {update,lane,
+     get taken(){return live?.id},
+     // Gives the lane to a real person, or back to a regular.
+     seat(id,at){
+       if(live&&(live.id!==id||!at)){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live=null;queue.length=0;last=-1;projectile.material=shirt}
+       if(!at){this.invite(this.regular??cast[index%cast.length]);return}
+       const p=at.player
+       if(!live){live={id,shot:null,rack:freshRack(),began:0,look:null,name:null,tag:tagFor(p.name)};scene.add(live.tag);live.name=p.name}
+       else if(live.name!==p.name){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live.tag=tagFor(p.name);live.name=p.name;scene.add(live.tag)}
+       if(sameLook(live.look,p.look))return
+       live.look=p.look
+       if(guest){scene.remove(guest.group);guest.dispose()}
+       guest=figure(p.look,{name:p.name,hand:p.hand,detail:.8})
+       scene.add(guest.group)
+       projectile.material=ball.material(p.skin)
+     },
+     throw(shot){if(live)queue.push(shot)},
      invite(regular){
+       this.regular=regular
+       if(live)return
        if(guest){scene.remove(guest.group);guest.dispose()}
        guest=figure(regular.look,{detail:.55})
        guest.mesh.material=background
@@ -129,6 +176,15 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  function fill(looks){
    arrivals=cast.filter(c=>!looks.some(look=>sameLook(look,c.look))).slice(0,people.length).map((c,i)=>[people[i],c])
  }
+ // Real people take the lanes from the middle out. `here` lists them, friends
+ // first, and anyone already bowling keeps their lane.
+ function host(here){
+   for(const p of people)if(p.taken&&!here.some(([id])=>id===p.taken))p.seat()
+   const free=[-1,1,-2,2,-3,3,-4,4].map(lane=>people.find(p=>p.lane===lane))
+   for(const [id,at] of here)(people.find(p=>p.taken===id)??free.find(p=>!p.taken))?.seat(id,at)
+ }
+ const throwFor=(id,shot)=>people.find(p=>p.taken===id)?.throw(shot)
+ const laneOf=id=>people.find(p=>p.taken===id)?.lane
  // Return hood and parallel rails on the approach.
  const hood=group(scene,1.43,0,3.05)
  box(navy,0,.42,0,.74,.83,1.12,hood)
@@ -187,5 +243,5 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    if(t===1&&prev<1&&looking)sfx('rack')
    prev=t
  }
- return {animate,pick,rails,fill}
+ return {animate,pick,rails,fill,host,throwFor,laneOf}
 }

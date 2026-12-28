@@ -252,7 +252,7 @@ export function alley(canvas,context){
  box(navy,0,0,0,2.03,.094,1.88,setter)
  box(pink,0,0,.945,2.02,.022,.012,setter)
  setter.position.z=-20.75
- const {animate,pick,rails,fill}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,material}})
+ const {animate,pick,rails,fill,host,throwFor,laneOf}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,material}})
  // Batch repeated architecture while leaving moving parts independent.
  const batches=[],home=o=>({o,x:o.position.x,w:o.scale.x})
  for(const material of [navy,dark,cyan,pink]){
@@ -585,5 +585,5 @@ export function alley(canvas,context){
  }
  // Screen height of the foul line, which splits the ball from the lane.
  const foulLine=()=>(1-v(0,0,0).project(cam).y)/2*innerHeight
- return {resize,draw,dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
+ return {host,throwFor,laneOf,resize,draw,dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }

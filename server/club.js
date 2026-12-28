@@ -3,13 +3,14 @@
 // other people only ever see its id, its code, and the name and look on it.
 import {DurableObject} from 'cloudflare:workers'
 import {modes,scores} from '../game/modes.js'
-import {cleanPlayer,cleanRoll,cleanThrow,nameKey,text} from './clean.js'
+import {cleanAt,cleanPlayer,cleanRoll,cleanShot,cleanThrow,nameKey,text} from './clean.js'
 import {follow} from './turns.js'
 import {makeKeys,seal,sign,topic,pushHost} from './push.js'
 
 const minute=60*1000,hour=60*minute,day=24*hour
 const home='https://wiegerthefarmer.github.io/neon-lanes/'
 const limits={friends:50,games:20,devices:8,nudge:6*hour,kick:3*day}
+const lanes=8
 const letters='ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const code=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>letters[x%letters.length]).join('')
 const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
@@ -17,6 +18,8 @@ const tidy=(v,max)=>text(typeof v==='string'?v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'
 const card=v=>({...cleanPlayer(v),name:tidy(v?.name,12)})
 const deny=why=>{throw Object.assign(Error(why),{refused:true})}
 const secret=v=>typeof v==='string'&&/^[0-9a-f]{32}$/.test(v)
+
+const tokenOf=async key=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)))
 
 export class Club extends DurableObject{
  constructor(ctx,env){
@@ -32,6 +35,7 @@ export class Club extends DurableObject{
      CREATE TABLE IF NOT EXISTS names(id TEXT PRIMARY KEY,member TEXT UNIQUE,board TEXT) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS moves(code TEXT PRIMARY KEY,secret TEXT,board TEXT,until INTEGER)`)
    this.busy=new Map();this.since=Date.now()
+   ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'))
    ctx.blockConcurrencyWhile(async()=>{
      this.keys=await ctx.storage.get('keys')
      if(!this.keys)await ctx.storage.put('keys',this.keys=await makeKeys())
@@ -50,7 +54,7 @@ export class Club extends DurableObject{
  async act(m,from){
    const cost={enter:20,peek:20,add:20,claim:150,challenge:20,nudge:20,test:20}[m.do]??1
    if(!this.allow(from,cost))return {error:'busy'}
-   const token=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m.key)))
+   const token=await tokenOf(m.key)
    try{
      if(m.do==='peek')return this.peek(m)
      if(m.do==='claim')return this.claim(m,token)
@@ -338,6 +342,71 @@ export class Club extends DurableObject{
    // These never work again. The device signs up afresh on its next visit.
    if(reply.status===404||reply.status===410||/BadDeviceToken|VapidPkHashMismatch/.test(why))this.sql.exec('DELETE FROM buzzers WHERE endpoint=?',endpoint)
    return reply.status
+ }
+ // Everyone playing right now shares an alley with up to seven others, and always
+ // with their friends. Strangers only ever see a name, a look and the throws.
+ // Nothing here is stored.
+ fetch(){
+   const [client,socket]=Object.values(new WebSocketPair())
+   this.ctx.acceptWebSocket(socket)
+   if(this.ctx.getWebSockets().length>2000)socket.close(4005,'full')
+   return new Response(null,{status:101,webSocket:client})
+ }
+ post(ws,m){try{ws.send(JSON.stringify(m))}catch{}}
+ // Both people need the other on their friends board.
+ pals(id){return new Set(id?this.all('SELECT x.b FROM friends x JOIN friends y ON y.a=x.b AND y.b=x.a WHERE x.a=? AND x.off=0 AND y.off=0',id).map(r=>r.b):[])}
+ // Everyone else who can see this person, or could be seen by them.
+ around(ws,me){
+   const pals=this.pals(me.id)
+   return this.ctx.getWebSockets().filter(o=>o!==ws).map(o=>({ws:o,...o.deserializeAttachment()}))
+     .filter(o=>o.v&&!(me.id&&o.id===me.id)).map(o=>({...o,pal:pals.has(o.id)})).filter(o=>o.pal||me.house&&o.house===me.house)
+ }
+ // Friends learn which card it is, so their friends board can say so.
+ seat(who,at,pal){return {type:'at',id:who.v,at,...pal?{pal:who.id}:{}}}
+ async webSocketMessage(ws,raw){
+   if(typeof raw!=='string'||raw.length>12000)return
+   const second=Math.floor(Date.now()/1000)
+   if(ws.second!==second){ws.second=second;ws.count=0}
+   if(++ws.count>10)return
+   let m;try{m=JSON.parse(raw)}catch{return}
+   if(!m||typeof m!=='object')return
+   let me=ws.deserializeAttachment()
+   if(m.type==='hello'){
+     if(me||!secret(m.key))return
+     const token=await tokenOf(m.key)
+     me={v:code(10),id:this.one('SELECT id FROM members WHERE token=?',token)?.id??null,house:0,at:null}
+     ws.serializeAttachment(me);this.post(ws,{type:'ready'});this.meet(ws,me)
+   }else if(!me)return
+   else if(m.type==='at'){
+     const at=cleanAt(m.at),was=me
+     me={...me,at,house:!at?0:me.house||this.house(ws)}
+     ws.serializeAttachment(me)
+     for(const o of this.around(ws,at?me:was))this.post(o.ws,this.seat(me,at,o.pal))
+     if(me.house!==was.house)this.meet(ws,me)
+   }else if(m.type==='shot'&&me.at&&m.shot&&typeof m.shot==='object'){
+     const shot=cleanShot(m.shot)
+     for(const o of this.around(ws,me))this.post(o.ws,{type:'shot',id:me.v,shot})
+   }
+ }
+ // The first alley with a free lane.
+ house(ws){
+   const taken=new Map()
+   for(const o of this.ctx.getWebSockets()){const h=o!==ws&&o.deserializeAttachment()?.house;if(h)taken.set(h,(taken.get(h)??0)+1)}
+   let h=1;while(taken.get(h)>=lanes)h++
+   return h
+ }
+ // Start over with everyone who is here.
+ meet(ws,me){
+   this.post(ws,{type:'clear'})
+   for(const o of this.around(ws,me))if(o.at)this.post(ws,this.seat(o,o.at,o.pal))
+ }
+ webSocketClose(ws){this.gone(ws)}
+ webSocketError(ws){this.gone(ws)}
+ gone(ws){
+   const me=ws.deserializeAttachment()
+   if(!me?.at)return
+   ws.serializeAttachment({...me,at:null,house:0})
+   for(const o of this.around(ws,me))this.post(o.ws,this.seat(me,null,o.pal))
  }
  // Finished games stay for two weeks, abandoned ones for a month.
  async wake(){if(!await this.ctx.storage.getAlarm())await this.ctx.storage.setAlarm(Date.now()+day)}

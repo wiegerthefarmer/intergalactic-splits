@@ -31,6 +31,8 @@ import {stage,portrait} from './stage.js'
 import {openFriends,closeFriends} from './friends.js'
 import {club,sync,ask} from './card.js'
 import {slowRoom} from './slow.js'
+import {standing as tellAlley,shareShot} from './live.js'
+import {neighbors,describe} from './beside.js'
 import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './online.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
@@ -409,7 +411,26 @@ function mark(f,j,frame=frames.length){
  if(j&&f[j-1]!==all&&f[j-1]+n===all&&(j===1||f[0]===all))return '/'
  return n===all?'X':n||'–'
 }
+// What the people on the other lanes should know about this device.
+function takeLane(){
+ const p=mine()?players[current]:own()[0]
+ tellAlley(p&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p)}:null)
+}
+// Look over at a lane beside this one, and back again.
+let facing=null
+function faceNeighbor(lane){
+ if(look.active&&facing===lane){lookButton();return}
+ if(!look.active)lookButton()
+ if(!look.active)return
+ facing=lane
+ // Far enough round to see both the bowler and their pins.
+ look.yaw=-(Math.atan(lane*2.86/4)*.6+Math.atan(lane*2.86/26)*.4);look.pitch=-.17
+ draw()
+}
+const inRoom=o=>!!room&&room.members.some(m=>m.n!==room.you&&m.players.some(p=>p.name===o.name&&JSON.stringify(p.look)===JSON.stringify(o.look)))
+if(view)neighbors({view:{...view,face:l=>portrait(l,{width:72,height:72})},face:faceNeighbor,skip:inRoom})
 function update(){
+ takeLane()
  const roster=$('#roster')
  roster.replaceChildren()
  if(players.length>1)players.forEach((p,i)=>{
@@ -629,6 +650,7 @@ function settle(start){
  ended=next&&lastTurn()
  keepGame()
  const fresh=finished||nextFrame||!standing.length
+ if(!shot&&!show&&!displayOnly())shareShot(describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''}))
  const tv=displayOnly(),bowler=players[current]
  // The TV celebrates in the corner picture. Then the bowler fetches the ball
  // or makes way for the next player.
@@ -920,7 +942,7 @@ let opening=true
 // Keep the same trio when returning from help or rotating the screen.
 let featured
 function intro(){
- document.body.classList.add('title');$('#intro').showModal();song(true);checkBuild()
+ document.body.classList.add('title');$('#intro').showModal();takeLane();song(true);checkBuild()
  featured=[]
  while(featured.length<3)featured.push({name:'',hand:1,look:dealLook(featured.map(p=>p.look))})
  if(view)draw()
