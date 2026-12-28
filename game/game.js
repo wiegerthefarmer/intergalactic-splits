@@ -1595,6 +1595,7 @@ if(invitation){
  // Or straight to the live event.
  else if(link.has('live'))tuneIn()
 }
+document.body.classList.remove('loading')
 if(view){
  let lastIdle=0
  function idle(now){
