@@ -236,7 +236,7 @@ export function alley(canvas,context){
        if(star)f.group.position.z=7.1
        act(f,star?f.look.move:'Sit',now,{seed:i,hand})
      }
-     if(!moment?.tv||moment.errand)soften(f,dt)
+     soften(f,dt)
      shade.position.set(f.group.position.x,.007,f.group.position.z)
    })
  }

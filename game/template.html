@@ -394,7 +394,20 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(orientation:portrait){.live #angle{top:50px;bottom:auto;left:0;font-size:17px}.live #board{left:14px;width:calc(100% - 28px)}#caption{max-width:calc(100% - 28px)}#event span{display:none}}
 @media(max-height:480px){.live #roster div{padding:2px 8px}}
 @media(prefers-reduced-motion:reduce){#event em:before,#tuneOut{animation:none}}
+/* Keep the replay's words clear of the corner picture on an upright phone. */
+@media(orientation:portrait){body:not(.tv) #angle{bottom:calc(1vh + 31vw + 12px)}body:not(.tv) #replay>span{bottom:-6vh}}
+/* The page is drawn while the game is still downloading. Keep the lane controls
+   out of sight, but laid out for measuring, until something can answer them. */
+.loading>:not(#opening,dialog){visibility:hidden}
+#opening{display:none}
+.loading>#opening{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:#080618}
+#opening .logo{font-size:clamp(30px,9vw,54px)}
+#opening i{width:150px;height:4px;border-radius:4px;overflow:hidden;background:#ffffff1c}
+#opening i:before{content:'';display:block;width:40%;height:100%;border-radius:4px;background:#ffb443;animation:opening 1.2s ease-in-out infinite alternate}
+@keyframes opening{to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){#opening i:before{animation:none;width:100%}}
 </style>
+<body class=loading><div id=opening role=status aria-label="Loading Neon Lanes"><div class=logo aria-hidden=true>NEON<span>LANES</span></div><i></i></div>
 <canvas></canvas><canvas id=ink></canvas><div id=roster></div>
 <header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
 <div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Quit to main menu"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg></button></nav></header>
