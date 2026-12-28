@@ -196,7 +196,7 @@ export function alley(canvas,context){
    let seat=0
    crew.forEach(({f,hand,shade,fan},i)=>{
      const mine=i===current,spot=mine?0:++seat
-     f.group.visible=shade.visible=moment?mine:!!shot&&(mine||shot.shot!=='chase')||!fan&&looking&&(!mine||!!bowling)
+     f.group.visible=shade.visible=moment?mine:!!shot&&(mine||!shot.inset)||!fan&&looking&&(!mine||!!bowling)
      if(!f.group.visible)return
      if(moment){
        // Only whoever threw the ball gets the spotlight.
@@ -350,7 +350,7 @@ export function alley(canvas,context){
    ball.children[0].material=material(replay?.skin??order[0])
    // The TV shows the actual bowler until the ball is on its way, then a
    // tracking camera. See director.js. Every angle uses the actual ball path.
-   const filming=shot&&crew[current]?shot:null,approach=!!filming&&filming.shot!=='chase'
+   const filming=shot&&crew[current]?shot:null,approach=!!filming&&!filming.inset
    const showHands=tv?0:smooth(q/.12)*(1-smooth((follow-.48)/.26))
    see.opacity=showHands
    pose(current,moment,look.active,(away||filming)&&{offset,wind,follow,busy,z,granny},filming,offset)
@@ -363,7 +363,7 @@ export function alley(canvas,context){
    setter.scale.z=1+(13.45-gate)/1.88;setter.position.z=-20.75+(13.45-gate)/2
    bar.position.set(0,1.13-1.02*(smooth(phase/.22)-smooth((phase-.65)/.18)),front-(21.9+front)*(smooth((phase-.31)/.23)-smooth((phase-.56)/.14)))
    // With reduced motion the TV cuts straight to the end of the tracking shot.
-   const seen=tv&&still?gate:z
+   const seen=tv&&still||filming?.shot==='rack'?gate:z
    const chase=smooth(seen/gate),close=smooth(seen/3)
    const eye=mix(granny?1.84:2.64,1.24,step)
    const pitch=mix(granny?.187:.246,.336,step)
@@ -389,13 +389,17 @@ export function alley(canvas,context){
    }
    if(approach){
      const side=granny?-1.6:hand*1.05,tall=aspect<.85
-     const {position:at}=crew[current].f.group,size=Math.max(1,crew[current].f.height/2.45)
+     const {position}=crew[current].f.group,at=still?v(position.x,0,granny?.78:1.1):position,size=Math.max(1,crew[current].f.height/2.45)
      if(filming.shot==='front'){
        cam.position.set(at.x-hand*.95,1.25,at.z-(tall?5.4:4.5)*size);cam.fov=tall?50:42
        cam.lookAt(at.x,1.42*size,at.z)
      }else if(filming.shot==='side'){
        cam.position.set(at.x+hand*1.5,.5,at.z-(tall?4.6:3.5)*size);cam.fov=tall?58:50
        cam.lookAt(at.x-hand*.25,1.52*size,at.z)
+     }else if(filming.shot==='alley'){
+       // The whole room, with the neighbors bowling.
+       cam.position.set(-5.6,4.1,tall?9.2:7.6);cam.fov=tall?66:50
+       cam.lookAt(tall?-.4:1.2,.7,-4.5)
      }else if(filming.shot==='bench'){
        cam.position.set(-1.1,1.75,tall?1.9:3.1);cam.fov=tall?52:42
        cam.lookAt(0,1.2,7.6)
@@ -405,14 +409,31 @@ export function alley(canvas,context){
      }
      cam.updateProjectionMatrix()
    }
-   if(replay){
+   if(filming?.inset&&!replay){
+     // Follow the ball from different places, or hold still in the middle.
+     const tall=aspect<.85,at=distance(Math.min(z,gate)),x=body?.x??(gutter?ditch:path(z)),shot=filming.shot
+     if(shot==='rail'){
+       const track=still?distance(gate*.5):at
+       cam.position.set(-half-(tall?1.7:1.15),.8,-track-(tall?3:2.3));cam.fov=tall?62:50;cam.updateProjectionMatrix()
+       cam.lookAt(still?0:x*.6,.4,-track)
+     }else if(shot==='crane'){
+       cam.position.set(half+2.1,4.4,-3);cam.fov=tall?60:44;cam.updateProjectionMatrix()
+       cam.lookAt(0,.1,still?-12.5:-Math.max(8,at))
+     }else if(shot==='toward'){
+       // From beside the pins, as the ball comes at the camera.
+       cam.position.set(-half-.42,1,-distance(gate)+1.7);cam.fov=tall?56:40;cam.updateProjectionMatrix()
+       cam.lookAt(-.1,.6,-6)
+     }else if(shot==='deck'||shot==='above')atPins(shot==='deck'?1:2,.5)
+   }
+   if(replay)atPins(replay.camera,still?.5:replay.progress)
+   function atPins(camera,progress){
      // Circle the rack from low down. Tall screens need to stand further back.
-     const progress=still?.5:replay.progress,turn=mix(-.5,.42,smooth(progress)),far=(aspect<.85?3.5:2.7)*(1+crowd*.75)
+     const turn=mix(-.5,.42,smooth(progress)),far=(aspect<.85?3.5:2.7)*(1+crowd*.75)
      // A deep rack is watched from higher up, following the pins as they topple.
      const deep=13.45-gate,look=14.75-deep*mix(.85,.25,smooth(progress))
      cam.position.set(Math.sin(turn)*far*.62,mix(.62,1.02,progress)+crowd*1.1,-distance(look-.2)+Math.cos(turn)*far)
-     if(replay.camera===1)cam.position.set(-far*.38,.34+crowd,-distance(look)+far*(1.25-.19*progress))
-     if(replay.camera===2)cam.position.set(far*.24,far*.88,-distance(look)+far*.83)
+     if(camera===1)cam.position.set(-far*.38,.34+crowd,-distance(look)+far*(1.25-.19*progress))
+     if(camera===2)cam.position.set(far*.24,far*.88,-distance(look)+far*.83)
      cam.fov=aspect<.85?60:46;cam.updateProjectionMatrix()
      cam.rotation.order='YXZ';cam.lookAt(0,.3,-distance(look))
    }
