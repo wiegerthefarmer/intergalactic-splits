@@ -1,4 +1,5 @@
-import {onStage,fromBehind} from './tv.js'
+import {onStage,fromBehind,cutIn} from './tv.js'
+import {director,corner} from './director.js'
 import {watchBuild} from './updates.js'
 import {record,observe,specials,showResults,openProgress} from './progress.js'
 import {gesture} from './trails.js'
@@ -285,7 +286,7 @@ function broadcast(clip,camera,title,done){
 }
 function highlights(){
  const clips=reel.splice(0).reverse()
- if(!clips.length||calm.matches||look.active){finale();return}
+ if(!clips.length||quiet()||look.active){finale();return}
  busy=true;document.body.classList.add('busy')
  function next(i){
    const clip=clips[i]
@@ -298,9 +299,29 @@ function highlights(){
  }
  next(0)
 }
+// The TV shows people even with reduced motion. Its cameras hold still instead.
+const direct=director()
+const quiet=()=>calm.matches&&!displayOnly()
+function onAir(){
+ const live=displayOnly()&&!!gameId&&!ended&&!moment&&!replay&&resetPhase<0
+ const tv=live?direct({now:performance.now()/1000,key:gameId+'-'+played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,pace].join(),
+   busy,still:calm.matches&&!!view,z,gate,gutter,down:pins.filter(p=>p.down).length,total:pins.length}):null
+ const box=$('#bowlerCam'),on=!!tv?.inset
+ if(box.hidden===on)box.hidden=!on
+ if(on){
+   tv.box=corner(innerWidth,innerHeight)
+   const {x,y,w,h}=tv.box
+   Object.assign(box.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
+   box.firstChild.textContent=players[current].name
+   // Lean the way the ball needs to go.
+   tv.lean=Math.max(-1,Math.min(1,(ball?.x??path(z))/(half*.55)))
+ }
+ return tv
+}
 function draw(){
+ const tv=onAir()
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,tv:displayOnly()&&!calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
+ if(view)return view.draw({title:$('#intro').open,tv:displayOnly(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -351,11 +372,12 @@ function draw(){
  const t=ball?.z??z,s=scale(Math.max(0,t))
  const x=(ball?.x??(gutter?ditch:Math.max(-half-.12,Math.min(half+.12,path(z)))))*s
  const y=yAt(t)-(ball?ball.y-.185:gutter?0:lift(z,loft))*s+(gutter?.09*s:0)
- const behind=displayOnly()&&!moment&&!calm.matches&&follow<.52&&resetPhase<0&&!ended
+ const behind=displayOnly()&&!moment&&follow<.52&&resetPhase<0&&!ended
  if(!behind&&t<16&&(!ball||ball.y>-.5))firstPerson(x-pan(yAt(t)),y,s)
  c.restore()
  if(behind)fromBehind(c,W,H,players[current],picture(order[0],320),{hand:players[current].hand,wind,offset,granny,follow,busy,t:performance.now()/1000,seed:current})
  if(moment&&displayOnly())onStage(c,W,H,players[current],moment)
+ else if(tv?.inset)cutIn(c,tv.box,players[current],tv)
 }
 function total(p){return scores(p.frames,mode).filter(Number.isInteger).at(-1)??0}
 // A spare can take the whole rack, after a gutter ball or in the tenth frame.
@@ -561,7 +583,7 @@ function settle(start){
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
  const clip={play:film.clip(),gate,half,skin:order[0],camera:played%3,rank:st?3:sp?2:n/full,
    caption:players[current].name+'  ·  F'+frames.length+'  ·  '+(st?'Strike':sp?'Spare':n+' pins')}
- if(clip.play&&!calm.matches){
+ if(clip.play&&!quiet()){
    reel.unshift(clip);reel.sort((a,b)=>b.rank-a.rank)
    if(reel.length>3)reel.pop()
  }
@@ -599,7 +621,7 @@ function settle(start){
        announce(caption,0)
        if(big&&!calm.matches)sparks.burst(st?3:2,true)
      }
-     moment={move:mood,tv,t:calm.matches?1.6:(now-start-(tv||cheered?0:530))/1000,still:calm.matches}
+     moment={move:mood,tv,t:quiet()?1.6:(now-start-(tv||cheered?0:530))/1000}
    }else if(resetPhase>.03)$('#result').textContent=''
    document.body.classList.toggle('acting',!!moment)
    if(prev<.14&&resetPhase>=.14)sfx('motor',true)
@@ -628,7 +650,7 @@ function settle(start){
    if(next&&players.filter(p=>!out(p)).length>1)greet()
    catchUp()
  }
- if(!cheered||!view||calm.matches||roaming()){requestAnimationFrame(reset);return}
+ if(!cheered||!view||quiet()||roaming()){requestAnimationFrame(reset);return}
  broadcast(clip,clip.camera,'Replay',()=>{
    $('#result').textContent=''
    start=performance.now();requestAnimationFrame(reset)
@@ -736,7 +758,7 @@ const nextUp=()=>players.map((_,i)=>players[(current+i)%players.length]).find(p=
 function greet(){
  watch()
  const bowler=players[current],text=gameId&&own().length===1&&own()[0]===bowler?'YOUR TURN':bowler.name
- if((!view&&!displayOnly())||calm.matches||roaming()){flash(text);return}
+ if((!view&&!displayOnly())||quiet()||roaming()){flash(text);return}
  busy=true;document.body.classList.add('busy','acting')
  announce(text,0)
  let start,on=true

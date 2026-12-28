@@ -17,9 +17,9 @@ function portrait(player){
  const colors=Uint8ClampedArray.from(color.array,c=>255*Math.pow(c,1/2.2))
  // Orthographic projection. Interpolate depth across each triangle so hands
  // can cross the face, and hair and accessories turn with the player.
- function render(move,t,delivery){
+ function render(move,t,delivery,lean){
    if(delivery)approachPose(f,delivery)
-   else act(f,move,t,{hand:player.hand})
+   else act(f,move,t,{hand:player.hand,lean})
    const facing=delivery?-1:1
    f.group.updateMatrixWorld(true)
    pixels.fill(0);depth.fill(-Infinity)
@@ -76,6 +76,18 @@ export function fromBehind(ctx,width,height,player,orb,delivery){
  if(at.z>0)ball()
  ctx.drawImage(model.canvas,x-span*.5,y-span*.94,span,span)
  if(at.z<=0)ball()
+}
+// The bowler's reaction in the corner while the ball rolls.
+export function cutIn(ctx,{x,y,w,h},player,{mood,t,lean}){
+ const model=actor(player),span=h*1.12
+ model.render(mood??'idle',t,null,lean);model.move=null
+ ctx.save()
+ ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip()
+ const back=ctx.createLinearGradient(0,y,0,y+h)
+ back.addColorStop(0,'#160d38');back.addColorStop(1,'#7a2bb0')
+ ctx.fillStyle=back;ctx.fillRect(x,y,w,h)
+ ctx.drawImage(model.canvas,x+(w-span)/2,y+h*.04,span,span)
+ ctx.restore()
 }
 export function onStage(ctx,width,height,player,{move,t}){
  const current=actor(player)
