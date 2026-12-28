@@ -11,7 +11,7 @@ const shade=(hex,by)=>{
  return '#'+(by<0?c.lerp(new T.Color('#180a26'),-by):c.lerp(new T.Color('#ffffff'),by)).getHexString()
 }
 const white='#fffaf0',ink='#17131f',gum='#7c1f33'
-const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor','spine','neck','clavR','clavL','wristR','wristL','toeR','toeL','fingersR','fingersL','tipsR','tipsL','thumbR','thumbL']
+const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor','spine','neck','clavR','clavL','wristR','wristL','toeR','toeL','fingersR','fingersL','tipsR','tipsL','thumbR','thumbL','skirt']
 const id=Object.fromEntries(names.map((n,i)=>[n,i]))
 const builds={
  Classic:{leg:.8,wide:1,belly:0,arm:1,head:1,tall:1,shoulder:1},
@@ -504,7 +504,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const crown=rounded(skulls[look.kind],5).at(-1)[0]
  const headY=neck+(grown?.485:.40-(look.kind==='Pin'?0:look.kind==='Pumpkin'||look.kind==='Cat'?.05:.0))*B.head
  // Joints in the rest pose, arms straight down.
- const at={hips:[0,hip,0],spine:[0,hip+.08*tall,0],chest:[0,hip+.26*tall,0],neck:[0,neck-.03,0],head:[0,neck+(grown?.12:.05),0],eyes:[0,headY+(faceOf(look)?.eye[1]??.03)*B.head,0],mouth:[0,headY+(faceOf(look)?.mouth.y??-.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W]}
+ const at={hips:[0,hip,0],spine:[0,hip+.08*tall,0],chest:[0,hip+.26*tall,0],neck:[0,neck-.03,0],head:[0,neck+(grown?.12:.05),0],eyes:[0,headY+(faceOf(look)?.eye[1]??.03)*B.head,0],mouth:[0,headY+(faceOf(look)?.mouth.y??-.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W],skirt:[0,hip+.06,0]}
  for(const [side,x] of [['R',-1],['L',1]]){
    at['arm'+side]=[x*shoulderX,shoulderY,0];at['elbow'+side]=[x*shoulderX,elbow,0]
    at['clav'+side]=[x*.05*W,shoulderY-.01,0];at['wrist'+side]=[x*shoulderX,wrist,0]
@@ -562,8 +562,9 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }
  if(skirt){
    const y0=hip+.06,y1=knee+.03
-   // The cloth goes with whichever thigh is under it, with some slack.
-   s.joint((x,y,z)=>{const t=mix(.5,.8,smooth(z,-.1,.1))*smooth(-y,-hip-.02,.13-hip),u=smooth(x,-.07*W,.07*W);return [[id.hips,1-t],[id.legR,t*(1-u)],[id.legL,t*u]]})
+   // The cloth goes with whichever thigh is under it, with some slack. The rest
+   // hangs from the skirt joint, which opens out in a spin.
+   s.joint((x,y,z)=>{const t=mix(.5,.97,smooth(z,-.1,.06))*smooth(-y,-hip-.02,.13-hip),u=smooth(x,-.07*W,.07*W);const h=smooth(-y,-hip-.02,.1-hip);return [[id.hips,(1-t)*(1-h)],[id.skirt,(1-t)*h],[id.legR,t*(1-u)],[id.legL,t*u]]})
    s.sheet(8,56,(v,u)=>{const a=(u-.5)*Math.PI*2,fold=1+.055*v*Math.cos(a*12),q=v**.7;return [Math.sin(a)*mix(.235*W+b*.4,.36*W+b*.3,q)*fold,mix(y0,y1,v),b*.3+Math.cos(a)*mix(.185*W+b*.5,.32*W+b*.4,q)*fold]},c.pants,{wrap:true})
    s.sheet(1,56,(v,u)=>{const a=(u-.5)*Math.PI*2,fold=1.012+.055*Math.cos(a*12);return [Math.sin(a)*(.36*W+b*.3)*fold,y1+v*.03,b*.3+Math.cos(a)*(.32*W+b*.4)*fold]},c.edge,{wrap:true})
  }
@@ -706,7 +707,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  headOf(s,look,c,crown)
 
  const bones=names.map(n=>{const o=new T.Bone();o.name=n;return o}),bone=Object.fromEntries(bones.map(o=>[o.name,o]))
- const parent={spine:'hips',chest:'spine',neck:'chest',head:'neck',clavR:'chest',clavL:'chest',wristR:'elbowR',wristL:'elbowL',toeR:'ankleR',toeL:'ankleL',fingersR:'wristR',fingersL:'wristL',tipsR:'fingersR',tipsL:'fingersL',thumbR:'wristR',thumbL:'wristL',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',armR:'clavR',armL:'clavL',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
+ const parent={spine:'hips',chest:'spine',neck:'chest',head:'neck',clavR:'chest',clavL:'chest',wristR:'elbowR',wristL:'elbowL',toeR:'ankleR',toeL:'ankleL',fingersR:'wristR',fingersL:'wristL',tipsR:'fingersR',tipsL:'fingersL',thumbR:'wristR',thumbL:'wristL',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',skirt:'hips',armR:'clavR',armL:'clavL',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
  const rest={}
  for(const n of names){
    const from=parent[n]?at[parent[n]]:[0,0,0]
