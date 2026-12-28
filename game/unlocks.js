@@ -1,55 +1,60 @@
 // What a bowler can wear. Everyone starts with every character and a basic
-// wardrobe. The rest opens with stars, which add up and are never spent: one for
+// wardrobe. The rest is for sale in the pro shop, and stars are the money: one for
 // each finished game, one for each strike in it, two for each achievement and one
-// for each kind of claw machine prize. The full set takes 150 stars, which is
-// about 40 games with two strikes in each. They are worked out from the bowler's
-// record, so nothing extra has to be saved.
+// for each new kind of claw machine prize. What a bowler has earned is worked out
+// from their record. Only what they bought and what they spent has to be saved.
 import {parts} from './looks.js'
 import {skins} from './skins.js'
 
 const list=text=>text.split(', ')
-// In the order they open, mixing big and small rewards.
-const order=list('top:Hoodie, skin:Gold, hat:Beanie, move:Robot, pattern:Panels, shoes:Turquoise, skin:Candy, top:Varsity, glasses:Visor, hat:Headband, skin:Melon, pattern:Plaid, move:Spin, shoes:Sunshine, top:Sweater, skin:8 Ball, hat:Headphones, pattern:Aloha, top:Overalls, shoes:Hot pink, skin:Smiley, glasses:Eyepatch, move:Flex, hat:Cowboy, pattern:Checks, top:Tracksuit, skin:Tiger, shoes:Lime, pattern:Stars, top:Tank top, hat:Propeller, skin:Disco, glasses:Stars, shoes:Violet, pattern:Leopard, top:Tuxedo, move:Air guitar, skin:Eyeball, pattern:Flames, shoes:Silver, hat:Crown, top:Space suit')
-// The first few open quickly, then the gaps grow.
-const prices=(full,curve)=>new Map(order.map((id,i)=>[id,Math.ceil(full*((i+1)/order.length)**curve)]))
-const full=150,cost=prices(full,1.5)
-// The first version opened everything at 60 stars. What it had opened stays open.
-const before=prices(60,1.3)
-export const openedBefore=p=>order.filter(id=>starsOf(p)>=before.get(id)&&!has(p,id))
-// Without this they would wait a long time for the next one, so what is still
-// locked is spread from the stars they have now up to the full set.
-export function spread(p,kept){
- const now=starsOf(p),rest=order.filter(id=>!has(p,id)&&!kept.includes(id))
- return Object.fromEntries(rest.map((id,i)=>[id,now+Math.ceil(Math.max(0,full-now)*((i+1)/rest.length)**1.1)]))
-}
-export const total=order.length
+// Things of one kind cost about the same.
+const cost=new Map(Object.entries({
+ shoes:'Turquoise 2, Sunshine 3, Hot pink 3, Lime 3, Violet 3, Silver 4',
+ pattern:'Panels 2, Plaid 3, Aloha 3, Checks 3, Stars 3, Leopard 4, Flames 4',
+ glasses:'Visor 3, Eyepatch 4, Stars 4',
+ hat:'Beanie 3, Headband 3, Headphones 4, Cowboy 5, Propeller 5, Crown 7',
+ skin:'Candy 4, Melon 4, Smiley 4, Gold 5, 8 Ball 5, Tiger 5, Disco 6, Eyeball 6',
+ move:'Robot 5, Spin 5, Flex 6, Air guitar 7',
+ top:'Hoodie 5, Tank top 5, Varsity 6, Sweater 6, Overalls 6, Tracksuit 7, Tuxedo 8, Space suit 9'
+}).flatMap(([part,text])=>list(text).map(item=>{const at=item.lastIndexOf(' ');return [part+':'+item.slice(0,at),+item.slice(at+1)]})))
+export const total=cost.size
+export const clawCost=1
+// Everything a bowler has ever earned, and what is left of it.
 export const starsOf=p=>p.stats.reduce((n,s)=>n+s.games+s.strikes,0)+2*p.earned.length+Object.values(p.prizes??{}).filter(n=>n>0).length
-// Gifts for early players: what they wore before anything was locked,
-// open on every device with the
-// bowling card that owns the name. Kept under a hash so their names stay out of the code.
+export const balance=p=>Math.max(0,starsOf(p)-(p.spent??0))
+// Gifts for early players: what they wore before anything was locked, on every
+// device with the bowling card that owns the name. Kept under a hash so their names stay out of the code.
 const early='top:Sweater, pattern:Plaid, move:Robot, skin:8 Ball'
 const gifts=new Map([[1185006567,'hat:Crown, top:Varsity, move:Spin, skin:Melon'],[2067384820,early],[1876213440,early]].map(([who,ids])=>[who,list(ids)]))
 const hash=name=>[...name.trim().toLowerCase()].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261)
 const gifted=(p,id)=>!!p.card&&!!gifts.get(hash(p.name??''))?.includes(id)
-// Someone who kept a lot has their own prices for the rest.
-const price=(p,id)=>Math.min(cost.get(id),p.later?.[id]??Infinity)
-const has=(p,id)=>!cost.has(id)||gifted(p,id)||!!p.unlocked?.includes(id)||starsOf(p)>=price(p,id)
+const has=(p,id)=>!cost.has(id)||gifted(p,id)||!!p.unlocked?.includes(id)
 export const unlocked=p=>id=>has(p,id)
-export const countOpen=p=>order.filter(id=>has(p,id)).length
-export const starsNeeded=(p,id)=>has(p,id)?0:price(p,id)-starsOf(p)
-export const nextUp=p=>order.find(id=>!has(p,id))
-// How many more stars something takes, short enough for a badge.
-export const badge=n=>'+'+n+' ★'
-// What opened between two versions of the same bowler.
-export const opened=(before,after)=>order.filter(id=>has(after,id)&&!has(before,id))
+export const countOpen=p=>[...cost.keys()].filter(id=>has(p,id)).length
+// Every day a few things are on sale, picked by chance but the same for everyone.
+const hash2=text=>{let n=hash(text);n=Math.imul(n^n>>>15,2246822519);n=Math.imul(n^n>>>13,3266489917);return (n^n>>>16)>>>0}
+const day=()=>Math.floor(Date.now()/86400000)
+export function priceOf(id,when=day()){
+ const full=cost.get(id),n=hash2(when+id),sale=n%6===0
+ return {full,sale,price:sale?Math.max(1,Math.min(full-1,Math.round(full*[.5,.6,.7][(n>>>8)%3]))):full}
+}
+export const onSale=p=>[...cost.keys()].filter(id=>!has(p,id)&&priceOf(id).sale)
+// The price tag on something that is not theirs yet, short and in full.
+export const tag=id=>'★ '+priceOf(id).price
+export const stars=n=>n+(n===1?' star':' stars')
+export const tagged=id=>{const {price,full,sale}=priceOf(id);return 'costs '+stars(price)+(sale?', on sale from '+full:'')}
+// The words on the button that buys it.
+export const offer=(p,id)=>{const {price}=priceOf(id),short=price-balance(p);return short>0?'Need '+short+' more ★':'Buy for ★ '+price}
+export const affordable=(p,id)=>priceOf(id).price<=balance(p)
 export function title(id){
  const [part,name]=id.split(':')
  return part==='skin'?name.replace(' Ball','')+' ball':part==='shoes'?name+' shoes':part==='move'?name+' move':part==='pattern'?name+' pattern':part==='glasses'?({Visor:'Visor',Stars:'Star glasses'}[name]??name):part==='hat'&&name!=='Beanie'&&name!=='Headband'&&name!=='Headphones'&&name!=='Crown'?name+' hat':name
 }
-export const list3=ids=>ids.slice(0,3).map(title).join(', ')+(ids.length>3?' and '+(ids.length-3)+' more':'')
-export const moreStars=n=>n+' more '+(n===1?'star':'stars')
 // Anything locked that a bowler already had on, for those who played before.
 export const worn=p=>[...Object.keys(parts).map(key=>key+':'+p.look?.[key]),'skin:'+skins[p.skin]?.name].filter(id=>cost.has(id))
+// The first version opened things by itself as stars added up, all of them by 60.
+// What it had opened stays with the bowler.
+const before=list('top:Hoodie, skin:Gold, hat:Beanie, move:Robot, pattern:Panels, shoes:Turquoise, skin:Candy, top:Varsity, glasses:Visor, hat:Headband, skin:Melon, pattern:Plaid, move:Spin, shoes:Sunshine, top:Sweater, skin:8 Ball, hat:Headphones, pattern:Aloha, top:Overalls, shoes:Hot pink, skin:Smiley, glasses:Eyepatch, move:Flex, hat:Cowboy, pattern:Checks, top:Tracksuit, skin:Tiger, shoes:Lime, pattern:Stars, top:Tank top, hat:Propeller, skin:Disco, glasses:Stars, shoes:Violet, pattern:Leopard, top:Tuxedo, move:Air guitar, skin:Eyeball, pattern:Flames, shoes:Silver, hat:Crown, top:Space suit')
+export const openedBefore=p=>before.filter((id,i)=>starsOf(p)>=Math.ceil(60*((i+1)/before.length)**1.3)&&!has(p,id))
 // The same explanation wherever stars come up.
-export const starRules='Stars add up and are never spent. You get 1 for each finished game, 1 for each strike, 2 for each achievement and 1 for each new claw machine prize.'
-export const nextStep=p=>{const id=nextUp(p);return id?'Next to open: '+title(id)+', with '+moreStars(starsNeeded(p,id))+'.':'Everything is open.'}
+export const starRules='Finishing a game earns 1 star, plus 1 for each strike in it. An achievement earns 2, and each new claw machine prize 1. Spend them here or on the claw machine, which takes 1 star a game. Some things go on sale every day.'

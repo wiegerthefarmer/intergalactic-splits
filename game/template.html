@@ -140,7 +140,8 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 .locked{position:relative}.wear .locked>i,.skins .locked i,#ballList .locked canvas{opacity:.42;filter:saturate(.35)}
 #wardrobe .locked::after{content:attr(data-stars);position:absolute;top:5px;right:5px;padding:1px 6px;border-radius:9px;background:#100c25e8;color:#ffd36b;font:12px/17px bar}
 #wardrobe .swatches .locked{opacity:.9}#wardrobe .swatches .locked::after{inset:0;display:grid;place-items:center;border-radius:50%;padding:0;font-size:11px;letter-spacing:-.3px;background:#100c25a8}
-.skins .locked,#hall #ballList .locked{color:#ffd36b;cursor:default}
+.skins .locked,#hall #ballList .locked{color:#ffd36b}#wardrobe .sale::after,.skins .sale span,#ballList .sale span{background:#d61f33!important;color:#fff!important}.skins .sale span,#ballList .sale span{padding:0 6px;border-radius:9px}.skins .asking,#hall #ballList .asking{background:#ffb52e;color:#2a1500;opacity:1}.asking.locked i,#ballList .asking.locked canvas{opacity:1;filter:none}.skins .asking span,#ballList .asking span{background:none!important;color:inherit!important;padding:0!important}
+#buy[hidden],#shuffle[hidden]{display:none}#locker #buy{background:#ffd36b;border-color:#ffd36b;color:#2a1500}#locker #buy[aria-disabled=true]{background:none;color:#ffd36b;cursor:default}#unlockNote s{opacity:.65}#ballPurse{margin:-6px 0 10px;text-align:center;color:#ffe3a1;font:600 17px sign}
 #wardrobe{flex:1;min-height:0;overflow-y:auto;padding:2px 3px 14px;overscroll-behavior:contain}
 #wardrobe .pickHead{margin:12px 0 7px}#wardrobe .pickHead:first-child{margin-top:4px}
 .wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:7px}
@@ -522,7 +523,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <button id=hallClose><span>Main menu</span></button><div id=hallSay role=status></div>
 <div id=hallFoot><button id=hallUse hidden></button><div id=hallTip>Tap to walk · Drag to look around</div><div id=hallSpots role=group aria-label="Walk to"></div>
 <div id=clawPad hidden><button data-x=0 data-y=-1 aria-label="Claw back">▲</button><button data-x=-1 data-y=0 aria-label="Claw left">◀</button><button data-x=1 data-y=0 aria-label="Claw right">▶</button><button data-x=0 data-y=1 aria-label="Claw forward">▼</button><button id=clawDrop>Drop</button></div><div id=clawCount></div></div>
-<div id=ballRack hidden><h2>Pick your ball</h2><div id=ballList></div><button id=ballDone>Done</button></div></dialog>
+<div id=ballRack hidden><h2>Pick your ball</h2><p id=ballPurse></p><div id=ballList></div><button id=ballDone>Done</button></div></dialog>
 <dialog id=school tabindex=-1 aria-labelledby=schoolTitle><div id=schoolTop><h2 id=schoolTitle>How to play</h2><button id=schoolClose aria-label="Close">×</button><div id=ways role=group aria-label="Controls"><button>Swipe</button><button>Keyboard</button><button>Controller</button></div></div><div id=guide>
 <div><h3>Game basics</h3>
 <p>Play ten frames, solo or with up to three friends. Share a device or invite friends by link or QR code.</p>
@@ -542,7 +543,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div></div></div>
 <h3 id=throwTitle>All throws</h3><div id=preface><p>Watch the controls on the left and the ball on the right. Real throws stray a little, so your pins will not always fall the same way.</p><div id=hands role=group aria-label="Throwing hand"><button>Left hand</button><button>Right hand</button></div><button id=still>Pause demos</button></div><div id=lessons></div></dialog>
 <dialog id=lobby aria-labelledby=lobbyTitle><h2 id=lobbyTitle>Invite friends</h2><div id=ticketCode></div><div id=ticket><canvas id=qr role=img aria-label="QR code for the invite link"></canvas><div><span>Scan with a phone camera, or send the link.</span><div class=send><button id=share>Share link</button><button id=copy>Copy link</button></div></div></div><div id=address></div><div class=pickHead id=guestsHead>Who’s here</div><div id=guests></div><div id=lobbyGame></div><p id=lobbyNote role=status></p><nav><button id=leave>Leave</button><button id=change></button><button class=primary id=begin></button></nav></dialog>
-<dialog id=locker aria-labelledby=dresser><div id=stage></div><div id=closet><h2 id=dresser></h2><div id=starRow><span id=unlockNote role=status></span><button type=button id=starWhy aria-controls=starRules>How stars work</button></div><p id=starRules hidden></p><div id=tabs></div><div id=wardrobe></div><nav><button id=shuffle>Surprise me</button><button class=primary id=dressed>Done</button></nav></div></dialog>
+<dialog id=locker aria-labelledby=dresser><div id=stage></div><div id=closet><h2 id=dresser></h2><div id=starRow><span id=unlockNote role=status></span><button type=button id=starWhy aria-controls=starRules>How stars work</button></div><p id=starRules hidden></p><div id=tabs></div><div id=wardrobe></div><nav><button id=shuffle>Surprise me</button><button id=buy hidden></button><button class=primary id=dressed>Done</button></nav></div></dialog>
 <dialog id=joinGame aria-labelledby=joinTitle>
 <h2 id=joinTitle>Join game</h2><p id=joinInfo></p>
 <video id=finder muted playsinline hidden></video>
