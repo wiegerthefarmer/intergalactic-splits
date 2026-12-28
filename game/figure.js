@@ -360,24 +360,24 @@ function headOf(s,look,c,crown){
  if(style==='Short afro')shell(grow((a,y)=>covered&&y>.05?.02:.075+.02*smooth(y,-.1,.2)+.005*Math.sin(a*29+y*37)*Math.sin(y*53-a*17),.2,.0,-.2,.05),c.fuzz,{segs:64})
 
  // Beards follow the jaw.
- const beard=look.beard,low=mouthY
+ const beard=look.beard,low=mouthY,wool=face?{...hair,pattern:patterns.fur}:hair
  if(beard==='Full beard'||beard==='Goatee'||beard==='Stubble'&&!face){
    const shadow=beard==='Stubble',full=shadow||beard==='Full beard'
-   const pelt=face?(swell,paint)=>s.clay(finer(face.clay,p=>Math.abs(p[0])<.295&&!(Math.abs(p[0])<face.mouth.w&&p[1]<face.line(p[0])+.012&&p[1]>face.line(p[0])-face.mouth.deep*Math.max(0,1-(p[0]/face.mouth.w)**2)**.5-.02)&&swell(Math.atan2(p[0],p[2]),p[1])>-.03),paint,{swell}):shell
+   const pelt=face?(swell,paint)=>s.clay(finer(face.clay,p=>!(Math.abs(p[0])<face.mouth.w&&p[1]<face.line(p[0])+.012&&p[1]>face.line(p[0])-face.mouth.deep*Math.max(0,1-(p[0]/face.mouth.w)**2)**.5-.02)&&swell(Math.atan2(p[0],p[2]),p[1])>-.011,k=>face.clay.weights[k][2]>.05),paint,{swell}):shell
    pelt((a,y)=>{
      const k=Math.abs(a),reach=full?1.75:face?.2+.14*smooth(-y,.27,.36):.42,top=full?mix(low-(face?.05+(face.smiling?face.mouth.deep:0):.045),.04,smooth(k,.3,1.25)):low-(face?.045+(face.smiling?face.mouth.deep:0):.055)
      if(k>reach+.3||y>top+.06)return -.05
      if(shadow)return mix(.004,-.02,Math.max(smooth(y,top-.035,top+.02),smooth(k,reach-.15,reach+.15)))
-     const t=(adult(look)?.6:1)*((full?.075:.05)+.014*Math.sin(a*19)*Math.sin(y*30)+(full?.05*smooth(-y,.2,.36):0))
-     return mix(t,-.04,Math.max(smooth(y,top-.035,top+.02),smooth(k,reach-.15,reach+.15)))
-   },shadow?{color:mixHex(c.skin,shade(c.dye,-.2),.32),gloss:.08,pattern:patterns.fur}:hair,{segs:72})
-   if(full&&!shadow&&!adult(look))s.tube([[-.1,-.33,f(0,-.3)-.05],[0,-.44,f(0,-.3)-.06],[.1,-.33,f(0,-.3)-.05]],[.09,.12,.09],hair,{flat:.75})
+     const t=(adult(look)?.6:1)*((full?.075:.05)+.014*Math.sin(a*19)*Math.sin(y*30)+(full?(face?.1*smooth(-y,.2,.4)*(1-smooth(k,.35,1.3)):.05*smooth(-y,.2,.36)):0))
+     return mix(t,face?-.012:-.04,Math.max(smooth(y,top-.035,top+.02),smooth(k,reach-.15,reach+.15)))
+   },shadow?{color:mixHex(c.skin,shade(c.dye,-.2),.32),gloss:.08,pattern:patterns.fur}:wool,{segs:72})
+   if(full&&!shadow&&!face&&!adult(look))s.tube([[-.1,-.33,f(0,-.3)-.05],[0,-.44,f(0,-.3)-.06],[.1,-.33,f(0,-.3)-.05]],[.09,.12,.09],hair,{flat:.75})
  }
  if(!['None','Goatee','Stubble'].includes(beard)){
    const curl=beard==='Handlebar'
    for(const side of [-1,1]){
      const y=low+.045
-     s.tube([[side*.008,y+.018,f(0,y)+.02],[side*.075,y+.006,f(.075,y)+.02],[side*.145,y-.03,f(.145,y)+.012],...(curl?[[side*.205,y-.012,f(.2,y)+.014],[side*.205,y+.042,f(.2,y)+.02]]:[])],(curl?[.028,.036,.026,.015,.005]:[.03,.042,.012]).map(r=>r*(adult(look)?.66:1)),hair)
+     s.tube([[side*.008,y+.018,f(0,y)+.02],[side*.075,y+.006,f(.075,y)+.02],[side*.145,y-.03,f(.145,y)+.012],...(curl?[[side*.205,y-.012,f(.2,y)+.014],[side*.205,y+.042,f(.2,y)+.02]]:[])],(curl?[.028,.036,.026,.015,.005]:[.03,.042,.012]).map(r=>r*(adult(look)?.66:1)),wool)
    }
  }
 

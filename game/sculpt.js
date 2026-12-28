@@ -295,7 +295,7 @@ export function frontOf({points,faces}){
  }
 }
 // Part of a sculpt with each triangle split in four, for a finer edge.
-export function finer({points,normals,faces},keep){
+export function finer({points,normals,faces},keep,drop=()=>false){
  const out={points:[],normals:[],faces:[]},seen=new Map(),half=(a,b)=>a.map((v,i)=>(v+b[i])/2)
  const put=(a,b)=>{
    const key=a<b?a*65536+b:b*65536+a
@@ -304,7 +304,7 @@ export function finer({points,normals,faces},keep){
  }
  for(let i=0;i<faces.length;i+=3){
    const [a,b,c]=faces.slice(i,i+3)
-   if(![a,b,c].some(k=>keep(points[k])))continue
+   if(![a,b,c].some(k=>keep(points[k]))||[a,b,c].some(drop))continue
    const [A,B,C,p,q,r]=[put(a,a),put(b,b),put(c,c),put(a,b),put(b,c),put(c,a)]
    out.faces.push(A,p,r,p,B,q,r,q,C,p,q,r)
  }
