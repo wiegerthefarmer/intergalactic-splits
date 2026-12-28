@@ -1283,6 +1283,8 @@ cv.onpointercancel=e=>{
 // A controller does what the drags do. See pad.js for the buttons.
 controller({
  used:unlock,
+ // The sticks replace the sliders, which leaves room for the hint.
+ plugged:()=>manual(false),
  menu:()=>['#career','#school','#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
    const menu=['#career','#school','#locker','dialog','#lobby'].map($).find(d=>d.open)
@@ -1305,8 +1307,10 @@ controller({
    wind=amount;loft=lob;update()
    if(loft>.05)shotLine()
  },
- throwNow(lob,top){if(lob>.05)loft=lob;if(top&&!whirl)twirl();roll()},
- fling(points,power,lob,top){
+ hint(aiming){$('#padHint').innerHTML=aiming?'Left stick: ← → <b>angle</b>, ↑ ↓ <b>power</b> · <b>A</b> to go back · Flick right stick to <b>throw</b>':'Left stick: <b>move</b> · <b>A</b> for angle and power · Flick right stick to <b>throw</b>'},
+ // The left stick sets the power, so the speed of the flick does not matter.
+ fling(points,lob,top){
+   const power=(pace-slowest)/(fastest-slowest)
    loft=Math.max(loft,lob)
    shape(points,power,{spin:+spin.value,kind:{snap,whirl}})
    if(top&&!whirl)twirl()

@@ -18,35 +18,35 @@ const straight=()=>0
 //   does   the steps for a swipe, the keyboard and a controller. {in} is the
 //          side of the other hand, {out} the side of the throwing hand
 export const lessons=[
- {group:'Set up your shot',about:'Every drag does one job. Its first movement decides which.'},
+ {group:'Set up your shot',about:'Pick your spot, then your line, then your speed.'},
  {name:'Move',setup:true,place:.7,when:'Line the ball up with the pins you want.',
   does:['Slide the ball sideways.','Hold Shift and press ← or →.','Push the left stick sideways.']},
  {name:'Aim',setup:true,angle:-60,when:'Point the dotted line at your target.',
-  does:['Slide sideways on the lane, past the foul line.','Press ← or →.','Press ← or → on the D-pad.']},
+  does:['Slide sideways on the lane, past the foul line.','Press ← or →.','Press A, then push the left stick sideways.']},
  {name:'Power',pair:[1,.08],swipe:bend(-.4),place:.5,when:'Fast balls run straighter. Slow balls hook more.',
-  does:['Swipe up fast for power, or slowly for touch.','Press W for faster or S for slower, then Space.','Flick the right stick faster or slower. With buttons, use D-pad ↑ ↓, then A.'],keys:['W','Space']},
+  does:['Swipe up fast for power, or slowly for touch.','Press W for faster or S for slower, then Space.','Press A, then push the left stick up for power or down for touch.'],keys:['W','Space']},
  {group:'The shots',about:'The shape of your throw makes the shot. Its name shows as you throw.'},
  {name:'Straight ball',swipe:straight,power:.6,place:.55,pins:[6,10],when:'Your safest throw. Use it to pick off one or two pins.',
   does:['Swipe straight up.','Line it up, then press Space.','Pull the right stick back and flick it straight forward.'],keys:['Space']},
  {name:'Hook',swipe:bend(-.4),power:.4,place:.55,when:'The strike ball. It angles into the pocket beside the head pin.',
-  does:['Swipe up and bend toward your {in}.','Hold {inKey} to add hook, then press Space.','Flick the right stick forward, bending {in}. Or hold {inBumper}, then press A.'],keys:['{inKey}','Space']},
+  does:['Swipe up and bend toward your {in}.','Hold {inKey} to add hook, then press Space.','Flick the right stick forward, bending {in}. Or hold {inBumper} first, then flick straight.'],keys:['{inKey}','Space']},
  {name:'Late hook',swipe:bend(-.3,.6,1.6),power:.4,place:.45,when:'Runs straight for longer, then snaps in hard at the pins.',
   does:['Swipe straight up, then flick {in} at the very end.','Hold {inKey} for hook, tap E three times to break later, then press Space.','Flick the right stick straight forward and finish to the {in}.'],keys:['{inKey}','E','Space']},
  {name:'Curve',swipe:early(-.5,.5),power:.3,place:.45,when:'A wide arc that starts turning early and comes in from the side.',
   does:['Bend {in} early, then finish in a straight line.','Hold {inKey} for hook, tap Q three times to break earlier, then press Space.','Start the right stick flick to the {in}, then finish straight.'],keys:['{inKey}','Q','Space']},
  {name:'Backup ball',swipe:bend(.4),power:.4,place:-.15,pins:[3,6,10],when:'Hooks the opposite way, for spares on your throwing side.',
-  does:['Swipe up and bend toward your {out}.','Hold {outKey} to add hook, then press Space.','Flick the right stick forward, bending {out}. Or hold {outBumper}, then press A.'],keys:['{outKey}','Space']},
+  does:['Swipe up and bend toward your {out}.','Hold {outKey} to add hook, then press Space.','Flick the right stick forward, bending {out}. Or hold {outBumper} first, then flick straight.'],keys:['{outKey}','Space']},
  {name:'Loft',hold:'Left trigger',swipe:bend(-.4),loft:1,power:.4,place:.55,when:'Flies over the first part of the lane and saves its hook for the end.',
-  does:['Pull the ball well back until LOFT shows, then swipe up. Bend the swipe to add hook.','Press F once for half loft or twice for full, then Space. Hold {inKey} first to add hook.','Hold the left trigger while you flick the right stick or press A.'],keys:['{inKey}','F','F','Space']},
+  does:['Pull the ball well back until LOFT shows, then swipe up. Bend the swipe to add hook.','Press F once for half loft or twice for full, then Space. Hold {inKey} first to add hook.','Hold the left trigger while you flick the right stick.'],keys:['{inKey}','F','F','Space']},
  {name:'Spinner',hold:'Right trigger',swipe:u=>.13*Math.sin(2*Math.PI*u),power:.5,place:-.1,when:'Spins like a top, runs straight and slings pins sideways.',
-  does:['Swipe an S.','Press X, then Space.','Hold the right trigger while you flick the right stick or press A.'],keys:['X','Space']},
+  does:['Swipe an S.','Press X, then Space.','Hold the right trigger while you flick the right stick.'],keys:['X','Space']},
  {group:'Tricks',about:'Mix these with any shot above.'},
  {name:'Cross-lane',setup:true,swipe:straight,power:.6,place:-.6,angle:100,pins:[10],when:'Throw corner to corner at a corner pin. The ball stays clear of the gutter until the end.',
-  does:['Slide the ball to one side, slide the lane toward the far corner, then swipe straight up.','Hold Shift and an arrow to step aside, use the arrows alone to aim back across, then press Space.','Step aside with the left stick, aim back across with the D-pad, then press A.'],keys:['Space']},
+  does:['Slide the ball to one side, slide the lane toward the far corner, then swipe straight up.','Hold Shift and an arrow to step aside, use the arrows alone to aim back across, then press Space.','Step aside with the left stick, press A, aim back across with the same stick, then flick the right stick.'],keys:['Space']},
  {name:'Granny',first:'G',pad:'Y',swipe:straight,granny:true,power:.5,place:-.12,when:'A slow two-handed roll between your legs. It hooks half as much.',
   does:['Tap Granny under the lane, then swipe up as usual.','Press G, then Space.','Press Y, then throw as usual.'],keys:['Space']},
  {name:'Bank shot',setup:true,first:'B',pad:'X',swipe:straight,bumpers:true,power:.6,place:.5,angle:100,when:'Bounce off the rail and come in from the side. The dotted line shows the bounce.',
-  does:['Turn on Bumpers, aim at the rail, then swipe up.','Press B, aim at the rail with ← or →, then press Space.','Press X, aim at the rail with the D-pad, then press A.'],keys:['Space']}
+  does:['Turn on Bumpers, aim at the rail, then swipe up.','Press B, aim at the rail with ← or →, then press Space.','Press X, move over, press A, aim at the rail with the left stick, then flick the right stick.'],keys:['Space']}
 ]
 // Pin numbers count from the head pin, left to right in each row.
 const spots=[...freshRack()].sort((a,b)=>a.z-b.z||a.x-b.x)

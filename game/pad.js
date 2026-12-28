@@ -1,4 +1,5 @@
-// Game controllers. On the lane the sticks and buttons set up and throw a shot.
+// Game controllers. On the lane the left stick picks the spot, then after A the
+// angle and the power. A flick of the right stick throws.
 // In menus they move between the buttons on screen.
 const dead=.18,trim=v=>Math.abs(v)<dead?0:(v-Math.sign(v)*dead)/(1-dead)
 const usable=el=>!el.disabled&&el.offsetParent!==null&&getComputedStyle(el).visibility!=='hidden'
@@ -16,7 +17,8 @@ function step(menu,dx,dy){
  if(best){best.focus();best.scrollIntoView({block:'nearest'})}
 }
 export function controller(game){
- let held=[],repeat=0,swing=null,running=false,last=0
+ let held=[],repeat=0,swing=null,aiming=false,running=false,last=0
+ function step2(on){aiming=on;swing=null;game.hint(on)}
  function poll(now){
    const pad=[...navigator.getGamepads?.()??[]].find(p=>p?.connected)
    if(!pad){running=false;document.body.classList.remove('pad');return}
@@ -37,18 +39,19 @@ export function controller(game){
    }else{
      if(tap(8))game.look()
      if(tap(9))game.pause()
-     if(tap(1))game.back()
+     if(tap(1)){if(aiming&&game.ready())step2(false);else game.back()}
      if(game.looking()){game.turn(-trim(Math.abs(rx)>Math.abs(lx)?rx:lx)*dt*2.4,-trim(Math.abs(ry)>Math.abs(ly)?ry:ly)*dt*1.6)}
      else if(game.ready()){
-       if(trim(lx))game.move(trim(lx)*dt*.9)
-       const aim=(down[15]?1:0)-(down[14]?1:0);if(aim)game.aim(aim*dt*45)
+       if(tap(0))step2(!aiming)
+       if(!aiming){if(trim(lx))game.move(trim(lx)*dt*.9)}
+       // One at a time, so setting the power does not nudge the angle.
+       else if(Math.abs(lx)>=Math.abs(ly)){if(trim(lx))game.aim(trim(lx)*dt*45)}
+       else if(trim(ly))game.pace(-trim(ly)*dt*5)
        const bend=(down[5]?1:0)-(down[4]?1:0);if(bend)game.hook(bend*dt*70)
-       const pace=(down[12]?1:0)-(down[13]?1:0);if(pace)game.pace(pace*dt*4)
        if(tap(2))game.rails();if(tap(3))game.style()
        const loft=pad.buttons[6]?.value??0,whirl=down[7]
-       if(tap(0)){game.throwNow(loft,whirl);swing=null}
        // Pull the right stick back, then flick it forward like a swipe.
-       else if(ry>.55){swing={points:[],from:0};game.pull(Math.min(1,ry),loft)}
+       if(ry>.55){swing={points:[],from:0};game.pull(Math.min(1,ry),loft)}
        else if(swing){
          if(!swing.from&&ry<.4)swing.from=now
          if(swing.from){
@@ -56,11 +59,10 @@ export function controller(game){
            if(!end||y>end.y+3)swing.points.push({x:rx*105,y})
            if(ry<-.55)swing.top??=now
            if(swing.top&&(now-swing.top>45||ry>-.5)){
-             // A fast flick reaches the top in about 50 ms.
-             const time=swing.top-swing.from,first=swing.points[0]
+             const first=swing.points[0]
              const points=[{x:0,y:0},...swing.points.map(p=>({x:p.x-first.x,y:p.y-first.y})).filter(p=>p.y>0)]
              swing=null
-             if(points.length>1)game.fling(points,Math.max(0,Math.min(1,1.15-time/300)),loft,whirl)
+             if(points.length>1){step2(false);game.fling(points,loft,whirl)}
            }else if(now-swing.from>700){swing=null;game.pull(0,0)}
          }
        }
@@ -68,7 +70,7 @@ export function controller(game){
    }
    held=down
  }
- const start=()=>{if(!running){running=true;last=performance.now();document.body.classList.add('pad');requestAnimationFrame(poll)}}
+ const start=()=>{if(!running){running=true;last=performance.now();document.body.classList.add('pad');game.plugged();requestAnimationFrame(poll)}}
  addEventListener('gamepadconnected',start)
  if([...navigator.getGamepads?.()??[]].some(Boolean))start()
 }
