@@ -95,13 +95,25 @@ export function express(f,t,{seed=0,part='',shout=0}={}){
    const c=bone['corner'+side].position
    const pull=Math.max(-1.1,Math.min(1.2,e.smile+odd*e.skew*.5))
    // A shut mouth needs more of a curve to read as a smile.
-   c.y+=((pull-1)*.036+Math.max(0,1-e.open*1.6)*pull*(pull>0?.042:.02))*rig.scale;c.x+=s*e.wide*(e.wide<0?.06:.03)*rig.scale
+   c.y+=((pull-1)*.036+Math.max(0,1-e.open*1.6)*pull*(pull>0?.042:.02))*rig.scale;if(rig.hinge)c.y+=(pull-1)*.03*rig.scale;else c.x+=s*e.wide*(e.wide<0?.06:.03)*rig.scale
    const browUp=Math.min(rig.room,e.brow+odd*e.arch*.5)-.05
    bone['brow'+side].position.y+=browUp*rig.scale;bone['brow'+side].position.z+=(browUp<0?-.35:-.12)*browUp*rig.scale
    bone['brow'+side].rotation.z=s*e.tilt*1.1
-   bone['lid'+side].quaternion.setFromEuler(angle.set(.95-lid,0,s*e.roll,'ZYX'))
-   bone['low'+side].quaternion.setFromEuler(angle.set(-.95*low,0,0,'ZYX'))
+   const upper=bone['lid'+side],lower=bone['low'+side]
+   if(rig.slit){
+     // Holes for eyes: the edges themselves close in and slant.
+     const gap=Math.max(.04,Math.min(1.12,(lid+.62)/1.5)),down=(1-gap)*rig.slit*.92
+     upper.position.y-=down*rig.scale;upper.position.z+=down*rig.slope*rig.scale;if(rig.shear)upper.position.x+=s*e.roll*rig.shear*rig.slit*rig.scale
+     else upper.quaternion.setFromEuler(angle.set(0,0,s*e.roll*.9*Math.min(1,gap*2)))
+     lower.position.y+=low*(1-blink)*rig.slit*.2*rig.scale;lower.quaternion.setFromEuler(angle.set(0,0,s*e.roll*.35))
+     bone['look'+side].scale.y=Math.min(1,gap*2.2)
+   }else{
+     upper.quaternion.setFromEuler(angle.set(.95-lid,0,s*e.roll,'ZYX'));lower.quaternion.setFromEuler(angle.set(-.95*low,0,0,'ZYX'))
+   }
    bone['look'+side].quaternion.setFromEuler(angle.set(-y,x-s*e.cross,0,'YXZ'))
  }
- bone.jaw.position.y+=(1-e.open)*rig.deep*.95*rig.scale
+ // Most mouths are modelled open, and the rest shut.
+ bone.jaw.position.y+=((rig.shut?0:1)-e.open)*rig.deep*.95*rig.scale
+ if(rig.chin)bone.jaw.position.z+=Math.max(0,1-e.open)*rig.chin*rig.scale
+ if(rig.hinge)bone.jaw.rotation.x=e.open*rig.hinge
 }

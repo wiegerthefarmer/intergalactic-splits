@@ -33,9 +33,6 @@ class Clay:
         q = self.grid - a - h[..., None] * ab
         if flat is not None: q = q * np.array(flat, np.float32)
         return np.linalg.norm(q, axis=-1) - (ra + (rb - ra) * h)
-    def box(self, at, half, r):
-        q = np.abs(self.grid - np.array(at, np.float32)) - (np.array(half, np.float32) - r)
-        return np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - r
     def both(self, make, k=.03, cut=False):
         for side in (-1, 1): (self.cut if cut else self.add)(make(side), k)
     def sample(self, grid, q):
@@ -121,25 +118,12 @@ def pumpkin(c, p):
     X, Y, Z = np.moveaxis(c.grid, -1, 0); around = np.arctan2(X, Z)
     c.add(c.ball((0, -.02, 0), (.44, .325, .39)))
     c.add(c.ball((0, p['mouthY'], .2), (p['mouth']*1.05, .15, .19)), .09)
-    c.d = c.d + .04*(1-np.abs(np.cos(around*5)))**1.5*np.clip(1.25-np.abs(Y+.02)/.34, 0, 1)
+    c.d = c.d + .055*(1-np.abs(np.cos(around*5)))**1.7*np.clip(1.25-np.abs(Y+.02)/.34, 0, 1)*np.clip((Y+.4)/.2, .35, 1)
     c.cut(c.ball((0, .35, 0), (.14, .09, .14)), .07)
-def skull(c, p):
-    c.add(c.ball((0, .1, -.015), (.348, .292, .335)))
-    c.add(c.ball((0, -.2, .06), (.225, .2, .25)), .07)
-    c.both(lambda s: c.rod((s*.13, -.085, .275), (s*.315, -.03, .06), .042, .036), .035)
-    c.add(c.ball((0, p['mouthY']-.03, .2), (p['mouth']*1.08, .13, .145)), .06)
-    ex, r = p['eye']*p['gap'], p['eye']
-    c.both(lambda s: c.ball((s*ex, p['eyeY'], .33), (r*1.24, r*1.22, .13)), .03, cut=True)
-    c.both(lambda s: c.rod((s*.014, -.012, .36), (s*.026, -.055, .36), .014, .02, (1, 1, .22)), .012, cut=True)
-def robot(c, p):
-    c.add(c.box((0, .07, 0), (.325, .27, .29), .075)); c.add(c.box((0, -.2, .012), (.285, .15, .285), .06), .022)
-    c.cut(np.abs(c.box((0, .07, 0), (.329, .274, .294), .075) + .004) + np.abs(c.grid[..., 1] + .075) - .012, .01)
-forms = {'Pin': pin, 'Pumpkin': pumpkin, 'Skeleton': skull, 'Robot': robot}
+forms = {'Pin': pin, 'Pumpkin': pumpkin}
 builds |= {
  'Pin': dict(base, eye=.09, gap=1.06, eyeY=.105, nose=(.045, .04, .045), noseY=.0, mouth=.18, mouthY=-.095, brow=.026, ez=.26, deep=.115),
- 'Pumpkin': dict(base, eye=.1, gap=1.18, eyeY=.075, nose=(.04, .04, .03), noseY=-.03, mouth=.255, mouthY=-.115, brow=.03, ez=.315, deep=.12, faces=3400),
- 'Skeleton': dict(base, eye=.09, gap=1.42, eyeY=.055, nose=(0, 0, 0), noseY=-.03, mouth=.165, mouthY=-.17, brow=.02, ez=.225, deep=.11, faces=2700),
- 'Robot': dict(base, eye=.1, gap=1.24, eyeY=.09, nose=(.03, .03, .03), noseY=-.03, mouth=.2, mouthY=-.135, brow=.02, ez=.255, deep=.09, faces=2700),
+ 'Pumpkin': dict(base, nose=(.04, .04, .03), noseY=-.03, mouth=.27, mouthY=-.125, deep=.13, holes=(.165, .005, .098, .155), faces=4200),
 }
 def head(p, form=None):
     # A tall dome over a wide mouth that hinges the whole face. Only the left
@@ -164,14 +148,24 @@ def head(p, form=None):
     gap = np.maximum(np.maximum(Y - line(X), under(X) - Y) * .85, np.abs(X) - W*.99)
     c.add(np.maximum(np.maximum(np.abs(gap) - .016, skin - .008), .03 - Z), .014)
     c.cut(np.maximum(gap, .08 - Z), .012)
-    v, n, f = c.mesh(p.get('faces', 2300), lambda q: .8 if q.z > .16 and q.y < .02 and abs(q.x) < W+.05 else .4 if q.z > .05 else .15, half=True)
+    # Carved eyes and nose: triangles with round corners, each with a soft hem.
+    holes, carved = p.get('holes'), np.full(c.d.shape, 9, np.float32)
+    wedge = lambda x, y, base, wide, high: np.maximum((np.abs(x)*high + (y - base)*wide - wide*high)/np.hypot(high, wide), base - y)
+    if holes:
+        hx, hy, hw, hh = holes
+        carved = np.minimum(wedge(np.abs(X) - hx, Y, hy, hw, hh), wedge(X, Y, -.062, .036, .056))
+        c.add(np.maximum(np.maximum(np.abs(carved) - .013, skin - .006), .03 - Z), .012)
+        c.cut(np.maximum(carved, -(skin + .1)), .014); c.cut(np.maximum(carved, .1 - Z), .014)
+    v, n, f = c.mesh(p.get('faces', 2300), lambda q: .8 if q.z > .16 and (q.y < .02 or holes and abs(abs(q.x)-hx) < hw+.03 and q.y < hy+hh+.03) and abs(q.x) < W+.05 else .4 if q.z > .05 else .15, half=True)
     # Four masks for the paint: unused, shade in the creases, inside of the mouth, blush.
     calm = c.calm(); shade = np.mean([np.clip(c.sample(calm, v + n*h)/h, 0, 1) for h in (.014, .03, .06)], 0)
     zf = np.array([front(min(abs(x), W), np.clip(y, my-deep, my+.05)) for x, y in v[:, :2]])
     inside = np.clip((zf - v[:, 2] - .014)/.012, 0, 1) * (np.abs(v[:, 0]) < W+.006) * (v[:, 1] < line(v[:, 0])+.04) * (v[:, 1] > under(v[:, 0])-.006) * (v[:, 2] > -.1)
+    if holes: inside = np.maximum(inside, (c.sample(carved, v) < .01) * np.clip((-c.sample(skin, v) - .02)/.02, 0, 1) * (v[:, 2] > .05))
     blush = np.exp(-(((np.abs(v[:, 0])-W*1.05)**2 + (v[:, 1]-my-.075)**2 + (v[:, 2]-.25)**2)/.085**2))
     num = lambda q: round(float(q), 4)
     look = dict(mouth=[num(q) for q in (my, W, curl, deep, front(0, my-deep*.4), front(W*.8, line(W*.8)))], eye=[num(q) for q in (ex, ey, ez, r)], nose=[p['noseY']-long*.4, *p['nose']], brow=p['brow'])
+    if holes: look['holes'] = holes
     return (v, n, f, np.stack([np.zeros(len(v)), shade, inside, blush], -1)), look
 
 def pack(v, n, f, w=None):
