@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Neon Lanes • Bowling</title>
-<meta name="game-build" content="7b5e20015e9f19c8">
+<meta name="game-build" content="f879cff20b6d4a22">
 <meta name="theme-color" content="#100c25">
 <meta name="apple-mobile-web-app-title" content="Neon Lanes">
 <link rel="icon" href="icons/neon-lanes.ico">
@@ -510,6 +510,31 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #entrance button{margin:6vh auto 0;padding:0 1.6em;height:clamp(40px,9vh,62px);background:#aff;color:#110926;font:clamp(17px,4vmin,26px) race;letter-spacing:.06em;border-radius:40px;box-shadow:0 0 22px #03eaff77}
 @keyframes neonSign{0%,3%,6%,100%{opacity:1}2%,5%{opacity:.66}}
 @media(prefers-reduced-motion:reduce){#entrance .logo span{animation:none}}
+/* On short landscape screens the menu needs the full height, especially
+   with both saved-game actions. Stack the sign and crew alongside it. */
+@media (min-aspect-ratio:1/1) and (max-height:1000px){
+ #intro[open]{
+   height:100dvh;
+   padding:max(10px,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));
+   grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);
+   gap:0 2vw
+ }
+ #intro #sign{grid-area:1/2;font-size:min(10vw,18dvh,140px);margin:3dvh 0 1dvh}
+ #intro #crew{grid-area:2/2}
+ #intro #doors{
+   grid-area:1/1/3/2;align-self:center;margin:0;width:min(100%,400px);
+   height:100%;max-height:520px;min-height:0;grid-auto-rows:minmax(34px,1fr);
+   align-content:safe center;gap:clamp(4px,1.5dvh,10px)
+ }
+ #intro #doors button{height:100%;min-width:0;padding:0 4px;gap:4px;font-size:clamp(12px,2.1vw,17px);line-height:1.05}
+ #intro #doors #play{font-size:clamp(24px,7dvh,34px)}
+ #intro #doors svg{width:1.1em;height:1.1em;flex:none}
+ #intro #doors #rejoin{overflow-wrap:anywhere}
+ #intro #hush{right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))}
+}
+@media (min-aspect-ratio:1/1) and (max-height:360px){
+ #intro #doors{gap:4px;grid-auto-rows:minmax(32px,1fr)}
+}
 </style>
 <body class=loading><div id=opening role=status aria-label="Loading Neon Lanes"><div class=logo aria-hidden=true>NEON<span>LANES</span></div><i></i></div>
 <canvas></canvas><canvas id=ink></canvas><div id=roster></div>
