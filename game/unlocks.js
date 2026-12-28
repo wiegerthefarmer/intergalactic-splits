@@ -16,11 +16,12 @@ const cost=new Map(order.map((id,i)=>[id,Math.ceil(full*((i+1)/order.length)**1.
 export const total=order.length
 export const starsOf=p=>p.stats.reduce((n,s)=>n+s.games+s.strikes,0)+2*p.earned.length+Object.values(p.prizes??{}).filter(n=>n>0).length
 // Gifts for early players: what they wore before anything was locked,
-// open on every device. Kept under a hash so their names stay out of the code.
+// open on every device with the
+// bowling card that owns the name. Kept under a hash so their names stay out of the code.
 const early='top:Sweater, pattern:Plaid, move:Robot, skin:8 Ball'
 const gifts=new Map([[1185006567,'hat:Crown, top:Varsity, move:Spin, skin:Melon'],[2067384820,early],[1876213440,early]].map(([who,ids])=>[who,list(ids)]))
 const hash=name=>[...name.trim().toLowerCase()].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261)
-const gifted=(p,id)=>!!gifts.get(hash(p.name??''))?.includes(id)
+const gifted=(p,id)=>!!p.card&&!!gifts.get(hash(p.name??''))?.includes(id)
 const has=(p,id)=>!cost.has(id)||gifted(p,id)||!!p.unlocked?.includes(id)||starsOf(p)>=cost.get(id)
 export const unlocked=p=>id=>has(p,id)
 export const countOpen=p=>order.filter(id=>has(p,id)).length

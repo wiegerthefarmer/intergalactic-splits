@@ -2,6 +2,7 @@
 // A device is known by a secret it made up, which is never sent to anyone else.
 import {DurableObject} from 'cloudflare:workers'
 import {modes,scores} from '../game/modes.js'
+import {nameKey} from './clean.js'
 
 const hour=60*60*1000,shown=50,names=40
 const text=(v,max)=>typeof v==='string'?v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').trim().slice(0,max):''
@@ -70,7 +71,7 @@ export class Board extends DurableObject{
  list(device){
    return modes.map((_,mode)=>({
      ...this.sql.exec('SELECT COUNT(*) bowlers,COALESCE(SUM(games),0) games FROM bowlers WHERE mode=?',mode).one(),
-     top:this.sql.exec('SELECT name,games,sum,best,device=? you FROM bowlers WHERE mode=? ORDER BY best DESC,sum*1.0/games DESC,id LIMIT ?',device,mode,shown).toArray()
+     top:this.sql.exec('SELECT device,name,games,sum,best,device=? you FROM bowlers WHERE mode=? ORDER BY best DESC,sum*1.0/games DESC,id LIMIT ?',device,mode,shown).toArray()
    }))
  }
 }
@@ -84,7 +85,12 @@ export async function board(request,env,pathname,headers){
  try{if(body.length<20000)sent=JSON.parse(body)}catch{}
  if(!/^[0-9a-f]{32}$/.test(sent?.key))return new Response('Bad request',{status:400,headers})
  const table=env.BOARD.getByName('everyone')
- if(pathname==='/leaderboard')return Response.json(await table.list(sent.key),{headers})
+ if(pathname==='/leaderboard'){
+   // Anyone without the bowling card that owns the name is a guest. Device keys stay here.
+   const list=await table.list(sent.key),rows=list.flatMap(m=>m.top),owners=await env.CLUB.getByName('everyone').owners(rows.map(r=>nameKey(r.name)))
+   rows.forEach((r,i)=>{r.guest=r.device!==owners[i];delete r.device})
+   return Response.json(list,{headers})
+ }
  if(pathname==='/scores/forget')await table.forget(sent.key)
  else if(!Array.isArray(sent.games))return new Response('Bad request',{status:400,headers})
  else if(!await table.add(sent.key,sent.games,request.headers.get('CF-Connecting-IP')??''))return new Response('Too many',{status:429,headers})

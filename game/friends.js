@@ -15,7 +15,7 @@ document.body.insertAdjacentHTML('beforeend',page)
 const $=s=>document.querySelector(s),box=$('#clubhouse')
 const dash=code=>code.slice(0,4)+'-'+code.slice(4),undash=code=>code.toUpperCase().replace(/[^A-Z2-9]/g,'')
 const link=()=>home+'?friend='+club.code
-const why={offline:'No connection. Try again in a moment.',busy:'Too many tries. Wait a while and try again.',code:'That code doesn’t work. Check it and try again.',self:'That’s your own code. Send it to a friend.',
+const why={taken:'Someone already has that name. Try another one.',plain:'Pick a name of your own, so friends know it’s you.',offline:'No connection. Try again in a moment.',busy:'Too many tries. Wait a while and try again.',code:'That code doesn’t work. Check it and try again.',self:'That’s your own code. Send it to a friend.',
  friends:'One of you already has 50 friends.',games:'You have 20 games going. Finish one first.',early:'Give them a little more time.',turn:'That frame was already bowled.',devices:'This card is on eight devices already.'}
 function el(tag,text,action,cls){
  const e=document.createElement(tag);e.textContent=text
@@ -146,6 +146,7 @@ function render(){
  const me=cardBowler(),p=progressOf(me.name),games=p.stats.reduce((n,s)=>n+s.games,0)
  $('#memberFace').style.backgroundImage='url('+face(me.look)+')'
  $('#memberName').textContent=me.name
+ $('#memberClaim').textContent=club.claimed?'This name is yours.':'Someone else has this name. Change yours below.'
  $('#memberStats').textContent=games+(games===1?' game':' games')+(p.stats[0].best?' · high '+p.stats[0].best:'')
  $('#memberCode b').textContent=dash(club.code)
  const qr=$('#memberQr');if(qr.dataset.link!==link()){drawCode(qr,link());qr.dataset.link=link()}
@@ -195,10 +196,10 @@ $('#signup').onsubmit=async e=>{
  const name=$('#signName').value.trim(),go=$('#signGo')
  if(!name){note('Write your name on the card first.');$('#signName').focus();return}
  go.disabled=true
- const had=!!club.card,online=await makeCard({...draft,name})
+ const error=await makeCard({...draft,name})
  go.disabled=false
- if(!online&&!had){note(why.offline);return}
- draft=null;drawn='';render();box.scrollTop=0
+ if(error){note(why[error]??'That didn’t work. Try again.');box.scrollTop=0;$('#signName').focus();return}
+ note('');draft=null;drawn='';render();box.scrollTop=0
  if(invite)befriend(invite.code)
 }
 const dressUp=(bowler,done)=>{if(models)openLocker(bowler,{title:bowler.name||'Your look',name:bowler.name||'Player 1',done})}

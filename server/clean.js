@@ -1,5 +1,10 @@
 // Everything from a phone is checked before it is stored or passed on.
 export const text=(v,max)=>typeof v==='string'?v.slice(0,max):''
+// Names that read the same count as the same name: "Bailey", "bailey " and "Bailey!".
+export function nameKey(name){
+ const plain=name.normalize('NFKC').toLowerCase().trim()
+ return plain.replace(/[^\p{L}\p{N}]/gu,'')||plain
+}
 export const number=(v,max)=>Number.isFinite(v)?Math.max(-max,Math.min(max,v)):0
 export const cleanLook=look=>Object.fromEntries(Object.entries(look&&typeof look==='object'?look:{}).slice(0,24).map(([k,v])=>[k.slice(0,12),text(v,20)]))
 export const cleanPlayer=p=>({

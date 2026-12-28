@@ -93,7 +93,7 @@ While someone on another phone bowls you can look around freely, wipe your ball 
 
 ## Friends and slow games
 
-Choose **Friends** on the title screen or walk up to the corkboard in the lobby. Making a bowling card takes a name and no account. Send your invite link, QR code or friend code, and whoever accepts becomes your friend. Tap up to three friends to challenge them, bowl one frame, and the next player bowls theirs whenever they like. Opening a game first plays back what the others bowled since your last frame. Each friend's tag shows how many games you have won against each other. After six hours you can remind someone, and after three days you can remove them so the rest can carry on.
+Choose **Friends** on the title screen or walk up to the corkboard in the lobby. Making a bowling card takes a name and no account. The first card to take a name owns it, however it is typed, until that card changes name. On the leaderboard ✓ marks a name's owner, and everyone else is a guest. Send your invite link, QR code or friend code, and whoever accepts becomes your friend. Tap up to three friends to challenge them, bowl one frame, and the next player bowls theirs whenever they like. Opening a game first plays back what the others bowled since your last frame. Each friend's tag shows how many games you have won against each other. After six hours you can remind someone, and after three days you can remove them so the rest can carry on.
 
 **Notify me when it's my turn** sends a notification on phones and computers that support web push. On iPhone and iPad the game must first be added to the Home Screen, which starts with empty storage, so link the card there.
 
