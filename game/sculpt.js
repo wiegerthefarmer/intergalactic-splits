@@ -43,7 +43,7 @@ export function sculptor(segments=24,detail=1){
    return cache.get(hex)
  }
  let joints=()=>[[0,1]]
- // `paint` is {color, tone, gloss, glow, pattern}.
+ // `paint` is {color, tone, gloss, glow, pattern}, or `each` for a color per point.
  function add(points,normals,faces,weaves,paint){
    const base=position.length/3,c=linear(paint.color),t=linear(paint.tone??paint.color)
    turn.getNormalMatrix(place)
@@ -51,7 +51,7 @@ export function sculptor(segments=24,detail=1){
      p.set(...at);const local=[p.x,p.y,p.z];p.applyMatrix4(place)
      n.set(...normals[i]).applyMatrix3(turn).normalize()
      position.push(p.x,p.y,p.z);normal.push(n.x,n.y,n.z)
-     color.push(...c);tone.push(...t);finish.push(paint.gloss??.18,paint.glow??0,paint.pattern??0)
+     const own=paint.each?.(i);color.push(...own??c);tone.push(...own??t);finish.push(paint.gloss??.18,paint.glow??0,paint.pattern??0)
      weave.push(...weaves[i])
      const held=joints(p.x,p.y,p.z,local)
      for(let k=0;k<4;k++){skinIndex.push(held[k]?.[0]??0);skinWeight.push(held[k]?.[1]??0)}
@@ -149,11 +149,11 @@ export function sculptor(segments=24,detail=1){
    },paint,{wrap:true,weave:(t,u)=>[(u-.5)*tau*wide,size*(1-along[Math.round(t*(along.length-1))])]})
  }
  // A thin shape laid on the front (or back) of a loft, between two curves.
- function patch(rings,x0,x1,low,high,paint,{lift=.006,cols=10,rows=4,back=false}={}){
+ function patch(rings,x0,x1,low,high,paint,{lift=.006,cols=10,rows=4,back=false,depth}={}){
    const side=back?-1:1
    sheet(rows,cols,(v,u)=>{
      const x=x0+(x1-x0)*u,a=low(x),b=high(x),y=a+(b-a)*v
-     const [,,,z]=ringAt(rings,y),f=front(rings,x,y)
+     const [,,,z]=ringAt(rings,y),f=depth?depth(x,y):front(rings,x,y)
      return [x,y,side>0?f+lift:2*z-f-lift]
    },paint)
  }
@@ -164,7 +164,13 @@ export function sculptor(segments=24,detail=1){
    g.setIndex(index)
    return g
  }
- return {loft,orb,tube,patch,sheet,build,
+ // A mesh sculpted in Blender, moved by `at` and mirrored by a scale of -1 in x.
+ // `swell` lifts it along its normals, for things that grow on it.
+ function clay({points,normals,faces},paint,{at=[0,0,0],size=[1,1,1],swell}={}){
+   const flip=size[0]*size[1]*size[2]<0,list=points.map((p,j)=>{const up=swell?.(Math.atan2(p[0],p[2]),p[1])??0;return p.map((v,i)=>(v+normals[j][i]*up)*size[i]+at[i])})
+   add(list,normals.map(n=>n.map((v,i)=>v/size[i])),flip?faces.toReversed():faces,list.map(p=>[p[0]+p[2],p[1]]),paint)
+ }
+ return {loft,orb,tube,patch,sheet,clay,build,
    joint(...list){joints=typeof list[0]==='function'?list[0]:()=>[[list[0],1]]},
    move(x=0,y=0,z=0,scale=1,wide=1){place.makeScale(scale*wide,scale,scale).setPosition(x,y,z)}}
 }
@@ -237,4 +243,62 @@ export function vinyl(options={}){
        totalEmissiveRadiance+=diffuseColor.rgb*vFinish.y+(diffuseColor.rgb*.5+.06)*edge*.55;diffuseColor.rgb*=1.-vFinish.y*.8;`)
  }
  return mat
+}
+
+// Sculpts are packed as positions, faces, normals and joint weights.
+const opened=new WeakMap()
+export function unpack(packed,half=false){
+ if(opened.has(packed))return opened.get(packed)
+ const bytes=Uint8Array.from(atob(packed.data),c=>c.charCodeAt()).buffer,{n,f,scale}=packed
+ const p=new Int16Array(bytes,0,n*3),faces=[...new Uint16Array(bytes,n*6,f*3)],q=new Int8Array(bytes,n*6+f*6,n*3)
+ const rows=(list,size,by)=>Array.from({length:n},(_,i)=>Array.from({length:size},(_,k)=>list[i*size+k]*by))
+ const out={points:rows(p,3,scale),normals:rows(q,3,1/127),faces}
+ if(packed.weights)out.weights=rows(new Uint8Array(bytes,n*9+f*6,n*4),4,1/255)
+ // Half a head becomes a whole one, sharing the points down the middle.
+ if(half){
+   const twin=out.points.map((v,i)=>v[0]===0?i:n+i),used=new Map()
+   out.points.forEach((v,i)=>{if(twin[i]===i)return;used.set(twin[i],out.points.length+used.size)})
+   for(const i of [...used.keys()].map(k=>k-n)){out.points.push([-out.points[i][0],out.points[i][1],out.points[i][2]]);out.normals.push([-out.normals[i][0],out.normals[i][1],out.normals[i][2]]);out.weights.push(out.weights[i])}
+   const other=i=>used.get(twin[i])??i
+   for(let i=0,m=faces.length;i<m;i+=3)faces.push(other(faces[i]),other(faces[i+2]),other(faces[i+1]))
+ }
+ opened.set(packed,out)
+ return out
+}
+// How far forward the front of a sculpt is at a point, like `front` for a loft.
+export function frontOf({points,faces}){
+ const size=96,low=-.48,step=.96/size,depth=new Float32Array(size*size).fill(-1)
+ for(let i=0;i<faces.length;i+=3){
+   const [a,b,c]=[0,1,2].map(k=>points[faces[i+k]]),area=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1])
+   if(area<=0)continue
+   const range=k=>[Math.ceil((Math.min(a[k],b[k],c[k])-low)/step),Math.floor((Math.max(a[k],b[k],c[k])-low)/step)]
+   const [x0,x1]=range(0),[y0,y1]=range(1)
+   for(let iy=y0;iy<=y1;iy++)for(let ix=x0;ix<=x1;ix++){
+     const x=low+ix*step,y=low+iy*step
+     const u=((x-a[0])*(c[1]-a[1])-(c[0]-a[0])*(y-a[1]))/area,v=((b[0]-a[0])*(y-a[1])-(x-a[0])*(b[1]-a[1]))/area
+     if(u<-1e-6||v<-1e-6||u+v>1+1e-6)continue
+     const z=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]),k=iy*size+ix
+     if(z>depth[k])depth[k]=z
+   }
+ }
+ return (x,y)=>{
+   const u=(x-low)/step,v=(y-low)/step,i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j,at=(a,b)=>Math.max(0,depth[b*size+a]??0)
+   return (at(i,j)*(1-s)+at(i+1,j)*s)*(1-t)+(at(i,j+1)*(1-s)+at(i+1,j+1)*s)*t
+ }
+}
+// Part of a sculpt with each triangle split in four, for a finer edge.
+export function finer({points,normals,faces},keep){
+ const out={points:[],normals:[],faces:[]},seen=new Map(),half=(a,b)=>a.map((v,i)=>(v+b[i])/2)
+ const put=(a,b)=>{
+   const key=a<b?a*65536+b:b*65536+a
+   if(!seen.has(key)){seen.set(key,out.points.length);out.points.push(half(points[a],points[b]));const n=half(normals[a],normals[b]),l=Math.hypot(...n)||1;out.normals.push(n.map(v=>v/l))}
+   return seen.get(key)
+ }
+ for(let i=0;i<faces.length;i+=3){
+   const [a,b,c]=faces.slice(i,i+3)
+   if(![a,b,c].some(k=>keep(points[k])))continue
+   const [A,B,C,p,q,r]=[put(a,a),put(b,b),put(c,c),put(a,b),put(b,c),put(c,a)]
+   out.faces.push(A,p,r,p,B,q,r,q,C,p,q,r)
+ }
+ return out
 }
