@@ -49,6 +49,12 @@ The claw machine is a game of aim. A prize caught near its middle always holds, 
 
 Every character is open from the start, with a basic set of clothes, colors and balls. Another 42 outfits, hats, patterns, moves, shoes and balls are for sale in the pro shop, and stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two and each new kind of claw machine prize one. Things of one kind cost about the same, from 2 stars for turquoise shoes to 9 for the space suit, and each has a one in six chance of being on sale on any day. A claw machine game costs a star. Tapping something with a price tries it on. Anyone who played before unlocks keeps what they were wearing. Prices and sales are in `game/unlocks.js`.
 
+## Resetting your bowling card
+
+In **Friends**, scroll to **Reset my progress** below **Link a device**. You must be online with the claimed card. Read the confirmation and type the exact bowler name to proceed. Cancel or enter a different name to keep your progress. This clears scores, achievements, daily progress, stars, purchases, claw prizes, equipped items and the solo save. Friends and shared matches stay. Linked devices apply the reset on sync. Update and sync each device before playing again.
+
+The prompt tells you whether the room server supports clearing published scores. Deploy the updated Worker for owner-specific leaderboard removal. Older servers still support the personal reset through synced device records.
+
 ## Stats and daily challenges
 
 Choose **Stats & daily challenge** on the title screen. The **Leaderboard** button turns to the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share scores from this device online** is switched off, which also removes the scores already sent. The first board shows one bowler's games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.

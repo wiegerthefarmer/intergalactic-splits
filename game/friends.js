@@ -1,7 +1,7 @@
 // The friends corkboard: slow games, friends, and the bowling card.
 import page from './friends.html'
 import css from './friends.css'
-import {club,onClub,sync,ask,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,setLive,waitingGames} from './card.js'
+import {club,onClub,sync,ask,resetCard,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,setLive,waitingGames} from './card.js'
 import {home,drawCode,sure} from './online.js'
 import {lastLineup} from './setup.js'
 import {progressOf} from './progress.js'
@@ -145,6 +145,7 @@ function render(){
    }))
  }
  const me=cardBowler(),p=progressOf(me.name),games=p.stats.reduce((n,s)=>n+s.games,0)
+ $('#resetCard').hidden=!club.claimed
  $('#memberFace').style.backgroundImage='url('+face(me.look)+')'
  $('#memberName').textContent=me.name
  $('#memberClaim').textContent=club.claimed?'This name is yours.':'Someone else has this name. Change yours below.'
@@ -227,6 +228,14 @@ $('#buzzTest').onclick=async()=>{
  const {test,error}=await testBuzz()
  note(error?why[error]??why.offline:test>=200&&test<300?'Sent. If nothing pops up within a minute, open your phone’s Settings, then Notifications, then Neon Lanes, and allow banners and sounds. Check that no Focus is on.':'The notification didn’t go out (code '+(test??'none')+'). Turn the switch off and on, then try again.',true)
  box.scrollTop=0
+}
+$('#resetCard').onclick=async e=>{
+ const button=e.currentTarget
+ button.disabled=true
+ const message=await resetCard()
+ button.disabled=false
+ if(message){note(message,true);box.scrollTop=0}
+ render()
 }
 $('#linkOut').onclick=async()=>{
  const found=await shareCard()

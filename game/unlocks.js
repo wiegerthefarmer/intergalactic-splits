@@ -27,7 +27,7 @@ export const balance=p=>Math.max(0,starsOf(p)-(p.spent??0))
 const early='top:Sweater, pattern:Plaid, move:Robot, skin:8 Ball'
 const gifts=new Map([[1185006567,'hat:Crown, top:Varsity, move:Spin, skin:Melon'],[2067384820,early],[1876213440,early]].map(([who,ids])=>[who,list(ids)]))
 const hash=name=>[...name.trim().toLowerCase()].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261)
-const gifted=(p,id)=>!!p.card&&!!gifts.get(hash(p.name??''))?.includes(id)
+const gifted=(p,id)=>!!p.card&&!p.generation&&!!gifts.get(hash(p.name??''))?.includes(id)
 const has=(p,id)=>!cost.has(id)||gifted(p,id)||!!p.unlocked?.includes(id)
 export const unlocked=p=>id=>has(p,id)
 export const countOpen=p=>[...cost.keys()].filter(id=>has(p,id)).length

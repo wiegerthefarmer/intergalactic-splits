@@ -29,6 +29,7 @@ export class Board extends DurableObject{
    super(ctx,env)
    this.sql=ctx.storage.sql
    this.sql.exec(`CREATE TABLE IF NOT EXISTS bowlers(device TEXT,id TEXT,mode INTEGER,name TEXT,games INTEGER,sum INTEGER,best INTEGER,PRIMARY KEY(device,id,mode)) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS fresh(device TEXT,id TEXT,generation INTEGER,PRIMARY KEY(device,id)) WITHOUT ROWID;
      CREATE INDEX IF NOT EXISTS ranks ON bowlers(mode,best DESC);
      CREATE TABLE IF NOT EXISTS seen(device TEXT,game TEXT,PRIMARY KEY(device,game)) WITHOUT ROWID`)
    this.busy=new Map();this.since=Date.now()
@@ -47,6 +48,8 @@ export class Board extends DurableObject{
      const score=index<0||!name||!game?null:finalScore(g.frames,modes[index])
      if(score===null)continue
      const id=name.toLowerCase()
+     const reset=this.sql.exec('SELECT generation FROM fresh WHERE device=? AND id=?',device,id).toArray()[0]
+     if(reset&&(!Number.isSafeInteger(g.generation)||g.generation<reset.generation))continue
      // A device can hold only so many names.
      if(!this.sql.exec('SELECT 1 FROM bowlers WHERE device=? AND id=? LIMIT 1',device,id).toArray().length&&
        this.sql.exec('SELECT COUNT(DISTINCT id) n FROM bowlers WHERE device=?',device).one().n>=names)continue
@@ -58,12 +61,18 @@ export class Board extends DurableObject{
    }
    return true
  }
+ // Internal RPC from the authenticated club. No device-wide deletion.
+ resetBowler(device,name,generation){
+   const id=name.trim().toLowerCase()
+   this.sql.exec('INSERT OR REPLACE INTO fresh VALUES(?,?,?)',device,id,generation)
+   this.sql.exec('DELETE FROM bowlers WHERE device=? AND id=?',device,id)
+ }
  forget(device){this.sql.exec('DELETE FROM bowlers WHERE device=?',device)}
  // Two devices now belong to one person, so their lines become one.
  join(from,to){
    if(from===to)return
-   this.sql.exec(`INSERT INTO bowlers SELECT ?,id,mode,name,games,sum,best FROM bowlers WHERE device=? ON CONFLICT DO UPDATE SET
-     games=games+excluded.games,sum=sum+excluded.sum,best=max(best,excluded.best)`,to,from)
+   this.sql.exec(`INSERT INTO bowlers SELECT ?,id,mode,name,games,sum,best FROM bowlers WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?) ON CONFLICT DO UPDATE SET
+     games=games+excluded.games,sum=sum+excluded.sum,best=max(best,excluded.best)`,to,from,to)
    this.sql.exec('INSERT OR IGNORE INTO seen SELECT ?,game FROM seen WHERE device=?',to,from)
    this.sql.exec('DELETE FROM bowlers WHERE device=?',from)
    this.sql.exec('DELETE FROM seen WHERE device=?',from)
