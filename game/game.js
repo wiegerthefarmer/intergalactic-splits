@@ -8,7 +8,6 @@ import {call} from './caller.js'
 import {flair} from './flair.js'
 import {keepsakes} from './keepsakes.js'
 import {joinPicker} from './join.js'
-import {handset} from './remote.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
 import {playerSetup,lastLineup,savedBowler,remember} from './setup.js'
@@ -401,16 +400,16 @@ function readouts(){
  place.value=offset/reachable()*100
  for(let el of [place,aim,spin])el.previousElementSibling.textContent=el.value==0?'Center':(el.value<0?'L ':'R ')+Math.abs(el.value)+'%'
 }
-const phone=handset(
- ()=>room?.role==='remote'&&room.live&&gameId&&mine()&&!busy&&!ended&&!drag&&!look.active&&!document.hidden&&!document.querySelector('dialog[open]'),
- value=>{spin.value=value;shotLine();readouts()},roll)
+function pulse(hit){
+ if(room?.role==='remote')navigator.vibrate?.(hit?[35,40,55]:22)
+}
 let gutter=false,ditch,ball,simulate,follow=0,wind=0
 // `seen` is a shot from another device. It plays the same way as our own.
 function roll(v=pace,seen=null){
  if(busy||!seen&&(ended||dlg.open||$('#lobby').open||drag||look.active||!mine()))return
  unlock()
  let bank=0,rolling=false,tapped=false
- if(!seen)phone.pulse(false)
+ if(!seen)pulse(false)
  shot=seen
  if(seen){
    ink.clear();if(look.active&&!roaming())leaveLook()
@@ -462,7 +461,7 @@ function roll(v=pace,seen=null){
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>{if(!seen&&!tapped){phone.pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl)
+           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl)
          ball=simulate()
        }
        z+=v/240
@@ -1005,7 +1004,6 @@ function setup(lineup=players,inviting=false){
 const gameOver=()=>ended&&gameId===room?.game?.id
 function enter(code,chosen,joined,role=''){
  document.body.classList.toggle('tv',role==='screen')
- phone.set(role==='remote')
  if(role==='remote')manual(false)
  room=joinRoom(code,chosen,heard,role);room.joined=joined
  if(joined&&!connecting)lobby()
@@ -1013,7 +1011,7 @@ function enter(code,chosen,joined,role=''){
 // Out of the room, to player setup or to the main menu.
 function leaveRoom(menu){
  if(room?.role==='screen')menu=true
- document.body.classList.remove('tv');phone.set(false)
+ document.body.classList.remove('tv')
  greeting?.()
  const last=room?.mine??[]
  room?.leave();room=null;hideLobby()
