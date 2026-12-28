@@ -8,7 +8,7 @@ import {tagFor} from './nametag.js'
 
 const smooth=t=>T.MathUtils.smoothstep(t,0,1)
 const tau=Math.PI*2
-export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras,spacing,contact,ball}){
+export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras,spacing,contact,ball,stroll=false}){
  const lowPoly=new T.SphereGeometry(1,14,10)
  function oval(...args){
    const part=shape(...args)
@@ -29,7 +29,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  }
  function makeBowler(lane,index){
    let x=lane*spacing,guest
-   const shirt=enamel(colors[index],{transparent:true,opacity:.42})
+   const shirt=enamel(colors[index],stroll?{}:{transparent:true,opacity:.42})
    const projectile=oval(shirt,0,0,0,.185,.185,.185)
    const shadow=contact(.82),ballShade=contact(.49)
    shadow.material=shadow.material.clone()
@@ -95,6 +95,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      if(!flying){
        if(guest){projectile.position.set(guest.grip[0],guest.grip[1]-.12,guest.grip[2]+.03);guest.bone.elbowR.localToWorld(projectile.position)}
        else projectile.position.set(x,.8,at)
+       if(stroll&&guest)scene.worldToLocal(projectile.position)
        projectile.position.lerp(new T.Vector3(x,.185,0),smooth((phase-2.76)/.24))
      }else{
        if(previous>=0&&previous<3)sfx('botRoll',lane)
@@ -161,6 +162,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        if(live)return
        if(guest){scene.remove(guest.group);guest.dispose()}
        guest=figure(regular.look,{detail:.55})
+       if(stroll){scene.add(guest.group);return}
        guest.mesh.material=background
        const surface=new T.SkinnedMesh(guest.mesh.geometry,depth)
        surface.bind(guest.mesh.skeleton,guest.mesh.bindMatrix)
@@ -176,6 +178,13 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  function fill(looks){
    arrivals=cast.filter(c=>!looks.some(look=>sameLook(look,c.look))).slice(0,people.length).map((c,i)=>[people[i],c])
  }
+ // Walk-around uses an offset lane group, with no central return or bumpers.
+ if(stroll)return {fill,step(time,sfx){
+   const next=arrivals.shift()
+   if(next)next[0].invite(next[1])
+   for(const p of people)p.update(time,sfx,0,false)
+   extras.instanceMatrix.needsUpdate=true
+ }}
  // Real people take the lanes from the middle out. `here` lists them, friends
  // first, and anyone already bowling keeps their lane.
  function host(here){

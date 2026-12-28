@@ -198,7 +198,7 @@ export function celebrate(kind,streak=1,special=false){
 // Calls a player up by name.
 export async function callUp(name){
  const key='call-'+name,data=await call(name)
- if(!data||!audio||document.hidden)return
+ if(!data||!audio||document.hidden||document.body.matches('.title,.live'))return
  if(!recorded[key]){
    recorded[key]=audio.createBuffer(1,data.length,callRate)
    recorded[key].getChannelData(0).set(data)
