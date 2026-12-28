@@ -1,5 +1,5 @@
 import {modes,scores} from './modes.js'
-import {opened,countOpen,total as allUnlocks,nextUp,starsNeeded,title as nameOf,moreStars,list3} from './unlocks.js'
+import {starsOf,opened,countOpen,total as allUnlocks,nextUp,starsNeeded,title as nameOf,moreStars,list3} from './unlocks.js'
 import {submit,standings,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
@@ -115,7 +115,8 @@ export function record(id,name,frames,mode,special=[],day=today()){
    }
  }
  data.recent.unshift(row)
- row.fresh=opened(before,progressOf(name,data))
+ const now=progressOf(name,data)
+ row.fresh=opened(before,now);row.stars=starsOf(now)-starsOf(before)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
  submit(id,name,frames,mode.name)
@@ -139,6 +140,7 @@ export function showResults(rows,mode){
    if(r.daily)notes.push('Daily challenge complete')
    else if(r.target)notes.push('Daily best '+r.progress+' / '+r.target)
    for(const code of r.earned)if(code!=='daily')notes.push(awards.find(a=>a[0]===code)[2])
+   if(r.stars)notes.push('★ +'+r.stars)
    if(r.fresh?.length)notes.push('Unlocked '+list3(r.fresh))
    if(notes.length)box.append(node('div',r.name+'  ·  '+notes.join('  ·  ')))
  }
@@ -207,7 +209,7 @@ export function career(name){
  const {stats,earned}=find(read(),name)??profile(name),s=stats[0]
  return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',earned.length+'/'+awards.length]]
 }
-const comingUp=p=>{const id=nextUp(p);return id?'Next unlock: '+nameOf(id)+', '+moreStars(starsNeeded(p,id))+'. Earn one star a game, two an achievement and one for each new claw machine prize.':'Everything is unlocked.'}
+const comingUp=p=>{const id=nextUp(p);return id?'Next unlock: '+nameOf(id)+', '+moreStars(starsNeeded(p,id))+'. You keep every star: one a game, one a strike, two an achievement and one for each new claw machine prize.':'Everything is unlocked.'}
 export async function leaders(){
  let rows=[]
  try{rows=(await standings())[0].top}catch{}
@@ -276,7 +278,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    $('#dailyPlay').onclick=start?()=>{modal.close();start(goal().mode,p.name)}:null
    $('#signMode').replaceChildren(node('h3',p.name,'spoken'),letters(p.name))
    const lines=[[modes[active].name+' games',s.games],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],
-     [active?'Racks cleared':'Strikes',s.racks?pct(s.strikes,s.racks):'-'],active?['Pins',s.sum.toLocaleString('en')]:['Spares',s.attempts?pct(s.spares,s.attempts):'-'],['Challenges won',p.days],['Unlocked',countOpen(progressOf(p.name,data))+'/'+allUnlocks]]
+     [active?'Racks cleared':'Strikes',s.racks?pct(s.strikes,s.racks):'-'],active?['Pins',s.sum.toLocaleString('en')]:['Spares',s.attempts?pct(s.spares,s.attempts):'-'],['Challenges won',p.days],['Stars',starsOf(progressOf(p.name,data))],['Unlocked',countOpen(progressOf(p.name,data))+'/'+allUnlocks]]
    $('#tally').replaceChildren(...lines.map(([label,value])=>{
      const li=node('li','');li.append(node('span',label+': '+(value==='-'?'none yet':value),'spoken'),letters(label),letters(value));return li
    }))

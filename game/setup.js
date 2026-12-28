@@ -149,7 +149,7 @@ export function playerSetup(lineup,start,models,room=()=>seats){
    const rails=button('',()=>{p.bumpers=!p.bumpers;show()})
    rails.setAttribute('aria-label',input.placeholder+' bumpers')
    const ball=button('',()=>{choosing=choosing===i?-1:i;render();names.querySelectorAll('.ball')[i].focus()})
-   const avatar=button('',()=>openLocker(p,{title:p.name.trim()||input.placeholder,name:p.name.trim()||input.placeholder,done(){render();names.querySelectorAll('.avatar')[i]?.focus()}}))
+   const avatar=button('',()=>openLocker(p,{title:'Pro Shop · '+(p.name.trim()||input.placeholder),name:p.name.trim()||input.placeholder,done(){render();names.querySelectorAll('.avatar')[i]?.focus()}}))
    avatar.className='avatar'
    ball.className='ball';ball.setAttribute('aria-expanded',String(choosing===i))
    function show(){

@@ -3,6 +3,7 @@ import * as T from 'three'
 import {figure} from './figure.js'
 import {act,soften} from './moves.js'
 import {skins,paintSkin} from './skins.js'
+import {fittingRoom} from './shop.js'
 
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function lights(scene){
@@ -66,11 +67,13 @@ function makeStage(){
  const floor=new T.Group();scene.add(floor)
  const ball=new T.Mesh(new T.SphereGeometry(.185,40,26));scene.add(ball)
  const dark=new T.MeshPhongMaterial({color:0x1d1738,shininess:90,specular:0x8877cc})
+ // Bowlers get changed in the pro shop, in front of the mirror.
+ let shop
  let people=[],plinths=[],turn=0,spin=0,running=false,last=0,mode='solo',since=0,dancing=null,party=false
  function clear(){
    for(const p of people){scene.remove(p.f.group);p.f.dispose()}
    for(const m of plinths){floor.remove(m);m.geometry.dispose();if(m.material!==dark)m.material.dispose()}
-   people=[];plinths=[]
+   people=[];plinths=[];if(shop)shop.visible=false
  }
  function plinth(x,z,r,h,color){
    const base=new T.Mesh(new T.CylinderGeometry(r,r*1.04,h,56),dark);base.position.set(x,-h/2+(mode==='podium'?h:0),z)
@@ -81,6 +84,8 @@ function makeStage(){
  function solo({look,name,hand,skin}){
    const fresh=mode!=='solo'||!people.length
    clear();mode='solo'
+   if(!shop){shop=fittingRoom();scene.add(shop)}
+   shop.visible=true
    if(fresh){turn=-.35;spin=0}
    const f=figure(look,{name,hand});scene.add(f.group);people=[{f,hand}]
    ball.material=ballMaterial(skin);plinth(0,0,.78,.12,0x38fff2)
@@ -137,10 +142,11 @@ function makeStage(){
      }
    })
    cam.aspect=w/h;cam.fov=26
-   const wide=mode==='podium'?[0,1.95,3.1,3.95,5.3][people.length]:mode==='crew'?3.7:1.7,first=people[0]?.f
+   const wide=mode==='podium'?[0,1.95,3.1,3.95,5.3][people.length]:mode==='crew'?3.7:2.1,first=people[0]?.f
    const tall=mode!=='solo'?Math.max(...people.map(p=>p.f.height+p.f.group.position.y))+.1:Math.max(2.5,first.height+.3)
    const need=Math.max(tall+.3,wide/cam.aspect)/2/Math.tan(13*Math.PI/180)+.6
-   const middle=mode==='podium'?[0,0,-.66,0,.6][people.length]:0
+   // A tall, narrow view leans over so the mirror stays in the picture.
+   const middle=mode==='podium'?[0,0,-.66,0,.6][people.length]:mode==='solo'&&cam.aspect<.8?.28:0
    cam.position.set(middle,tall/2+.5,need);cam.lookAt(middle,tall/2-.1,0);cam.updateProjectionMatrix()
    renderer.render(scene,cam)
  }

@@ -1,4 +1,4 @@
-// The locker room: change every part of a bowler on a live 3D stage.
+// The pro shop's fitting room: change every part of a bowler on a live 3D stage.
 import {parts,tabs,people,characters,randomLook,sameLook} from './looks.js'
 import {stage,portrait} from './stage.js'
 import {progressOf} from './progress.js'
