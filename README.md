@@ -33,15 +33,17 @@ Each drag does one of these, decided by its first movement. Every throw strays s
 
 With a keyboard, press **Enter** to play and again to start. Use **Tab** or **Shift + Tab** to navigate and **Enter** to select. On the lane, **← →** move the bowler. Press **Enter** to aim with those arrows, then **Enter** again to return to moving. **↑ ↓** adjust power in either step. Press **Space** to bowl or **Esc** to reset the shot. If a button or slider has focus, **Esc** returns control to the lane.
 
-Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and **X** for a spinner. **G** switches style, **B** toggles bumpers and **L** lets you look around using the arrows. **P** opens players or the room, **M** toggles sound, **H** opens help and **Home** returns to the main menu after confirmation.
+Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and **X** for a spinner. **G** switches style, **B** toggles bumpers, **C** switches cosmic bowling on or off and **L** lets you look around using the arrows. **P** opens players or the room, **M** toggles sound, **H** opens help and **Home** returns to the main menu after confirmation.
 
 With a game controller, push the left stick sideways to move, then press **A** and use the same stick for the angle (left and right) and the power (up and down). **A** or **B** goes back to moving. Pull the right stick back and flick it forward to throw. It reads curves the way a swipe does, and the power stays as you set it. The bumpers add hook, the left trigger adds loft and the right trigger makes a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
 
 ## Walk around the alley
 
-Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the claw machine and the lanes. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
+Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the claw machine, the arcade, the snack bar and the lanes. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
 
-Local bots bowl on the eight side lanes while you walk around. Other visitors check the boards, try on outfits and use the claw machine. The claw demonstration leaves your stars and the prize pile untouched.
+The arcade, to the left of the lobby, opens the three mini games. Order at the snack bar, to the right, and your bowler carries the snack around. The two rooms are built in `game/wings.js`.
+
+Local bots bowl on the sixteen side lanes while you walk around. Other visitors check the boards, try on outfits and use the claw machine. The claw demonstration leaves your stars and the prize pile untouched.
 
 The claw machine is a game of aim. A prize caught near its middle always holds, and one caught by the edge may slip. There are eight kinds to collect, kept with the bowler's stats. The lobby is the same room that sits behind the lanes while you bowl: `game/lobby.js` builds the walls and furniture for both, and walking around in it is in `game/hall.js`. The machine is in `game/claw.js`.
 
@@ -107,7 +109,7 @@ A team that is done first can watch the others or play a mini game. When the las
 
 The rules are in `server/league.js`, and what people see of it is in `game/league.js`. To a phone, its own lane is simply the room's game. The team choice appears once the updated Worker is deployed. Check the rooms with `node tools/league-test.mjs`.
 
-While someone on another phone bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. They live in `game/waiting.js`, and best scores stay on the device.
+While someone on another phone bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. The arcade in the lobby has the same games. They live in `game/waiting.js`, and best scores stay on the device.
 
 ## Friends and slow games
 
@@ -135,15 +137,23 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 
 ## Around the alley
 
-- **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the eight neighboring lanes. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
+- **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the sixteen neighboring lanes. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
 - **Bumpers** or **B** toggles the gutter rails between shots. The dotted guide previews bank shots.
 - Strikes, spares and hits of eight or more pins get music and a neon burst. The announcer speaks only for three or more strikes in a row, a converted split, a cleared big rack and a perfect game. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
 - With more than one player, the next bowler steps up and waves before their turn. Tap to skip. The announcer calls them by name on the device they bowl from, in the same voice as the recorded calls. `game/caller.js` makes the names on the device with the SVOX Pico speech engine.
 - Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
-- Seven alleys include Neon, Diner, Space, Beach, Haunted, Winter and Cosmic Bowling. Cosmic Bowling adds blacklight lanes, UV pins and luminous trails. Each game gets a random one unless you pick on the start screen. They live in `game/themes.js` and need WebGL 2.
+- Twelve alleys: Neon, Diner, Space, Beach, Haunted, Winter, Deep Sea, Jungle Temple, Wild West, Tokyo Nights, Candy Shop and Cosmic Bowling. Each has its own building, machines, light and back wall. Each game gets a random one unless you pick on the start screen. They need WebGL 2.
+- **Cosmic bowling** puts any alley under black light: dark walls, glowing pins, clothes and carpet, moving beams, a mirror ball and luminous trails. Switch it on under the alleys on the start screen, or with the star button or **C** in the middle of a game. The choice stays on the device. A shared game starts with the host's choice.
+- The pin setters really work. After a roll the table picks up the standing pins, the rake clears the rest and the table sets them back down. For a new frame the rake sweeps everything and a fresh rack comes down. Ten lamps over each lane show which pins are standing, and the ball rolls home beside the lane and comes up in the hood of the ball return.
 - Twelve ball skins, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
 - The house button quits to the main menu, after asking. A game on one device can be resumed from there. In a shared game it takes your players out and the others carry on.
 - The speaker button mutes all sound effects, including nearby lanes and the name calls. Audio starts after the first interaction.
+
+## How the alley is drawn
+
+`game/plan.js` holds the floor plan: 17 lanes, with yours in the middle. `game/kit.js` builds scenery out of simple colored shapes and merges it, so a whole building takes a few draw calls. `game/building.js` raises the hall of each theme with it, `game/machines.js` the pin setters and ball returns, and `game/surfaces.js` the floor with its lamps and reflections, the back wall and the lane numbers. The colors, floors and painted back walls are in `game/themes.js`. To add an alley, add an entry there and a hall with the same name to `styles` in `game/building.js`.
+
+`game/glow.js` makes neon and lamps bloom. The four lanes on each side of yours have full pin physics. On the four beyond those the pins fall by a simple rule, and the bowlers only appear when the camera looks that way. If a device cannot keep up, the game lowers the resolution first, then leaves out the far bowlers and finally the bloom.
 
 ## Build
 

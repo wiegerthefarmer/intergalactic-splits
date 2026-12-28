@@ -6,40 +6,38 @@ import {act,deliver,underhand,soften,heldBall,heldTurn,handoff,followTime,pickUp
 import {cast,sameLook} from './looks.js'
 import {impact,freshRack,pinCenter} from './physics.js'
 import {tagFor} from './nametag.js'
+import {laneSpacing as spacing,sides,near} from './plan.js'
 
 const smooth=t=>T.MathUtils.smoothstep(t,0,1)
 const clamp=x=>T.MathUtils.clamp(x,0,1),turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
 // Neighboring lanes share a ball return, and the bowler fetches from its side.
 const returnZ=4.25,returnOf=lane=>Math.sign(lane)*(lane%2?1:-1)
-export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras,spacing,contact,ball,stroll=false}){
- const lowPoly=new T.SphereGeometry(1,14,10)
- function oval(...args){
-   const part=shape(...args)
-   part.geometry=lowPoly
-   return part
- }
+// `works` is the machinery from machines.js. Lanes further out than `near` belong
+// to bowlers whose pins fall by rule, without the physics, and who are only there
+// while the camera can see that far.
+export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stroll=false}){
+ const lowPoly=new T.SphereGeometry(1,14,10),enamel=(color,extra)=>new T.MeshPhongMaterial({color,shininess:42,...extra})
  const colors=[0xff544b,0x40b5ff,0xef5ebe,0x15e6b8,0xffab21,0xb97bff,0xf6e644,0x429eff]
- const chrome=enamel(0x949eb7,{specular:0xffffff}),black=enamel(0x151427)
  // Draw the front surface once so overlapping clothes, faces and limbs
  // don't pile up into opaque patches on the translucent bowlers.
  const background=vinyl({transparent:true,opacity:.32,side:T.FrontSide})
  const depth=new T.MeshBasicMaterial({transparent:true,colorWrite:false,depthWrite:true})
  const people=[]
- const tmp=new T.Object3D()
- extras.frustumCulled=false
- const group=(parent,x,y,z)=>{
-   const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g
- }
+ const tmp=new T.Object3D(),leaning=new T.Vector3(),full=Array(10).fill(true),none=Array(10).fill(false),up=Array(10)
+ // Which pins of a rack are up, for the lamps.
+ const spots=freshRack(),standing=pins=>{up.fill(false);for(const p of pins)if(!p.down)up[spots.findIndex(q=>Math.abs(q.x-p.startX)<.1&&Math.abs(q.z-p.startZ)<.1)]=true;return up}
+ extras.frustumCulled=distant.frustumCulled=false
+ const rake=new T.Object3D(),table=new T.Object3D()
  function makeBowler(lane,index){
    let x=lane*spacing,guest
-   const shirt=enamel(colors[index],stroll?{}:{transparent:true,opacity:.42})
-   const projectile=oval(shirt,0,0,0,.185,.185,.185)
+   const far=Math.abs(lane)>near,slot=lane<0?lane+sides:lane+sides-1,rackAt=far?index-2*near:index,stand=far?distant:extras
+   const shirt=enamel(colors[index%8],stroll?{}:{transparent:true,opacity:.42})
+   const projectile=new T.Mesh(lowPoly,shirt);projectile.scale.setScalar(.185);scene.add(projectile)
    const shadow=contact(.82),ballShade=contact(.49)
    shadow.material=shadow.material.clone()
    shadow.material.opacity=.3
    ballShade.material=shadow.material
-   const sweep=box(navy,x,1,-19.63,1.97,.18,.09)
-   const cycle=10.7+index*.47,delay=[2,6,1,4.2,1.45,7,0,5][index]
+   const cycle=10.7+index*.47,delay=[2,6,1,4.2,1.45,7,0,5,3.1,8.2,.6,5.6,9.1,2.7,6.8,4.6][index]
    const loose=handoff(),waiting=new T.Vector3(),turned=new T.Quaternion(),rollAxis=new T.Vector3(1,0,0)
    // Some of the regulars roll it with two hands.
    let two=false,hand=1
@@ -64,17 +62,31 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      const at=Math.min(path.length-1.001,travel/19.45*(path.length-1)),i=Math.floor(at)
      return path[i]+(path[i+1]-path[i])*(at-i)
    }
-   const update=(time,sfx,shift,title)=>{
-     if(guest)guest.group.visible=!title&&!closed
-     // Nobody bowls here. The pins stand ready and the lane stays quiet.
+   // Tips the pins over in turn, spreading out from the head pin.
+   function topple(since){
+     pins.forEach((p,i)=>{
+       const luck=Math.sin(i*37.7+last*12.3+index),t=since-.03-(p.startZ-14)*.16-(luck+1)*.05
+       if(t<0||Math.abs(aim)>.42&&luck>-.2||luck>.93)return
+       const k=Math.min(1,t/.34),way=(p.startX-aim*.7)*1.6+luck*.5
+       p.down=true;p.x=p.startX+way*.34*k;p.z=p.startZ+.34*k;p.height=pinCenter*(1-k*k)+.1*k*k;p.lean=k*k*1.5;p.way=way
+     })
+   }
+   const update=(time,sfx,shift,title,wide)=>{
+     const seen=!title&&(!far||wide)
+     if(guest)guest.group.visible=seen&&!closed
+     // Nobody bowls here, so the machine rests and its lamps are off.
      if(closed&&!title){
-       projectile.visible=ballShade.visible=shadow.visible=sweep.visible=false
+       projectile.visible=ballShade.visible=shadow.visible=false;previous=-1
        x=lane*spacing+Math.sign(lane)*shift
-       freshRack().forEach((p,i)=>{tmp.position.set(x+p.x,pinCenter,-6-p.z);tmp.quaternion.identity();tmp.updateMatrix();extras.setMatrixAt(index*10+i,tmp.matrix)})
+       rake.position.set(x,1.32,-19.72);rake.updateMatrix();works.rakes.set(slot,rake.matrix)
+       table.position.set(x,1.734,-20.75);table.updateMatrix();works.tables.set(slot,table.matrix)
+       works.lamp(lane,none)
+       tmp.position.set(x,-2,0);tmp.quaternion.identity();tmp.updateMatrix()
+       for(let i=0;i<10;i++)stand.setMatrixAt(rackAt*10+i,tmp.matrix)
        return
      }
      if(live)live.tag.visible=!title
-     shadow.visible=sweep.visible=!title
+     shadow.visible=seen
      if(title){projectile.visible=ballShade.visible=false;previous=-1;return}
      x=lane*spacing+Math.sign(lane)*shift
      const age=time+delay,round=live?last:Math.floor(age/cycle)
@@ -104,7 +116,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      const rackX=x+side*1.43,standX=rackX-side*(guest?standOff(guest):.8)
      const p=two?clamp((phase-1.95)/1.05):clamp((phase-.8)/2.2),flying=phase>=3
      let at=home,across=line
-     if(guest){
+     if(guest&&seen){
        const {group:body}=guest,finish=clamp((phase-3)/followTime)
        if(phase<6.3){
          const done=two?smooth((phase-.5)/1.4):smooth((phase-.6)/2.4)
@@ -145,7 +157,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        // The ball comes up out of the return and rolls to a stop.
        projectile.position.set(rackX,.6,returnZ-.75+.75*smooth((phase-7.2)/.8))
      }else if(!flying||fetching){
-       if(guest){
+       if(guest&&seen){
          heldBall(guest,hand,two&&phase>=1.9&&phase<3,projectile.position)
          if(phase>=8.2&&phase<9.25)projectile.position.lerp(guest.lifting,1-smooth((phase-9.05)/.2))
          heldTurn(guest,hand,projectile.quaternion)
@@ -153,7 +165,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        }else projectile.position.set(x,.8,at)
        if(!flying){projectile.position.y=Math.max(.185,projectile.position.y);loose.hold(projectile.position,x)}
      }else{
-       if(previous>=0&&previous<3)sfx('botRoll',lane)
+       if(previous>=0&&previous<3&&(!far||wide))sfx('botRoll',lane)
        const travel=(phase-3)*rate
        projectile.position.set(x+(live?alongPath(live.shot.path,travel):aim*travel/20),.185,-travel)
        loose.ease(projectile.position,phase)
@@ -161,7 +173,8 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        if(live&&Math.abs(projectile.position.x-x)>1.02)projectile.position.y=.08
      }
      const missed=live&&(!live.shot||Math.abs(live.shot.path.at(-1))>1.02)
-     if(phase>=hitTime&&phase<hitTime+1.65&&!missed){
+     if(far){if(phase>=hitTime){if(previous>=0&&previous<hitTime&&wide)sfx('botHit',lane);topple(phase-hitTime)}if(phase>=hitTime+.25&&!fetching)projectile.position.y=-1}
+     else if(phase>=hitTime&&phase<hitTime+1.65&&!missed){
        if(!simulation){
          // The pins that stood on the other device stand here too.
          if(live){const {path}=live.shot,end=path.at(-1);simulation=impact(pins.filter(p=>p.falls),end,(end-path.at(-2))*(path.length-1)/19.45*rate,rate,()=>{})}
@@ -176,28 +189,34 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        if(p)projectile.position.set(x+p.x,p.y,-6-p.z)
      }
      previous=phase
-     projectile.visible=(phase<hitTime+(missed?0:1.65)||fetching)&&projectile.position.y>0
+     // The ball rolls home between the lanes, then comes up in the hood.
+     const from=hitTime+1.15,back=flying&&!fetching&&phase>from&&from<6.7?(phase-from)/(7.15-from):-1
+     if(back>=0&&back<1){const run=back*(.4+.6*back)*18.9;projectile.position.set(x+side*1.43,.33,-19.3+run);projectile.quaternion.setFromAxisAngle(rollAxis,run/.185*.4)}
+     projectile.visible=back>=0?back<1:(phase<hitTime+(missed?0:1.65)||fetching)&&projectile.position.y>0
      if(live)live.tag.position.set(shadow.position.x,guest.height+.42,at)
-     ballShade.visible=projectile.visible&&flying&&!fetching
+     ballShade.visible=projectile.visible&&flying&&!fetching&&back<0
      ballShade.position.set(projectile.position.x,.008,projectile.position.z)
      const clear=phase-hitTime-1.65
-     sweep.position.y=1-.86*(smooth(clear/.35)-smooth((clear-1.32)/.35))
-     sweep.position.z=-19.63-2.15*(smooth((clear-.35)/.8)-smooth((clear-1.4)/.6))
-     for(let i=pins.length;i<10;i++){tmp.position.set(x,-2,0);tmp.updateMatrix();extras.setMatrixAt(index*10+i,tmp.matrix)}
+     const pull=smooth((clear-.35)/.8)-smooth((clear-1.4)/.6),set=smooth((clear-1.65)/.63)
+     rake.position.set(x,1.32-1.19*(smooth(clear/.35)-smooth((clear-1.32)/.35)),-19.72-2.15*pull);rake.updateMatrix();works.rakes.set(slot,rake.matrix)
+     table.position.set(x,.714+1.02*(1-set+smooth((clear-2.3)/.5)),-20.75);table.updateMatrix();works.tables.set(slot,table.matrix)
+     works.lamp(lane,pins.length>10||clear>1.65?full:standing(pins))
+     for(let i=pins.length;i<10;i++){tmp.position.set(x,-2,0);tmp.updateMatrix();stand.setMatrixAt(rackAt*10+i,tmp.matrix)}
      pins.forEach((p,i)=>{
-       tmp.position.set(x+p.x,p.height??pinCenter,Math.min(-6-p.z,sweep.position.z-.17))
+       tmp.position.set(x+p.x,p.height??pinCenter,Math.min(-6-p.z,rake.position.z-.17))
        const q=p.body?.quaternion
        if(q)tmp.quaternion.set(-q.x,-q.y,q.z,q.w)
+       else if(p.lean)tmp.quaternion.setFromAxisAngle(leaning.set(-1,0,-p.way).normalize(),p.lean)
        else tmp.quaternion.identity()
        if(clear>1.1){
-         tmp.position.set(x+p.startX,pinCenter+.9*(1-smooth((clear-1.65)/.63)),-6-p.startZ)
+         tmp.position.set(x+p.startX,pinCenter+1.02*(1-set),-6-p.startZ)
          tmp.quaternion.identity()
        }
        if(clear>1.1&&(clear<1.65||live&&!live.shot.fresh&&p.falls))tmp.position.y=-2
-       tmp.updateMatrix();extras.setMatrixAt(index*10+i,tmp.matrix)
+       tmp.updateMatrix();stand.setMatrixAt(rackAt*10+i,tmp.matrix)
      })
    }
-   return {update,lane,
+   return {update,lane,far,
      get taken(){return live?.id},
      // Gives the lane to a real person or a team, or back to a regular.
      seat(id,at){
@@ -217,53 +236,37 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
        this.regular=regular
        if(live)return
        if(guest){scene.remove(guest.group);guest.dispose()}
-       guest=figure(regular.look,{detail:.55})
+       guest=figure(regular.look,{detail:far?.3:.55})
        hand=1;two=index%4===2
+       if(far)guest.mesh.layers.set(1)
        if(stroll){scene.add(guest.group);return}
        guest.mesh.material=background
        const surface=new T.SkinnedMesh(guest.mesh.geometry,depth)
        surface.bind(guest.mesh.skeleton,guest.mesh.bindMatrix)
        surface.boundingSphere=guest.mesh.boundingSphere
-       surface.renderOrder=-1
+       surface.renderOrder=-1;surface.layers.mask=guest.mesh.layers.mask
        guest.group.add(surface)
        scene.add(guest.group)
      }}
  }
- for(let i=-4;i<=4;i++)if(i)people.push(makeBowler(i,people.length))
- // A ball return for each pair of neighboring lanes. The middle lane has its own.
- const returns=[]
- {
-   const cube=new T.BoxGeometry(),hull=enamel(0x23265c),rail=enamel(0xaab4cc,{specular:0xffffff}),trim=new T.MeshBasicMaterial({color:0x2fd6e8}),pit=enamel(0x100f1f)
-   const parts=[[hull,0,.41,2.95,.62,.82,.9],[pit,0,.6,3.402,.44,.34,.01],[trim,0,.835,2.95,.5,.03,.7],[rail,-.115,.42,4.1,.045,.05,1.5],[rail,.115,.42,4.1,.045,.05,1.5],[hull,-.24,.4,4.1,.09,.15,1.5],[hull,.24,.4,4.1,.09,.15,1.5],[hull,0,.25,4.86,.57,.5,.12],[hull,0,.2,4.1,.12,.4,.3]]
-   for(const material of [hull,rail,trim,pit]){
-     const some=parts.filter(p=>p[0]===material),m=new T.InstancedMesh(cube,material,some.length*4)
-     m.frustumCulled=false;scene.add(m);returns.push([m,some])
-   }
- }
- let placed=-1
- function place(shift){
-   if(placed===shift)return
-   placed=shift
-   for(const [m,some] of returns){
-     [-3,-1,1,3].forEach((lane,k)=>some.forEach(([,x,y,z,w,h,d],i)=>{
-       tmp.position.set(lane*spacing+Math.sign(lane)*(shift+1.43)+x,y,z);tmp.quaternion.identity();tmp.scale.set(w,h,d);tmp.updateMatrix();m.setMatrixAt(k*some.length+i,tmp.matrix)
-     }))
-     m.instanceMatrix.needsUpdate=true
-   }
-   tmp.scale.set(1,1,1)
- }
+ // The nearest lanes come first.
+ for(const [low,high] of [[1,near],[near+1,sides]])for(let lane=-sides;lane<=sides;lane++)if(Math.abs(lane)>=low&&Math.abs(lane)<=high)people.push(makeBowler(lane,people.length))
  // The regulars nobody plays as. They arrive one per frame, so nothing stalls.
  let arrivals=[]
  function fill(looks){
    arrivals=cast.filter(c=>!looks.some(look=>sameLook(look,c.look))).slice(0,people.length).map((c,i)=>[people[i],c])
  }
- // Walk-around uses an offset lane group, with no central return or bumpers.
+ // Those further out only turn up once somebody looks their way.
+ function arrive(wide){
+   const next=arrivals[0];if(!next||next[0].far&&!wide)return
+   arrivals.shift();next[0].invite(next[1])
+ }
+ const ready=()=>{for(const m of [extras,distant])m.instanceMatrix.needsUpdate=true;works.rakes.ready();works.tables.ready()}
+ // Walk-around uses an offset lane group, with no player and no bumpers.
  if(stroll)return {fill,step(time,sfx){
-   const next=arrivals.shift()
-   if(next)next[0].invite(next[1])
-   place(0)
-   for(const p of people)p.update(time,sfx,0,false)
-   extras.instanceMatrix.needsUpdate=true
+   arrive(true)
+   for(const p of people)p.update(time,sfx,0,false,true)
+   ready()
  }}
  // Real people take the lanes from the middle out. `here` lists them, friends
  // first, and anyone already bowling keeps their lane. `only` leaves the rest empty.
@@ -275,19 +278,10 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
  }
  const throwFor=(id,shot)=>people.find(p=>p.taken===id)?.throw(shot)
  const laneOf=id=>people.find(p=>p.taken===id)?.lane
- // Return hood and parallel rails on the approach.
- const hood=group(scene,1.43,0,3.05)
- box(navy,0,.42,0,.74,.83,1.12,hood)
- oval(black,0,.81,0,.373,.26,.59,hood)
- box(dark,0,.62,.566,.52,.47,.03,hood)
- box(cyan,0,.89,.56,.5,.03,.034,hood)
- for(const side of [-1,1]){
-   box(chrome,side*.124,.45,1.6,.05,.06,2.12,hood)
-   box(navy,side*.25,.42,1.6,.094,.156,2.27,hood)
-   box(pink,side*.25,.501,1.6,.047,.01,2.27,hood)
- }
- box(black,0,.24,2.69,.6,.53,.19,hood)
- box(navy,0,.27,1.63,.41,.1,2.1,hood)
+ // The balls of this game wait on the middle return, and a wheel in its mouth
+ // sends them up.
+ const hood=new T.Group();hood.position.set(1.43,0,3.05);scene.add(hood)
+ works.wheel.position.set(0,.8,.44);hood.add(works.wheel)
  const rack=Array.from({length:4},()=>{
    const b=ball.mesh.clone()
    hood.add(b)
@@ -298,22 +292,21 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
    ray.setFromCamera(new T.Vector2(x,y),cam)
    return ray.intersectObjects(rack.filter(b=>b.visible).map(b=>b.children[0]),false)[0]?.object.userData.ball
  }
- const rails=group(scene,0,0,0)
+ const rails=new T.Group(),cube=new T.BoxGeometry();scene.add(rails)
+ const box=(mat,x,y,z,w,h,d)=>{const m=new T.Mesh(cube,mat);m.position.set(x,y,z);m.scale.set(w,h,d);rails.add(m)}
  for(const sign of [-1,1]){
-   box(navy,sign*1.043,.13,-9.81,.106,.26,19.62,rails)
-   box(cyan,sign*1.043,.268,-9.81,.104,.018,19.62,rails)
+   box(navy,sign*1.043,.13,-9.81,.106,.26,19.42)
+   box(cyan,sign*1.043,.268,-9.81,.104,.018,19.42)
  }
  let prev=1
- function animate({title,bumpers,returnTime,sfx,looking,order,shift}){
+ function animate({title,bumpers,returnTime,sfx,looking,order,shift,wide=false}){
    const now=performance.now()/1000
    rails.visible=!title&&bumpers
-   hood.visible=extras.visible=!title
-   const next=!title&&arrivals.shift();if(next)next[0].invite(next[1])
-   for(const [m] of returns)m.visible=!title
-   place(shift)
-   people.forEach(p=>p.update(now,sfx,shift,title))
+   hood.visible=extras.visible=distant.visible=!title
+   if(!title)arrive(wide)
+   people.forEach(p=>p.update(now,sfx,shift,title,wide))
    if(title)return
-   extras.instanceMatrix.needsUpdate=true
+   ready()
    const t=smooth((now-returnTime)/.91)
    rack.forEach((b,index)=>{
      const id=order[index]
@@ -324,6 +317,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      b.position.set(0,.63,index===0?.38+.86*t:1.24+.39*index)
      b.rotation.x=-.96+(index===0?(t-1)*4.6:0)
    })
+   works.wheel.rotation.x=now*(now-returnTime<1.4?16:2.5)
    if(t===1&&prev<1&&looking)sfx('rack')
    prev=t
  }

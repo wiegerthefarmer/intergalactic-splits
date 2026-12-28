@@ -2,6 +2,7 @@ import {dressBall} from './glass.js'
 // The small 3D stage on the start screen, and the pictures of bowlers in menus.
 import * as T from 'three'
 import {figure} from './figure.js'
+import {blackLight} from './sculpt.js'
 import {act,soften,heldBall,heldTurn} from './moves.js'
 import {skins,paintSkin} from './skins.js'
 import {fittingRoom} from './shop.js'
@@ -40,7 +41,7 @@ export function portrait(look,{view='head',move,width=112,height=112}={}){
    const top=f.height+(look.hat==='Cowboy'||look.hair==='Mohawk'||look.hair==='Afro'?.25:.12),span=Math.max(top+.12,(move?2.2:1.35)/cam.aspect)
    cam.fov=2*Math.atan(span/2/7)*180/Math.PI;cam.position.set(0,top/2+.35,7);cam.lookAt(0,top/2-.02,0)
  }
- cam.updateProjectionMatrix();renderer.render(scene,cam)
+ cam.updateProjectionMatrix();blackLight.value=0;renderer.render(scene,cam)
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
  canvas.getContext('2d').drawImage(renderer.domElement,0,0)
  scene.remove(f.group);f.dispose()
@@ -148,7 +149,7 @@ function makeStage(){
    // A tall, narrow view leans over so the mirror stays in the picture.
    const middle=mode==='podium'?[0,0,-.66,0,.6][people.length]:mode==='solo'&&cam.aspect<.8?.28:0
    cam.position.set(middle,tall/2+.5,need);cam.lookAt(middle,tall/2-.1,0);cam.updateProjectionMatrix()
-   renderer.render(scene,cam)
+   blackLight.value=0;renderer.render(scene,cam)
  }
  function open(host){
    host.append(canvas)

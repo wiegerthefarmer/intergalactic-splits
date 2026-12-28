@@ -1,6 +1,7 @@
 // The claw machine in the lobby. The claw goes exactly where it is steered.
 // A prize caught near its middle always holds, and one caught by the edge may slip.
 import * as T from 'three'
+import {fuse} from './kit.js'
 
 const reachX=.62,reachZ=.46,floor=1.16,top=2.52,chute=[-.56,.4]
 export const prizes=['Pin','Duck','Star','Bowling ball','Bear','Donut','Crown','Alien']
@@ -33,7 +34,7 @@ function plush(kind,pinGeo){
  }else{
    blob(0x6fe05a,0,.05,0,.115,.1,.095);blob(0x6fe05a,0,-.08,0,.065,.07,.055);for(const s of [-1,1]){blob(ink,s*.047,.055,.078,.034,.043,.02);blob(0x6fe05a,s*.05,.17,0,.018)}
  }
- return g
+ return fuse(g)
 }
 // Builds the machine facing +z. `glow` colors its lights.
 export function clawMachine(pinGeo,sign){
@@ -64,6 +65,8 @@ export function clawMachine(pinGeo,sign){
    hinge.add(a,b);return hinge
  })
  const spot=new T.Mesh(new T.RingGeometry(.07,.095,28),new T.MeshBasicMaterial({color:0x5dffe6,transparent:true,opacity:.85,depthTest:false,side:T.DoubleSide}));spot.rotation.x=-Math.PI/2;spot.renderOrder=3;group.add(spot)
+ for(const o of [rail,claw,cable,stick,spot])o.userData.moves=true
+ fuse(group)
  let toys=[],x=0,z=0,y=top,grip=0,state='idle',since=0,held=null,slipAt=0,drive=[0,0],told=()=>{}
  function fill(){
    const kinds=[...prizes.keys()].sort(()=>Math.random()-.5)
