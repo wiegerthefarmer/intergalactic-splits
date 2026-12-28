@@ -61,6 +61,20 @@ function board(c,w,h,{title,color,head,rows}){
    c.textAlign='right';c.fillStyle='#c0121f';c.fillText(String(line[1]),px+pw-22,y)
  })
 }
+function corkboard(c,w,h){
+ c.fillStyle='#6b3d1f';c.fillRect(0,0,w,h);c.fillStyle='#c08d53';c.fillRect(26,26,w-52,h-52)
+ for(let i=0;i<1500;i++){c.fillStyle=i%3?'#7c4d2355':'#f1c98a66';c.fillRect(28+i*7919%(w-60),28+i*104729%(h-60),3,3)}
+ const pinned=(x,y,pw,ph,turn,paper,ink)=>{
+   c.save();c.translate(x,y);c.rotate(turn);c.shadowColor='#0008';c.shadowBlur=10;c.shadowOffsetY=6;c.fillStyle=paper;c.fillRect(-pw/2,0,pw,ph);c.shadowColor='transparent';ink(pw,ph)
+   c.fillStyle='#d01d2b';c.beginPath();c.arc(0,4,10,0,7);c.fill();c.restore()
+ }
+ for(const [x,y,turn] of [[185,70,-.04],[205,318,.03]])pinned(x,y,250,205,turn,'#fffdf2',(pw,ph)=>{
+   c.fillStyle='#1d6d77';c.fillRect(-pw/2+16,26,130,14);for(let i=1;i<4;i++){c.fillStyle='#1d6d7760';c.fillRect(-pw/2+16,28+i*42,pw-32,3);c.fillStyle='#c0121f';c.fillRect(pw/2-52,6+i*42,34,14)}
+ })
+ for(const [x,y,turn] of [[450,80,.05],[630,64,-.04],[460,325,-.05],[635,318,.04]])pinned(x,y,140,185,turn,'#fffdf2',(pw,ph)=>{
+   c.fillStyle='#1d6d77';c.fillRect(-pw/2,0,pw,40);c.fillStyle='#8fd3d0';c.beginPath();c.arc(0,95,40,0,7);c.fill();c.fillStyle='#2b1a1c';c.fillRect(-42,150,84,14)
+ })
+}
 let shared
 export async function hall(options){
  // The painted signs need the lettering before they are drawn.
@@ -116,6 +130,9 @@ function makeHall(){
    const m=flat(map,-wide+.09,2.95,z,3.05,3.39,Math.PI/2,true);return {map,m,z}
  })
  const repaint=(i,what)=>{const {map}=signs[i],c=map.image.getContext('2d');board(c,900,1000,what);map.needsUpdate=true}
+ // The friends corkboard, with score slips and name tags pinned to it.
+ flat(texture(780,600,corkboard),-4.4,2.7,deep-.06,2.6,2,Math.PI)
+ flat(texture(600,200,(c,w,h)=>neon(c,'Friends',w/2,h/2,140,'#1fe88a')),-4.4,4.05,deep-.08,1.9,.63,Math.PI,true).material.blending=T.AdditiveBlending
  // Pro shop: a striped awning over a counter, shoes in cubbyholes, balls on a rack.
  const shop=[wide-.05,0,.1]
  box(paint(0x8a2a3a),wide-.12,2.35,.1,.12,2.4,4.3)
@@ -156,6 +173,7 @@ function makeHall(){
  const spots=[
   {name:'High scores',say:'Read the high scores',at:[-5.3,-.6],face:[-wide,-.6],hit:[-wide,2.9,-.6,.5,3.4,3.2],use:'scores'},
   {name:'My stats',say:'Read my stats',at:[-5.3,3.5],face:[-wide,3.5],hit:[-wide,2.9,3.5,.5,3.4,3.2],use:'stats'},
+  {name:'Friends',say:'Open the friends board',at:[-4.4,3.7],face:[-4.4,deep],hit:[-4.4,2.7,deep,2.6,2.6,.5],use:'friends'},
   {name:'Pro shop',say:'Change shoes and outfit',beside:1.05,at:[4.9,.1],face:[wide,.1],hit:[wide-1,2,.1,2,4,4.3],use:'shop'},
   {name:'Balls',say:'Pick a ball',beside:1,at:[6,-3.6],face:[wide,-3.6],hit:[wide-.5,1,-3.6,1,2,2],use:'balls'},
   {name:'Claw machine',say:'Play the claw machine',beside:1,at:[clawAt[0],3.35],face:clawAt,hit:[clawAt[0],1.6,clawAt[1],1.8,3.2,1.5],use:'claw'},
@@ -208,6 +226,7 @@ function makeHall(){
    if(spot.use==='claw')play(true)
    else if(spot.use==='balls')choose(true)
    else if(spot.use==='shop')call.shop(player,()=>{dress();call.keep(player)})
+   else if(spot.use==='friends')call.friends()
    else if(spot.use==='bowl'){close();call.bowl()}
    else call.sign(spot.use==='scores',hang)
  }

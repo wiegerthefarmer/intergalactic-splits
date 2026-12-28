@@ -79,20 +79,51 @@ function profile(name){
  return {name,stats:modes.map(blank),earned:[],days:0}
 }
 const find=(data,name)=>data.profiles.find(p=>normalize(p.name)===normalize(name))
+// A bowler with a card (card.js) plays on several devices. Each device keeps its
+// own share here, and the others' shares are added on top when it is shown.
+let linked={name:'',parts:[]},changed=()=>{}
+export function linkProgress(name,parts){linked={name,parts}}
+export const onProgress=action=>{changed=action}
+export function progressOf(name,data=read()){
+ const own=find(data,name)??profile(name),parts=linked.name&&normalize(linked.name)===normalize(name)?linked.parts:[]
+ const all={...own,stats:own.stats.map(s=>({...s})),earned:[...own.earned],unlocked:[...own.unlocked??[]],prizes:{...own.prizes}}
+ for(const part of parts){
+   all.stats.forEach((s,i)=>{for(const k in s)s[k]=k==='best'?Math.max(s.best,part.stats?.[i]?.best||0):s[k]+(part.stats?.[i]?.[k]||0)})
+   all.earned=[...new Set([...all.earned,...part.earned??[]])]
+   all.unlocked=[...new Set([...all.unlocked,...part.unlocked??[]])]
+   for(const [k,n] of Object.entries(part.prizes??{}))all.prizes[k]=(all.prizes[k]??0)+n
+   all.days+=part.days||0
+   if(part.day===all.day)all.progress=Math.max(all.progress,part.progress)
+   else if(part.day>(all.day??0)){all.day=part.day;all.progress=part.progress}
+ }
+ return all
+}
+// This device's share of a bowler, to send to the others.
+export function shareOf(name){
+ const p=find(read(),name)
+ if(!p)return null
+ const {name:_,...share}=p
+ return share
+}
+export function renameProgress(from,to){
+ const data=read(),p=find(data,from)
+ if(!p||normalize(from)!==normalize(to)&&find(data,to))return
+ p.name=to;save(data)
+}
 export function record(id,name,frames,mode,special=[],day=today()){
  const result=summarize(frames,mode)
  if(!result)return
- const data=read()
+ const data=read(),before=progressOf(name)
  const prior=data.recent.find(row=>row.id===id)
  if(prior)return prior
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
  const index=modes.indexOf(mode),stats=player.stats[index],daily=goal(day)
- const row={id,name,earned:[],best:result.score>stats.best&&stats.games>0}
+ const row={id,name,earned:[],best:result.score>before.stats[index].best&&before.stats[index].games>0}
  stats.games++;stats.sum+=result.score;stats.best=Math.max(result.score,stats.best)
  for(const field of ['racks','strikes','attempts','spares'])stats[field]+=result[field]
  function award(code){
-   if(!player.earned.includes(code)){player.earned.push(code);row.earned.push(code)}
+   if(!player.earned.includes(code)){player.earned.push(code);if(!before.earned.includes(code))row.earned.push(code)}
  }
  award('first')
  if(index===0){
@@ -105,11 +136,11 @@ export function record(id,name,frames,mode,special=[],day=today()){
  }
  if(index===daily.mode){
    if(player.day!==day){player.day=day;player.progress=0}
-   const before=player.progress
-   player.progress=Math.max(before,result[daily.metric])
+   const reached=Math.max(player.progress,before.day===day?before.progress:0)
+   player.progress=Math.max(reached,result[daily.metric])
    row.progress=Math.min(daily.target,player.progress)
    row.target=daily.target
-   if(before<daily.target&&player.progress>=daily.target){
+   if(reached<daily.target&&player.progress>=daily.target){
      player.days++;row.daily=true;award('daily')
    }
  }
@@ -117,6 +148,7 @@ export function record(id,name,frames,mode,special=[],day=today()){
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
  submit(id,name,frames,mode.name)
+ changed()
  return row
 }
 
@@ -200,8 +232,8 @@ export async function leaders(){
 }
 export function openProgress(names,mode=modes[0],start,ranked=false,closed){
  const modal=$('#career'),data=read(),selector=$('#profileName')
- const profiles=[...data.profiles]
- for(const name of names)if(!profiles.some(p=>normalize(p.name)===normalize(name)))profiles.push(profile(name))
+ const profiles=data.profiles.map(p=>progressOf(p.name))
+ for(const name of linked.name?[...names,linked.name]:names)if(!profiles.some(p=>normalize(p.name)===normalize(name)))profiles.push(progressOf(name))
  if(!profiles.length)profiles.push(profile('Player 1'))
  selector.replaceChildren(...profiles.map((p,i)=>new Option(p.name,i)))
  selector.selectedIndex=Math.max(0,profiles.findIndex(p=>normalize(p.name)===normalize(names[0]??'')))

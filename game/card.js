@@ -1,0 +1,157 @@
+// The bowling card: one person on any number of devices. It carries the name and
+// look, this device's share of the progress, the friends and the slow games.
+// Everything is kept here too, so the game never waits for the server.
+import {skins} from './skins.js'
+import {cleanLook,dealLook} from './looks.js'
+import {savedBowler,storeBowler,onRemember} from './setup.js'
+import {linkProgress,onProgress,shareOf,renameProgress} from './progress.js'
+import {boardKey,adoptBoard} from './leaderboard.js'
+
+const server='https://neon-lanes-rooms.aaron-visser.workers.dev',slot='neon-lanes.card.v1'
+const secret=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
+let state
+try{state=JSON.parse(localStorage.getItem(slot))}catch{}
+if(typeof state?.key!=='string')state={key:secret(),device:secret(),card:null,code:'',push:'',buzz:false,sent:'',friends:[],games:[],parts:[],out:[]}
+const watchers=new Set()
+export const club=state
+export const onClub=action=>{watchers.add(action)}
+function save(){
+ try{localStorage.setItem(slot,JSON.stringify(state))}catch{}
+ for(const action of watchers)action()
+}
+// Skins travel by name.
+const pack=({name,hand,bumpers,granny,skin,look})=>({name,hand:hand===-1?-1:1,bumpers:!!bumpers,granny:!!granny,skin:skins[skin]?.name??skin??skins[0].name,look})
+const unpack=c=>({...c,skin:Math.max(0,skins.findIndex(s=>s.name===c.skin)),look:cleanLook(c.look)??dealLook([])})
+export const bowlerFor=name=>({hand:1,bumpers:false,granny:false,skin:0,look:dealLook([]),...Object.fromEntries(Object.entries(savedBowler(name)??{}).filter(([,v])=>v!==null)),name})
+export const cardBowler=()=>state.card&&unpack(state.card)
+linkProgress(state.card?.name??'',state.parts)
+
+async function post(action,more={}){
+ const reply=await fetch(server+'/club',{method:'POST',body:JSON.stringify({do:action,key:state.key,device:state.device,...more}),signal:AbortSignal.timeout?.(12000)})
+ if(!reply.ok)throw Error('Busy')
+ const found=await reply.json()
+ if(found.me)take(found)
+ return found
+}
+function take({me,friends,games,push,parts}){
+ Object.assign(state,{code:me.code,friends,games,push,parts})
+ const {id,code,at,...card}=me
+ if(!state.card||at>state.card.at){
+   const was=state.card?.name??card.name
+   state.card={...card,at}
+   if(was!==card.name)renameProgress(was,card.name)
+   storeBowler(unpack(card),was)
+ }
+ linkProgress(state.card.name,parts)
+ save()
+ // The number on the Home Screen icon.
+ const waiting=waitingGames()
+ ;(waiting?navigator.setAppBadge?.(waiting):navigator.clearAppBadge?.())?.catch(()=>{})
+}
+export const waitingGames=()=>state.games.filter(g=>g.yours||g.fresh).length
+// One request at a time, so an old answer never replaces a newer one.
+let queue=Promise.resolve()
+function next(action){
+ const done=queue.then(action)
+ queue=done.catch(()=>{})
+ return done
+}
+// Sends what changed here and fetches what changed elsewhere. Throws offline.
+async function exchange(){
+ if(!state.card)return
+ while(state.out.length){
+   const [first]=state.out
+   await post('bowl',first)
+   state.out=state.out.filter(o=>o!==first);save()
+ }
+ await post('enter',{card:state.card})
+ const share=JSON.stringify(shareOf(state.card.name))
+ if(share!=='null'&&share!==state.sent&&!(await post('part',{part:JSON.parse(share)})).error){state.sent=share;save()}
+ await refreshBuzz()
+}
+export const sync=()=>next(exchange).then(()=>true,()=>false)
+// Anything a person presses. Gives back the answer, or an error to show.
+export const ask=(action,more)=>next(()=>post(action,more)).catch(()=>({error:'offline'}))
+export async function makeCard(bowler){
+ const at=Math.max(Date.now(),(state.card?.at??0)+1),was=state.card
+ state.card={...pack(bowler),at}
+ storeBowler(unpack(state.card),was?.name)
+ if(was&&was.name!==bowler.name)renameProgress(was.name,bowler.name)
+ linkProgress(bowler.name,state.parts);save()
+ const online=await sync()
+ // A first card only counts once the server knows it.
+ if(!online&&!state.code){state.card=null;linkProgress('',[]);save()}
+ return online
+}
+onRemember(list=>{
+ const p=state.card&&list.find(p=>p.name.toLowerCase()===state.card.name.toLowerCase())
+ if(!p||!p.look)return
+ const now=pack({...p,name:state.card.name}),{at,...before}=state.card
+ if(Object.keys(now).every(k=>JSON.stringify(now[k])===JSON.stringify(before[k])))return
+ state.card={...now,at:Math.max(Date.now(),at+1)};save();sync()
+})
+onProgress(()=>{if(state.card)sync()})
+// Another device's card, by the short code that device shows.
+export const shareCard=()=>ask('move',{board:boardKey()})
+export const claimCard=code=>next(async()=>{
+ const found=await post('claim',{code,board:boardKey()})
+ if(!found.secret)return found
+ // The old card's name stays on this device as an ordinary bowler.
+ Object.assign(state,{key:found.secret,card:null,parts:[],sent:'',out:[],friends:[],games:[]})
+ adoptBoard(found.board);save()
+ const {me}=await post('state')
+ if(state.buzz)state.buzzed=''
+ save()
+ return me?{claimed:me.name}:{error:'offline'}
+}).then(found=>{if(found.claimed)sync();return found},()=>({error:'offline'}))
+
+// A frame bowled in a slow game. It waits here until the server has it.
+export function sendRoll(roll){
+ state.out.push(roll);save()
+ return sync()
+}
+
+// Notifications.
+const bytes=text=>Uint8Array.from(atob(text.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+const apple=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+const installed=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
+// 'home' means an iPhone or iPad where only a Home Screen app may notify.
+export function buzzState(){
+ if(!isSecureContext||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return apple&&!installed?'home':'none'
+ if(Notification.permission==='denied')return 'blocked'
+ return state.buzz&&Notification.permission==='granted'?'on':'off'
+}
+async function subscribe(){
+ const worker=await navigator.serviceWorker.register('sw.js'),key=bytes(state.push)
+ await navigator.serviceWorker.ready
+ let sub=await worker.pushManager.getSubscription()
+ const used=sub?.options.applicationServerKey
+ if(used&&new Uint8Array(used).some((n,i)=>n!==key[i])){await sub.unsubscribe();sub=null}
+ return sub??await worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})
+}
+// Browsers replace subscriptions now and then, so check on every visit.
+async function refreshBuzz(){
+ if(buzzState()!=='on')return
+ try{
+   const sub=await subscribe()
+   if(sub.endpoint!==state.buzzed&&!(await post('buzz',{sub})).error){state.buzzed=sub.endpoint;save()}
+ }catch{}
+}
+export async function setBuzz(on){
+ if(!on){
+   state.buzz=false;state.buzzed='';save()
+   navigator.serviceWorker.getRegistration().then(w=>w?.pushManager.getSubscription()).then(s=>s?.unsubscribe()).catch(()=>{})
+   return !(await ask('buzz',{sub:null})).error
+ }
+ if(await Notification.requestPermission()!=='granted')return false
+ try{
+   const sub=await subscribe()
+   if((await ask('buzz',{sub})).error)return false
+   state.buzz=true;state.buzzed=sub.endpoint;save()
+   return true
+ }catch{return false}
+}
+if(state.card){
+ sync()
+ for(const event of ['online','focus'])addEventListener(event,()=>sync())
+}

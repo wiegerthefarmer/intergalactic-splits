@@ -29,12 +29,22 @@ export function savedBowler(name){
  const {lineup,known}=load()
  return lineup.find((p,i)=>same(p.name||'Player '+(i+1),name))??known.find(p=>same(p.name,name))
 }
+let noticed=()=>{}
+export const onRemember=action=>{noticed=action}
+// A bowler changed on another device. Keep the change here too.
+export function storeBowler(bowler,was=bowler.name){
+ const data=load(),swap=p=>same(p.name,was)||same(p.name,bowler.name)?{...bowler}:p
+ data.lineup=data.lineup.some(p=>p.name)?data.lineup.map(swap):[bowler]
+ data.known=[bowler,...data.known.filter(p=>!same(p.name,was)&&!same(p.name,bowler.name))].slice(0,limit)
+ save(data)
+}
 export function remember(players){
  const lineup=players.map(({name,hand,bumpers,granny,skin,look})=>({name:isDefault(name)?'':name,hand,bumpers,granny,skin,look}))
  const known=[]
  for(const p of [...lineup,...load().known])
   if(p.name&&!known.some(k=>same(k.name,p.name)))known.push(p)
  save({known:known.slice(0,limit),lineup})
+ noticed(lineup)
 }
 // The lobby changes one bowler's look or ball without a trip through setup.
 export function keepBowler(p){

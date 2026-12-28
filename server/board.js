@@ -58,6 +58,15 @@ export class Board extends DurableObject{
    return true
  }
  forget(device){this.sql.exec('DELETE FROM bowlers WHERE device=?',device)}
+ // Two devices now belong to one person, so their lines become one.
+ join(from,to){
+   if(from===to)return
+   this.sql.exec(`INSERT INTO bowlers SELECT ?,id,mode,name,games,sum,best FROM bowlers WHERE device=? ON CONFLICT DO UPDATE SET
+     games=games+excluded.games,sum=sum+excluded.sum,best=max(best,excluded.best)`,to,from)
+   this.sql.exec('INSERT OR IGNORE INTO seen SELECT ?,game FROM seen WHERE device=?',to,from)
+   this.sql.exec('DELETE FROM bowlers WHERE device=?',from)
+   this.sql.exec('DELETE FROM seen WHERE device=?',from)
+ }
  list(device){
    return modes.map((_,mode)=>({
      ...this.sql.exec('SELECT COUNT(*) bowlers,COALESCE(SUM(games),0) games FROM bowlers WHERE mode=?',mode).one(),

@@ -1,0 +1,30 @@
+<dialog id=clubhouse tabindex=-1 aria-labelledby=clubSign>
+<button id=clubClose aria-label="Close">×</button>
+<h2 id=clubSign>Friends</h2>
+<div id=cork>
+ <div id=clubNote role=status></div>
+ <form id=flyer hidden><b id=flyerTitle></b><p id=flyerText></p><button></button></form>
+ <form id=signup class=paper hidden>
+  <small>Neon Lanes</small><h3>Bowling card</h3>
+  <p>Play friends one frame at a time, and keep your scores, achievements and look on every device you use. No account needed.</p>
+  <div><button type=button id=signFace aria-label="Change your look"></button><label>Name<input id=signName maxlength=12 autocomplete=off enterkeyhint=done></label></div>
+  <button id=signGo>Make my card</button>
+  <button type=button id=signOld>I have a card on another device</button>
+ </form>
+ <div id=slips></div>
+ <div id=tagsHead hidden><b>Tap who you want to bowl</b><button id=tagsEdit></button></div>
+ <div id=tags></div>
+ <form id=start class=paper hidden><b id=startWho></b><div id=startModes role=group aria-label="Game"></div><button id=startGo>Bowl the first frame</button></form>
+ <div id=member hidden>
+  <div id=memberTop><button id=memberFace aria-label="Change your look"></button><div><small>Neon Lanes member</small><b id=memberName></b><span id=memberStats></span></div></div>
+  <div id=memberCode><canvas id=memberQr aria-hidden=true></canvas><div><small>Friend code</small><b></b><button id=inviteLink>Invite a friend</button></div></div>
+ </div>
+</div>
+<div id=clubPlate hidden>
+ <label id=buzzRow><input type=checkbox id=buzz><span>Notify me when it’s my turn<small></small></span></label>
+ <form id=addFriend><label for=friendCode>Got a friend’s code?</label><div><input id=friendCode maxlength=9 autocomplete=off autocapitalize=characters spellcheck=false placeholder="ABCD-2345"><button>Add</button></div></form>
+ <div id=plateRow><button id=rename>Change name</button><button id=linkOut>Link a device</button></div>
+</div>
+<form id=claim hidden><label for=cardCode>On your other device, open Friends and tap <b>Link a device</b>. Then enter its code here.</label><div><input id=cardCode maxlength=9 autocomplete=off autocapitalize=characters spellcheck=false placeholder="ABCD-2345"><button>Link</button></div><button type=button id=claimBack>Back</button></form>
+</dialog>
+<button id=ahead hidden>Skip to now</button>

@@ -1,0 +1,52 @@
+/* The friends screen is a corkboard in the alley: score slips and name tags
+   pinned under a neon sign, with a steel switch plate below. */
+#clubhouse{overflow:hidden auto;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:max(12px,env(safe-area-inset-top)) 12px max(28px,env(safe-area-inset-bottom));border:0;border-radius:0;font:600 16px/1.3 sign;letter-spacing:.3px;background:radial-gradient(ellipse 75% 300px at 50% 60px,#36ff9c3d,transparent),repeating-linear-gradient(90deg,#0000 0 62px,#0007 62px 64px,#ffffff0a 64px 65px),linear-gradient(#142a24,#0a1513)}
+#clubhouse:focus{outline:none}#clubhouse[open]{display:flex;flex-direction:column;align-items:center}#clubhouse>*{flex:none}
+#clubhouse [hidden]{display:none!important}
+#clubhouse button{font:600 16px sign;letter-spacing:.6px;border-radius:4px}
+#clubhouse input{appearance:none;background:#fffdf0;border:2px solid #29252c;border-radius:4px;color:#1b1718;font:600 20px sign;letter-spacing:1px;height:44px;margin:0;padding:0 10px;min-width:0;width:100%;cursor:text;user-select:text}
+#clubhouse label{width:auto;font:inherit;letter-spacing:.2px}
+#clubhouse #clubClose{position:fixed;right:12px;top:max(12px,env(safe-area-inset-top));width:42px;height:42px;padding:0;font-size:25px;border-radius:50%;background:#0d1a16d9;z-index:3}
+#clubSign{font:58px/1.15 script;color:#f1fff7;margin:4px 0 14px;padding:0 12px;transform:rotate(-4deg);text-shadow:0 0 3px #1fe88a,0 0 9px #1fe88a,0 0 22px #1fe88a,0 0 46px #1fe88a}
+#cork{width:100%;max-width:640px;padding:20px 14px;display:grid;gap:18px;border:14px solid #6b3d1f;border-image:linear-gradient(135deg,#9a6134,#5b3118 45%,#87522b 55%,#4c2712) 1;color:#2b1a1c;background:radial-gradient(circle at 20% 30%,#7c4d2370 0 1px,#0000 2px) 0 0/11px 13px,radial-gradient(circle at 70% 60%,#f1c98a80 0 1px,#0000 2px) 0 0/9px 7px,radial-gradient(circle at 40% 80%,#5b341659 0 1.4px,#0000 2.4px) 0 0/17px 19px,#c08d53;box-shadow:inset 0 3px 14px #3c1f0b,0 16px 30px #000a}
+#clubNote:empty{display:none}#clubNote{justify-self:center;padding:7px 14px;background:#fff6a8;box-shadow:0 3px 6px #0005;transform:rotate(-.6deg);text-align:center}
+.paper,.slip,#flyer{position:relative;background:linear-gradient(#fffdf2,#f6ecd0);box-shadow:0 5px 10px #0006}
+.paper::before,.slip::before,#flyer::before,.tag::before{content:"";position:absolute;left:50%;top:-6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d94,var(--pin,#d01d2b) 50%,#5d0810);box-shadow:1px 4px 4px #0007;z-index:1}
+#flyer{--pin:#1d6d77;padding:18px 16px;text-align:center;background:#ffe27a;transform:rotate(-1deg)}#flyer b{font:32px/1.1 script;color:#c0121f}#clubhouse #flyer p{margin:6px 0 12px}
+#clubhouse #flyer button,#clubhouse #signGo,#clubhouse #startGo,#clubhouse .slip .go{height:46px;border:0;padding:0 20px;background:#c0121f;color:#fff6df;font-size:19px;box-shadow:0 3px 0 #75070f}
+#signup{padding:20px 18px;text-align:center}#signup small,#member small{font:600 14px sign;letter-spacing:2px;text-transform:uppercase;color:#c0121f}#signup h3{font:40px/1.1 script;margin:0;color:#1d6d77}#clubhouse #signup p{margin:8px 0 14px}
+#signup>div{display:flex;gap:14px;align-items:center;text-align:left;margin-bottom:16px}#signup label{flex:1}
+#clubhouse #signFace,#clubhouse #memberFace{flex:none;width:84px;height:84px;padding:0;border:3px solid #29252c;background:#8fd3d0 center/cover no-repeat}
+#clubhouse #signGo{width:100%}#clubhouse #signOld{display:block;margin:10px auto 0;border:0;background:none;color:#1d6d77;height:36px;text-decoration:underline}
+#slips{display:grid;gap:18px}#slips:empty,#tags:empty{display:none}
+.slip{padding:14px 14px 12px}.slip:nth-child(even){transform:rotate(.5deg);--pin:#1d6d77}.slip:nth-child(odd){transform:rotate(-.6deg)}
+.slip header{all:unset;display:flex;align-items:center;gap:8px;border-bottom:2px solid #1d6d7755;padding-bottom:5px;color:#1d6d77;font-size:15px;letter-spacing:.8px;text-transform:uppercase}
+.slip header span{flex:1}#clubhouse .slip header button{height:30px;min-width:30px;padding:0 8px;border:0;background:none;color:#6d5550;font-size:14px}
+.slip ol{list-style:none;margin:0;padding:0}.slip li{display:flex;align-items:center;gap:9px;height:38px;border-bottom:1px solid #1d6d7738;font-size:20px}
+.slip li img{width:32px;height:32px;border-radius:50%;background:#8fd3d0}.slip li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slip li b{font-size:23px;color:#c0121f}
+.slip li.up span::after{content:" ◂";color:#c0121f}.slip li.out{opacity:.5;text-decoration:line-through}
+.slip footer{all:unset;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-height:46px;margin-top:10px}.slip footer p{flex:1;margin:0;min-width:130px}
+#clubhouse .slip footer button:not(.go){height:40px;padding:0 13px;color:#1d6d77;border:2px solid #1d6d77;background:none}
+#tagsHead{display:flex;align-items:center;justify-content:space-between;gap:8px}#tagsHead b{background:#fffdf2;padding:5px 11px;box-shadow:0 2px 4px #0005;transform:rotate(-.7deg)}#clubhouse #tagsEdit{height:34px;border:0;background:#5b3118;color:#fff3dc;padding:0 13px}
+#tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:18px 12px}
+#clubhouse .tag{position:relative;display:block;height:auto;min-width:0;padding:0 0 8px;border:0;background:#fffdf2;color:#2b1a1c;box-shadow:0 4px 8px #0006;--pin:#e2a012;overflow:visible;line-height:1.2}
+.tag i{all:unset;display:block;background:#1d6d77;color:#fff;font-size:12px;letter-spacing:1.5px;padding:9px 0 4px;text-transform:uppercase}.tag img{display:block;width:76px;height:76px;margin:6px auto 2px}.tag strong{display:block;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}.tag span{color:#6d5550;font-size:14px}
+#clubhouse .tag[aria-pressed=true]{outline:4px solid #c0121f;transform:rotate(-2deg) scale(1.03)}.tag[aria-pressed=true] i,.tag.gone i{background:#c0121f}
+#start{position:sticky;bottom:6px;z-index:2;padding:14px;display:grid;gap:10px;text-align:center}#startWho{font-size:20px}#startModes{display:flex;gap:6px}
+#clubhouse #startModes button{flex:1;padding:0 4px;height:42px;border:2px solid #1d6d77;color:#1d6d77;background:none;white-space:nowrap}#clubhouse #startModes [aria-pressed=true]{background:#1d6d77;color:#fff}
+@media(max-width:380px){#clubhouse #startModes button{font-size:14px;letter-spacing:0}}
+/* A laminated membership card. */
+#member{border-radius:12px;overflow:hidden;color:#2b1a1c;background:linear-gradient(120deg,#fff0 40%,#ffffff70 47%,#fff0 54%),linear-gradient(#fff9e6,#f3dfae);box-shadow:0 0 0 3px #ffffff85,0 7px 14px #0007}
+#memberTop{display:flex;gap:13px;align-items:center;padding:13px;background:#1d6d77;color:#fff}#member #memberTop small{color:#ffe27a}#memberTop>div{min-width:0}#memberName{display:block;font:34px/1.15 script;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#memberCode{display:flex;gap:14px;align-items:center;padding:13px}#clubhouse canvas{position:static;flex:none;width:112px;height:112px;image-rendering:pixelated;cursor:auto}
+#memberCode b{display:block;font-size:27px;letter-spacing:2px;user-select:text;white-space:nowrap}#clubhouse #inviteLink{margin-top:8px;height:42px;padding:0 16px;border:0;color:#fff6df;background:#c0121f;box-shadow:0 3px 0 #75070f}
+#clubPlate,#claim{width:100%;max-width:440px;margin-top:22px;padding:18px 22px;border-radius:7px;color:#1e1b20;display:grid;gap:16px;background:repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(#cfccd2,#96929c);box-shadow:0 7px 16px #000a,inset 0 1px #fff}
+#buzzRow{display:flex;gap:12px;align-items:center;font-size:18px}#clubhouse #buzz{appearance:auto;-webkit-appearance:auto;width:26px;height:26px;flex:none;accent-color:#c0121f}#buzzRow small{font:600 14px/1.3 sign;letter-spacing:.2px;color:#3b363e}#buzzRow small:empty{display:none}
+#addFriend>div,#claim>div,#plateRow{display:flex;gap:8px;margin-top:6px}#plateRow{margin:0}
+#clubPlate button,#claim button{height:44px;padding:0 16px;border:2px solid #29252c;color:#f3e9da;background:linear-gradient(#4b4650,#2d2931)}#plateRow button{flex:1}
+#club b:not([hidden]){font:15px bar;background:#ff3d6e;color:#fff;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px}
+#doors #club{height:42px;color:#7dffbf;border-color:#36ff9c80}
+#alleyDoors{display:grid;grid-template-columns:1fr 1.7fr;gap:8px}#alleyDoors button{padding:0 6px;font-size:15px;gap:7px}.flat #alleyDoors{grid-template-columns:1fr}
+#ahead{position:fixed;right:14px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 64px);z-index:2;border-radius:21px;padding:0 16px;background:#100e29ee;border-color:#ffffff60}#ahead[hidden]{display:none}
+@media(min-width:700px){#clubSign{font-size:76px}}
+@media(max-height:520px){#doors #club{height:34px}}

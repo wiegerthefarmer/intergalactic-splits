@@ -4,9 +4,10 @@ import {skins} from './skins.js'
 import {cleanLook,cast} from './looks.js'
 import {portrait} from './stage.js'
 
-const server='https://neon-lanes-rooms.aaron-visser.workers.dev',home='https://wiegerthefarmer.github.io/neon-lanes/',version=1
+const server='https://neon-lanes-rooms.aaron-visser.workers.dev',live='https://wiegerthefarmer.github.io/neon-lanes/',version=1
 const $=s=>document.querySelector(s)
-const page=/^https?:$/.test(location.protocol)?location.origin+location.pathname:home
+const page=/^https?:$/.test(location.protocol)?location.origin+location.pathname:live
+export const home=page
 const linkTo=code=>page+'?join='+code
 export const invited=()=>new URLSearchParams(location.search).get('join')?.toUpperCase().match(/^[A-Z2-9]{5}$/)?.[0]
 function mark(code){
@@ -36,7 +37,7 @@ function keyFor(code,role){
 }
 // Skins travel by name, and everything from another device is checked.
 const pack=list=>list.map(({name,hand,bumpers,granny,skin,look})=>({name,hand,bumpers,granny:!!granny,skin:skins[skin].name,look}))
-const unpack=p=>({...p,name:String(p.name).slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look})
+export const unpack=p=>({...p,name:String(p.name).slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look})
 
 export async function createRoom(){
  const reply=await fetch(server+'/rooms',{method:'POST',signal:AbortSignal.timeout?.(10000)})
@@ -109,7 +110,7 @@ export function joinRoom(code,players,heard,role){
  return room
 }
 
-function drawCode(canvas,link){
+export function drawCode(canvas,link){
  const qr=qrcode(0,'M');qr.addData(link);qr.make()
  const n=qr.getModuleCount(),quiet=4,size=8
  canvas.width=canvas.height=(n+quiet*2)*size
