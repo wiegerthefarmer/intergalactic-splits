@@ -5,7 +5,7 @@ import {DurableObject} from 'cloudflare:workers'
 import {modes,scores} from '../game/modes.js'
 import {cleanPlayer,cleanRoll,cleanThrow,nameKey,text} from './clean.js'
 import {follow} from './turns.js'
-import {makeKeys,seal,sign,pushHost} from './push.js'
+import {makeKeys,seal,sign,topic,pushHost} from './push.js'
 
 const minute=60*1000,hour=60*minute,day=24*hour
 const home='https://wiegerthefarmer.github.io/neon-lanes/'
@@ -332,7 +332,7 @@ export class Club extends DurableObject{
  async send({endpoint,keys},message){
    const {origin}=new URL(endpoint)
    const reply=await fetch(endpoint,{method:'POST',body:await seal(JSON.stringify(message),JSON.parse(keys)),redirect:'manual',
-     headers:{Authorization:await this.pass(origin),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:String(2*day/1000),Urgency:'high',Topic:message.tag.slice(0,32)}})
+     headers:{Authorization:await this.pass(origin),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:String(2*day/1000),Urgency:'high',Topic:await topic(message.tag)}})
    const why=reply.ok?'':(await reply.text()).slice(0,200)
    console.log(reply.ok?'Push accepted':'Push refused',origin,reply.status,why)
    // These never work again. The device signs up afresh on its next visit.
