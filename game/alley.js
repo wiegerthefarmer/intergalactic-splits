@@ -3,6 +3,7 @@ import {laneTrail} from './trails.js'
 import {skins,holes,paintSkin} from './skins.js'
 import {populate} from './neighbors.js'
 import {figure,forearm,kneecap,seeThrough} from './figure.js'
+import {errand,errandBall} from './errand.js'
 import {act,deliver,soften,approachPose,heldBall} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {themes} from './themes.js'
@@ -190,17 +191,20 @@ export function alley(canvas,context){
    })
    fill(players.map(p=>p.look))
  }
- function pose(current,moment,looking,bowling,shot){
+ function pose(current,moment,looking,bowling,shot,from){
    const now=performance.now()/1000,dt=Math.min(.05,now-lastCrew);lastCrew=now
    let seat=0
    crew.forEach(({f,hand,shade,fan},i)=>{
      const mine=i===current,spot=mine?0:++seat
-     f.group.visible=shade.visible=moment?mine:!!shot&&(mine||shot.shot!=='chase')||!fan&&looking&&(!mine||!!bowling)
+     f.group.visible=shade.visible=moment?mine:!!shot&&(mine||!shot.inset)||!fan&&looking&&(!mine||!!bowling)
      if(!f.group.visible)return
      if(moment){
        // Only whoever threw the ball gets the spotlight.
-       f.group.position.set(0,0,.95);f.group.rotation.y=0
-       act(f,moment.move,moment.t,{seed:i,hand})
+       if(moment.errand)errand(f,moment.errand,moment.t,{x:from-hand*f.reach,seed:i,hand})
+       else{
+         f.group.position.set(0,0,.95);f.group.rotation.y=0
+         act(f,moment.move,moment.t,{seed:i,hand})
+       }
      }else if(mine){
        // The bowler on another phone, seen from behind.
        const {offset,wind,follow,busy,z}=bowling,k=smooth(follow/.52)
@@ -218,7 +222,7 @@ export function alley(canvas,context){
        if(star)f.group.position.z=7.1
        act(f,star?f.look.move:'Sit',now,{seed:i,hand})
      }
-     if(!moment?.tv)soften(f,dt)
+     if(!moment?.tv||moment.errand)soften(f,dt)
      shade.position.set(f.group.position.x,.007,f.group.position.z)
    })
  }
@@ -346,10 +350,10 @@ export function alley(canvas,context){
    ball.children[0].material=material(replay?.skin??order[0])
    // The TV shows the actual bowler until the ball is on its way, then a
    // tracking camera. See director.js. Every angle uses the actual ball path.
-   const filming=shot&&crew[current]?shot:null,approach=!!filming&&filming.shot!=='chase'
+   const filming=shot&&crew[current]?shot:null,approach=!!filming&&!filming.inset
    const showHands=tv?0:smooth(q/.12)*(1-smooth((follow-.48)/.26))
    see.opacity=showHands
-   pose(current,moment,look.active,(away||filming)&&{offset,wind,follow,busy,z,granny},filming)
+   pose(current,moment,look.active,(away||filming)&&{offset,wind,follow,busy,z,granny},filming,offset)
    const resetting=resetPhase>=0
    const phase=resetPhase
    bar.visible=resetting&&phase>.025&&phase<.8;setter.visible=resetting&&phase>.02&&phase<.98
@@ -359,7 +363,7 @@ export function alley(canvas,context){
    setter.scale.z=1+(13.45-gate)/1.88;setter.position.z=-20.75+(13.45-gate)/2
    bar.position.set(0,1.13-1.02*(smooth(phase/.22)-smooth((phase-.65)/.18)),front-(21.9+front)*(smooth((phase-.31)/.23)-smooth((phase-.56)/.14)))
    // With reduced motion the TV cuts straight to the end of the tracking shot.
-   const seen=tv&&still?gate:z
+   const seen=tv&&still||filming?.shot==='rack'?gate:z
    const chase=smooth(seen/gate),close=smooth(seen/3)
    const eye=mix(granny?1.84:2.64,1.24,step)
    const pitch=mix(granny?.187:.246,.336,step)
@@ -385,13 +389,17 @@ export function alley(canvas,context){
    }
    if(approach){
      const side=granny?-1.6:hand*1.05,tall=aspect<.85
-     const {position:at}=crew[current].f.group,size=Math.max(1,crew[current].f.height/2.45)
+     const {position}=crew[current].f.group,at=still?v(position.x,0,granny?.78:1.1):position,size=Math.max(1,crew[current].f.height/2.45)
      if(filming.shot==='front'){
        cam.position.set(at.x-hand*.95,1.25,at.z-(tall?5.4:4.5)*size);cam.fov=tall?50:42
        cam.lookAt(at.x,1.42*size,at.z)
      }else if(filming.shot==='side'){
        cam.position.set(at.x+hand*1.5,.5,at.z-(tall?4.6:3.5)*size);cam.fov=tall?58:50
        cam.lookAt(at.x-hand*.25,1.52*size,at.z)
+     }else if(filming.shot==='alley'){
+       // The whole room, with the neighbors bowling.
+       cam.position.set(-5.6,4.1,tall?9.2:7.6);cam.fov=tall?66:50
+       cam.lookAt(tall?-.4:1.2,.7,-4.5)
      }else if(filming.shot==='bench'){
        cam.position.set(-1.1,1.75,tall?1.9:3.1);cam.fov=tall?52:42
        cam.lookAt(0,1.2,7.6)
@@ -401,18 +409,40 @@ export function alley(canvas,context){
      }
      cam.updateProjectionMatrix()
    }
-   if(replay){
+   if(filming?.inset&&!replay){
+     // Follow the ball from different places, or hold still in the middle.
+     const tall=aspect<.85,at=distance(Math.min(z,gate)),x=body?.x??(gutter?ditch:path(z)),shot=filming.shot
+     if(shot==='rail'){
+       const track=still?distance(gate*.5):at
+       cam.position.set(-half-(tall?1.7:1.15),.8,-track-(tall?3:2.3));cam.fov=tall?62:50;cam.updateProjectionMatrix()
+       cam.lookAt(still?0:x*.6,.4,-track)
+     }else if(shot==='crane'){
+       cam.position.set(half+2.1,4.4,-3);cam.fov=tall?60:44;cam.updateProjectionMatrix()
+       cam.lookAt(0,.1,still?-12.5:-Math.max(8,at))
+     }else if(shot==='toward'){
+       // From beside the pins, as the ball comes at the camera.
+       cam.position.set(-half-.42,1,-distance(gate)+1.7);cam.fov=tall?56:40;cam.updateProjectionMatrix()
+       cam.lookAt(-.1,.6,-6)
+     }else if(shot==='deck'||shot==='above')atPins(shot==='deck'?1:2,.5)
+   }
+   if(replay)atPins(replay.camera,still?.5:replay.progress)
+   function atPins(camera,progress){
      // Circle the rack from low down. Tall screens need to stand further back.
-     const progress=still?.5:replay.progress,turn=mix(-.5,.42,smooth(progress)),far=(aspect<.85?3.5:2.7)*(1+crowd*.75)
+     const turn=mix(-.5,.42,smooth(progress)),far=(aspect<.85?3.5:2.7)*(1+crowd*.75)
      // A deep rack is watched from higher up, following the pins as they topple.
      const deep=13.45-gate,look=14.75-deep*mix(.85,.25,smooth(progress))
      cam.position.set(Math.sin(turn)*far*.62,mix(.62,1.02,progress)+crowd*1.1,-distance(look-.2)+Math.cos(turn)*far)
-     if(replay.camera===1)cam.position.set(-far*.38,.34+crowd,-distance(look)+far*(1.25-.19*progress))
-     if(replay.camera===2)cam.position.set(far*.24,far*.88,-distance(look)+far*.83)
+     if(camera===1)cam.position.set(-far*.38,.34+crowd,-distance(look)+far*(1.25-.19*progress))
+     if(camera===2)cam.position.set(far*.24,far*.88,-distance(look)+far*.83)
      cam.fov=aspect<.85?60:46;cam.updateProjectionMatrix()
      cam.rotation.order='YXZ';cam.lookAt(0,.3,-distance(look))
    }
-   if(moment&&!look.active){
+   if(moment?.errand&&!look.active){
+     // From the bench side of the return, looking across it toward the lane.
+     const tall=aspect<.85
+     cam.position.set(tall?-1.5:-2.3,1.85,tall?8.9:7.9);cam.fov=tall?56:46;cam.updateProjectionMatrix()
+     cam.rotation.order='YXZ';cam.lookAt(.5,1.15,3.7)
+   }else if(moment&&!look.active){
      // Face the bowler, with the pinsetter at work behind them.
      const k=still?1:smooth(moment.t/2.8),tall=aspect<.85,size=Math.max(1,crew[current].f.height/2.45)
      cam.position.set(mix(-.75,.15,k),mix(1.15,1.75,k),.9+(tall?4.7:4.9)*size)
@@ -442,8 +472,12 @@ export function alley(canvas,context){
    if(whirl)ball.rotation.set(.5,whirl*now*.03,0,'YXZ')
    else ball.rotation.set(-distance(t)/.185-wind*.6,-spin*t*.003,spin*t*.009,'XYZ')
    ball.visible=!title&&(!look.active||away)&&!moment&&!resetting&&t<16.3&&ball.position.y>-.34
+   if(moment?.errand&&moment.errand!=='Leave'){
+     const {f}=crew[current]
+     errandBall(f,moment.errand,moment.t,p=>heldBall(f,hand,false,p),ball.position);ball.visible=true
+   }
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
-   ballShadow.visible=ball.visible&&(q===0||q>.9);ballShadow.scale.setScalar(Math.max(.3,1-height))
+   ballShadow.visible=ball.visible&&!moment&&(q===0||q>.9);ballShadow.scale.setScalar(Math.max(.3,1-height))
    for(const {g,knee,sign} of arms){
      g.visible=!look.active&&showHands>0&&(granny||sign===hand)
      const open=Math.max(0,(follow-.52)/.48)

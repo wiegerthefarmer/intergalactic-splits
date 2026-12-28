@@ -1,5 +1,6 @@
 import {onStage,fromBehind,cutIn} from './tv.js'
 import {director,corner} from './director.js'
+import {errandTime} from './errand.js'
 import {watchBuild} from './updates.js'
 import {record,observe,specials,showResults,openProgress} from './progress.js'
 import {gesture} from './trails.js'
@@ -275,7 +276,7 @@ function broadcast(clip,camera,title,done){
  $('#angle').textContent=cameras[camera]+'  /  '+clip.caption
  document.body.classList.add('replaying')
  clip.play({
-   show(shot){replay={...shot,camera,half:clip.half,gate:clip.gate,skin:clip.skin};draw()},
+   show(shot){replay={...shot,instant:title==='Replay',camera,half:clip.half,gate:clip.gate,skin:clip.skin};draw()},
    hit(){echo=slowCrash()},
    done(skipped){
      if(skipped)echo?.()
@@ -303,13 +304,13 @@ function highlights(){
 const direct=director()
 const quiet=()=>calm.matches&&!displayOnly()
 function onAir(){
- const live=displayOnly()&&!!gameId&&!ended&&!moment&&!replay&&resetPhase<0
- const tv=live?direct({now:performance.now()/1000,key:gameId+'-'+played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,pace].join(),
-   busy,still:calm.matches&&!!view,z,gate,gutter,down:pins.filter(p=>p.down).length,total:pins.length}):null
+ const live=displayOnly()&&!!gameId&&!moment&&resetPhase<0&&(replay?replay.instant:!ended||busy&&cheered)
+ const tv=live?direct({now:performance.now()/1000,key:gameId+'-'+played,roll:played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,pace].join(),
+   busy,still:calm.matches&&!!view,z,gate,gutter,cleared:cheered||z>gate&&pins.every(p=>p.down),dance:players[current].look.move}):null
  const box=$('#bowlerCam'),on=!!tv?.inset
  if(box.hidden===on)box.hidden=!on
  if(on){
-   tv.box=corner(innerWidth,innerHeight)
+   tv.box=corner(innerWidth,innerHeight,!!replay)
    const {x,y,w,h}=tv.box
    Object.assign(box.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
    box.firstChild.textContent=players[current].name
@@ -604,11 +605,11 @@ function settle(start){
  const fresh=finished||nextFrame||!standing.length
  // While the pins are reset, the bowler celebrates or hides from a gutter ball.
  const tv=displayOnly(),bowler=players[current]
- // The TV uses the confirmed score, even if a slow display simulated a
- // different pinfall. Fit every reaction into the existing reset interval.
- const big=st||sp||n>=full*.8
- const reaction=big?bowler.look.move:!n?'Gutter':n>=full*.5?'Cheer':'Clap'
- const mood=tv?reaction:!view||calm.matches?null:cheered?bowler.look.move:gutter&&!n?'Gutter':null
+ // The TV celebrates in the corner picture. Then the bowler fetches the ball
+ // or makes way for the next player.
+ const again=!next||!ended&&following()?.i===current
+ const errand=tv&&view?again?'Fetch':'Leave':undefined
+ const mood=tv?errand:!view||calm.matches?null:cheered?bowler.look.move:gutter&&!n?'Gutter':null
  const caption=bowler.name+'  ·  '+$('#result').textContent
  function reset(now){
    const prev=resetPhase
@@ -617,11 +618,8 @@ function settle(start){
    if(tv&&prev<0)start=now
    resetPhase=Math.max(0,(now-start-530)/2140)
    if(mood&&(tv||cheered||resetPhase>0)){
-     if(!moment&&tv){
-       announce(caption,0)
-       if(big&&!calm.matches)sparks.burst(st?3:2,true)
-     }
-     moment={move:mood,tv,t:quiet()?1.6:(now-start-(tv||cheered?0:530))/1000}
+     if(!moment&&tv)announce(caption,0)
+     moment={move:mood,tv,errand,t:quiet()?1.6:(now-start-(tv||cheered?0:530))/1000}
    }else if(resetPhase>.03)$('#result').textContent=''
    document.body.classList.toggle('acting',!!moment)
    if(prev<.14&&resetPhase>=.14)sfx('motor',true)
@@ -650,7 +648,7 @@ function settle(start){
    if(next&&players.filter(p=>!out(p)).length>1)greet()
    catchUp()
  }
- if(!cheered||!view||quiet()||roaming()){requestAnimationFrame(reset);return}
+ if(!cheered||!view||!clip.play||quiet()||roaming()){requestAnimationFrame(reset);return}
  broadcast(clip,clip.camera,'Replay',()=>{
    $('#result').textContent=''
    start=performance.now();requestAnimationFrame(reset)
@@ -757,6 +755,7 @@ let greeting=null
 const nextUp=()=>players.map((_,i)=>players[(current+i)%players.length]).find(p=>own().includes(p))
 function greet(){
  watch()
+ const errand=displayOnly()&&view?'Arrive':undefined
  const bowler=players[current],text=gameId&&own().length===1&&own()[0]===bowler?'YOUR TURN':bowler.name
  if((!view&&!displayOnly())||quiet()||roaming()){flash(text);return}
  busy=true;document.body.classList.add('busy','acting')
@@ -772,11 +771,11 @@ function greet(){
  function wave(now){
    if(!on)return
    start??=now
-   moment={move:'Ready',t:(now-start)/1000}
-   if(moment.t>1.8){greeting();return}
+   moment={move:'Ready',errand,t:(now-start)/1000}
+   if(moment.t>(errand?errandTime:1.8)){greeting();return}
    draw();requestAnimationFrame(wave)
  }
- moment={move:'Ready',t:0};draw();requestAnimationFrame(wave)
+ moment={move:'Ready',errand,t:0};draw();requestAnimationFrame(wave)
 }
 // Rebuild the shared game from its rolls, after joining late or losing touch.
 function restoreGame(){
@@ -1106,6 +1105,8 @@ function heard(m){
  }
  else if(m.type==='throw'&&m.game===gameId){
    if(m.seq>=played||busy)throws.set(m.seq,m)
+   // Do not keep a throw waiting for the walk to the ball return.
+   if(displayOnly())greeting?.()
    catchUp()
  }else if(m.type==='result'&&m.game===gameId){
    if(!rolls[m.seq])rolls[m.seq]=m.roll
