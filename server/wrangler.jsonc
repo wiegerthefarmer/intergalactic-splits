@@ -2,6 +2,6 @@
   "name": "neon-lanes-rooms",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "durable_objects": {"bindings": [{"name": "ROOMS", "class_name": "Room"}, {"name": "BOARD", "class_name": "Board"}]},
-  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Room"]}, {"tag": "v2", "new_sqlite_classes": ["Board"]}]
+  "durable_objects": {"bindings": [{"name": "ROOMS", "class_name": "Room"}, {"name": "BOARD", "class_name": "Board"}, {"name": "CLUB", "class_name": "Club"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Room"]}, {"tag": "v2", "new_sqlite_classes": ["Board"]}, {"tag": "v3", "new_sqlite_classes": ["Club"]}]
 }

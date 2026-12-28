@@ -28,6 +28,9 @@ import {controller} from './pad.js'
 import {cast,cleanLook,dealLook} from './looks.js'
 import {palette} from './figure.js'
 import {stage,portrait} from './stage.js'
+import {openFriends,closeFriends} from './friends.js'
+import {club,sync,ask} from './card.js'
+import {slowRoom} from './slow.js'
 import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './online.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
@@ -668,6 +671,7 @@ function settle(start){
    if(!away())leaveLook()
    if(view&&!look.active)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    update()
+   if(caughtUp()){handOver();return}
    if(next&&players.filter(p=>!out(p)).length>1)greet()
    catchUp()
  }
@@ -853,7 +857,7 @@ function catchUp(){
  for(const i of quitting){quitting.delete(i);quitGame(i)}
  if(played>=rolls.length&&out(players[current])){skipOn();return}
  const next=throws.get(played)
- if(played<rolls.length&&(rolls.length-played>1||!next))restoreGame()
+ if(played<rolls.length&&(rolls.length-played>1&&!room.slow||!next))restoreGame()
  if(throws.has(played)&&!busy)roll(throws.get(played).v,throws.get(played))
  watch()
 }
@@ -875,7 +879,8 @@ function watch(){
  const others=away(),bowler=players[current],lost=!!gameId&&!room?.live
  document.body.classList.toggle('online',!!gameId);document.body.classList.toggle('watching',others)
  if(!others){closeWaiting();if(document.body.classList.contains('roaming'))leaveLook()}
- $('#players').lastChild.textContent=gameId?'Room':'Players'
+ $('#players').lastChild.textContent=gameId?room?.slow?'Friends':'Room':'Players'
+ $('#ahead').hidden=!room?.slow||!others||ended||played>=rolls.length
  const gone=others&&!lost&&!room.members.find(m=>m.n===bowler.driver)?.online,box=$('#watch')
  box.hidden=!gameId||ended||!others&&!lost
  $('#watch span').textContent=displayOnly()&&!lost&&!gone
@@ -1049,7 +1054,7 @@ $('#stroll').onclick=()=>{
  hall({player,theme:themes[theme],sfx,keep:keepBowler,
    shop:(p,done)=>openLocker(p,{title:'Pro Shop',name:p.name||'Player 1',done}),
    sign:(scores,done)=>openProgress([player.name||'Player 1'],modes[0],setUp,scores,done),
-   bowl:()=>leaveIntro(false),done:showCrew})
+   friends:()=>friendsBoard(),bowl:()=>leaveIntro(false),done:showCrew})
 }
 $('#play').onclick=()=>leaveIntro(false)
 $('#resume').onclick=resume
@@ -1173,6 +1178,7 @@ function mainMenu(){
 let readyFor=''
 function lobby(){
  if(!room)return
+ if(room.slow){leaveSlow();return}
  const playing=!!gameId&&!ended
  if(!playing)song(true)
  // Tell the others that this phone is done with the scores.
@@ -1183,6 +1189,52 @@ function lobby(){
    leave:()=>leaveRoom(playing)
  },{playing,models:!!view,bowlers:playing?players.map((p,i)=>({player:p,out:p.quit!==undefined,quit:p.owner===room.you&&p.quit===undefined?()=>{quitGame(i);$('#lobby').close()}:null})):[],about:modes[pickedMode].name+' · '+(pickedTheme<0?'Surprise alley':themes[pickedTheme].name)})
 }
+// Slow games with friends. Each visit plays back what the others bowled since
+// last time, then it is this player's turn for a frame.
+async function playSlow(id){
+ if(room||busy)return 'offline'
+ // Anything bowled offline has to arrive first.
+ if(!await sync())return 'offline'
+ const found=await ask('game',{game:id})
+ if(found.error||!found.rolls)return found.error??'offline'
+ if(room||busy||!$('#intro').open)return true
+ closeFriends();if($('#hall').open)inHall().close();closeIntro()
+ room=slowRoom(found);gameId=0
+ const all=room.game.rolls
+ rolls=all.slice(0,room.from);restoreGame();rolls=all
+ all.forEach((r,seq)=>{if(r.t&&seq>=room.from)throws.set(seq,{...r.t,seq})})
+ watch()
+ if(!busy&&!ended)catchUp()
+ return true
+}
+const caughtUp=()=>!!room?.slow&&!ended&&!mine()&&played>=rolls.length
+function skipAhead(){
+ if(!room?.slow||mine()||ended)return
+ dropReplay?.();era++;greeting=null
+ document.body.classList.remove('waiting');$('#result').textContent='';$('#call').className=''
+ restoreGame()
+ if(caughtUp())handOver()
+ else if(!ended)greet()
+}
+function handOver(){
+ const next=players[current].name,sent=room.delivered()
+ ended=true;watch()
+ modal(next+' is up','Saving your frame…','Back to friends',leaveSlow)
+ sent.then(done=>{if(room?.slow&&dlg.open)$('dialog p').textContent=done?'Your frame is in. Come back when '+next+' has bowled.':'No connection right now. Your frame is saved on this device and goes out when you’re back online.'})
+}
+function leaveSlow(){leaveRoom(true);if($('#intro').open)friendsBoard()}
+function friendsBoard(code){
+ const strolling=$('#hall').open
+ if(view&&!strolling)stage().close()
+ openFriends({models:!!view,play:playSlow,closed(){if($('#intro').open&&!$('#hall').open)showCrew()}},code)
+}
+$('#club').onclick=()=>friendsBoard()
+$('#ahead').onclick=skipAhead
+// Tapping a notification while the game is already open.
+navigator.serviceWorker?.addEventListener('message',({data})=>{
+ if(club.card)sync()
+ if(data?.open&&$('#intro').open&&!room&&!dlg.open)data.game?playSlow(data.game):friendsBoard()
+})
 // Messages from the room.
 function heard(m){
  if(m.type==='room'){
@@ -1277,7 +1329,7 @@ $('#lobby').addEventListener('close',()=>{if(!document.querySelector('dialog[ope
 $('#reset').onclick=()=>{
  if(drag||dlg.open)return
  const inGame=gameId&&own().some(p=>p.quit===undefined),others=players.some(p=>p.owner!==room?.you)
- const text=gameId?inGame?'You will be out of this game for good.'+(others?' The others can carry on without you.':''):'You will leave the room.'
+ const text=room?.slow?'Your frames are saved. Carry on from Friends whenever you like.':gameId?inGame?'You will be out of this game for good.'+(others?' The others can carry on without you.':''):'You will leave the room.'
    :rolls.length?'You can pick this game up again with Resume last game.':'This game has not started yet.'
  modal('Quit to main menu?',text,'Quit',mainMenu)
 }
@@ -1562,12 +1614,12 @@ controller({
  used:unlock,stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#joinGame','#career','#school','#locker','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
    if($('#joinGame').open){$('#joinGame').close();return}
-   const menu=['#career','#school','#locker','dialog','#lobby'].map($).find(d=>d.open)
+   const menu=['#locker','#clubhouse','#career','#school','dialog','#lobby'].map($).find(d=>d.open)
    if(greeting)greeting()
-   else if(menu)[...menu.querySelectorAll('#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
+   else if(menu)[...menu.querySelectorAll('#clubClose,#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
    else if($('#hall').open)inHall().back()
    else if(waitingOpen())closeWaiting()
    else if(look.active)faceLane()
@@ -1620,6 +1672,12 @@ if(invitation){
  if(link.has('learn'))learn()
  // Or straight to the live event.
  else if(link.has('live'))tuneIn()
+ // Or to a friend's invite, or a slow game from a notification.
+ else if(['friend','friends','game'].some(k=>link.has(k))){
+   try{history.replaceState(null,'',location.pathname)}catch{}
+   friendsBoard(link.get('friend')?.toUpperCase().match(/^[A-Z2-9]{8}$/)?.[0])
+   if(link.has('game')&&club.card)playSlow(link.get('game'))
+ }
 }
 document.body.classList.remove('loading')
 if(view){

@@ -80,20 +80,51 @@ function profile(name){
  return {name,stats:modes.map(blank),earned:[],days:0}
 }
 const find=(data,name)=>data.profiles.find(p=>normalize(p.name)===normalize(name))
+// A bowler with a card (card.js) plays on several devices. Each device keeps its
+// own share here, and the others' shares are added on top when it is shown.
+let linked={name:'',parts:[]},changed=()=>{}
+export function linkProgress(name,parts){linked={name,parts}}
+export const onProgress=action=>{changed=action}
+export function progressOf(name,data=read()){
+ const own=find(data,name)??profile(name),parts=linked.name&&normalize(linked.name)===normalize(name)?linked.parts:[]
+ const all={...own,stats:own.stats.map(s=>({...s})),earned:[...own.earned],unlocked:[...own.unlocked??[]],prizes:{...own.prizes}}
+ for(const part of parts){
+   all.stats.forEach((s,i)=>{for(const k in s)s[k]=k==='best'?Math.max(s.best,part.stats?.[i]?.best||0):s[k]+(part.stats?.[i]?.[k]||0)})
+   all.earned=[...new Set([...all.earned,...part.earned??[]])]
+   all.unlocked=[...new Set([...all.unlocked,...part.unlocked??[]])]
+   for(const [k,n] of Object.entries(part.prizes??{}))all.prizes[k]=(all.prizes[k]??0)+n
+   all.days+=part.days||0
+   if(part.day===all.day)all.progress=Math.max(all.progress,part.progress)
+   else if(part.day>(all.day??0)){all.day=part.day;all.progress=part.progress}
+ }
+ return all
+}
+// This device's share of a bowler, to send to the others.
+export function shareOf(name){
+ const p=find(read(),name)
+ if(!p)return null
+ const {name:_,...share}=p
+ return share
+}
+export function renameProgress(from,to){
+ const data=read(),p=find(data,from)
+ if(!p||normalize(from)!==normalize(to)&&find(data,to))return
+ p.name=to;save(data)
+}
 export function record(id,name,frames,mode,special=[],day=today()){
  const result=summarize(frames,mode)
  if(!result)return
- const data=read(),before=structuredClone(progressOf(name))
+ const data=read(),before=progressOf(name)
  const prior=data.recent.find(row=>row.id===id)
  if(prior)return prior
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
  const index=modes.indexOf(mode),stats=player.stats[index],daily=goal(day)
- const row={id,name,earned:[],best:result.score>stats.best&&stats.games>0}
+ const row={id,name,earned:[],best:result.score>before.stats[index].best&&before.stats[index].games>0}
  stats.games++;stats.sum+=result.score;stats.best=Math.max(result.score,stats.best)
  for(const field of ['racks','strikes','attempts','spares'])stats[field]+=result[field]
  function award(code){
-   if(!player.earned.includes(code)){player.earned.push(code);row.earned.push(code)}
+   if(!player.earned.includes(code)){player.earned.push(code);if(!before.earned.includes(code))row.earned.push(code)}
  }
  award('first')
  if(index===0){
@@ -106,11 +137,11 @@ export function record(id,name,frames,mode,special=[],day=today()){
  }
  if(index===daily.mode){
    if(player.day!==day){player.day=day;player.progress=0}
-   const before=player.progress
-   player.progress=Math.max(before,result[daily.metric])
+   const reached=Math.max(player.progress,before.day===day?before.progress:0)
+   player.progress=Math.max(reached,result[daily.metric])
    row.progress=Math.min(daily.target,player.progress)
    row.target=daily.target
-   if(before<daily.target&&player.progress>=daily.target){
+   if(reached<daily.target&&player.progress>=daily.target){
      player.days++;row.daily=true;award('daily')
    }
  }
@@ -120,6 +151,7 @@ export function record(id,name,frames,mode,special=[],day=today()){
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
  submit(id,name,frames,mode.name)
+ changed()
  return row
 }
 
@@ -184,29 +216,27 @@ function letters(text){
  return el
 }
 // A bowler's whole record, with anything missing filled in.
-export function progressOf(name,data=read()){
- const p=find(data,name)??profile(name)
- return {...p,unlocked:p.unlocked??[],prizes:p.prizes??{}}
-}
 // Let a bowler keep things they had before those needed unlocking.
 export function grant(name,ids){
  const data=read()
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
- player.unlocked=[...new Set([...player.unlocked??[],...ids])];save(data)
+ player.unlocked=[...new Set([...player.unlocked??[],...ids])];save(data);changed()
 }
 // Claw machine prizes are kept with the bowler's other records.
-export const prizesOf=name=>find(read(),name)?.prizes??{}
+export const prizesOf=name=>progressOf(name).prizes
 export function addPrize(name,prize){
  const data=read(),before=structuredClone(progressOf(name,data))
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
  player.prizes={...player.prizes,[prize]:(player.prizes?.[prize]??0)+1}
- save(data);return {prizes:player.prizes,fresh:opened(before,progressOf(name,data))}
+ save(data);changed()
+ const now=progressOf(name,data)
+ return {prizes:now.prizes,fresh:opened(before,now)}
 }
 // Short versions of both signs, for the lobby wall.
 export function career(name){
- const {stats,earned}=find(read(),name)??profile(name),s=stats[0]
+ const {stats,earned}=progressOf(name),s=stats[0]
  return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',earned.length+'/'+awards.length]]
 }
 const comingUp=p=>{const id=nextUp(p);return id?'Next unlock: '+nameOf(id)+', '+moreStars(starsNeeded(p,id))+'. You keep every star: one a game, one a strike, two an achievement and one for each new claw machine prize.':'Everything is unlocked.'}
@@ -218,8 +248,8 @@ export async function leaders(){
 }
 export function openProgress(names,mode=modes[0],start,ranked=false,closed){
  const modal=$('#career'),data=read(),selector=$('#profileName')
- const profiles=[...data.profiles]
- for(const name of names)if(!profiles.some(p=>normalize(p.name)===normalize(name)))profiles.push(profile(name))
+ const profiles=data.profiles.map(p=>progressOf(p.name))
+ for(const name of linked.name?[...names,linked.name]:names)if(!profiles.some(p=>normalize(p.name)===normalize(name)))profiles.push(progressOf(name))
  if(!profiles.length)profiles.push(profile('Player 1'))
  selector.replaceChildren(...profiles.map((p,i)=>new Option(p.name,i)))
  selector.selectedIndex=Math.max(0,profiles.findIndex(p=>normalize(p.name)===normalize(names[0]??'')))
@@ -291,7 +321,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
      el.append(patch,node('strong',title),node('span',done?'Earned. ':'Not earned. ','spoken'),node('span',desc))
      return el
    }))
-   $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':(active?'A cleared rack is every pin down in one throw.':'Strikes are per fresh rack and spares per try, bonus rolls included.')+' Counts games finished on this device. Use a different name for each bowler. '+comingUp(progressOf(p.name,data))
+   $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':(active?'A cleared rack is every pin down in one throw.':'Strikes are per fresh rack and spares per try, bonus rolls included.')+' Counts games finished on '+(linked.parts.length&&normalize(linked.name)===normalize(p.name)?'all your linked devices':'this device')+'. Use a different name for each bowler. '+comingUp(progressOf(p.name,data))
  }
  $('#statModes').replaceChildren(...modes.map(({name},i)=>{
    const b=node('button',name)

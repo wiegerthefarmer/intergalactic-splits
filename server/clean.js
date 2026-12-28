@@ -1,0 +1,15 @@
+// Everything from a phone is checked before it is stored or passed on.
+export const text=(v,max)=>typeof v==='string'?v.slice(0,max):''
+export const number=(v,max)=>Number.isFinite(v)?Math.max(-max,Math.min(max,v)):0
+export const cleanLook=look=>Object.fromEntries(Object.entries(look&&typeof look==='object'?look:{}).slice(0,24).map(([k,v])=>[k.slice(0,12),text(v,20)]))
+export const cleanPlayer=p=>({
+ name:text(p?.name,12)||'Player',hand:p?.hand===-1?-1:1,bumpers:p?.bumpers===true,granny:p?.granny===true,skin:text(p?.skin,20),look:cleanLook(p?.look)
+})
+// How a bowler stands, and how the ball left the hand.
+export const cleanAim=m=>({offset:number(m.offset,9),aim:number(m.aim,100),spin:number(m.spin,100),wind:number(m.wind,2),granny:m.granny===true,bumpers:m.bumpers===true,
+ snap:number(m.snap,1),loft:Math.max(0,number(m.loft,1)),whirl:number(m.whirl,1),...m.pace===undefined?{}:{pace:number(m.pace,30)}})
+export const cleanThrow=m=>({...cleanAim(m),v:number(m.v,30),wobble:{aim:number(m.wobble?.aim,10),spin:number(m.wobble?.spin,20),speed:number(m.wobble?.speed,2)}})
+export function cleanRoll(m){
+ const list=v=>Array.isArray(v)?v.slice(0,105):[]
+ return {n:Math.max(0,Math.min(105,Math.round(number(m.n,105)))),down:list(m.down).map(i=>number(i,105)),standing:list(m.standing).map(q=>[number(q?.[0],20),number(q?.[1],30)])}
+}

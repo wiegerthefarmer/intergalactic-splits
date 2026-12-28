@@ -1,0 +1,328 @@
+// Bowling cards, friends and slow games. One Durable Object keeps them all.
+// A card is one person. Every device linked to it knows the same secret, and
+// other people only ever see its id, its code, and the name and look on it.
+import {DurableObject} from 'cloudflare:workers'
+import {modes,scores} from '../game/modes.js'
+import {cleanPlayer,cleanRoll,cleanThrow,text} from './clean.js'
+import {follow} from './turns.js'
+import {makeKeys,seal,sign,pushHost} from './push.js'
+
+const minute=60*1000,hour=60*minute,day=24*hour
+const home='https://wiegerthefarmer.github.io/neon-lanes/'
+const limits={friends:50,games:20,devices:8,nudge:6*hour,kick:3*day}
+const letters='ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+const code=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>letters[x%letters.length]).join('')
+const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+const tidy=(v,max)=>text(typeof v==='string'?v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').trim():'',max)
+const card=v=>({...cleanPlayer(v),name:tidy(v?.name,12)})
+const deny=why=>{throw Object.assign(Error(why),{refused:true})}
+const secret=v=>typeof v==='string'&&/^[0-9a-f]{32}$/.test(v)
+
+export class Club extends DurableObject{
+ constructor(ctx,env){
+   super(ctx,env)
+   this.sql=ctx.storage.sql
+   this.sql.exec(`CREATE TABLE IF NOT EXISTS members(id TEXT PRIMARY KEY,token TEXT UNIQUE,code TEXT UNIQUE,card TEXT,at INTEGER);
+     CREATE TABLE IF NOT EXISTS friends(a TEXT,b TEXT,off INTEGER DEFAULT 0,won INTEGER DEFAULT 0,PRIMARY KEY(a,b)) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS games(id TEXT PRIMARY KEY,mode INTEGER,theme TEXT,players TEXT,moved INTEGER,nudged INTEGER DEFAULT 0,over INTEGER DEFAULT 0);
+     CREATE TABLE IF NOT EXISTS seats(member TEXT,game TEXT,seen INTEGER DEFAULT 0,PRIMARY KEY(member,game)) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS rolls(game TEXT,seq INTEGER,n INTEGER,data TEXT,PRIMARY KEY(game,seq)) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS parts(member TEXT,device TEXT,data TEXT,PRIMARY KEY(member,device)) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS buzzers(endpoint TEXT PRIMARY KEY,member TEXT,device TEXT,keys TEXT);
+     CREATE TABLE IF NOT EXISTS moves(code TEXT PRIMARY KEY,secret TEXT,board TEXT,until INTEGER)`)
+   this.busy=new Map();this.since=Date.now()
+   ctx.blockConcurrencyWhile(async()=>{
+     this.keys=await ctx.storage.get('keys')
+     if(!this.keys)await ctx.storage.put('keys',this.keys=await makeKeys())
+   })
+ }
+ all(query,...values){return this.sql.exec(query,...values).toArray()}
+ one(query,...values){return this.all(query,...values)[0]}
+ // Keeps one address from flooding the club. Opening cards and guessing codes
+ // cost more than looking.
+ allow(from,cost){
+   if(Date.now()-this.since>hour){this.busy.clear();this.since=Date.now()}
+   const n=(this.busy.get(from)??0)+cost
+   this.busy.set(from,n)
+   return n<=3000
+ }
+ async act(m,from){
+   const cost={enter:20,peek:20,add:20,claim:150,challenge:20,nudge:20}[m.do]??1
+   if(!this.allow(from,cost))return {error:'busy'}
+   const token=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m.key)))
+   try{
+     if(m.do==='peek')return this.peek(m)
+     if(m.do==='claim')return this.claim(m,token)
+     let me=this.one('SELECT * FROM members WHERE token=?',token)
+     if(m.do==='enter')me=this.enter(m,token,me)
+     if(!me)return {none:true}
+     if(m.do==='game')return this.open(me,m)
+     if(m.do==='move')return this.move(m)
+     const action={add:this.add,remove:this.remove,challenge:this.challenge,bowl:this.bowl,quit:this.quit,kick:this.kick,nudge:this.nudge,buzz:this.buzz,part:this.part}[m.do]
+     const done=action?.call(this,me,m)
+     return {...this.state(me.id,m.device),...done}
+   }catch(e){
+     if(e.refused)return {error:e.message}
+     throw e
+   }
+ }
+ // Cards.
+ enter(m,token,me){
+   const c=card(m.card),at=Math.min(Date.now(),Number.isFinite(m.card?.at)?m.card.at:0)
+   if(!c.name)deny('name')
+   if(!me){
+     me={id:code(12),token,code:code(8),card:JSON.stringify(c),at}
+     this.sql.exec('INSERT INTO members VALUES(?,?,?,?,?)',me.id,token,me.code,me.card,at)
+   }else if(at>me.at){
+     // The latest change wins, whichever device made it.
+     this.sql.exec('UPDATE members SET card=?,at=? WHERE id=?',JSON.stringify(c),at,me.id)
+   }
+   return me
+ }
+ face(id){
+   const row=this.one('SELECT card FROM members WHERE id=?',id)
+   return row?JSON.parse(row.card):{...card({}),name:'Bowler'}
+ }
+ peek({code}){
+   const row=this.one('SELECT id FROM members WHERE code=?',text(code,8))
+   if(!row)deny('code')
+   const {name,look}=this.face(row.id)
+   return {name,look}
+ }
+ // A short code hands the card to another device. It works once.
+ move({key,board}){
+   if(!secret(board))deny('bad')
+   this.sql.exec('DELETE FROM moves WHERE secret=? OR until<?',key,Date.now())
+   const c=code(8)
+   this.sql.exec('INSERT INTO moves VALUES(?,?,?,?)',c,key,board,Date.now()+15*minute)
+   return {link:c}
+ }
+ claim(m,token){
+   const row=this.one('SELECT * FROM moves WHERE code=? AND until>?',text(m.code,8),Date.now())
+   if(!row)deny('code')
+   this.sql.exec('DELETE FROM moves WHERE code=?',row.code)
+   const old=this.one('SELECT id FROM members WHERE token=?',token)
+   if(old&&row.secret!==m.key)this.absorb(old.id)
+   return {secret:row.secret,board:row.board}
+ }
+ // Drops the card a device had before it was linked to another one. Its
+ // unfinished games are given up, so nobody waits for a card that is gone.
+ absorb(id){
+   for(const {game} of this.all('SELECT game FROM seats WHERE member=?',id)){
+     const g=this.read(game)
+     if(g&&!g.over)this.leave(g,g.players.findIndex(p=>p.id===id))
+   }
+   for(const [table,column] of [['seats','member'],['parts','member'],['buzzers','member'],['friends','a'],['friends','b']])this.sql.exec(`DELETE FROM ${table} WHERE ${column}=?`,id)
+   this.sql.exec('UPDATE members SET token=?,code=? WHERE id=?','gone-'+id,'gone-'+id,id)
+ }
+ // Each device sends its own share of the games, stats and achievements.
+ part(me,{device,part}){
+   const data=JSON.stringify(part)
+   if(!data||data.length>8000||!secret(device))deny('bad')
+   if(this.one('SELECT COUNT(*) n FROM parts WHERE member=? AND device<>?',me.id,device).n>=limits.devices)deny('devices')
+   this.sql.exec('INSERT OR REPLACE INTO parts VALUES(?,?,?)',me.id,device,data)
+ }
+ // Friends.
+ friend(a,b){return this.one('SELECT * FROM friends WHERE a=? AND b=?',a,b)}
+ add(me,{code}){
+   const them=this.one('SELECT * FROM members WHERE code=?',text(code,8))
+   if(!them||this.friend(them.id,me.id)?.off)deny('code')
+   if(them.id===me.id)deny('self')
+   const mine=this.friend(me.id,them.id)
+   if(mine&&!mine.off)return {added:them.id}
+   for(const id of [me.id,them.id])if(this.one('SELECT COUNT(*) n FROM friends WHERE a=? AND off=0',id).n>=limits.friends)deny('friends')
+   for(const [a,b] of [[me.id,them.id],[them.id,me.id]])this.sql.exec('INSERT INTO friends(a,b) VALUES(?,?) ON CONFLICT DO UPDATE SET off=0',a,b)
+   this.tell([them.id],{title:JSON.parse(me.card).name+' is now your friend',body:'Challenge them to a game whenever you like.',tag:'friend-'+me.id})
+   return {added:them.id}
+ }
+ // The other person cannot come back with an old invite.
+ remove(me,{id}){
+   if(!this.friend(me.id,id))return
+   this.sql.exec('UPDATE friends SET off=1 WHERE a=? AND b=?',me.id,id)
+   this.sql.exec('DELETE FROM friends WHERE a=? AND b=? AND off=0',id,me.id)
+ }
+ // Games.
+ read(id){
+   const g=this.one('SELECT * FROM games WHERE id=?',text(id,20))
+   if(!g)return
+   g.players=JSON.parse(g.players)
+   g.rolls=this.all('SELECT n FROM rolls WHERE game=? ORDER BY seq',g.id)
+   Object.assign(g,{at:follow(g.rolls,g.players,modes[g.mode]),rules:modes[g.mode]})
+   return g
+ }
+ mine(me,id){
+   const g=this.read(id),p=g?g.players.findIndex(o=>o.id===me.id):-1
+   if(p<0)deny('game')
+   return {g,p}
+ }
+ save(g){
+   this.sql.exec('UPDATE games SET players=?,moved=?,nudged=0,over=? WHERE id=?',JSON.stringify(g.players),Date.now(),g.over,g.id)
+ }
+ challenge(me,{friends,mode,theme}){
+   const list=[...new Set(Array.isArray(friends)?friends:[])],index=modes.findIndex(m=>m.name===mode)
+   if(!list.length||list.length>3||index<0||list.some(id=>{const f=this.friend(me.id,id);return !f||f.off}))deny('bad')
+   if(this.one('SELECT COUNT(*) n FROM seats JOIN games ON games.id=seats.game WHERE member=? AND over=0',me.id).n>=limits.games)deny('games')
+   const id=code(12),players=[me.id,...list].map(id=>({id}))
+   this.sql.exec('INSERT INTO games(id,mode,theme,players,moved) VALUES(?,?,?,?,?)',id,index,text(theme,20),JSON.stringify(players),Date.now())
+   for(const p of players)this.sql.exec('INSERT INTO seats(member,game) VALUES(?,?)',p.id,id)
+   this.ctx.waitUntil(this.wake())
+   return {started:id}
+ }
+ bowl(me,{game,seq,roll}){
+   const {g,p}=this.mine(me,game)
+   // Sent twice, because the first answer got lost.
+   if(seq<g.rolls.length)return
+   const {n,down,standing}=cleanRoll(roll??{})
+   if(g.over||seq!==g.rolls.length||g.at.current!==p||n>g.at.left)deny('turn')
+   this.sql.exec('INSERT INTO rolls VALUES(?,?,?,?)',g.id,seq,n,JSON.stringify({down,standing,t:cleanThrow(roll.t??{})}))
+   // Older throws only count for the score. Nobody will watch them again.
+   this.sql.exec('UPDATE rolls SET data=NULL WHERE game=? AND seq<?',g.id,seq-12)
+   g.rolls.push({n})
+   const last=g.at.frames[p].length-1
+   g.at=follow(g.rolls,g.players,g.rules)
+   if(g.at.over)this.finish(g)
+   this.save(g)
+   if(!g.over&&g.at.current!==p)this.turn(g,p,last)
+   if(g.over){
+     this.sql.exec('UPDATE seats SET seen=1 WHERE member=? AND game=?',me.id,g.id)
+     this.result(g,p)
+   }
+ }
+ name(g,i){return this.face(g.players[i].id).name}
+ tag(g){return 'game-'+g.id}
+ turn(g,p,last){
+   const f=g.at.frames[p][last],full=g.rules.pins(last+1),who=this.name(g,p),next=g.at.current
+   const sum=f.reduce((s,n)=>s+n,0),shot=f[0]===full?'a strike':!g.rules.single&&f[0]+f[1]===full?'a spare':sum+(sum===1?' pin':' pins')
+   const opening=p===0&&g.at.frames.every((c,i)=>!i||!c[0].length)
+   g.players.forEach((o,i)=>{
+     if(i===p||o.quit!==undefined||!opening&&i!==next)return
+     this.tell([o.id],{title:opening?who+' challenged you to a game':'Your turn in frame '+g.at.frame,
+       body:(opening?g.rules.name+'. ':'')+who+(opening?' opened with ':' bowled ')+shot+'.'+(opening?i===next?' You’re up.':' '+this.name(g,next)+' is up next.':''),tag:this.tag(g),game:g.id})
+   })
+ }
+ totals(g){return g.at.frames.map(f=>scores(f,g.rules).filter(Number.isInteger).at(-1)??0)}
+ finish(g){
+   g.over=1
+   const total=this.totals(g),done=g.players.map((_,i)=>Number.isInteger(scores(g.at.frames[i],g.rules)[9]))
+   g.players.forEach((a,i)=>g.players.forEach((b,j)=>{
+     if(done[i]&&done[j]&&total[i]>total[j])this.sql.exec('UPDATE friends SET won=won+1 WHERE a=? AND b=?',a.id,b.id)
+   }))
+ }
+ result(g,p){
+   const total=this.totals(g)
+   g.players.forEach((o,i)=>{
+     if(i===p||o.quit!==undefined)return
+     const best=Math.max(...total.filter((_,j)=>g.players[j].quit===undefined)),winners=total.filter((t,j)=>t===best&&g.players[j].quit===undefined).length
+     const top=g.players.findIndex((q,j)=>q.quit===undefined&&total[j]===best)
+     this.tell([o.id],{title:total[i]===best?winners>1?'It’s a tie':'You won':this.name(g,top)+' won',body:'Watch the last frame and see the final scores.',tag:this.tag(g),game:g.id})
+   })
+ }
+ // Someone gives up or is removed. The rest carry on if there are two or more.
+ leave(g,p){
+   if(g.over||g.players[p].quit!==undefined)return
+   const before=g.at.current
+   g.players[p].quit=g.rolls.length
+   g.at=follow(g.rolls,g.players,g.rules)
+   const here=g.players.filter(o=>o.quit===undefined)
+   if(g.at.over)this.finish(g)
+   else if(here.length<2)g.over=2
+   this.save(g)
+   if(!g.rolls.length)return
+   const who=this.name(g,p)
+   if(g.over)this.tell(here.map(o=>o.id),{title:who+(g.at.frames[p].flat().length?' left your game':' can’t play this one'),body:'Start a new game whenever you like.',tag:this.tag(g)})
+   else if(g.at.current!==before)this.tell([g.players[g.at.current].id],{title:'Your turn in frame '+g.at.frame,body:who+' left the game.',tag:this.tag(g),game:g.id})
+ }
+ quit(me,{game}){
+   const {g,p}=this.mine(me,game)
+   if(g.over){this.sql.exec('DELETE FROM seats WHERE member=? AND game=?',me.id,g.id);return}
+   this.leave(g,p)
+   this.sql.exec('UPDATE seats SET seen=1 WHERE member=? AND game=?',me.id,g.id)
+ }
+ kick(me,{game}){
+   const {g,p}=this.mine(me,game)
+   if(g.over||g.at.current===p||g.players[p].quit!==undefined||Date.now()-g.moved<limits.kick)deny('early')
+   this.leave(g,g.at.current)
+ }
+ nudge(me,{game}){
+   const {g,p}=this.mine(me,game)
+   if(g.over||g.at.current===p||g.players[p].quit!==undefined||Date.now()-Math.max(g.moved,g.nudged)<limits.nudge)deny('early')
+   this.sql.exec('UPDATE games SET nudged=? WHERE id=?',Date.now(),g.id)
+   this.tell([g.players[g.at.current].id],{title:this.name(g,p)+' is waiting for you',body:'It’s your turn in frame '+g.at.frame+'.',tag:this.tag(g),game:g.id})
+ }
+ // Everything a phone needs to show the lane as it stands.
+ open(me,{game}){
+   const {g,p}=this.mine(me,game)
+   if(g.over)this.sql.exec('UPDATE seats SET seen=1 WHERE member=? AND game=?',me.id,g.id)
+   const rolls=this.all('SELECT n,data FROM rolls WHERE game=? ORDER BY seq',g.id).map(({n,data},i)=>({p:g.at.by[i],n,...data?JSON.parse(data):{}}))
+   return {id:g.id,mode:g.rules.name,theme:g.theme,you:p,over:g.over,players:g.players.map(({id,quit})=>({...this.face(id),quit})),rolls}
+ }
+ games(me){
+   const now=Date.now()
+   return this.all('SELECT game,seen FROM seats WHERE member=?',me).flatMap(({game,seen})=>{
+     const g=this.read(game),p=g?g.players.findIndex(o=>o.id===me):-1
+     // A challenge arrives once its first frame has been bowled.
+     if(p<0||p&&!g.rolls.length||p&&g.at.current===0&&g.at.frame===1&&!g.over)return []
+     const total=this.totals(g),out=g.players[p].quit!==undefined
+     if(out&&seen)return []
+     const turn=g.at.current,wait=now-g.moved
+     return [{id:g.id,mode:g.rules.name,over:g.over,frame:g.at.frame,turn,you:p,yours:!g.over&&turn===p,fresh:g.over===1&&!seen,moved:g.moved,started:g.at.frames[p].flat().length>0,
+       nudge:!g.over&&turn!==p&&now-Math.max(g.moved,g.nudged)>=limits.nudge,kick:!g.over&&turn!==p&&wait>=limits.kick,
+       players:g.players.map((o,i)=>{const {name,look}=this.face(o.id);return {name,look,score:total[i],out:o.quit!==undefined}})}]
+   }).sort((a,b)=>b.yours-a.yours||b.fresh-a.fresh||!!a.over-!!b.over||b.moved-a.moved)
+ }
+ state(id,device){
+   const me=this.one('SELECT * FROM members WHERE id=?',id)
+   const friends=this.all('SELECT b,won FROM friends WHERE a=? AND off=0',id).map(({b,won})=>{
+     const {name,look}=this.face(b)
+     return {id:b,name,look,won,lost:this.friend(b,id)?.won??0}
+   }).sort((a,b)=>a.name.localeCompare(b.name))
+   return {me:{id,code:me.code,at:me.at,...JSON.parse(me.card)},friends,games:this.games(id),push:this.keys.open,
+     parts:this.all('SELECT data FROM parts WHERE member=? AND device<>?',id,text(device,40)).map(r=>JSON.parse(r.data))}
+ }
+ // Notifications.
+ buzz(me,{device,sub}){
+   if(!secret(device))deny('bad')
+   this.sql.exec('DELETE FROM buzzers WHERE device=?',device)
+   if(!sub)return
+   const {endpoint,keys}=sub
+   if(text(endpoint,1000)!==endpoint||!pushHost(endpoint,this.env.PUSH_TEST)||!/^[\w-]{87}$/.test(keys?.p256dh)||!/^[\w-]{22}$/.test(keys?.auth))deny('bad')
+   this.sql.exec('INSERT OR REPLACE INTO buzzers VALUES(?,?,?,?)',endpoint,me.id,device,JSON.stringify({p256dh:keys.p256dh,auth:keys.auth}))
+ }
+ tell(ids,message){
+   for(const id of ids){
+     const waiting=()=>this.games(id).filter(g=>g.yours||g.fresh).length
+     for(const row of this.all('SELECT * FROM buzzers WHERE member=?',id))
+       this.ctx.waitUntil(Promise.resolve().then(()=>this.send(row,{...message,waiting:waiting()})).catch(()=>{}))
+   }
+ }
+ async send({endpoint,keys},message){
+   // Push services want the same signature reused for a while.
+   const {origin}=new URL(endpoint),passes=this.passes??=new Map()
+   if(!(passes.get(origin)?.until>Date.now()))passes.set(origin,{until:Date.now()+6*hour,pass:await sign(origin,this.keys,home)})
+   const reply=await fetch(endpoint,{method:'POST',body:await seal(JSON.stringify(message),JSON.parse(keys)),redirect:'manual',
+     headers:{Authorization:passes.get(origin).pass,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:String(2*day/1000),Urgency:'high',Topic:message.tag.slice(0,32)}})
+   if(reply.status===404||reply.status===410)this.sql.exec('DELETE FROM buzzers WHERE endpoint=?',endpoint)
+   else if(!reply.ok)console.log('Push refused',origin,reply.status,(await reply.text()).slice(0,200))
+ }
+ // Finished games stay for two weeks, abandoned ones for a month.
+ async wake(){if(!await this.ctx.storage.getAlarm())await this.ctx.storage.setAlarm(Date.now()+day)}
+ async alarm(){
+   const now=Date.now()
+   for(const {id} of this.all('SELECT id FROM games WHERE over>0 AND moved<? OR moved<?',now-14*day,now-30*day))
+     for(const [table,column] of [['games','id'],['rolls','game'],['seats','game']])this.sql.exec(`DELETE FROM ${table} WHERE ${column}=?`,id)
+   this.sql.exec('DELETE FROM moves WHERE until<?',now)
+   if(this.one('SELECT 1 FROM games LIMIT 1'))await this.ctx.storage.setAlarm(now+day)
+ }
+}
+// Handles the club's one address, or returns nothing for any other path.
+export async function club(request,env,pathname,headers){
+ if(pathname!=='/club'||request.method!=='POST')return
+ const body=await request.text()
+ let sent
+ try{if(body.length<20000)sent=JSON.parse(body)}catch{}
+ if(!secret(sent?.key))return new Response('Bad request',{status:400,headers})
+ const reply=await env.CLUB.getByName('everyone').act(sent,request.headers.get('CF-Connecting-IP')??'')
+ // A linked device brings the scores it already sent to the leaderboard.
+ if(reply.secret&&secret(sent.board)&&request.headers.get('Origin')===new URL(home).origin)await env.BOARD.getByName('everyone').join(sent.board,reply.board)
+ return Response.json(reply,{status:reply.error==='busy'?429:200,headers})
+}

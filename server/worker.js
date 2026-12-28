@@ -4,7 +4,10 @@
 // messages.
 import {DurableObject} from 'cloudflare:workers'
 import {board} from './board.js'
+import {club} from './club.js'
+import {text,cleanPlayer,cleanAim,cleanThrow,cleanRoll} from './clean.js'
 export {Board} from './board.js'
+export {Club} from './club.js'
 
 const version=1,seats=4,day=24*60*60*1000
 // Letters and digits that are hard to mix up when read aloud.
@@ -30,20 +33,13 @@ export default {
    if(asked&&request.method==='POST')return Response.json(await env.ROOMS.getByName(asked).peek((await request.text()).slice(0,40)),{headers:cors})
    const code=pathname.match(/^\/rooms\/([A-Z2-9]{5})$/)?.[1]
    if(code&&request.headers.get('Upgrade')==='websocket')return env.ROOMS.getByName(code).fetch(request)
-   const scored=await board(request,env,pathname,cors)
+   const scored=await board(request,env,pathname,cors)??await club(request,env,pathname,cors)
    if(scored)return scored
    return new Response('Not found',{status:404,headers:cors})
  }
 }
 
-const text=(v,max)=>typeof v==='string'?v.slice(0,max):''
-const number=(v,max)=>Number.isFinite(v)?Math.max(-max,Math.min(max,v)):0
-function cleanPlayers(list){
- return (Array.isArray(list)?list:[]).slice(0,seats).map(p=>({
-   name:text(p?.name,12)||'Player',hand:p?.hand===-1?-1:1,bumpers:p?.bumpers===true,granny:p?.granny===true,skin:text(p?.skin,20),
-   look:Object.fromEntries(Object.entries(p?.look&&typeof p.look==='object'?p.look:{}).slice(0,24).map(([k,v])=>[k.slice(0,12),text(v,20)]))
- }))
-}
+const cleanPlayers=list=>(Array.isArray(list)?list:[]).slice(0,seats).map(cleanPlayer)
 export class Room extends DurableObject{
  constructor(ctx,env){
    super(ctx,env)
@@ -171,13 +167,10 @@ export class Room extends DurableObject{
    }else if(game&&m.game===game.id&&m.seq===game.rolls.length&&game.players[m.p]&&game.players[m.p].quit===undefined&&this.driver(game.players[m.p].owner,online,boss)===n){
      const {type,seq,p}=m
      if(type==='aim'||type==='throw'){
-       const shot=type==='throw'?{v:number(m.v,30),wobble:{aim:number(m.wobble?.aim,10),spin:number(m.wobble?.spin,20),speed:number(m.wobble?.speed,2)}}:{}
-       this.relay(ws,{type,game:game.id,seq,p,offset:number(m.offset,9),aim:number(m.aim,100),spin:number(m.spin,100),wind:number(m.wind,2),granny:m.granny===true,bumpers:m.bumpers===true,
-         snap:number(m.snap,1),loft:Math.max(0,number(m.loft,1)),whirl:number(m.whirl,1),...m.pace===undefined?{}:{pace:number(m.pace,30)},...shot})
+       this.relay(ws,{type,game:game.id,seq,p,...type==='throw'?cleanThrow(m):cleanAim(m)})
        if(type==='throw')Object.assign(game.players[p],{bumpers:m.bumpers===true,granny:m.granny===true})
      }else if(type==='result'){
-       const list=v=>Array.isArray(v)?v.slice(0,105):[]
-       const roll={p,n:Math.max(0,Math.min(105,Math.round(number(m.n,105)))),down:list(m.down).map(i=>number(i,105)),standing:list(m.standing).map(q=>[number(q?.[0],20),number(q?.[1],30)])}
+       const roll={p,...cleanRoll(m)}
        // Only the latest roll needs its pins. Older ones count for the score.
        const last=game.rolls.at(-1)
        if(last){delete last.down;delete last.standing}

@@ -53,7 +53,7 @@ Choose **Stats & daily challenge** on the title screen. The **Leaderboard** butt
 
 Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
-Records start with games finished on this version. They are saved by bowler name on this browser, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats. 
+Records start with games finished on this version. They are saved by bowler name on this browser, and shared between devices linked to the same bowling card, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats.
 
 ## Phone as controller
 
@@ -90,6 +90,16 @@ The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It acc
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 
 While someone on another phone bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. They live in `game/waiting.js`, and best scores stay on the device.
+
+## Friends and slow games
+
+Choose **Friends** on the title screen or walk up to the corkboard in the lobby. Making a bowling card takes a name and no account. Send your invite link, QR code or friend code, and whoever accepts becomes your friend. Tap up to three friends to challenge them, bowl one frame, and the next player bowls theirs whenever they like. Opening a game first plays back what the others bowled since your last frame. Each friend's tag shows how many games you have won against each other. After six hours you can remind someone, and after three days you can remove them so the rest can carry on.
+
+**Notify me when it's my turn** sends a notification on phones and computers that support web push. On iPhone and iPad the game must first be added to the Home Screen, which starts with empty storage, so link the card there.
+
+**Link a device** shows a code that works once, for 15 minutes. Linked devices share the card, its friends and slow games, the bowler's look, ball and throwing settings, and their line on the leaderboard. Stats, achievements, unlocks and prizes of the bowler named on the card are added together. Other bowlers' stats stay on each device. There is no way to recover a card if every linked device is lost.
+
+On the device, `game/card.js` holds the card and talks to the server, `game/friends.js` is the corkboard and `game/slow.js` presents a slow game to the lane as a room. On the server, `server/club.js` keeps the cards and games, `server/turns.js` works out whose turn it is and `server/push.js` sends notifications. The server makes its own signing keys the first time it runs. Finished games are kept for two weeks and abandoned ones for a month. `sw.js` shows the notifications and does not cache anything.
 
 ## Choosing a ball
 
