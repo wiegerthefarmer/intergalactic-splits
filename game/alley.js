@@ -174,9 +174,10 @@ export function alley(canvas,context){
  function wear(look){
    if(sameLook(worn,look))return
    worn=look
-   for(const {g,knee} of arms)for(const [slot,build] of [[g,forearm],[knee,kneecap]]){
-     for(const old of [...slot.children]){slot.remove(old);old.geometry.dispose()}
-     slot.add(build(look,see))
+   for(const arm of arms){
+     for(const slot of [arm.g,arm.knee]){for(const old of slot.children)old.geometry.dispose();slot.clear()}
+     Object.assign(arm,forearm(look,see))
+     arm.g.add(arm.hand,arm.sleeve);arm.knee.add(kneecap(look,see))
    }
  }
  // The players as they look to each other: on the bench while waiting,
@@ -346,12 +347,12 @@ export function alley(canvas,context){
    widen(shift<0||!busy||Math.abs(left)<=pace?half-1:shift+Math.sign(left)*pace)
    ribbon(trace,replay?0:opacity,theme.cosmic);scatter()
    animate({title,bumpers,returnTime,sfx,order,shift,looking:look.active})
-   const q=replay?1:Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
+   const q=replay?1:Math.min(1,follow/.52),stroke=Math.sqrt(q),step=smooth(stroke),open=Math.max(0,(follow-.52)/.48)
    ball.children[0].material=material(replay?.skin??order[0])
    // The TV shows the actual bowler until the ball is on its way, then a
    // tracking camera. See director.js. Every angle uses the actual ball path.
    const filming=shot&&crew[current]?shot:null,approach=!!filming&&!filming.inset
-   const showHands=tv?0:smooth(q/.12)*(1-smooth((follow-.48)/.26))
+   const showHands=tv||replay?0:smooth((stroke-.25)/.1)*(1-smooth(open))
    see.opacity=showHands
    pose(current,moment,look.active,(away||filming)&&{offset,wind,follow,busy,z,granny},filming,offset)
    const resetting=resetPhase>=0
@@ -452,17 +453,18 @@ export function alley(canvas,context){
    cam.updateMatrixWorld()
    const t=body?.z??z
    const pos=v(body?.x??(gutter?ditch:path(z)),body?.y??(gutter?.08:.185+height),-distance(t))
-   const reach=Math.max(1.31,.81/aspect)
-   const grip=v(granny?0:hand*(Math.min(.32,aspect*.31)+wind*.14),(granny?-.235:-.226),-reach)
-   grip.y-=wind*.21
-   grip.z+=Math.sin(step*Math.PI)*.095;grip.z+=wind*.1
-   cam.localToWorld(grip)
-   // Rest on the approach while aiming. Lift into the throwing hand
-   // only once the swipe is complete, then roll off at the foul line.
-   const ready=v(offset,.185,granny?.74:.64)
-   ball.position.copy(ready)
-   if(!look.active)ball.position.lerp(grip,smooth(q/.15))
-   ball.position.lerp(pos,smooth(q))
+   // Rest on the approach while aiming. The throw lifts the ball, draws it
+   // back beside the bowler, then swings it through to meet the lane.
+   ball.position.copy(v(offset,.185,granny?.74:.64))
+   if(q>=1)ball.position.copy(pos)
+   else if(!look.active&&q>0){
+     const lift=smooth((stroke-.06)/.29),forward=smooth((stroke-.32)/.22),back=smooth((stroke-.5)/.26),land=Math.max(0,(stroke-.76)/.24)
+     const grip=v(granny?0:hand*(Math.min(.33,aspect*.38)+.13*back),-.13-.1*forward-(granny?.29:.43)*back-.055*wind,-Math.max(1.14,.72/aspect)-.34*forward+.59*back)
+     cam.localToWorld(grip)
+     grip.y=Math.max(.24,grip.y)
+     grip.x=mix(grip.x,pos.x,smooth(land));grip.y=mix(grip.y,pos.y,smooth(land));grip.z=mix(grip.z,pos.z,land*land)
+     ball.position.lerp(grip,lift)
+   }
    if(approach){
      const f=crew[current].f
      heldBall(f,hand,granny,ball.position)
@@ -478,17 +480,25 @@ export function alley(canvas,context){
    }
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&!moment&&(q===0||q>.9);ballShadow.scale.setScalar(Math.max(.3,1-height))
-   for(const {g,knee,sign} of arms){
+   for(const {g,knee,sign,hand:palm,sleeve,wrist,axis} of arms){
      g.visible=!look.active&&showHands>0&&(granny||sign===hand)
-     const open=Math.max(0,(follow-.52)/.48)
-     g.rotation.z=sign*(wind*.24-.08)
-     g.position.copy(ball.position)
-     g.position.z+=open*(1+distance(z))
-     g.position.x+=sign*open*.31
-     g.position.y+=open*.4
-     g.rotation.x=-.14-.78*step
-     knee.visible=!look.active&&granny&&showHands>0
-     knee.position.copy(cam.localToWorld(v(sign*Math.min(.64,aspect*.95),-.52-step*.24,-1.02)))
+     knee.visible=g.visible&&granny
+     if(!g.visible)continue
+     // The hand turns under the ball and lets go within arm's reach, just short
+     // of the foul line. The ball runs ahead while the hand rises. Following it
+     // any further would stretch the arm across the screen.
+     const turn=smooth((stroke-.48)/.49),freed=q<1?.34*Math.max(0,(stroke-.89)/.11):.34+.66*open,rise=1-(1-freed)**2
+     const reach=cam.position.z-1.3
+     g.position.copy(ball.position);g.position.z=Math.max(reach,g.position.z)
+     if(freed>0)g.position.lerp(v(offset+sign*(.2+(granny?.22:.2)*rise),.2+(granny?.6:.78)*rise,reach+.1*rise),smooth(freed/.3))
+     palm.rotation.set(-.2-.96*turn+.88*rise,.19*turn+.15*rise,(granny?.04:-.37)*(1-turn)-1.48*rise,'YXZ')
+     // The forearm runs from the wrist to an elbow just out of view. The
+     // group is mirrored for the left arm, so its x is too.
+     sleeve.position.copy(wrist).applyQuaternion(palm.quaternion)
+     const elbow=cam.localToWorld(v(sign*Math.min(.45,aspect*.59),-.67,-.44)).sub(g.position)
+     elbow.x*=sign
+     sleeve.quaternion.setFromUnitVectors(axis,elbow.sub(sleeve.position).normalize())
+     if(knee.visible)knee.position.copy(cam.localToWorld(v(sign*Math.min(.64,aspect*.95),-.52-step*.24,-1.02)))
    }
    const guided=!live&&!title&&!busy&&!look.active&&(!approach||filming.shot==='behind')
    target.visible=guided

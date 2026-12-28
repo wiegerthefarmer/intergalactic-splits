@@ -684,9 +684,10 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    dispose(){mesh.geometry.dispose();mesh.skeleton.dispose();for(const l of labels){l.geometry.dispose();l.material.map.dispose();l.material.dispose()}}}
 }
 
-// The arm the bowler sees while throwing. It cups a ball at the origin.
+// The arm the bowler sees while throwing. The hand cups a ball at the origin.
+// The sleeve starts at the wrist and points along `axis`, so each can turn alone.
 export function forearm(look,mat){
- const s=sculptor(26),c=colors(look),k=look.kind==='Skeleton'?.62:look.kind==='Yeti'?1.22:look.kind==='Woman'?.86:builds[look.build].arm>1.3?1.16:look.kind==='Alien'?.82:1
+ const s=sculptor(26),palm=sculptor(26),c=colors(look),k=look.kind==='Skeleton'?.62:look.kind==='Yeti'?1.22:look.kind==='Woman'?.86:builds[look.build].arm>1.3?1.16:look.kind==='Alien'?.82:1
  const wrist=new T.Vector3(.155,-.132,.075),elbow=new T.Vector3(.316,-.54,.59)
  const along=(t,out=0)=>{const p=wrist.clone().lerp(elbow,t);p.x+=out;return p.toArray()}
  const suit=look.top==='Space suit',long=longSleeves.includes(look.top)
@@ -695,7 +696,7 @@ export function forearm(look,mat){
  if(look.kind==='Skeleton'&&!long){s.tube([along(.1,.05),along(.6,.06),along(1.8,.06)],[.026,.022,.034],c.hide)}
  if(look.kind==='Robot'&&!long)for(let i=0;i<5;i++)s.tube([along(.34+i*.13),along(.38+i*.13)],[.088,.09],{color:shade(c.skin,-.35),gloss:1},{blunt:false})
  if(look.kind==='Cat'&&!long)for(let i=0;i<4;i++)s.tube([along(.4+i*.17),along(.45+i*.17)],[.077+i*.003,.078+i*.003],{color:shade(c.skin,-.45),pattern:patterns.fur},{blunt:false})
- s.orb(.146,-.103,.052,.069,.071,.105,glove);s.orb(.155,-.122,.06,.074,.063,.083,glove)
+ palm.orb(.146,-.103,.052,.069,.071,.105,glove);palm.orb(.155,-.122,.06,.074,.063,.083,glove)
  if(long){
    const sleeve=look.top==='Varsity'?{color:c.trim,gloss:.4}:c.cloth,fat=suit?.022:0
    s.tube([along(.4),along(1),along(1.95)],[.1+fat,.112+fat,.125+fat],sleeve,{blunt:false,steps:12})
@@ -716,12 +717,12 @@ export function forearm(look,mat){
  for(let i=0;i<4;i++){
    const z=.105-i*.042,r=(.0205-i*.001)*n
    const a=[.145,-.101,z],b=[.087,-.151,z],d=[.021+i*.009,-.186+z*z*2.65,z]
-   s.tube([a,[.122,-.133,z],b],[r+.004,r+.004],glove);s.tube([b,[.055,-.176+z*z*1.4,z],d],[r,r*.92],tips);s.orb(...b,r+.0045,r+.0045,r+.0045,under)
+   palm.tube([a,[.122,-.133,z],b],[r+.004,r+.004],glove);palm.tube([b,[.055,-.176+z*z*1.4,z],d],[r,r*.92],tips);palm.orb(...b,r+.0045,r+.0045,r+.0045,under)
  }
- s.tube([[.164,-.088,.098],[.158,-.06,.12],[.148,-.034,.134]],[.036*n,.033*n],glove);s.tube([[.148,-.034,.134],[.128,-.012,.151],[.103,.006,.163]],[.027*n,.025*n],tips)
- if(!suit&&look.kind!=='Skeleton'&&look.kind!=='Robot')s.orb(.106,.007,.183,.014,.017,.005,{color:shade(c.skin,.45),gloss:.9},{turn:[0,0,-.76]})
- const mesh=new T.Mesh(s.build(),mat)
- return mesh
+ palm.tube([[.164,-.088,.098],[.158,-.06,.12],[.148,-.034,.134]],[.036*n,.033*n],glove);palm.tube([[.148,-.034,.134],[.128,-.012,.151],[.103,.006,.163]],[.027*n,.025*n],tips)
+ if(!suit&&look.kind!=='Skeleton'&&look.kind!=='Robot')palm.orb(.106,.007,.183,.014,.017,.005,{color:shade(c.skin,.45),gloss:.9},{turn:[0,0,-.76]})
+ const sleeve=s.build();sleeve.translate(-wrist.x,-wrist.y,-wrist.z)
+ return {hand:new T.Mesh(palm.build(),mat),sleeve:new T.Mesh(sleeve,mat),wrist,axis:elbow.clone().sub(wrist).normalize()}
 }
 // The knee that comes into view in a two-handed roll.
 export function kneecap(look,mat){
