@@ -152,9 +152,10 @@ function render(){
  const qr=$('#memberQr');if(qr.dataset.link!==link()){drawCode(qr,link());qr.dataset.link=link()}
  $('#inviteLink').textContent=navigator.share?'Invite a friend':'Copy invite link'
  const buzz=buzzState()
+ $('#buzzHome').hidden=buzz!=='home'
  $('#buzzTest').hidden=buzz!=='on'
  $('#buzz').checked=buzz==='on';$('#buzz').disabled=['home','none','blocked'].includes(buzz)
- $('#buzzRow small').textContent={home:'On iPhone and iPad, tap Share, then Add to Home Screen. Open Neon Lanes from there and link this card.',none:'This browser can’t show notifications. Your turn also shows on the main menu.',blocked:'Notifications are blocked for this site. Allow them in your browser’s settings.'}[buzz]??''
+ $('#buzzRow small').textContent={home:'iPhone and iPad only allow this when Neon Lanes is on your Home Screen.',none:'This browser can’t show notifications. Your turn also shows on the main menu.',blocked:'Notifications are blocked for this site. Allow them in your browser’s settings.'}[buzz]??''
 }
 onClub(render)
 async function refresh(){
