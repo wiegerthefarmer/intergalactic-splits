@@ -22,7 +22,9 @@ export function shoeShelf(columns=7,rows=3){
 }
 // A dressing mirror with bulbs around it, facing +z, standing on the floor.
 export function mirror(w=1.3,h=2.5,size=512){
- const g=new T.Group(),glass=new Reflector(new T.PlaneGeometry(w,h),{color:0xd4d0dc,textureWidth:size,textureHeight:Math.round(size*h/w),clipBias:.002,multisample:0})
+ const g=new T.Group(),face=new T.PlaneGeometry(w,h)
+ // Size 0 is plain silver, for places where a real reflection costs too much.
+ const glass=!size?new T.Mesh(face,paint(0x8d93ad,{shininess:140,emissive:0x2a2d40})):new Reflector(face,{color:0xd4d0dc,textureWidth:size,textureHeight:Math.round(size*h/w),clipBias:.002,multisample:0})
  glass.position.set(0,h/2+.22,.05);g.add(glass)
  slab(g,paint(0x5d1522,{shininess:70}),0,h/2+.22,-.01,w+.3,h+.3,.09)
  const lit=new T.MeshBasicMaterial({color:0xffe7a8}),bulb=(x,y)=>{const b=new T.Mesh(bulbGeo,lit);b.position.set(x,y,.07);g.add(b)}

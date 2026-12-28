@@ -7,20 +7,13 @@ import {errand,errandBall} from './errand.js'
 import {act,deliver,soften,approachPose,heldBall} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {themes} from './themes.js'
+import {texture,shell,plate,lobby,laneSpacing,offset} from './lobby.js'
 import * as T from 'three'
 
 const mix=T.MathUtils.lerp, smooth=x=>T.MathUtils.smoothstep(x,0,1)
 const v=(...args)=>new T.Vector3(...args)
 const solid=color=>new T.MeshBasicMaterial({color})
 const enamel=(color,extra={})=>new T.MeshPhongMaterial({color,shininess:42,...extra})
-function texture(w,h,paint){
- const surface=document.createElement('canvas')
- surface.width=w;surface.height=h
- paint(surface.getContext('2d'),w,h)
- const tex=new T.CanvasTexture(surface)
- tex.colorSpace=T.SRGBColorSpace
- return tex
-}
 export const pinShape=around=>new T.LatheGeometry([[0,0],[.052,0],[.074,.019],[.113,.09],[.124,.14],[.122,.19],[.107,.234],[.077,.29],[.055,.341],[.05,.377],[.054,.409],[.073,.447],[.077,.478],[.069,.507],[.047,.535],[0,.549]].map(([x,y])=>new T.Vector2(x*.88,y*1.2-pinCenter)),around)
 export function alley(canvas,context){
  const renderer=new T.WebGLRenderer({canvas,context,antialias:true,alpha:false})
@@ -37,6 +30,7 @@ export function alley(canvas,context){
    const obj=mesh(sphere,mat,x,y,z,parent);obj.scale.set(w,h,d);return obj
  }
  const navy=enamel(0x18142c),dark=solid(0x0b081c),cyan=solid(0x56ffff),pink=solid(0xff50ae)
+ const plaster=enamel(0x4a2350,{shininess:30}),oak=enamel(0xa8693a,{shininess:30}),darkOak=enamel(0x5d3420,{shininess:30})
  const sky=new T.HemisphereLight(),lamps=[];scene.add(sky)
  for(const at of [[3,6,2],[-4,3,-3],[4,1,-4]]){
    const lamp=new T.DirectionalLight();lamp.position.set(...at);scene.add(lamp);lamps.push(lamp)
@@ -68,26 +62,9 @@ export function alley(canvas,context){
  }
  floor(0,5,34,10,0,.09)
  box(dark,0,-.2,-11,34,.05,22,deck)
- box(navy,0,6,-7,34,.3,36)
- // Side walls and the masking units at the back of the pin decks.
- for(const sign of [-1,1]){
-   box(navy,sign*13.2,2.9,-7,.22,6.3,33)
-   box(navy,sign*12.1,3.5,-22.75,2.25,5.4,.08)
-   for(let row=0;row<3;row++){
-     box(row===1?cyan:pink,sign*13.06,2.25+row*.2,-7,.05,.044,33)
-     box(row===1?cyan:pink,sign*12.1,2.25+row*.2,-22.68,2.25,.044,.05)
-   }
-   for(let n=0;n<8;n++){
-     box(dark,sign*13,3,-21+n*4,.34,6,.28)
-     box(cyan,sign*12.82,3.85,-21+n*4,.018,1.98,.06)
-   }
- }
+ shell(box,{plaster,navy,dark,oak,darkOak,cyan,pink})
  const mural=new T.MeshBasicMaterial(),signs=[]
  const wall=box(mural,0,3.52,-22.7,22,5.3,.08)
- box(dark,0,.43,-22.39,28,1.1,.12)
- box(dark,0,1.13,-21.7,33,.54,1.9)
- box(pink,0,1.42,-20.72,33,.04,.06)
- box(cyan,0,.87,-20.72,33,.024,.06)
  const pinGeo=pinShape(24)
  const stripes=texture(8,256,c=>{c.fillStyle='#fff';c.fillRect(0,0,8,256);c.fillStyle='#ff0025';for(const y of [83,108])c.fillRect(0,y,8,15)})
  // Blacklight makes the white glow softly. The stripes stay red.
@@ -113,29 +90,13 @@ export function alley(canvas,context){
  // Whatever stands beside the lane moves out when the lane widens.
  const outer=[],marks=[]
  let lane
- const laneSpacing=2.86
  for(let i=-4;i<=4;i++){
    const x=i*laneSpacing
    const board=floor(x,-10.8,2,21.6,i?2:1,i?.24:.42)
    if(i)outer.push([board,x]);else lane=board
-   box(dark,x,.006,0,2.84,.012,.095)
-   if(!i)box(cyan,x,.012,.06,2.8,.009,.018)
-   for(const sign of [-1,1]){
-     // Sideboards flank the end of the lane and continue into the pit.
-     box(navy,x+sign*1.29,.422,-20.91,.12,.9,2.83)
-     box(i?pink:cyan,x+sign*1.29,.878,-20.91,.115,.018,2.83)
-     box(navy,x+sign*1.35,.02,-10.8,.16,.17,21.6)
-     box(i?pink:cyan,x+sign*1.33,.113,-10.8,.03,.014,21.6)
-     box(navy,x+sign*1.13,-.13,-10.8,.27,.06,21.6)
-   }
-
    const sign=new T.MeshBasicMaterial();signs.push(sign)
    const plate=box(sign,x,1.14,-20.72,1.93,.46,.05)
    if(i)outer.push([plate,x])
-   for(let n=0;n<5;n++){
-     box(navy,x,5.52,3-n*5,.68,.2,4.7)
-     box(n%2?cyan:pink,x,5.4,3-n*5,.19,.05,4.4)
-   }
  }
  for(let i=-3;i<=3;i++){
    marks.push([oval(dark,i*.215,.005,1.64,.034,.004,.034),i*.215])
@@ -194,10 +155,23 @@ export function alley(canvas,context){
      arm.g.add(arm.hand,arm.sleeve);arm.knee.add(kneecap(look,see))
    }
  }
+ // The lobby behind the bowlers. It is only drawn when a camera can see it, and
+ // it is built once the first game is under way, so the start screen stays quick.
+ let lounge,opening,greeted,owner
+ async function furnish(){
+   await Promise.all(['600 40px sign','40px script'].map(f=>document.fonts.load(f)))
+   await new Promise(done=>setTimeout(done,400))
+   lounge=lobby({pinGeo:pinShape(16),mats:{plaster,oak,darkOak,cyan,pink},skin:material})
+   lounge.group.position.z=offset;lounge.widen(shift);scene.add(lounge.group)
+   // Get everything ready for the graphics chip now, not in the middle of a throw.
+   renderer.compile(scene,cam)
+   lounge.group.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)})
+ }
  // The players as they look to each other: on the bench while waiting,
  // and alone on the approach with something to celebrate.
  let crew=[],lastCrew=0
  function gather(players){
+   greeted=false;owner=players[0]?.name||'Player 1';opening??=furnish()
    for(const {f,shade} of crew){scene.remove(f.group);deck.remove(shade);f.dispose()}
    const fans=cast.filter(c=>!players.some(p=>sameLook(p.look,c.look))).slice(-2)
    crew=[...players,...fans.slice(0,Math.max(0,3-players.length))].map((p,i)=>{
@@ -255,7 +229,7 @@ export function alley(canvas,context){
  const {animate,pick,rails,fill,host,throwFor,laneOf}=populate({scene,box,oval,enamel,navy,dark,cyan,pink,extras,spacing:laneSpacing,contact,ball:{mesh:ball,material}})
  // Batch repeated architecture while leaving moving parts independent.
  const batches=[],home=o=>({o,x:o.position.x,w:o.scale.x})
- for(const material of [navy,dark,cyan,pink]){
+ for(const material of [navy,dark,cyan,pink,plaster,oak,darkOak]){
    const group=scene.children.filter(o=>o.geometry===cube&&o.material===material)
    const batch=new T.InstancedMesh(cube,material,group.length)
    batch.frustumCulled=false
@@ -280,6 +254,7 @@ export function alley(canvas,context){
    for(const [o,x] of outer)o.position.x=x+Math.sign(x)*shift
    for(const [o,x] of marks)o.position.x=x*(1+shift)
    wall.scale.x=22+2*shift
+   lounge?.widen(shift)
    lane.scale.x=2+2*shift;lane.material.uniforms.repeatUV.value.x=1+shift
  }
  // Dust, snow or embers drifting through the room.
@@ -308,7 +283,7 @@ export function alley(canvas,context){
    scene.background.set(theme.background)
    // The aiming line has to stand out from the wood.
    for(const mat of [guide,target.material])mat.color.set(theme.line??0xff1470)
-   navy.color.set(theme.body);dark.color.set(theme.dark);cyan.color.set(theme.glowA);pink.color.set(theme.glowB)
+   navy.color.set(theme.body);plaster.color.set(theme.plaster);dark.color.set(theme.dark);cyan.color.set(theme.glowA);pink.color.set(theme.glowB)
    sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]
    lamps.forEach((lamp,i)=>{lamp.color.set(theme.lamps[i][0]);lamp.intensity=theme.lamps[i][1]})
    const old=new Set([mural.map,...signs.map(m=>m.map),...floors.flat().map(m=>m.uniforms.wood.value)])
@@ -324,12 +299,7 @@ export function alley(canvas,context){
      uniforms.tint.value.set(theme.tints[kind])
    }))
    mural.map=texture(4096,1024,theme.wall)
-   const [back,halo,digits,chevrons]=theme.sign
-   signs.forEach((mat,i)=>mat.map=texture(512,128,c=>{
-     c.fillStyle=back;c.fillRect(0,0,512,128);c.font='italic 900 100px sans-serif';c.textAlign='center'
-     c.shadowColor=halo;c.shadowBlur=20;c.fillStyle=digits;c.fillText('0'+(i+1),256,101)
-     c.fillStyle=chevrons;c.font='bold 88px sans-serif';c.fillText('»',88,95);c.fillText('«',424,95)
-   }))
+   signs.forEach((mat,i)=>mat.map=texture(512,128,c=>plate(c,theme,i)))
    if(theme.motes){motes.material.color.set(theme.motes.color);motes.material.size=theme.motes.size}
  }
  const reflectionCam=cam.clone()
@@ -562,9 +532,22 @@ export function alley(canvas,context){
    reflectionCam.copy(cam)
    reflectionCam.position.y*=-1
    reflectionCam.rotation.x*=-1
+   if(lounge){
+     const seen=!title&&!!(look.active||look.blend||approach||moment||filming?.inset)
+     if(seen&&!lounge.group.parent)scene.add(lounge.group)
+     else if(!seen)lounge.group.removeFromParent()
+     if(seen){
+       lounge.animate(now/1000,pace/2.6)
+       if(!greeted&&(look.active||approach)){greeted=true;lounge.hang(owner)}
+     }
+   }
+   // The floor is too dull to show the furniture.
+   const furniture=!!lounge?.group.parent
+   if(furniture)lounge.group.visible=false
    deck.visible=false
    renderer.setRenderTarget(mirror);renderer.render(scene,reflectionCam)
    deck.visible=true
+   if(furniture)lounge.group.visible=true
    renderer.setRenderTarget(null);renderer.render(scene,cam)
    if(filming?.inset)cutIn(filming.box,crew[current].f)
  }
@@ -585,5 +568,5 @@ export function alley(canvas,context){
  }
  // Screen height of the foul line, which splits the ball from the lane.
  const foulLine=()=>(1-v(0,0,0).project(cam).y)/2*innerHeight
- return {host,throwFor,laneOf,resize,draw,dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
+ return {host,throwFor,laneOf,resize,draw,stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }
