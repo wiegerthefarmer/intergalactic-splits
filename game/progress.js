@@ -150,6 +150,16 @@ export function ranking(profiles,index){
  return profiles.map(p=>({name:p.name,...p.stats[index]})).filter(s=>s.games)
    .sort((a,b)=>b.best-a.best||b.sum/b.games-a.sum/a.games||a.name.localeCompare(b.name))
 }
+// Loose plastic letters, each set a little crooked the way a hand leaves them.
+function letters(text){
+ const el=node('span','','letters');el.setAttribute('aria-hidden','true')
+ el.append(...Array.from(String(text).toUpperCase(),(c,i)=>{
+   const l=node('i',c),n=(c.codePointAt(0)*31+i*47)%11-5
+   l.style.transform='translateY('+(n*7%5)*.16+'px) rotate('+n*.28+'deg)'
+   return l
+ }))
+ return el
+}
 export function openProgress(names,mode=modes[0],start){
  const modal=$('#career'),data=read(),selector=$('#profileName')
  const profiles=[...data.profiles]
@@ -172,29 +182,36 @@ export function openProgress(names,mode=modes[0],start){
  function renderBoard(){
    const here=ranking(data.profiles,active),rows=local?here:online?.[active].top??[],known=local||online
    const total=local?data.profiles.reduce((n,p)=>n+p.stats.reduce((m,s)=>m+s.games,0),0):online?.reduce((n,m)=>n+m.games,0)
-   const games=local?here.reduce((n,s)=>n+s.games,0):online?.[active].games
-   show([['Games, all modes',total],[modes[active].name+' games',games],['Bowlers',local?here.length:online?.[active].bowlers]].map(([label,n])=>[label,known?n.toLocaleString():'–']))
-   Array.from($('#scopes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(local===!!i)))
+   const bowlers=local?here.length:online?.[active].bowlers
+   for(const [id,on] of [['#signModes',active],['#scopes',+local]])Array.from($(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(on===i)))
    $('#shareScores').checked=sharing()
+   $('#signMode').replaceChildren(letters(modes[active].name))
    $('#ranks').replaceChildren(...rows.map((s,i)=>{
      // Equal best scores share a place.
      const place=rows.findIndex(o=>o.best===s.best)+1
-     const li=node('li',''),b=node(local?'button':'div','',s.you?'you':''),who=node('span','')
-     who.append(node('strong',s.name+(s.you?' (you)':'')),node('small',s.games+(s.games===1?' game':' games')+' · average '+(s.sum/s.games).toFixed(1)))
-     b.append(node('b',place),who,node('em',s.best))
-     if(local)b.setAttribute('aria-label',place+', '+s.name+', best '+s.best+', '+s.games+' games. Show stats')
-     if(local)b.onclick=()=>{
-       selector.selectedIndex=profiles.findIndex(p=>p.name===s.name)
-       board=false;render();$('#views').children[0].focus()
-     }
-     li.append(b);return li
+     const li=node('li',''),row=node(local?'button':'div','',s.you?'you':'')
+     row.append(...[place,s.name,s.games,Math.round(s.sum/s.games),s.best].map(letters))
+     const said=place+', '+s.name+(s.you?' (you)':'')+', high game '+s.best+', average '+Math.round(s.sum/s.games)+', '+s.games+(s.games===1?' game':' games')
+     if(local){
+       row.setAttribute('aria-label',said+'. Show stats')
+       row.onclick=()=>{
+         selector.selectedIndex=profiles.findIndex(p=>p.name===s.name)
+         board=false;render();$('#views').children[0].focus()
+       }
+     }else li.append(node('span',said,'spoken'))
+     li.append(row);return li
    }))
-   if(!rows.length)$('#ranks').append(node('li',known?'Nobody has finished a '+modes[active].name+' game here yet.':failed?'The online leaderboard can’t be reached right now.':'Loading scores…'))
-   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'Ranked by best score. Counts every game finished on this device.':'Top 50 by best score. Counts games finished since the online leaderboard opened. A bowler who plays on two devices is listed twice.'
+   if(!rows.length)$('#ranks').append(...(known?['No scores yet','Be the first']:failed?['Sign is offline','Try again later']:['Loading']).map(line=>{
+     const li=node('li','','notice');li.append(node('span',line,'spoken'),letters(line));return li
+   }))
+   // A real board has empty rails waiting for more names.
+   for(let i=$('#ranks').children.length;i<8;i++){const li=node('li','');li.setAttribute('aria-hidden','true');$('#ranks').append(li)}
+   $('#signTotal').replaceChildren(node('span',known?total+' games bowled in all modes, '+bowlers+(bowlers===1?' bowler in ':' bowlers in ')+modes[active].name:'','spoken'),letters('Games bowled'),letters(known?total.toLocaleString('en'):'-'))
+   $('#signNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.':'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. A bowler who plays on two devices is listed twice.'
  }
  function render(){
    modal.classList.toggle('ranked',board)
-   $('#careerTitle').textContent=board?'Leaderboard':'My stats'
+   modal.setAttribute('aria-labelledby',board?'neonSign':'careerTitle')
    Array.from($('#views').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(board===!!i)))
    Array.from($('#statModes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
    if(board){renderBoard();return}
@@ -223,7 +240,7 @@ export function openProgress(names,mode=modes[0],start){
    }))
    $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':'Completed games on this device. Use a different name for each bowler. Dailies count across all modes.'
  }
- $('#statModes').replaceChildren(...modes.map(({name},i)=>{
+ for(const id of ['#statModes','#signModes'])$(id).replaceChildren(...modes.map(({name},i)=>{
    const b=node('button',name)
    b.onclick=()=>{active=i;render()}
    return b
@@ -240,7 +257,8 @@ export function openProgress(names,mode=modes[0],start){
  }))
  $('#shareScores').onchange=async e=>{await share(e.target.checked);if(board)load()}
  selector.onchange=render
- $('#careerClose').onclick=()=>modal.close()
+ $('#careerClose').onclick=$('#signClose').onclick=()=>modal.close()
+ $('#signStats').onclick=()=>{board=false;render();$('#views').children[0].focus()}
  render()
  modal.showModal();modal.scrollTop=0
  const refresh=setInterval(()=>{if(+modal.dataset.day!==today())render()},30000)
