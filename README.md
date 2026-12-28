@@ -39,7 +39,7 @@ With a game controller, push the left stick sideways to move, then press **A** a
 
 ## Stats and daily challenges
 
-Choose **Stats & daily challenge** on the title screen. The **Leaderboard** tab is a lit letter board. It ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share scores from this device online** is switched off, which also removes the scores already sent. The **Bowler** tab shows one bowler's games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
+Choose **Stats & daily challenge** on the title screen. The **Leaderboard** button turns to the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share scores from this device online** is switched off, which also removes the scores already sent. The first board shows one bowler's games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
 
 Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
