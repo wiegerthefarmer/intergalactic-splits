@@ -2,7 +2,8 @@ import {dressBall} from './glass.js'
 import * as T from 'three'
 import {vinyl} from './sculpt.js'
 import {figure} from './figure.js'
-import {act,deliver,soften} from './moves.js'
+import {act,deliver,soften,heldBall,paces,walk as strolls} from './moves.js'
+const clamp=x=>T.MathUtils.clamp(x,0,1)
 import {cast,sameLook} from './looks.js'
 import {impact,freshRack,pinCenter} from './physics.js'
 import {tagFor} from './nametag.js'
@@ -76,17 +77,17 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      }
      // Walk up and throw, watch the pins, then turn around and walk back.
      const walk=smooth((phase-.6)/2.4),back=smooth((phase-6.5)/2.3),place=walk-back
-     const crouch=smooth((phase-2.25)/.75)-smooth((phase-3.5)/1.1)
-     const stride=Math.sin(place*tau*2)*.41,at=live?1.95-1.3*place:3.23-2.58*place
+     const length=live?1.3:2.58,at=.65+length*(1-place)
      if(guest){
-       const {group:body}=guest,moving=phase>.6&&phase<4.7||phase>6.5&&phase<8.8
+       const {group:body}=guest,moving=phase>.6&&phase<4.95||phase>6.5&&phase<8.8
        body.position.set(x-.31,0,at)
        body.rotation.y=Math.PI*(1-smooth((phase-6.1)/.5)+smooth((phase-8.8)/.6))
-       if(moving)deliver(guest,{stride:phase>6?-stride:stride,crouch,back:smooth((phase-1.5)/.85),through:smooth((phase-2.5)/.95),recover:smooth((phase-3.6)/1),t:time,seed:index})
+       if(moving&&phase>6)strolls(guest,paces(guest,length,back,length/1.7),time,{seed:index})
+       else if(moving)deliver(guest,{p:clamp((phase-.8)/2.2),finish:clamp((phase-3)/.42),recover:smooth((phase-4.1)/.85),gone:length*walk,length,t:time,seed:index})
        else{
          const down=pins.filter(p=>p.down).length,since=phase-hitTime-.5
          const mood=live?live.shot?.mark?guest.look.move:live.shot&&!live.shot.n?'Gutter':'idle':down===10?guest.look.move:down<4?'Gutter':'idle'
-         act(guest,since>0&&phase<6.1?mood:'idle',since>0&&phase<6.1?since:time,{seed:index})
+         act(guest,since>0&&phase<6.1?mood:'idle',since>0&&phase<6.1?since:time,{seed:index,ball:phase<=.6})
        }
        soften(guest,Math.min(.05,time-before))
      }
@@ -94,7 +95,7 @@ export function populate({scene,box,oval:shape,enamel,navy,dark,cyan,pink,extras
      shadow.position.set(x-.31,.01,at)
      const flying=phase>=3
      if(!flying){
-       if(guest){projectile.position.set(guest.grip[0],guest.grip[1]-.12,guest.grip[2]+.03);guest.bone.elbowR.localToWorld(projectile.position)}
+       if(guest){heldBall(guest,1,false,projectile.position)}
        else projectile.position.set(x,.8,at)
        if(stroll&&guest)scene.worldToLocal(projectile.position)
        projectile.position.lerp(new T.Vector3(x,.185,0),smooth((phase-2.76)/.24))

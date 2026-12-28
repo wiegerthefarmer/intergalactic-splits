@@ -5,13 +5,15 @@ import {skins,holes,paintSkin} from './skins.js'
 import {populate} from './neighbors.js'
 import {figure,forearm,kneecap,seeThrough,wristAt} from './figure.js'
 import {errand,errandBall} from './errand.js'
-import {act,deliver,soften,approachPose,heldBall} from './moves.js'
+import {act,deliver,soften,approachPose,heldBall,covered} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {themes} from './themes.js'
 import {texture,shell,plate,lobby,laneSpacing,offset} from './lobby.js'
 import * as T from 'three'
 
 const mix=T.MathUtils.lerp, smooth=x=>T.MathUtils.smoothstep(x,0,1)
+// How far behind the slide the TV bowler starts: room for four steps.
+const runUp=2
 const v=(...args)=>new T.Vector3(...args)
 const solid=color=>new T.MeshBasicMaterial({color})
 const enamel=(color,extra={})=>new T.MeshPhongMaterial({color,shininess:42,...extra})
@@ -197,13 +199,13 @@ export function alley(canvas,context){
        }
      }else if(mine){
        // The bowler on another phone, seen from behind.
-       const {offset,wind,follow,busy,z}=bowling,k=smooth(follow/.52)
+       const {offset,follow,busy,z}=bowling,k=smooth(follow/.52)
        f.group.position.set(offset-hand*.3,0,1.05-.55*k);f.group.rotation.y=Math.PI
        if(shot){
-         f.group.position.set(offset-(bowling.granny?0:hand*f.reach),0,bowling.granny?.78:1.55-k)
-         if(shot.mood)act(f,shot.mood,shot.t,{seed:i,hand,lean:shot.lean})
-         else approachPose(f,{...bowling,t:now,seed:i,hand})
-       }else if(busy)deliver(f,{stride:.25*Math.sin(k*Math.PI),crouch:k*(1-smooth((z-7)/5)),back:wind,through:smooth((follow-.3)/.5),recover:smooth((z-7)/5),t:now,seed:i})
+         f.group.position.set(offset-(bowling.granny?0:hand*f.reach),0,bowling.granny?.78:.55+runUp*(1-covered(Math.sqrt(Math.min(1,follow/.52)))))
+         if(shot.mood)act(f,shot.mood,shot.t,{seed:i,hand,lean:shot.lean,granny:bowling.granny})
+         else approachPose(f,{...bowling,length:runUp,t:now,seed:i,hand})
+       }else if(busy)deliver(f,{p:Math.sqrt(Math.min(1,follow/.52)),finish:Math.max(0,(follow-.52)/.48),recover:smooth((z-7)/5),gone:.55*k,length:.55,t:now,seed:i,hand})
        else act(f,'idle',now,{seed:i,hand})
      }else{
        f.group.position.set([-.85,0,.85][spot-1],0,7.88+f.hip*.42);f.group.rotation.y=Math.PI+[-.12,0,.12][spot-1]
@@ -376,7 +378,7 @@ export function alley(canvas,context){
    }
    if(approach){
      const side=granny?-1.6:hand*1.05,tall=aspect<.85
-     const {position}=crew[current].f.group,at=still?v(position.x,0,granny?.78:1.1):position,size=Math.max(1,crew[current].f.height/2.45)
+     const {position}=crew[current].f.group,at=still?v(position.x,0,granny?.78:1.4):position,size=Math.max(1,crew[current].f.height/2.45)
      if(filming.shot==='front'){
        cam.position.set(at.x-hand*.95,1.25,at.z-(tall?5.4:4.5)*size);cam.fov=tall?50:42
        cam.lookAt(at.x,1.42*size,at.z)

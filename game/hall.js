@@ -2,7 +2,7 @@
 // and balls in the pro shop, and play the claw machine.
 import * as T from 'three'
 import {figure} from './figure.js'
-import {act,walk,soften} from './moves.js'
+import {act,walk,soften,cycleOf} from './moves.js'
 import {people,characters} from './looks.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
@@ -85,7 +85,7 @@ function makeHall(){
  const targets=spots.map(s=>{const m=new T.Mesh(cube,new T.MeshBasicMaterial());const [x,y,z,w,h,d]=s.hit;m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrixWorld();m.spot=s;return m})
  const marker=mesh(new T.RingGeometry(.16,.24,32),new T.MeshBasicMaterial({color:0xffe04a,transparent:true,opacity:.9,depthWrite:false}),0,.02,0);marker.rotation.x=-Math.PI/2
  const shade=mesh(new T.CircleGeometry(.42,32),new T.MeshBasicMaterial({color:0x05030f,transparent:true,opacity:.45,depthWrite:false}),0,.012,0);shade.rotation.x=-Math.PI/2
- let me,player,call,lean=0,running=false,last=0,x=-1.85,z=3.2,heading=Math.PI,yaw=Math.PI,pitch=0,goal=null,stride=0,pace=0,playing=false,view=0,seen=null,near=null,drag=null,looked=false,stuck=0
+ let me,player,call,lean=0,running=false,last=0,x=-1.85,z=3.2,heading=Math.PI,yaw=Math.PI,pitch=0,goal=null,stride=.3,pace=0,brisk=0,playing=false,view=0,seen=null,near=null,drag=null,looked=false,stuck=0
  const keys=new Set(),pad=[0,0,0]
  function dress(){
    if(me){scene.remove(me.group);me.dispose()}
@@ -180,7 +180,7 @@ function makeHall(){
      const by=dt*4.4,nx=x+vx*by,nz=z+vz*by,ox=x,oz=z
      if(!blocked(nx,z))x=nx
      if(!blocked(x,nz))z=nz
-     const went=Math.hypot(x-ox,z-oz);stuck=went<by*size*.3?stuck+dt:0;stride+=went*4.6
+     const went=Math.hypot(x-ox,z-oz);stuck=went<by*size*.3?stuck+dt:0;stride+=went/cycleOf(me,brisk=size*4.4)
      heading=turnTo(heading,Math.atan2(vx,vz),Math.min(1,dt*11))
      if(goal||ay<=0)yaw=turnTo(yaw,heading,Math.min(1,dt*(goal?2:.9)))
    }else if(near&&!drag&&!looked)yaw=turnTo(yaw,Math.atan2(near.face[0]-x,near.face[1]-z),Math.min(1,dt*2.4))
@@ -222,7 +222,7 @@ function makeHall(){
  }
  function tick(dt,t){
    move(dt)
-   if(pace>.06)walk(me,Math.sin(stride)*.42*pace,t,{hand:player.hand});else act(me,'idle',t,{hand:player.hand})
+   if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand});else act(me,'idle',t,{hand:player.hand})
    soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading;me.group.visible=view<.5
    shade.position.set(x,.012,z);shade.visible=me.group.visible
    animate(t,dt)

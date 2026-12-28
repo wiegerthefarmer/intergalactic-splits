@@ -10,7 +10,7 @@ const shade=(hex,by)=>{
  return '#'+(by<0?c.lerp(new T.Color('#180a26'),-by):c.lerp(new T.Color('#ffffff'),by)).getHexString()
 }
 const white='#fffaf0',ink='#17131f',gum='#7c1f33'
-const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor']
+const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor','spine','neck','clavR','clavL','wristR','wristL','toeR','toeL']
 const id=Object.fromEntries(names.map((n,i)=>[n,i]))
 const builds={
  Classic:{leg:.8,wide:1,belly:0,arm:1,head:1,tall:1,shoulder:1},
@@ -488,23 +488,30 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const crown=rounded(skulls[look.kind],5).at(-1)[0]
  const headY=neck+(grown?.485:.40-(look.kind==='Pin'?0:look.kind==='Pumpkin'||look.kind==='Cat'?.05:.0))*B.head
  // Joints in the rest pose, arms straight down.
- const at={hips:[0,hip,0],chest:[0,hip+.14*tall,0],head:[0,neck,0],eyes:[0,headY+(grown?0:.03*B.head),0],mouth:[0,headY-(grown?.225:.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W]}
+ const at={hips:[0,hip,0],spine:[0,hip+.08*tall,0],chest:[0,hip+.26*tall,0],neck:[0,neck-.03,0],head:[0,neck+(grown?.12:.05),0],eyes:[0,headY+(grown?0:.03*B.head),0],mouth:[0,headY-(grown?.225:.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W]}
  for(const [side,x] of [['R',-1],['L',1]]){
    at['arm'+side]=[x*shoulderX,shoulderY,0];at['elbow'+side]=[x*shoulderX,elbow,0]
-   at['leg'+side]=[x*legX,hip-.05,0];at['knee'+side]=[x*legX,knee,0];at['ankle'+side]=[x*legX,ankle,0]
+   at['clav'+side]=[x*.05*W,shoulderY-.01,0];at['wrist'+side]=[x*shoulderX,wrist,0]
+   at['leg'+side]=[x*legX,hip-.05,0];at['knee'+side]=[x*legX,knee,0];at['ankle'+side]=[x*legX,ankle,0];at['toe'+side]=[x*legX,.03,.11]
  }
  const top=look.top,b=B.belly
  // Torso under the clothes, then the clothes a little outside it.
  const shape=her?[1.1,1.09,.87,.93,.95,.93,1]:grown?[.97,.97,.95,1,1,1,1]:0,bust=her?.022:0
  const trunk=grow=>rounded([[hip-.1,.19*W+grow,.15*W+grow,0,2.3],[hip,.222*W+grow,.17*W+grow+b*.4,b*.3,2.3],[hip+.15*tall,.217*W+grow+b*.5,.172*W+grow+b*.75,b*.7,2.3],[hip+.33*tall,.238*W*mix(1,B.shoulder,.6)+grow+b*.12,.178*W+grow+b*.3,b*.2,2.4],[neck-.16*tall,.262*W*B.shoulder+grow,.162*W+grow,0,2.4],[neck-.08*tall,.248*W*B.shoulder+grow,.14*W+grow,0,2.2],[neck-.02*tall,.125*W+grow,.1*W+grow],[neck+.015,.08+grow*.4,.08+grow*.4]].map(([y,w,d,z,p],i)=>shape&&i<7?[y,w*shape[i],d*(i===3||i===4?1+bust*4:her&&i<2?1.05:1),(z??0)+(i===3?bust*.8:i===4?bust*.7:0),p]:[y,w,d,z,p]),5)
- const bend=(x,y)=>{const t=smooth(y,hip+.02,hip+.25*tall);return [[id.hips,1-t],[id.chest,t]]}
+ // The back curves over three joints, and each shoulder carries its side of the chest.
+ const bend=(x,y)=>{
+   const low=smooth(y,hip-.03*tall,hip+.13*tall),high=smooth(y,hip+.17*tall,hip+.31*tall)
+   const lift=.85*smooth(Math.abs(x),.09*W,.25*W)*smooth(y,shoulderY-.17*tall,shoulderY-.01)
+   return [[id.hips,1-low],[id.spine,low*(1-high)],[id.chest,low*high*(1-lift)],[x<0?id.clavR:id.clavL,low*high*lift]]
+ }
+ const throat=(x,y)=>{const t=smooth(y,neck-.05,neck+.01),u=smooth(y,neck+.03,neck+(grown?.13:.09));return [[id.chest,1-t],[id.neck,t*(1-u)],[id.head,t*u]]}
  const thick=top==='Space suit'?.052:top==='Hoodie'||top==='Varsity'?.034:grown&&top!=='Sweater'?.016:.022
  const shirt=trunk(thick),hem=top==='Bowling shirt'||top==='Tuxedo'?hip-.12:hip-.045,worn=shirt.filter(r=>r[0]>=hem)
  const bare=look.kind==='Skeleton'?{...c.hide}:c.hide
 
  // Legs.
  const kneeBend=(k,side)=>(x,y)=>{const t=smooth(y,knee-.08,knee+.08);return [[k,1-t],[id['leg'+side],t]]}
- s.joint(id.hips);s.loft(trunk(.012).filter(r=>r[0]<hip+.08),c.pants)
+ s.joint(bend);s.loft(trunk(.012).filter(r=>r[0]<hip+.08),c.pants)
  const cut=look.bottom,skirt=cut==='Skirt',bareLegs=cut==='Shorts'||skirt
  for(const [side,x] of [['R',-1],['L',1]]){
    const lx=x*legX,leg=id['leg'+side],shin=id['knee'+side],k=(thin[look.kind]??1)*Math.min(1.12,B.arm)
@@ -524,7 +531,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    if(cut!=='Shorts'&&!skirt&&(top==='Tracksuit'||top==='Tuxedo'))s.tube([[lx+x*.118*W,hip-.08,0],[lx+x*.1*W,knee,.006],[lx+x*(cut==='Flares'?.165:.092*Math.max(1,W*.95)),.1,0]],[.013,.013],top==='Tracksuit'?c.glow:c.edge,{flat:2.2})
    if(top==='Space suit'&&!bareLegs)for(const y of [knee+.09,knee-.07])s.tube([[lx,y+.022,0],[lx,y-.022,0]],[.118*W,.118*W],c.edge,{blunt:false})
    // Rental shoes: a different color on each half.
-   s.joint(id['ankle'+side])
+   s.joint((x,y,z)=>{const t=smooth(z,.075,.145);return [[id['ankle'+side],1-t],[id['toe'+side],t]]})
    const o=lx+x*.012,big=look.kind==='Yeti'?1.2:her?.84:grown?.94:1,foot=(y,grow,z=0)=>[y,(.078+grow)*big,(.148+grow)*big,.052+z,2.7]
    s.loft([foot(.002,-.004),foot(.012,.009),foot(.036,.009),foot(.044,0)].map(r=>r),{color:'#f2e4cb'},{segs:22,swell:(a,y,v)=>{v[0]+=o;return 0}})
    const shoe=(paint,z,rz,h)=>s.orb(o,.05,z,.074*big,h*big,rz*big,paint,{segs:18,to:Math.PI/2})
@@ -534,7 +541,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }
  if(skirt){
    const y0=hip+.06,y1=knee+.03
-   s.joint((x,y)=>{const t=.75*smooth(-y,-hip+.06,-y1)*Math.min(1,Math.abs(x)/(.24*W));return [[id.hips,1-t],[x<0?id.legR:id.legL,t]]})
+   // The cloth goes with whichever thigh is under it, with some slack.
+   s.joint((x,y,z)=>{const t=mix(.5,.8,smooth(z,-.1,.1))*smooth(-y,-hip-.02,.13-hip),u=smooth(x,-.07*W,.07*W);return [[id.hips,1-t],[id.legR,t*(1-u)],[id.legL,t*u]]})
    s.sheet(8,56,(v,u)=>{const a=(u-.5)*Math.PI*2,fold=1+.055*v*Math.cos(a*12),q=v**.7;return [Math.sin(a)*mix(.235*W+b*.4,.36*W+b*.3,q)*fold,mix(y0,y1,v),b*.3+Math.cos(a)*mix(.185*W+b*.5,.32*W+b*.4,q)*fold]},c.pants,{wrap:true})
    s.sheet(1,56,(v,u)=>{const a=(u-.5)*Math.PI*2,fold=1.012+.055*Math.cos(a*12);return [Math.sin(a)*(.36*W+b*.3)*fold,y1+v*.03,b*.3+Math.cos(a)*(.32*W+b*.4)*fold]},c.edge,{wrap:true})
  }
@@ -555,7 +563,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }else{
    const cover=top==='Overalls'?{color:c.main,tone:c.trim,gloss:.1,pattern:patterns[look.pattern]}:top==='Space suit'?{...cloth,gloss:.45}:cloth
    s.loft(worn,cover,{segs:40,hem})
-   s.joint(id.chest);s.tube([[0,neck-.05,0],[0,neck+(grown?.13:.09),.01]],grown?her?[.074,.063]:[.09,.08]:[.085,.082],look.kind==='Pin'?{color:'#e6202f',gloss:.6}:bare)
+   s.joint(throat);s.tube([[0,neck-.05,0],[0,neck+(grown?.13:.09),.01]],grown?her?[.074,.063]:[.09,.08]:[.085,.082],look.kind==='Pin'?{color:'#e6202f',gloss:.6}:bare)
  }
  s.joint(bend)
  const placket=(paint,buttons)=>{patch(-.017,.017,up(hem+.01),up(neck-.09*tall),paint,{lift:.004,cols:2,rows:14});for(let i=0;i<4;i++){const y=mix(hem+.07,neck-.17*tall,i/3);s.orb(0,y,front(shirt,0,y)+.006,.0135,.0135,.007,buttons,{segs:8})}}
@@ -623,6 +631,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    patch(-.095*W,.0,up(mid-.06*tall),up(mid+.04*tall),{color:'#0c1020',gloss:1},{lift:.028});patch(-.085*W,-.01,v=>mid-.02*tall+.018*Math.sin(v*150)-.006,v=>mid-.02*tall+.018*Math.sin(v*150)+.006,c.glow,{lift:.033,cols:24,rows:1})
    for(let i=0;i<3;i++)s.orb(.055*W,mid+(.03-i*.045)*tall,front(shirt,.055*W,mid)+.03,.016,.016,.012,{color:['#ff3b5c','#ffd23b','#46e08a'][i],glow:.8},{segs:8})
    ringed(hip+.04,.035,.008,c.edge)
+   s.joint(id.chest)
    s.loft([[mid-.16*tall,.15*W,.07],[mid-.14*tall,.17*W,.09],[neck-.16*tall,.17*W,.09],[neck-.13*tall,.15*W,.07]].map(([y,w,d])=>[y,w,d,-.21*W-.03,4]),{color:'#e9edf5',gloss:.8})
  }
 
@@ -630,7 +639,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const long=longSleeves.includes(top),sleeve=top==='Varsity'?{color:c.trim,gloss:.4}:cloth
  for(const [side,x] of [['R',-1],['L',1]]){
    const ax=x*shoulderX,arm=id['arm'+side],fore=id['elbow'+side]
-   s.joint((px,y)=>{const t=smooth(y,elbow-.07,elbow+.07);return [[fore,1-t],[arm,t]]})
+   s.joint((px,y)=>{const t=smooth(y,elbow-.07,elbow+.07),u=smooth(y,wrist-.02,wrist+.05);return [[fore,(1-t)*u],[arm,t],[id['wrist'+side],(1-t)*(1-u)]]})
    const r=.064*A,puff=top==='Space suit'?.034:top==='Hoodie'?.02:.014
    if(look.kind==='Skeleton'&&!long){s.orb(ax,shoulderY,0,.06,.06,.06,bare);s.tube([[ax,shoulderY,0],[ax,elbow,0]],[.036,.028,.036],bare,{steps:8});s.orb(ax,elbow,0,.045,.045,.045,bare);for(const q of [-1,1])s.tube([[ax+q*.02,elbow,0],[ax+q*.018,wrist,0]],[.02,.014,.019],bare)}
    else s.tube([[ax,shoulderY,0],[ax,elbow,0],[ax,wrist,0]],B.arm>1.3?[r*1.35,r*1.4,r*.95,r*1.12,r*.8]:[r*1.12,r*1.02,r*.92,r*.94,r*.78],bare,{steps:14})
@@ -651,7 +660,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
      // A studded wristband.
      s.tube([[ax,wrist+.09,0],[ax,wrist+.045,0]],[r*1.05,r*1.02],c.dark,{blunt:false});for(let i=0;i<6;i++){const a=i/6*Math.PI*2;s.tube([[ax+Math.cos(a)*r,wrist+.067,Math.sin(a)*r],[ax+Math.cos(a)*(r+.034),wrist+.067,Math.sin(a)*(r+.034)]],[.013,.002],{color:'#dfe5f2',gloss:1.5},{segs:6})}
    }
-   s.joint(fore);hand(s,c,look,ax,wrist-.045,0,x,Math.max(.95,Math.min(1.3,B.arm*(look.kind==='Yeti'?1.18:1.06))),(side==='R')===(throws>0))
+   s.joint(id['wrist'+side]);hand(s,c,look,ax,wrist-.045,0,x,Math.max(.95,Math.min(1.3,B.arm*(look.kind==='Yeti'?1.18:1.06))),(side==='R')===(throws>0))
  }
  if(look.kind==='Cat'){s.joint(id.tail);s.tube([[0,hip-.02,-.16*W-b*.3],[.03,hip-.12,-.36],[.12,hip+.02,-.5],[.1,hip+.24,-.5],[.02,hip+.32,-.42]],[.05,.052,.05,.05,.045],c.hide,{steps:28});s.orb(.02,hip+.33,-.415,.052,.06,.052,{color:shade(c.skin,.62)})}
 
@@ -659,7 +668,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  headOf(s,look,c,crown)
 
  const bones=names.map(n=>{const o=new T.Bone();o.name=n;return o}),bone=Object.fromEntries(bones.map(o=>[o.name,o]))
- const parent={chest:'hips',head:'chest',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',armR:'chest',armL:'chest',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
+ const parent={spine:'hips',chest:'spine',neck:'chest',head:'neck',clavR:'chest',clavL:'chest',wristR:'elbowR',wristL:'elbowL',toeR:'ankleR',toeL:'ankleL',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',armR:'clavR',armL:'clavL',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
  const rest={}
  for(const n of names){
    const from=parent[n]?at[parent[n]]:[0,0,0]
@@ -680,9 +689,9 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    if(top==='Varsity')label(name[0].toUpperCase(),{y:mid+.03*tall,x:.115*W,wide:.13*W,tall:.13*W,ink:c.trim,halo:white})
  }
  return {group,mesh,bone,rest,look,
-   height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,
-   // Where a held ball sits, in the forearm's space.
-   grip:[0,-(lower+.24),.03],
+   height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,chestY:shoulderY,
+   // Where a held ball sits, in the wrist's space.
+   grip:[0,-.24,.03],
    dispose(){mesh.geometry.dispose();mesh.skeleton.dispose();for(const l of labels){l.geometry.dispose();l.material.map.dispose();l.material.dispose()}}}
 }
 

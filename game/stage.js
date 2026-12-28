@@ -2,7 +2,7 @@ import {dressBall} from './glass.js'
 // The small 3D stage on the start screen, and the pictures of bowlers in menus.
 import * as T from 'three'
 import {figure} from './figure.js'
-import {act,soften} from './moves.js'
+import {act,soften,heldBall} from './moves.js'
 import {skins,paintSkin} from './skins.js'
 import {fittingRoom} from './shop.js'
 
@@ -132,8 +132,7 @@ function makeStage(){
        if(!drag&&!still){turn+=spin*dt;spin*=Math.exp(-2.5*dt);if(Math.abs(spin)<.05)turn+=(-.35-turn)*Math.min(1,dt*(dancing?4:.6))}
        f.group.rotation.y=turn
        ball.visible=!dancing
-       const s=hand>0?'R':'L'
-       ball.position.set(f.grip[0],f.grip[1]+.02,f.grip[2]+.2);f.bone['elbow'+s].localToWorld(ball.position);ball.rotation.set(.3,turn,0)
+       heldBall(f,hand,false,ball.position);ball.rotation.set(.3,turn,0)
      }else if(mode==='crew'){
        const age=t-since-.8,turnTime=4.4,up=age>=0&&Math.floor(age/turnTime)%people.length===i
        act(f,up&&!still?f.look.move:'idle',up&&!still?age%turnTime:t+i*1.7,{seed:i});soften(f,dt)

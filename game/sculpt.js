@@ -53,8 +53,8 @@ export function sculptor(segments=24,detail=1){
      position.push(p.x,p.y,p.z);normal.push(n.x,n.y,n.z)
      color.push(...c);tone.push(...t);finish.push(paint.gloss??.18,paint.glow??0,paint.pattern??0)
      weave.push(...weaves[i])
-     const [[a,wa],[b,wb]=[0,0]]=joints(p.x,p.y,p.z,local)
-     skinIndex.push(a,b,0,0);skinWeight.push(wa,wb,0,0)
+     const held=joints(p.x,p.y,p.z,local)
+     for(let k=0;k<4;k++){skinIndex.push(held[k]?.[0]??0);skinWeight.push(held[k]?.[1]??0)}
    })
    for(const f of faces)index.push(base+f)
  }
