@@ -343,12 +343,14 @@ const toppers={
 }
 // Under the black light everything sinks into violet and the bright paint glows.
 const hsl={h:0,s:0,l:0},violet=new T.Color(0x2a1370)
-export const blacklight=(c,kind)=>{
+const blacklight=(c,kind)=>{
  c.getHSL(hsl)
  if(kind==='glow'||kind==='haze')return c.setHSL(hsl.h,Math.min(1,hsl.s*1.35),hsl.l*.94)
  const pale=T.MathUtils.smoothstep(hsl.l,.55,.95)*(1-hsl.s*.4)
  return c.multiplyScalar(kind==='plain'?.3:.42).lerp(violet,.42).lerp(new T.Color(0x9fa0ff),pale*.35)
 }
+// How a theme changes the colors of whatever is built for it.
+export const toneOf=theme=>theme.cosmic&&theme.style!=='Cosmic'?blacklight:undefined
 // Raises the building of a theme. `spread` is shared with the middle lane.
 export function building(spread){
  const wide=finishes(spread),plain=finishes(),group=new T.Group(),front=new T.Group(),props=new T.Group()
@@ -363,7 +365,7 @@ export function building(spread){
  return {group,front,
    dress(theme){
      clear()
-     const tone=theme.cosmic&&theme.style!=='Cosmic'?blacklight:undefined,k=kit(tone),mid=kit(tone),style=theme.style??theme.name
+     const tone=toneOf(theme),k=kit(tone),mid=kit(tone),style=theme.style??theme.name
      const x={
        group(a=0,b=0,c=0){const g=new T.Group();g.position.set(a,b,c);props.add(g);return g},
        build(make){const q=kit(tone);make(q);return q.meshes(plain)},

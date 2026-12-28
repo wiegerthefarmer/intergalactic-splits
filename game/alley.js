@@ -11,7 +11,7 @@ import {cast,sameLook} from './looks.js'
 import {themes} from './themes.js'
 import {lobby,offset} from './lobby.js'
 import {texture} from './paint.js'
-import {building,blacklight} from './building.js'
+import {building,toneOf} from './building.js'
 import {machines} from './machines.js'
 import {glowing,spreadOf} from './kit.js'
 import {bloom} from './glow.js'
@@ -143,7 +143,7 @@ export function alley(canvas,context){
    await Promise.all(['600 40px sign','40px script'].map(f=>document.fonts.load(f)))
    await new Promise(done=>setTimeout(done,400))
    lounge=lobby({pinGeo:pinShape(16),mats:{plaster,oak,darkOak,cyan,pink},skin:material})
-   lounge.group.position.z=offset;lounge.widen(shift);scene.add(lounge.group)
+   lounge.group.position.z=offset;lounge.widen(shift);if(theme)lounge.dress(theme,toneOf(theme));scene.add(lounge.group)
    // Get everything ready for the graphics chip now, not in the middle of a throw.
    renderer.compile(scene,cam)
    lounge.group.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)})
@@ -264,8 +264,8 @@ export function alley(canvas,context){
    navy.color.set(theme.body);plaster.color.set(theme.plaster);dark.color.set(theme.dark);cyan.color.set(theme.glowA);pink.color.set(theme.glowB)
    sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]*.8
    lamps.forEach((lamp,i)=>{lamp.color.set(theme.lamps[i][0]);lamp.intensity=theme.lamps[i][1]*(i?.95:1.15)})
-   hall.dress(theme);works.dress(theme,theme.cosmic&&theme.style!=='Cosmic'?blacklight:undefined)
-   floors.dress(theme);mural.dress(theme);signs.dress(theme);blackLight.value=theme.cosmic?1:0
+   hall.dress(theme);works.dress(theme,toneOf(theme));lounge?.dress(theme,toneOf(theme))
+   floors.dress(theme);mural.dress(theme);signs.dress(theme)
    if(theme.motes){motes.material.color.set(theme.motes.color);motes.material.size=theme.motes.size}
  }
  const reflectionCam=cam.clone();reflectionCam.layers.set(0)
@@ -306,6 +306,7 @@ export function alley(canvas,context){
  const ribbon=laneTrail(deck,distance)
  function draw({title,tv,live,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment}){
    govern(performance.now());renderer.info.reset()
+   blackLight.value=theme.cosmic?1:0
    // A new rack moves the handoff. The camera waits until the ball is back.
    if(replay)gate=replay.gate
    else if(!z||!busy)gate=handoff

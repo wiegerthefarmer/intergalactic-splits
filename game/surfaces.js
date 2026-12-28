@@ -83,7 +83,7 @@ export function flooring(parent,reflection,spread){
  }
 }
 // Bright parts of a picture bloom a little, like the sun on the back wall.
-function radiant(mat,amount){
+export function radiant(mat,amount){
  const before=mat.onBeforeCompile
  mat.onBeforeCompile=(s,r)=>{before?.call(mat,s,r);s.uniforms.radiance=amount;s.fragmentShader='uniform float radiance;\n'+s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=1.-radiance*smoothstep(.72,1.,max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b)));')}
  const key=mat.customProgramCacheKey;mat.customProgramCacheKey=()=>key.call(mat)+'radiant'
