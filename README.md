@@ -99,6 +99,16 @@ The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It acc
 
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 
+### Team league
+
+In a room the host can pick two, three or four teams. Everyone taps **Join** on a team of up to four, and bowlers who share a phone are always on the same team. At least two teams are needed to start.
+
+Each team has its own lane, and all lanes bowl at once. Teammates take turns and everyone bowls a full game, so stats and the leaderboard count as usual. A team scores the average of its bowlers, so teams of different sizes can meet. Someone who quits before their last frame does not count. The lanes beside yours show only the other teams, and the scores of all teams stay on screen. Tap one to look over at its lane.
+
+A team that is done first can watch the others or play a mini game. When the last lane has finished, a team gets two points for each team it beat and one for a tie. The points add up in the room until the host goes back to **No teams**. If a phone drops out, a teammate can bowl for it. If a whole team is gone, the host can finish without it. Late arrivals watch, and bowl in the next game.
+
+The rules are in `server/league.js`, and what people see of it is in `game/league.js`. To a phone, its own lane is simply the room's game. The team choice appears once the updated Worker is deployed. Check the rooms with `node tools/league-test.mjs`.
+
 While someone on another phone bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. The arcade in the lobby has the same games. They live in `game/waiting.js`, and best scores stay on the device.
 
 ## Friends and slow games

@@ -23,7 +23,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
  const background=vinyl({transparent:true,opacity:.32,side:T.FrontSide})
  const depth=new T.MeshBasicMaterial({transparent:true,colorWrite:false,depthWrite:true})
  const people=[]
- const tmp=new T.Object3D(),leaning=new T.Vector3(),full=Array(10).fill(true),up=Array(10)
+ const tmp=new T.Object3D(),leaning=new T.Vector3(),full=Array(10).fill(true),none=Array(10).fill(false),up=Array(10)
  // Which pins of a rack are up, for the lamps.
  const spots=freshRack(),standing=pins=>{up.fill(false);for(const p of pins)if(!p.down)up[spots.findIndex(q=>Math.abs(q.x-p.startX)<.1&&Math.abs(q.z-p.startZ)<.1)]=true;return up}
  extras.frustumCulled=distant.frustumCulled=false
@@ -45,8 +45,19 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
    let before=0
    // Someone playing on another device. They wait at the line until their next
    // throw arrives, then bowl it the way it really went.
-   let live=null
+   let live=null,closed=false
    const queue=[]
+   // Puts someone on the lane, with their own look, hand and ball.
+   function wear(p){
+     two=p.granny===true
+     if(live.skin!==p.skin){live.skin=p.skin;dressBall(projectile,p.skin,ball.material(p.skin))}
+     if(sameLook(live.look,p.look)&&live.who===p.name)return
+     live.look=p.look;live.who=p.name
+     if(guest){scene.remove(guest.group);guest.dispose()}
+     guest=figure(p.look,{name:p.name,hand:p.hand,detail:.8})
+     hand=p.hand===-1?-1:1
+     scene.add(guest.group)
+   }
    const alongPath=(path,travel)=>{
      const at=Math.min(path.length-1.001,travel/19.45*(path.length-1)),i=Math.floor(at)
      return path[i]+(path[i+1]-path[i])*(at-i)
@@ -62,7 +73,18 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
    }
    const update=(time,sfx,shift,title,wide)=>{
      const seen=!title&&(!far||wide)
-     if(guest)guest.group.visible=seen
+     if(guest)guest.group.visible=seen&&!closed
+     // Nobody bowls here, so the machine rests and its lamps are off.
+     if(closed&&!title){
+       projectile.visible=ballShade.visible=shadow.visible=false;previous=-1
+       x=lane*spacing+Math.sign(lane)*shift
+       rake.position.set(x,1.32,-19.72);rake.updateMatrix();works.rakes.set(slot,rake.matrix)
+       table.position.set(x,1.734,-20.75);table.updateMatrix();works.tables.set(slot,table.matrix)
+       works.lamp(lane,none)
+       tmp.position.set(x,-2,0);tmp.quaternion.identity();tmp.updateMatrix()
+       for(let i=0;i<10;i++)stand.setMatrixAt(rackAt*10+i,tmp.matrix)
+       return
+     }
      if(live)live.tag.visible=!title
      shadow.visible=seen
      if(title){projectile.visible=ballShade.visible=false;previous=-1;return}
@@ -71,10 +93,11 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
      let phase=age%cycle
      if(live){
        // Keep up with someone who bowls faster than this.
-       if(live.shot&&time-live.began>Math.max(10.7,hitTime+3.9)){live.rack=live.shot.fresh?freshRack():live.shot.left.map(p=>({x:p.x,z:p.z}));live.shot=null}
+       if(live.shot&&time-live.began>Math.max(10.7,hitTime+3.9)){live.rack=live.shot.fresh?freshRack():live.shot.left.map(p=>({x:p.x,z:p.z}));live.shot=null;if(live.next&&!queue.length){wear(live.next);live.next=null}}
        while(queue.length>2)queue.shift()
        if(!live.shot&&queue.length){
          live.shot=queue.shift();live.began=time;previous=-1;simulation=null
+         if(live.shot.player)wear(live.shot.player)
          rate=Math.max(6,Math.min(13,live.shot.v*1.05));hitTime=3+19.45/rate
          pins=live.shot.pins.map(p=>({...p,startX:p.x,startZ:p.z}))
        }
@@ -195,22 +218,19 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
    }
    return {update,lane,far,
      get taken(){return live?.id},
-     // Gives the lane to a real person, or back to a regular.
+     // Gives the lane to a real person or a team, or back to a regular.
      seat(id,at){
        if(live&&(live.id!==id||!at)){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live=null;queue.length=0;last=-1;dressBall(projectile,null,shirt)}
        if(!at){this.invite(this.regular??cast[index%cast.length]);return}
-       const p=at.player
-       if(!live){live={id,shot:null,rack:freshRack(),began:0,look:null,name:null,tag:tagFor(p.name)};scene.add(live.tag);live.name=p.name}
-       else if(live.name!==p.name){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live.tag=tagFor(p.name);live.name=p.name;scene.add(live.tag)}
-       two=p.granny===true
-       if(sameLook(live.look,p.look))return
-       live.look=p.look
-       if(guest){scene.remove(guest.group);guest.dispose()}
-       guest=figure(p.look,{name:p.name,hand:p.hand,detail:.8})
-       hand=p.hand===-1?-1:1
-       scene.add(guest.group)
-       dressBall(projectile,p.skin,ball.material(p.skin))
+       const p=at.player,name=at.tag??p.name
+       closed=false
+       if(!live){live={id,shot:null,rack:freshRack(),began:0,look:null,name,tag:tagFor(name)};scene.add(live.tag)}
+       else if(live.name!==name){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live.tag=tagFor(name);live.name=name;scene.add(live.tag)}
+       // A teammate steps up once the last throw has been seen.
+       if(at.tag&&(live.shot||queue.length))live.next=p;else wear(p)
      },
+     // An empty lane, while only the teams of a league are in the alley.
+     close(on){closed=on},
      throw(shot){if(live)queue.push(shot)},
      invite(regular){
        this.regular=regular
@@ -249,11 +269,12 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
    ready()
  }}
  // Real people take the lanes from the middle out. `here` lists them, friends
- // first, and anyone already bowling keeps their lane.
- function host(here){
+ // first, and anyone already bowling keeps their lane. `only` leaves the rest empty.
+ function host(here,only=false){
    for(const p of people)if(p.taken&&!here.some(([id])=>id===p.taken))p.seat()
    const free=[-1,1,-2,2,-3,3,-4,4].map(lane=>people.find(p=>p.lane===lane))
-   for(const [id,at] of here)(people.find(p=>p.taken===id)??free.find(p=>!p.taken))?.seat(id,at)
+   for(const [id,at] of here)(people.find(p=>p.taken===id)??(at.lane===undefined?free.find(p=>!p.taken):people.find(p=>p.lane===at.lane)))?.seat(id,at)
+   for(const p of people)p.close(only&&!p.taken)
  }
  const throwFor=(id,shot)=>people.find(p=>p.taken===id)?.throw(shot)
  const laneOf=id=>people.find(p=>p.taken===id)?.lane

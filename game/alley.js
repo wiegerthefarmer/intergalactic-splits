@@ -564,5 +564,12 @@ export function alley(canvas,context){
  }
  // Screen height of the foul line, which splits the ball from the lane.
  const foulLine=()=>(1-v(0,0,0).project(cam).y)/2*innerHeight
- return {host,throwFor,laneOf,resize,draw,lights(lane,on){spread.lit.value[lane+sides]=on?1:0},quality(n){tier=n;settled=true;resize()},stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
+ return {throwFor,laneOf,
+   // In a league only the lanes with a team on them are lit.
+   host(here,only=false){
+     host(here,only)
+     const taken=here.map(([id])=>laneOf(id))
+     for(let lane=-sides;lane<=sides;lane++)spread.lit.value[lane+sides]=!only||!lane||taken.includes(lane)?1:0
+   },
+   resize,draw,lights(lane,on){spread.lit.value[lane+sides]=on?1:0},quality(n){tier=n;settled=true;resize()},stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }

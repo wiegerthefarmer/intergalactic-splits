@@ -3,6 +3,7 @@ import qrcode from 'qrcode-generator'
 import {skins} from './skins.js'
 import {cleanLook,cast} from './looks.js'
 import {portrait} from './stage.js'
+import {showTeams,teamNote} from './league.js'
 
 const server='https://neon-lanes-rooms.aaron-visser.workers.dev',live='https://wiegerthefarmer.github.io/neon-lanes/',version=1
 const $=s=>document.querySelector(s)
@@ -48,7 +49,7 @@ export async function createRoom(){
 export function joinRoom(code,players,heard,role){
  const key=keyFor(code,role),display=role==='screen'
  let socket,closed=false,tries=0,retry,pulse,answered=0
- const room={code,role,link:linkTo(code)+(role?'&remote=1':''),live:false,you:undefined,boss:undefined,members:[],game:null,
+ const room={code,role,link:linkTo(code)+(role?'&remote=1':''),live:false,you:undefined,boss:undefined,members:[],game:null,teams:0,lanes:null,
    get running(){return !display&&room.you===room.boss},
    get mine(){return room.members.find(m=>m.n===room.you)?.players??[]},
    send(message){
@@ -77,9 +78,12 @@ export function joinRoom(code,players,heard,role){
      if(data==='pong')return
      const m=JSON.parse(data)
      if(['gone','full','old'].includes(m.type)){end();if(m.type==='gone'){mark();forget(role)};heard(m);return}
+     const team=l=>({...l,players:l.players.map(unpack)})
+     if(m.type==='lane'){if(m.game===room.game?.id)room.lanes=room.lanes?.map(l=>l.team===m.lane.team?team(m.lane):l)}
      if(m.type==='room'){
        tries=0;room.live=true
-       Object.assign(room,{you:m.you,boss:m.boss,members:m.members.map(o=>({...o,players:o.players.map(unpack)})),game:m.game&&{...m.game,players:m.game.players.map(unpack)}})
+       // Servers from before there were leagues say nothing about teams.
+       Object.assign(room,{leagues:m.leagues??0,teams:m.teams??0,table:m.table??null,lanes:m.lanes?.map(team)??null,you:m.you,boss:m.boss,members:m.members.map(o=>({...o,players:o.players.map(unpack)})),game:m.game&&{...m.game,players:m.game.players.map(unpack)}})
      }
      heard(m)
    }
@@ -153,17 +157,20 @@ export function showLobby(room,on,{playing,about,models,bowlers}){
    }
    return el
  }):here.flatMap(m=>m.players.map(p=>row(p,m.n!==room.you&&!m.online?'Away':m.n===room.you?'You':m.n===room.boss?'Host':''))))
- const host=room.members.find(m=>m.n===room.boss)?.players[0]?.name??'the host',watching=!room.mine.length
+ const host=room.members.find(m=>m.n===room.boss)?.players[0]?.name??'the host',watching=!room.mine.length,league=!!room.teams&&!playing
+ $('#guests').hidden=$('#guestsHead').hidden=league
+ showTeams(room,on,{playing,models,here})
  const late=room.game&&!playing?here.filter(m=>m.online&&m.n!==room.you&&m.ready!==room.game.id).flatMap(m=>m.players.map(p=>p.name)):[]
  $('#lobbyNote').textContent=!room.live?'Connecting…':playing?'A game is under way.'
    :tv?count?'Start the game on '+host+'’s phone.':'On your phone, select Join game and scan the QR code or enter the room code. Up to four players can join.'
    :room.role&&room.running?'Choose Players & game to set the alley. Start when everyone is ready.'
    :late.length&&room.running?late.join(' and ')+(late.length>1?' are':' is')+' still looking at the scores.'
+   :league?teamNote(room,here,host)
    :room.running?(count<2?'Waiting for friends to scan the code or open the link.':count>=4?'All four spots are taken.':'Start when everyone is here.')
    :watching?'All four spots are taken, so you’ll watch this one.':'Waiting for '+host+' to start.'
  $('#lobbyGame').textContent=about??'';$('#lobbyGame').hidden=tv||!about||playing||!room.running
  $('#begin').hidden=!playing&&!room.running
- $('#begin').disabled=!playing&&(!room.live||!count)
+ $('#begin').disabled=!playing&&(!room.live||!count||league&&new Set(here.map(m=>m.team)).size<2)
  $('#begin').textContent=playing?'Back to game':'Start game'
  $('#begin').onclick=()=>playing?box.close():on.start()
  $('#change').hidden=playing||tv;$('#change').textContent=room.running?'Players & game':'Change players';$('#change').onclick=on.edit
