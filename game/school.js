@@ -21,6 +21,7 @@ function plan(lesson){
  const parts=[],add=(what,length)=>parts.push({what,from:parts.at(-1)?.to??.5,to:(parts.at(-1)?.to??.5)+length})
  if(lesson.first)add('first',.8)
  if(lesson.setup&&lesson.place)add('place',1.1)
+ if(lesson.setup&&lesson.angle&&way===1)add('aimMode',.65)
  if(lesson.setup&&lesson.angle)add('angle',1.1)
  if(lesson.pair&&way===2)add('power',1.6)
  if(lesson.swipe){
@@ -147,8 +148,8 @@ function phone(c,side,lesson,now,at,doing){
 function keyboard(c,side,lesson,at,doing){
  const arrow=v=>v*hand>0?'→':'←',rows=[]
  if(lesson.first)rows.push([[lesson.first],at('first')])
- if(lesson.setup&&lesson.place)rows.push([['Shift',arrow(lesson.place)],at('place')])
- if(lesson.setup&&lesson.angle)rows.push([[arrow(lesson.angle)],at('angle')])
+ if(lesson.setup&&lesson.place)rows.push([[arrow(lesson.place)],at('place')])
+ if(lesson.setup&&lesson.angle)rows.push([['Enter'],at('aimMode')],[[arrow(lesson.angle)],at('angle')])
  const swipe=at('swipe')
  lesson.keys?.forEach((name,i,all)=>rows.push([[words(name)],swipe===null?null:clamp(swipe*all.length-i,0,1)]))
  const step=Math.min(62,(tall-40)/rows.length),y0=tall/2-step*(rows.length-1)/2
@@ -254,7 +255,7 @@ export const schoolOpen=()=>$('#school').open
 // Opens on the way this person is playing right now.
 export function openSchool(throwing,done){
  hand=throwing<0?-1:1;onclose=done
- way=document.body.classList.contains('pad')?2:0
+ way=document.body.classList.contains('pad')?2:document.body.classList.contains('keyboard')?1:0
  $('#still').hidden=calm.matches
  $('#school').showModal();build();$('#school').scrollTop=0;$('#school').focus({preventScroll:true})
  running=true;last=performance.now();requestAnimationFrame(tick)

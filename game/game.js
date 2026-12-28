@@ -136,6 +136,7 @@ const own=()=>gameId?players.filter(p=>p.owner===room.you):players
 // The chosen mode stays on this device, like the players.
 const recall=(key,list)=>{try{return Math.max(0,list.findIndex(o=>o.name===localStorage.getItem('neon-lanes.'+key)))}catch{return 0}}
 const store=(key,value)=>{try{localStorage.setItem('neon-lanes.'+key,value)}catch{}}
+let aiming=false
 let theme=-1,pickedTheme=-1,pickedMode=recall('mode',modes)
 // Every game gets a random alley unless the players pick one. Never the last one again.
 function randomTheme(){
@@ -341,10 +342,10 @@ function update(){
  }
  $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+(sc.filter(Number.isInteger).at(-1)||0)+'</div>'
  $('#board').classList.toggle('dense',mode.pins(10)>10)
- $('.stats').innerHTML='FRAME <b>'+frames.length+' / 10</b><i></i>'+(mode===modes[0]?'ROLL <b>'+(frames.at(-1).length+1):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
+ $('.stats').innerHTML='FRAME <b>'+frames.length+' / 10</b><i></i>'+(mode===modes[0]?'ROLL <b>'+(frames.at(-1).length+1):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!document.body.classList.contains('keyboard')&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
  $('#skin').textContent=skins[order[0]].name
  $('#skin').style.setProperty('--ball',skins[order[0]].color)
- if(!busy&&(+spin.value||snap||loft||whirl||pace!==plain.pace))shotLine()
+ if(!busy&&(aiming||+spin.value||snap||loft||whirl||pace!==plain.pace))shotLine()
  readouts()
  draw()
 }
@@ -779,7 +780,12 @@ function watch(){
  $('#skip').hidden=$('#cover').hidden;$('#skip').textContent='Remove'
  if(!$('#skip').hidden){const i=current;sure($('#skip'),'Remove '+bowler.name+'?',()=>quitGame(i))}
 }
+function setAim(value){
+ aiming=value
+ document.body.classList.toggle('aiming',aiming)
+}
 function clearShot(){
+ setAim(false)
  trace.length=0;ink.clear();film.clear()
  target=null
  ball=simulate=null;wobble=steady;gutter=false;follow=wind=z=offset=0
@@ -790,7 +796,7 @@ function modal(title,text,label,action){
  $('#highlights').hidden=true
  $('#setup').hidden=$('#podium').hidden=true
  $('dialog h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
- $('#ok').onclick=()=>{dlg.close();action?.()};if(!dlg.open)dlg.showModal()
+ $('#ok').onclick=()=>{dlg.close();document.activeElement?.blur();action?.()};if(!dlg.open)dlg.showModal()
 }
 // The return holds only the balls picked at the start: this player's first,
 // then the others in the order they bowl.
@@ -813,7 +819,8 @@ function intro(){
      enter(found.code,[],false)
    }
  })
- $('#intro').focus({preventScroll:true})
+ const primary=$('#resume').hidden?$('#play'):$('#resume')
+ primary.focus({preventScroll:true})
 }
 function showCrew(){
  if(view){
@@ -1016,14 +1023,18 @@ function skipOn(){
  if(!busy)catchUp()
 }
 $('#players').onclick=()=>{if(drag||busy&&!gameId)return;if(gameId)lobby();else setup()}
-dlg.oncancel=e=>{if(ended)e.preventDefault()}
+dlg.oncancel=e=>{
+ if(!ended)return
+ e.preventDefault()
+ if(!$('#cancel').hidden)$('#cancel').click()
+}
 // Browsers can force a dialog closed. Without a game in progress, return to setup.
 dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open&&!$('#intro').open){if(room?.joined)lobby();else setup()}}
 $('#cancel').onclick=()=>{const back=ended&&!room;dlg.close();if(back)intro()}
 // Closing returns focus to the button that opened the dialog, where Space
 // would press it again instead of rolling.
-dlg.addEventListener('close',()=>{if(!$('#podium').hidden){$('#podium').hidden=true;stage().close()};if(!dlg.open)document.activeElement?.blur()})
-$('#lobby').addEventListener('close',()=>document.activeElement?.blur())
+dlg.addEventListener('close',()=>{if(!$('#podium').hidden){$('#podium').hidden=true;stage().close()};if(!document.querySelector('dialog[open]'))document.activeElement?.blur()})
+$('#lobby').addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))document.activeElement?.blur()})
 $('#reset').onclick=()=>{
  if(drag||dlg.open)return
  const inGame=gameId&&own().some(p=>p.quit===undefined),others=players.some(p=>p.owner!==room?.you)
@@ -1061,38 +1072,63 @@ const twirl=()=>whirl=whirl?0:+spin.value>0?1:-1
 place.oninput=()=>{offset=place.value/100*reachable();adjust();update()}
 // A touch only counts as a user gesture once the finger lifts.
 for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,unlock,true)
-document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')})
+// Keep Tab-activated controls accessible. Pointer clicks should leave the
+// next Space or Enter press available to the bowler.
+document.addEventListener('click',e=>{
+ const button=e.target.closest('button')
+ if(button)sfx('click')
+ if(e.detail&&e.target.closest('header,#options,footer'))e.target.closest('button,input')?.blur()
+})
 window.onkeydown=e=>{
- if($('#career').open)return
+ if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return
+ if(!e.repeat&&['Enter','Tab','h','?'].includes(e.key))document.body.classList.add('keyboard')
+ if(document.querySelector('dialog[open]'))return
  if(greeting&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
  if(waitingOpen()){if(e.key==='Escape')closeWaiting();return}
  if(drag?.held&&!['Shift','Control','Alt','Meta'].includes(e.key)){putDown(e.key==='Escape');if(e.key==='Escape')return}
- if(busy&&!roaming()||drag||schoolOpen()||dlg.open||$('#lobby').open||$('#locker').open)return
- let k=e.key
- if(e.ctrlKey||e.metaKey||e.altKey)return
- if(/^[A-Z]$/.test(k))k=k.toLowerCase()
- if(e.repeat&&['l','b','g','f','x'].includes(k.toLowerCase()))return
- if(k.toLowerCase()==='l'||(look.active&&k==='Escape')){lookButton();return}
+ if(busy&&!roaming()||drag)return
+ const k=e.key.length===1?e.key.toLowerCase():e.key
+ const arrow=k.startsWith('Arrow')
+ if(e.target.closest('button,input,select')){
+   if(k==='Escape'){e.target.blur();if(look.active)lookButton();return}
+   if(k==='Enter'||k===' '&&e.target.closest('button')||arrow&&e.target.matches('input,select'))return
+ }
+ if(e.repeat&&!arrow&&!['a','d','w','s','q','e'].includes(k))return
+ if(k==='h'||k==='?'){e.preventDefault();$('#help').click();return}
+ if(k==='m'){$('#sound').click();return}
+ if(k==='p'){$('#players').click();return}
+ if(k==='Home'){e.preventDefault();$('#reset').click();return}
+ if(k==='l'||look.active&&k==='Escape'){lookButton();return}
  if(look.active){
+   if(arrow)e.preventDefault()
    if(k==='ArrowLeft')look.yaw+=.16
    if(k==='ArrowRight')look.yaw-=.16
    if(k==='ArrowUp')look.pitch=Math.min(.83,look.pitch+.12)
    if(k==='ArrowDown')look.pitch=Math.max(-1.35,look.pitch-.12)
    draw();return
  }
- if(!mine())return
- if(k.toLowerCase()==='b'){toggleRails();return}
- if(e.target.closest('button')&&k===' ')return
- if(e.target.closest('nav')||k===' '&&e.target.closest('#options'))return
- if(k.toLowerCase()==='g')chooseStyle(!granny)
- if(k==='w'||k==='s')tune(()=>faster(k==='w'?.425:-.425))
- if(k==='q'||k==='e')tune(()=>later(k==='e'?.2:-.2))
- if(k==='f')tune(()=>loft=loft>=1?0:loft+.5)
- if(k==='x')tune(twirl)
- if(k===' '&&e.target.closest('.styles')&&e.target.matches(':focus-visible'))return
- if(k===' '){e.preventDefault();roll()}
- if(e.shiftKey&&/^Arrow(Left|Right)$/.test(k)){e.preventDefault();offset=limit(offset+(k==='ArrowLeft'?-.03:.03),reachable());adjust();update();return}
- if(['ArrowLeft','ArrowRight','a','d'].includes(k)){e.preventDefault();let el=k.length===1?spin:aim;el.value=+el.value+(['a','ArrowLeft'].includes(k)?-3:3);adjust();update()}
+ if(!mine()||ended)return
+ if(!arrow&&!['Enter','Escape',' ','a','d','q','e','w','s','f','x','b','g'].includes(k))return
+ e.preventDefault()
+ document.body.classList.add('keyboard')
+ if(k==='b'){toggleRails();return}
+ if(k==='g'){chooseStyle(!granny);return}
+ if(k===' '){roll();return}
+ if(k==='Escape'){clearShot();update();return}
+ if(k==='Enter'){setAim(!aiming);adjust();update();return}
+ tune(()=>{
+   if(k==='ArrowLeft'||k==='ArrowRight'){
+     const dir=k==='ArrowLeft'?-1:1
+     if(aiming)aim.value=+aim.value+dir*3
+     else offset=limit(offset+dir*.03,reachable())
+   }
+   if(k==='ArrowUp'||k==='w')faster(.425)
+   if(k==='ArrowDown'||k==='s')faster(-.425)
+   if(k==='a'||k==='d')spin.value=+spin.value+(k==='a'?-3:3)
+   if(k==='q'||k==='e')later(k==='e'?.2:-.2)
+   if(k==='f')loft=loft>=1?0:loft+.5
+   if(k==='x')twirl()
+ })
 }
 let drag
 // With a mouse or touchpad, one click picks the ball up and the next puts it
@@ -1242,6 +1278,7 @@ function shape(points,power,{spin:start,kind}){
  pace=slowest+power*(fastest-slowest)
 }
 cv.onpointerdown=e=>{
+ if(e.pointerType==='touch')document.body.classList.remove('keyboard')
  if(greeting){greeting();return}
  if(busy&&!roaming()||drag||dlg.open||e.button!==0||!look.active&&!mine())return
  ink.clear()

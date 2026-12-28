@@ -31,7 +31,9 @@ Choose **How to play** on the title screen or **?** during a game. Scroll past t
 
 Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
 
-For precise shots, adjust the sliders and select **Roll** or press **Space**. Use the left and right arrow keys for the angle, hold **Shift** with them to move, and press **A** or **D** to change the hook. **Q** and **E** break the ball earlier or later, **W** and **S** change the speed, **F** adds loft and **X** makes a spinner.
+With a keyboard, press **Enter** to play and again to start. Use **Tab** or **Shift + Tab** to navigate and **Enter** to select. On the lane, **← →** move the bowler. Press **Enter** to aim with those arrows, then **Enter** again to return to moving. **↑ ↓** adjust power in either step. Press **Space** to bowl or **Esc** to reset the shot. If a button or slider has focus, **Esc** returns control to the lane.
+
+Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and **X** for a spinner. **G** switches style, **B** toggles bumpers and **L** lets you look around using the arrows. **P** opens players or the room, **M** toggles sound, **H** opens help and **Home** returns to the main menu after confirmation.
 
 With a game controller, push the left stick sideways to move, then press **A** and use the same stick for the angle (left and right) and the power (up and down). **A** or **B** goes back to moving. Pull the right stick back and flick it forward to throw. It reads curves the way a swipe does, and the power stays as you set it. The bumpers add hook, the left trigger adds loft and the right trigger makes a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
 

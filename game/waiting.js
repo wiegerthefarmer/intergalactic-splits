@@ -15,17 +15,23 @@ function best(game,score,low=false){
 }
 let stop=null
 function clear(){stop?.();stop=null;room.replaceChildren()}
+sheet.addEventListener('keydown',e=>{
+ if(e.key!=='Tab')return
+ const controls=[...sheet.querySelectorAll('button,canvas')].filter(el=>!el.disabled&&el.tabIndex>=0)
+ if(e.shiftKey&&e.target===controls[0]){e.preventDefault();controls.at(-1).focus()}
+ else if(!e.shiftKey&&e.target===controls.at(-1)){e.preventDefault();controls[0].focus()}
+})
 export const waitingOpen=()=>!sheet.hidden
 export function closeWaiting(){clear();sheet.hidden=true;document.body.classList.remove('sheeted')}
 function open(title){
- clear();$('#sheetTitle').textContent=title;line.textContent='';sheet.hidden=false;document.body.classList.add('sheeted')
+ clear();$('#sheetTitle').textContent=title;line.textContent='';sheet.hidden=false;document.body.classList.add('sheeted');$('#sheetClose').focus()
 }
 $('#sheetClose').onclick=closeWaiting
 const el=(tag,name,text)=>{const e=document.createElement(tag);if(name)e.className=name;if(text)e.textContent=text;return e}
 function button(text,action,name){const b=el('button',name,text);b.type='button';b.onclick=action;return b}
 function surface(){
  const canvas=el('canvas','toy'),d=Math.min(2,devicePixelRatio)
- room.append(canvas)
+ room.append(canvas);canvas.tabIndex=0;canvas.setAttribute('aria-labelledby','sheetTitle sheetNote');canvas.focus()
  const {width,height}=canvas.getBoundingClientRect()
  canvas.width=width*d;canvas.height=height*d
  const c=canvas.getContext('2d');c.scale(d,d)
@@ -41,7 +47,7 @@ function loop(step){
 
 export function wipe(skin){
  open('Wipe your ball')
- line.textContent='Rub the lane oil off with the towel.'
+ line.textContent='Drag or use the arrow keys to wipe the ball.'
  const {canvas,c,W,H,d}=surface(),R=Math.min(W,H)*.44,x0=W/2,y0=H/2
  const art=picture(skin,Math.round(R*2*d)),dirt=document.createElement('canvas'),g=dirt.getContext('2d',{willReadFrequently:true})
  dirt.width=dirt.height=240
@@ -72,8 +78,16 @@ export function wipe(skin){
      room.append(button('Wipe it again',()=>wipe(skin),'again'))
    }
  }
+ canvas.onkeydown=e=>{
+   if(!e.key.startsWith('Arrow')||clean)return
+   e.preventDefault()
+   const a=hand??{x:x0,y:y0}
+   const move=(v,start,dir)=>start+Math.max(-R,Math.min(R,v-start+dir*R*.14))
+   hand={x:move(a.x,x0,(e.key==='ArrowRight')-(e.key==='ArrowLeft')),y:move(a.y,y0,(e.key==='ArrowDown')-(e.key==='ArrowUp'))}
+   rub(a,hand)
+ }
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);hand=at(e);rub(hand,hand)}
- canvas.onpointermove=e=>{if(!hand)return;const p=at(e);turn+=(p.x-hand.x)*.002;rub(hand,p);hand=p}
+ canvas.onpointermove=e=>{if(!hand||!canvas.hasPointerCapture(e.pointerId))return;const p=at(e);turn+=(p.x-hand.x)*.002;rub(hand,p);hand=p}
  canvas.onpointerup=canvas.onpointercancel=()=>{hand=null}
  stop=loop(dt=>{
    c.clearRect(0,0,W,H)
@@ -97,8 +111,8 @@ export function wipe(skin){
 }
 
 const games=[
- {name:'Pin Pop',about:'Tap the pins as they pop up. Leave the balls alone.',play:pinPop},
- {name:'Gutter Run',about:'Steer the ball. Grab pins and dodge the cones.',play:gutterRun},
+ {name:'Pin Pop',about:'Tap or press 1–9 to hit pins. Avoid balls.',play:pinPop},
+ {name:'Gutter Run',about:'Drag or use ← → to collect pins and dodge cones.',play:gutterRun},
  {name:'Bowler Pairs',about:'Find the matching bowlers in as few turns as you can.',play:pairs}
 ]
 export function minigames(){
@@ -110,13 +124,13 @@ export function minigames(){
    if(score!==undefined)b.append(el('i','','Best '+score))
    list.append(b)
  }
- room.append(list)
+ room.append(list);list.firstChild.focus()
 }
 function over(game,text,score,low){
  stop?.();stop=null
  const end=el('div','over')
  end.append(el('b','',text),el('span','',best(game.name,score,low)),button('Play again',game.play,'primary'),button('Other games',minigames))
- room.append(end)
+ room.append(end);end.querySelector('button').focus()
 }
 const pinShape=new Path2D('M0 -50C-9 -50 -10 -39 -6 -30C-3 -22 -13 -10 -13 4C-13 16 -8 22 -7 26H7C8 22 13 16 13 4C13 -10 3 -22 6 -30C10 -39 9 -50 0 -50Z')
 function drawPin(c,x,y,size,gold){
@@ -133,7 +147,13 @@ function pinPop(){
  canvas.onpointerdown=e=>{
    const b=canvas.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top
    const h=holes.find(h=>h.life>0&&Math.abs(h.x-x)<cw/2&&Math.abs(h.y-y)<ch/2)
-   if(!h)return
+   hit(h)
+ }
+ canvas.onkeydown=e=>{
+   if(!e.repeat&&/^[1-9]$/.test(e.key))hit(holes[Number(e.key)-1])
+ }
+ function hit(h){
+   if(!h||h.life<=0||left<=0)return
    const worth={pin:1,gold:3,ball:-2}[h.kind];score=Math.max(0,score+worth);h.life=0
    pops.push({x:h.x,y:h.y-ch*.2,text:worth>0?'+'+worth:'−2',t:0});sfx(worth>0?'pop':'score')
  }
@@ -144,12 +164,14 @@ function pinPop(){
      if(free.length){const h=free[Math.floor(Math.random()*free.length)],r=Math.random();h.kind=r<.1?'gold':r<.27?'ball':'pin';h.life=(h.kind==='gold'?.75:1.15)-.02*(20-left)}
      next=.62-.017*(20-left)
    }
-   line.textContent='Score '+score+' · '+Math.max(0,Math.ceil(left))+' s'
+   line.textContent='Score '+score+' · '+Math.max(0,Math.ceil(left))+' s · Keys 1–9'
    c.clearRect(0,0,W,H)
    for(const h of holes){
      h.life-=dt;h.up+=((h.life>0?1:0)-h.up)*Math.min(1,dt*16)
      const size=Math.min(cw,ch)*.86,floor=h.y+ch*.3
      c.fillStyle='#05030f';c.beginPath();c.ellipse(h.x,floor,size*.42,size*.13,0,0,7);c.fill();c.strokeStyle='#8b5cff';c.lineWidth=2;c.stroke()
+     c.fillStyle='#fff';c.font='15px bar';c.textAlign='center'
+     c.fillText(holes.indexOf(h)+1,h.x-cw*.39,h.y-ch*.32)
      if(h.up<.03)continue
      c.save();c.beginPath();c.rect(h.x-cw/2,h.y-ch/2-10,cw,floor-h.y+ch/2+10);c.ellipse(h.x,floor,size*.42,size*.13,0,0,Math.PI);c.clip()
      const y=floor-size*.42*h.up+size*.5*(1-h.up)
@@ -225,5 +247,5 @@ function pairs(){
    })
    b.setAttribute('aria-label','Hidden card');b.style.setProperty('--face','url('+f.url+')');return b
  }))
- room.append(grid)
+ room.append(grid);grid.firstChild.focus()
 }

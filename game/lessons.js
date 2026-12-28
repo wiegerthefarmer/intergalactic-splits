@@ -20,11 +20,11 @@ const straight=()=>0
 export const lessons=[
  {group:'Set up your shot',about:'Pick your spot, then your line, then your speed.'},
  {name:'Move',setup:true,place:.7,when:'Line the ball up with the pins you want.',
-  does:['Slide the ball sideways.','Hold Shift and press ← or →.','Push the left stick sideways.']},
+  does:['Slide the ball sideways.','Press ← or → to move.','Push the left stick sideways.']},
  {name:'Aim',setup:true,angle:-60,when:'Point the dotted line at your target.',
-  does:['Slide sideways on the lane, past the foul line.','Press ← or →.','Press A, then push the left stick sideways.']},
+  does:['Slide sideways on the lane, past the foul line.','Press Enter for aim, then ← or →. Enter switches back to movement.','Press A, then push the left stick sideways.']},
  {name:'Power',pair:[1,.08],swipe:bend(-.4),place:.5,when:'Fast balls run straighter. Slow balls hook more.',
-  does:['Swipe up fast for power, or slowly for touch.','Press W for faster or S for slower, then Space.','Press A, then push the left stick up for power or down for touch.'],keys:['W','Space']},
+  does:['Swipe up fast for power, or slowly for touch.','Press ↑ for more power or ↓ for less, then Space.','Press A, then push the left stick up for power or down for touch.'],keys:['↑','Space']},
  {group:'The shots',about:'The shape of your throw makes the shot. Its name shows as you throw.'},
  {name:'Straight ball',swipe:straight,power:.6,place:.55,pins:[6,10],when:'Your safest throw. Use it to pick off one or two pins.',
   does:['Swipe straight up.','Line it up, then press Space.','Pull the right stick back and flick it straight forward.'],keys:['Space']},
@@ -42,11 +42,11 @@ export const lessons=[
   does:['Swipe an S.','Press X, then Space.','Hold the right trigger while you flick the right stick.'],keys:['X','Space']},
  {group:'Tricks',about:'Mix these with any shot above.'},
  {name:'Cross-lane',setup:true,swipe:straight,power:.6,place:-.6,angle:100,pins:[10],when:'Throw corner to corner at a corner pin. The ball stays clear of the gutter until the end.',
-  does:['Slide the ball to one side, slide the lane toward the far corner, then swipe straight up.','Hold Shift and an arrow to step aside, use the arrows alone to aim back across, then press Space.','Step aside with the left stick, press A, aim back across with the same stick, then flick the right stick.'],keys:['Space']},
+  does:['Slide the ball to one side, slide the lane toward the far corner, then swipe straight up.','Move with ← or →, press Enter, aim across with the opposite arrow, then press Space.','Step aside with the left stick, press A, aim back across with the same stick, then flick the right stick.'],keys:['Space']},
  {name:'Granny',first:'G',pad:'Y',swipe:straight,granny:true,power:.5,place:-.12,when:'A slow two-handed roll between your legs. It hooks half as much.',
   does:['Tap Granny under the lane, then swipe up as usual.','Press G, then Space.','Press Y, then throw as usual.'],keys:['Space']},
  {name:'Bank shot',setup:true,first:'B',pad:'X',swipe:straight,bumpers:true,power:.6,place:.5,angle:100,when:'Bounce off the rail and come in from the side. The dotted line shows the bounce.',
-  does:['Turn on Bumpers, aim at the rail, then swipe up.','Press B, aim at the rail with ← or →, then press Space.','Press X, move over, press A, aim at the rail with the left stick, then flick the right stick.'],keys:['Space']}
+  does:['Turn on Bumpers, aim at the rail, then swipe up.','Press B, move sideways, press Enter, aim at the rail with ← or →, then press Space.','Press X, move over, press A, aim at the rail with the left stick, then flick the right stick.'],keys:['Space']}
 ]
 // Pin numbers count from the head pin, left to right in each row.
 const spots=[...freshRack()].sort((a,b)=>a.z-b.z||a.x-b.x)
