@@ -123,7 +123,7 @@ Tap a player's picture on the start screen to open the pro shop. Start from one 
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move while the pins reset, a gutter ball gets a sulk, and the whole team celebrates on the podium at the end. During the game only the player who threw the ball celebrates. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
-The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk, throws and dances in `game/moves.js`. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. After changing how bowlers move, bundle `tools/motion-test.mjs` with esbuild and run it in Node.
+The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk, throws and dances in `game/moves.js`. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. After changing how bowlers move, bundle `tools/motion-test.mjs` with esbuild and run it in Node.
 
 ## Around the alley
 
