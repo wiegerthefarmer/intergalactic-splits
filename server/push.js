@@ -35,6 +35,10 @@ export async function sign(origin,keys,home){
  const key=await crypto.subtle.importKey('jwk',keys.secret,signer,false,['sign'])
  return 'vapid t='+claim+'.'+encode(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,utf8.encode(claim)))+', k='+keys.open
 }
+// A newer message replaces an undelivered one with the same topic. Apple refuses
+// a topic that isn't whole base64, so "game-" and an id won't do: 24 bytes make
+// exactly the 32 characters allowed.
+export const topic=async tag=>encode((await crypto.subtle.digest('SHA-256',utf8.encode(tag))).slice(0,24))
 // Only real push services, so nobody can point the server at another address.
 export function pushHost(endpoint,extra){
  try{

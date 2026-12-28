@@ -1,7 +1,7 @@
 // The friends corkboard: slow games, friends, and the bowling card.
 import page from './friends.html'
 import css from './friends.css'
-import {club,onClub,sync,ask,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,waitingGames} from './card.js'
+import {club,onClub,sync,ask,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,waitingGames} from './card.js'
 import {home,drawCode,sure} from './online.js'
 import {lastLineup} from './setup.js'
 import {progressOf} from './progress.js'
@@ -152,6 +152,7 @@ function render(){
  const qr=$('#memberQr');if(qr.dataset.link!==link()){drawCode(qr,link());qr.dataset.link=link()}
  $('#inviteLink').textContent=navigator.share?'Invite a friend':'Copy invite link'
  const buzz=buzzState()
+ $('#buzzTest').hidden=buzz!=='on'
  $('#buzz').checked=buzz==='on';$('#buzz').disabled=['home','none','blocked'].includes(buzz)
  $('#buzzRow small').textContent={home:'On iPhone and iPad, tap Share, then Add to Home Screen. Open Neon Lanes from there and link this card.',none:'This browser can’t show notifications. Your turn also shows on the main menu.',blocked:'Notifications are blocked for this site. Allow them in your browser’s settings.'}[buzz]??''
 }
@@ -217,6 +218,11 @@ $('#buzz').onchange=async e=>{
  const want=e.target.checked,done=await setBuzz(want)
  if(want)note(done?'You’ll get a notification when it’s your turn.':'Notifications are still off.')
  render()
+}
+$('#buzzTest').onclick=async()=>{
+ const {test,error}=await testBuzz()
+ note(error?why[error]??why.offline:test>=200&&test<300?'Sent. If nothing pops up within a minute, open your phone’s Settings, then Notifications, then Neon Lanes, and allow banners and sounds. Check that no Focus is on.':'The notification didn’t go out (code '+(test??'none')+'). Turn the switch off and on, then try again.',true)
+ box.scrollTop=0
 }
 $('#linkOut').onclick=async()=>{
  const found=await shareCard()
