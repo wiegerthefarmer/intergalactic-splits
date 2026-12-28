@@ -6,7 +6,7 @@ import {sharing} from './leaderboard.js'
 import {record,observe,specials,showResults,openProgress} from './progress.js'
 import {gesture} from './trails.js'
 import {skins,picture} from './skins.js'
-import {sfx,celebrate,callUp,slowCrash,unlock,mute,theme as song} from './effects.js'
+import {sfx,celebrate,callUp,slowCrash,unlock,tryEntrance,mute,theme as song} from './effects.js'
 import {call} from './caller.js'
 import {flair} from './flair.js'
 import {liveMatch,lineUp,remark,verdict,patience} from './attract.js'
@@ -1680,6 +1680,29 @@ function nudge(input,by){
 dress(randomTheme())
 window.onresize=resize;rack();resize();update()
 document.fonts.ready.then(draw)
+function entrance(){
+ const gate=$('#entrance')
+ gate.showModal()
+ gate.oncancel=e=>e.preventDefault()
+ function enter(){
+   if(!gate.open||gate.classList.contains('entering'))return
+   gate.classList.add('entering')
+   setTimeout(()=>{
+     gate.close()
+     window.removeEventListener('keydown',key,true)
+     stirredAt=performance.now()
+   },matchMedia('(prefers-reduced-motion: reduce)').matches?0:850)
+ }
+ function key(e){
+   if(e.ctrlKey||e.altKey||e.metaKey||['Tab','Shift','Control','Alt','Meta'].includes(e.key))return
+   e.stopImmediatePropagation()
+   e.preventDefault()
+   try{unlock()}finally{enter()}
+ }
+ window.addEventListener('keydown',key,true)
+ gate.onclick=enter
+ tryEntrance(enter)
+}
 const invitation=invited()
 if(invitation){
  // Wait for the room before asking anything, so a reload lands back in the game.
@@ -1699,7 +1722,7 @@ if(invitation){
    try{history.replaceState(null,'',location.pathname)}catch{}
    friendsBoard(link.get('friend')?.toUpperCase().match(/^[A-Z2-9]{8}$/)?.[0])
    if(link.has('game')&&club.card)playSlow(link.get('game'))
- }
+ }else entrance()
 }
 document.body.classList.remove('loading')
 if(view){

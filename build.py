@@ -1,6 +1,6 @@
 from pathlib import Path
 import base64, hashlib, subprocess
-bundle=subprocess.check_output(['node_modules/.bin/esbuild','game/game.js','--bundle','--minify','--loader:.css=text','--loader:.html=text'], text=True)
+bundle=subprocess.check_output(['node_modules/.bin/esbuild','game/game.js','--bundle','--minify','--loader:.css=text','--loader:.html=text','--loader:.mp3=base64'], text=True)
 s=Path('game/template.html').read_text().replace('GAMEJS',bundle)
 for font,key in [('barlow-condensed','800-italic'),('barlow','700-normal'),('barlow-condensed','600-normal'),('yellowtail','400-normal')]:
  p=Path(f'node_modules/@fontsource/{font}/files/{font}-latin-{key}.woff2')

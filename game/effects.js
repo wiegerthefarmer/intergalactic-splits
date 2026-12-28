@@ -2,7 +2,7 @@
 import {clips,clipRate} from './clips.js'
 import {voices,voiceRate} from './voices.js'
 import {cues} from './music.js'
-import * as intro from './theme.js'
+import {soundtrack} from './soundtrack.js'
 import {call,rate as callRate} from './caller.js'
 const rate=44100,recorded={}
 let audio,master,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
@@ -39,7 +39,9 @@ export function unlock(){
      waiting=[]
      for(const v of due)play(...v.args)
    }
-   if(tuneOn)startTune()
+   background=soundtrack(audio,master,()=>!muted&&!document.hidden&&audio.state==='running'&&
+     !document.body.matches('.busy,.acting,.replaying')&&audio.currentTime>=quietUntil)
+   background(tuneOn)
  }
  if(audio.state!=='running'){audio.resume().catch(()=>{});return}
  // Safari can also report "running" with a stopped clock. Restart it.
@@ -51,29 +53,12 @@ export function unlock(){
 document.addEventListener('visibilitychange',()=>{
  if(audio)(document.hidden?audio.suspend():audio.resume()).catch(()=>{})
 })
-// The intro song loops on the title and player screens. Phones only allow sound
-// after a tap, so it starts with the first one.
-let tuneOn=false,tune,song
+// The title, player setup and lobby share one intro per page load.
+let tuneOn=false,background,quietUntil=0
 export function theme(on){
  if(on===tuneOn)return
  tuneOn=on
- if(on)startTune()
- else if(tune){
-   const {gain,src}=tune,now=audio.currentTime
-   tune=null
-   gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now,.35);src.stop(now+2)
- }
-}
-async function startTune(){
- if(!audio||tune)return
- song??=audio.decodeAudioData(Uint8Array.from(atob(intro.theme),c=>c.charCodeAt(0)).buffer).catch(()=>null)
- const buffer=await song
- if(!buffer||!tuneOn||tune)return
- const src=audio.createBufferSource(),gain=audio.createGain()
- src.buffer=buffer;src.loop=true;src.loopStart=intro.lead;src.loopEnd=intro.lead+intro.length
- gain.gain.value=.55
- src.connect(gain).connect(master);src.start(0,intro.lead)
- tune={src,gain}
+ background?.(on)
 }
 export function mute(value){
  muted=value
@@ -218,6 +203,7 @@ export async function callUp(name){
    recorded[key]=audio.createBuffer(1,data.length,callRate)
    recorded[key].getChannelData(0).set(data)
  }
+ quietUntil=audio.currentTime+recorded[key].duration+.5
  play(key,.95)
 }
 // The same crash at half speed for the replay. Returns a way to cut it short.
@@ -244,4 +230,17 @@ export function sfx(type,arg=0){
    case 'gleam':for(const [i,n] of [0,4,7,12].entries())play('ping',.2,{delay:i*.07,pitch:2**(n/12)});break
    case 'score':play('tick',.4,{pitch:.7});break
  }
+}
+
+// A suspended context can stay pending indefinitely until a user gesture.
+export function tryEntrance(enter){
+ if(!window.AudioContext)return
+ try{unlock()}catch{return}
+ if(audio.state==='running')return enter()
+ function ready(){
+   if(audio.state!=='running')return
+   audio.removeEventListener('statechange',ready)
+   enter()
+ }
+ audio.addEventListener('statechange',ready)
 }
