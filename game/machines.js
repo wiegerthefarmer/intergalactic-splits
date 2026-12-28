@@ -23,8 +23,8 @@ export function returnParts({machine=0x4a2f9e,trim=0xd8dcea,glowA,glowB},tone){
  k.box(rubber,[0,.055,0],[.6,.11,1.02])
  // The mouth: a dark arch with a lit rim.
  const arch=(r,h)=>Array.from({length:13},(_,i)=>[Math.cos(i*Math.PI/12)*r,Math.sin(i*Math.PI/12)*r+h])
- k.slab(0x07060d,[[.225,.42],...arch(.225,.64),[-.225,.42]],.03,[0,0,.57])
- k.pipe(glowB,[[.245,.42,.585],...arch(.245,.64).map(([x,y])=>[x,y,.585]),[-.245,.42,.585]],.019,{kind:'glow',smooth:false,n:6})
+ k.slab(0x07060d,[[.225,.42],...arch(.225,.64),[-.225,.42]],.03,[0,0,.585])
+ k.pipe(glowB,[[.245,.42,.6],...arch(.245,.64).map(([x,y])=>[x,y,.6]),[-.245,.42,.6]],.019,{kind:'glow',smooth:false,n:6})
  // The tray: a padded pan on a pedestal, with two rails for the balls.
  k.slab(machine,[[-.5,.33],[-.62,.39],[-2.62,.39],[-2.8,.35],[-2.8,.28],[-2.55,.2],[-.7,.2],[-.5,.24]],.5,[0,0,0],{turn:[0,Math.PI/2,0],bevel:.04,round:3,kind:'gloss'})
  k.box(rubber,[0,.4,1.6],[.36,.02,2.05])
