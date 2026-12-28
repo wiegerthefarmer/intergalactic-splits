@@ -2,8 +2,8 @@ import {pinCenter} from './physics.js'
 
 // Records a shot in simulated time and plays it back in slow motion.
 const lead=.3,tail=1.15
-export function recorder(){
- let film=[],time=0,impact=0,fallen=0,lastFall=0
+export function recorder(film=[],impact=0,lastFall=0){
+ let time=0,fallen=0
  function clear(){film=[];time=impact=fallen=lastFall=0}
  function record(dt,pins,ball,hit){
    time+=dt
@@ -57,5 +57,7 @@ export function recorder(){
    }
    requestAnimationFrame(frame)
  }
- return {clear,record,play}
+ // clear() replaces the array, so a saved clip keeps its own frames.
+ const clip=()=>impact?recorder(film,impact,lastFall).play:null
+ return {clear,record,play,clip}
 }

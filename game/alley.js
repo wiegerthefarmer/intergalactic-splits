@@ -4,7 +4,7 @@ import {skins,holes,paintSkin} from './skins.js'
 import {populate} from './neighbors.js'
 import {figure,forearm,kneecap,seeThrough} from './figure.js'
 import {act,deliver,soften} from './moves.js'
-import {sameLook} from './looks.js'
+import {cast,sameLook} from './looks.js'
 import {themes} from './themes.js'
 import * as T from 'three'
 
@@ -181,21 +181,28 @@ export function alley(canvas,context){
  // and on it when somebody has something to celebrate.
  let crew=[],lastCrew=0
  function gather(players){
-   for(const {f} of crew){scene.remove(f.group);f.dispose()}
-   crew=players.map(p=>{const f=figure(p.look,{name:p.name,hand:p.hand});scene.add(f.group);return {f,hand:p.hand,shade:contact(.95)}})
+   for(const {f,shade} of crew){scene.remove(f.group);deck.remove(shade);f.dispose()}
+   const fans=cast.filter(c=>!players.some(p=>sameLook(p.look,c.look))).slice(-2)
+   crew=[...players,...fans.slice(0,Math.max(0,3-players.length))].map((p,i)=>{
+     const fan=i>=players.length,f=figure(p.look,{name:fan?'':p.name,hand:p.hand??1,detail:fan?.55:1})
+     scene.add(f.group);return {f,fan,hand:p.hand??1,shade:contact(.95)}
+   })
    fill(players.map(p=>p.look))
  }
  function pose(current,moment,looking,bowling){
    const now=performance.now()/1000,dt=Math.min(.05,now-lastCrew);lastCrew=now
    let seat=0
-   crew.forEach(({f,hand,shade},i)=>{
+   crew.forEach(({f,hand,shade,fan},i)=>{
      const mine=i===current,spot=mine?0:++seat
-     f.group.visible=shade.visible=!!moment&&(mine||moment.move!=='Ready')||looking&&(!mine||!!bowling)
+     f.group.visible=shade.visible=!!moment&&(mine||moment.move!=='Ready')||!fan&&looking&&(!mine||!!bowling)
      if(!f.group.visible)return
      if(moment){
        f.group.position.set(mine?0:[-1.15,1.2,-2.0][spot-1],0,mine?.95:[-.1,-.2,-.75][spot-1])
        f.group.rotation.y=mine?0:[.35,-.35,.45][spot-1]
-       act(f,mine?moment.move:moment.move==='Gutter'||moment.move==='Ready'?'idle':'Clap',moment.t,{seed:i,hand})
+       const t=Math.max(0,moment.t-spot*.13)
+       const reaction=moment.move==='Gutter'?'Gutter':spot===2&&t>.55?'Flex':'Clap'
+       if(!mine&&reaction==='Clap')f.group.position.y+=.18*Math.max(0,Math.sin(t*10))
+       act(f,mine?moment.move:reaction,t,{seed:i,hand})
      }else if(mine){
        // The bowler on another phone, seen from behind.
        const {offset,wind,follow,busy,z}=bowling,k=smooth(follow/.52)
@@ -273,6 +280,7 @@ export function alley(canvas,context){
  }
  function dress(next){
    theme=next
+   porcelain.emissive.set(theme.cosmic?0x86ffec:0)
    scene.background.set(theme.background)
    // The aiming line has to stand out from the wood.
    for(const mat of [guide,target.material])mat.color.set(theme.line??0xff1470)
@@ -320,16 +328,17 @@ export function alley(canvas,context){
  const ribbon=laneTrail(deck,distance)
  function draw({away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,replay,gate:handoff,half,current,moment}){
    // A new rack moves the handoff. The camera waits until the ball is back.
-   if(!z||!busy)gate=handoff
+   if(replay)gate=replay.gate
+   else if(!z||!busy)gate=handoff
    const crowd=Math.min(1,(half-1)/1.5),now=performance.now()
    // The lane grows while the setter covers it.
    const pace=Math.min(.05,(now-widenAt)/1000)*2.6,left=half-1-shift
    widenAt=now
    widen(shift<0||!busy||Math.abs(left)<=pace?half-1:shift+Math.sign(left)*pace)
-   ribbon(trace,opacity);scatter()
+   ribbon(trace,replay?0:opacity,theme.cosmic);scatter()
    animate({bumpers,returnTime,sfx,order,shift,looking:look.active})
-   const q=Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
-   ball.children[0].material=material(order[0])
+   const q=replay?1:Math.min(1,follow/.52),step=smooth(Math.sqrt(q))
+   ball.children[0].material=material(replay?.skin??order[0])
    const showHands=smooth(q/.12)*(1-smooth((follow-.48)/.26))
    see.opacity=showHands
    pose(current,moment,look.active,away&&{offset,wind,follow,busy,z})
@@ -370,6 +379,8 @@ export function alley(canvas,context){
      // A deep rack is watched from higher up, following the pins as they topple.
      const deep=13.45-gate,look=14.75-deep*mix(.85,.25,smooth(replay.progress))
      cam.position.set(Math.sin(turn)*far*.62,mix(.62,1.02,replay.progress)+crowd*1.1,-distance(look-.2)+Math.cos(turn)*far)
+     if(replay.camera===1)cam.position.set(-far*.38,.34+crowd,-distance(look)+far*(1.25-.19*replay.progress))
+     if(replay.camera===2)cam.position.set(far*.24,far*.88,-distance(look)+far*.83)
      cam.fov=aspect<.85?60:46;cam.updateProjectionMatrix()
      cam.rotation.order='YXZ';cam.lookAt(0,.3,-distance(look))
    }

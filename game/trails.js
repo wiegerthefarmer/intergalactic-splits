@@ -54,13 +54,14 @@ export function laneTrail(deck,distance){
  const line=new T.Mesh(geo,new T.MeshBasicMaterial({map:texture,side:T.DoubleSide,transparent:true,depthWrite:false}))
  line.frustumCulled=false
  deck.add(line)
- return (points,opacity)=>{
+ return (points,opacity,cosmic)=>{
    const count=Math.min(512,points.length)
    line.visible=count>1&&opacity>0
    if(!line.visible)return
    line.material.opacity=opacity
+   line.material.blending=cosmic?T.AdditiveBlending:T.NormalBlending
    for(let i=0;i<count;i++){
-     const {x,z}=points[i],w=.115
+     const {x,z}=points[i],w=cosmic?.29:.115
      verts.setXYZ(i*2,x-w,.012,-distance(z))
      verts.setXYZ(i*2+1,x+w,.012,-distance(z))
    }

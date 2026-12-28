@@ -256,5 +256,45 @@ export const themes=[
  {name:'Winter',wall:winterWall,floor:ice,background:'#0a1f42',body:0x2a5580,dark:0x0f2947,glowA:0xb8f4ff,glowB:0x7fb4ff,
   sky:[0xffffff,0xa8d0f5,1.75],lamps:[[0xffffff,2.1],[0x9fdcff,2.2],[0xc7b4ff,1.3]],
   tints:[0xc3dcec,0xffffff,0x94bcd8],sign:['#0d2c50','#5fc8ff','#fff','#bff2ff'],gold:'#ffc870',aqua:'#7fe9ff',
-  motes:{color:0xffffff,size:.06,fall:.42,sway:.25}}
+  motes:{color:0xffffff,size:.06,fall:.42,sway:.25}},
+ {name:'Cosmic Bowling',cosmic:true,line:0xfffc71,wall:cosmicWall,floor:cosmicFloor,background:'#050214',body:0x21104d,dark:0x080520,glowA:0x55fff3,glowB:0xff36eb,
+  sky:[0x9379ff,0x36105f,.7],lamps:[[0xddaaff,1.05],[0x41fff5,1.35],[0xff42de,1.8]],
+  tints:[0x8866db,0xeaddff,0x9677ff],sign:['#180432','#fa1fff','#fff','#59fff4'],gold:'#ff92f4',aqua:'#5afff0',
+  motes:{color:0x61fff8,size:.054,fall:-.13,sway:.36}}
 ]
+
+// Fluorescent blacklight carpet and a striped sun over a laser grid.
+function cosmicFloor(c,w,h){
+ fill(c,w,h,'#31136e','#171347','#31136e')
+ for(let x=0;x<w;x+=64){
+   c.fillStyle='#a69aff33';c.fillRect(x,0,2,h)
+ }
+ for(let i=0;i<1200;i++){
+   c.fillStyle=i%2?'#76ffff88':'#ff55fcaa'
+   c.fillRect(rand(0,w),rand(0,h),3,rand(3,12))
+ }
+ for(const x of [22,w-22]){
+   c.shadowBlur=32;c.fillStyle=c.shadowColor='#26fff2'
+   c.fillRect(x,0,7,h)
+ }
+ c.shadowBlur=0
+}
+function cosmicWall(c,w,h){
+ fill(c,w,h,'#05041e','#341074','#aa188d','#150842')
+ for(let i=0;i<1450;i++)disc(c,rand(0,w),rand(0,700),rand(.6,3.6),'#faf3ff')
+ for(let x=w/2-1600;x<w;x+=1600){
+   c.save()
+   c.shadowColor='#ff2496';c.shadowBlur=90
+   disc(c,x,405,320,gradient(c,720,'#fff78e','#ff5478','#fc10fc'))
+   c.clip()
+   for(let y=340;y<735;y+=45){c.fillStyle='#3a116e';c.fillRect(x-325,y,650,(y-295)/14)}
+   c.restore()
+   c.strokeStyle='#47fffd';c.lineWidth=6;c.shadowBlur=20;c.shadowColor='#22ffff'
+   c.beginPath();c.ellipse(x,405,520,85,-.36,0,tau);c.stroke();c.shadowBlur=0
+ }
+ c.fillStyle='#14083c';c.fillRect(0,690,w,h-690)
+ c.strokeStyle='#c13cff';c.lineWidth=4;c.beginPath()
+ for(let x=-w;x<2*w;x+=160){c.moveTo(w/2+(x-w/2)*.42,690);c.lineTo(x,h)}
+ for(let i=0;i<=9;i++){c.moveTo(0,690+i*i*4);c.lineTo(w,690+i*i*4)}
+ c.stroke()
+}

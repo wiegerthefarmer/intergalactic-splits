@@ -45,6 +45,18 @@ Every day at midnight UTC the goal changes for everyone. Play the featured mode 
 
 Records start with games finished on this version. They are saved by bowler name on this browser, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats. All looks and ball skins stay available to everyone.
 
+## Phone as controller
+
+Open **Phone as controller** on the TV or computer. Scan its QR code on up to four phones. The first bowler chooses the game and alley, then starts the match. The screen watches without taking a seat. The existing online room service carries aim, throws and scores.
+
+Swipe as usual or tap **Tilt** with the phone level to set hook before release. On a supported phone, allow motion access if prompted, then hold **Swing** for a gentle forward swing in clear space. Keep a firm grip on the phone. Releasing the button before the swing cancels it. Sensors require a secure browser context and stay local. Vibration on release and pin contact depends on browser support.
+
+## Match highlights
+
+The 3D game rotates among three replay cameras. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Reduced motion disables autoplay.
+
+Choose **Scorecard** at the results screen to save a PNG or share it on supported devices. In 3D, **Photo booth** lets you choose a backdrop, pose and winning bowlers or the full group.
+
 ## Playing on separate phones
 
 Select **Play on separate phones** on the title screen or the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them or remove them. After closing the game, open it again and tap **Rejoin your game** on the title screen. A room lasts a day.
@@ -76,7 +88,7 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 - Strikes, spares and hits of eight or more pins get music and a neon burst. The announcer speaks only for three or more strikes in a row, a converted split, a cleared big rack and a perfect game. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
 - With more than one player, the next bowler steps up and waves before their turn. Tap to skip. The announcer calls them by name on the device they bowl from, in the same voice as the recorded calls. `game/caller.js` makes the names on the device with the SVOX Pico speech engine.
 - Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
-- Six alleys: Neon, Diner, Space, Beach, Haunted and Winter. Each game gets a random one unless you pick on the start screen. They live in `game/themes.js` and need WebGL 2.
+- Seven alleys include Neon, Diner, Space, Beach, Haunted, Winter and Cosmic Bowling. Cosmic Bowling adds blacklight lanes, UV pins and luminous trails. Each game gets a random one unless you pick on the start screen. They live in `game/themes.js` and need WebGL 2.
 - Twelve ball skins, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
 - The house button quits to the main menu, after asking. A game on one device can be resumed from there. In a shared game it takes your players out and the others carry on.
 - The speaker button mutes all sound effects, including nearby lanes and the name calls. Audio starts after the first interaction.

@@ -4,6 +4,8 @@ import {skins,picture} from './skins.js'
 import {sfx,celebrate,callUp,slowCrash,unlock,mute,theme as song} from './effects.js'
 import {call} from './caller.js'
 import {flair} from './flair.js'
+import {keepsakes} from './keepsakes.js'
+import {handset} from './remote.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
 import {playerSetup,lastLineup,savedBowler,remember} from './setup.js'
@@ -261,10 +263,41 @@ function path(t){
  return bumpers?boundary-Math.abs(((x+boundary*5)%(boundary*4))-2*boundary):x
 }
 const backgroundPins=freshRack()
-let replay,moment
+let replay,moment,reel=[]
+const cameras=['Pin deck','Rail cam','High angle']
+function broadcast(clip,camera,title,done){
+ let echo
+ $('#replay strong').textContent=title
+ $('#angle').textContent=cameras[camera]+'  /  '+clip.caption
+ document.body.classList.add('replaying')
+ clip.play({
+   show(shot){replay={...shot,camera,half:clip.half,gate:clip.gate,skin:clip.skin};draw()},
+   hit(){echo=slowCrash()},
+   done(skipped){
+     if(skipped)echo?.()
+     replay=null;document.body.classList.remove('replaying')
+     done(skipped)
+   }
+ })
+}
+function highlights(){
+ const clips=reel.splice(0).reverse()
+ if(!clips.length||calm.matches||look.active){finale();return}
+ busy=true;document.body.classList.add('busy')
+ function next(i){
+   const clip=clips[i]
+   broadcast(clip,(clip.camera+1+i%2)%3,'Highlights  '+(i+1)+' / '+clips.length,skip=>{
+     if(!skip&&i+1<clips.length){next(i+1);return}
+     clearShot();draw()
+     if(room?.game&&room.game.id!==gameId)catchUp()
+     else finale()
+   })
+ }
+ next(0)
+}
 function draw(){
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
+ if(view)return view.draw({away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,replay,current,moment})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -361,12 +394,16 @@ function readouts(){
  place.value=offset/reachable()*100
  for(let el of [place,aim,spin])el.previousElementSibling.textContent=el.value==0?'Center':(el.value<0?'L ':'R ')+Math.abs(el.value)+'%'
 }
+const phone=handset(
+ ()=>room?.role==='remote'&&room.live&&gameId&&mine()&&!busy&&!ended&&!drag&&!look.active&&!document.hidden&&!document.querySelector('dialog[open]'),
+ value=>{spin.value=value;shotLine();readouts()},roll)
 let gutter=false,ditch,ball,simulate,follow=0,wind=0
 // `seen` is a shot from another device. It plays the same way as our own.
 function roll(v=pace,seen=null){
  if(busy||!seen&&(ended||dlg.open||$('#lobby').open||drag||look.active||!mine()))return
  unlock()
- let bank=0,rolling=false
+ let bank=0,rolling=false,tapped=false
+ if(!seen)phone.pulse(false)
  shot=seen
  if(seen){
    ink.clear();if(look.active&&!roaming())leaveLook()
@@ -418,7 +455,7 @@ function roll(v=pace,seen=null){
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>sfx('pins',Math.min(.48,force*.055)),bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl)
+           force=>{if(!seen&&!tapped){phone.pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl)
          ball=simulate()
        }
        z+=v/240
@@ -516,6 +553,12 @@ function settle(start){
  played++
  f.push(n)
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
+ const clip={play:film.clip(),gate,half,skin:order[0],camera:played%3,rank:st?3:sp?2:n/full,
+   caption:players[current].name+'  ·  F'+frames.length+'  ·  '+(st?'Strike':sp?'Spare':n+' pins')}
+ if(clip.play&&!calm.matches){
+   reel.unshift(clip);reel.sort((a,b)=>b.rank-a.rank)
+   if(reel.length>3)reel.pop()
+ }
  if(!mode.single&&own().includes(players[current])){
    // freshRack starts with the four back pins in left-to-right order.
    const corners=pins.length===10&&n===8&&!pins[0].down&&!pins[3].down
@@ -566,17 +609,9 @@ function settle(start){
    catchUp()
  }
  if(!cheered||!view||calm.matches||roaming()){requestAnimationFrame(reset);return}
- let echo
- document.body.classList.add('replaying')
- film.play({
-   show(shot){replay=shot;draw()},
-   hit(){echo=slowCrash()},
-   done(skipped){
-     if(skipped)echo?.()
-     replay=null;document.body.classList.remove('replaying')
-     $('#result').textContent=''
-     start=performance.now();requestAnimationFrame(reset)
-   }
+ broadcast(clip,clip.camera,'Replay',()=>{
+   $('#result').textContent=''
+   start=performance.now();requestAnimationFrame(reset)
  })
 }
 // What the roll just added to the current frames leads to.
@@ -621,7 +656,7 @@ function finish(){
  clearShot();update();keepGame()
  // The others may have started again already.
  if(gameId&&room?.game&&room.game.id!==gameId)catchUp()
- else finale()
+ else highlights()
 }
 // A game on this device can be picked up again after the page was closed.
 const saved='neon-lanes.game'
@@ -642,6 +677,7 @@ function keptGame(){
  }catch{return null}
 }
 function resume(){
+ reel=[]
  const g=keptGame();if(!g)return
  closeIntro();song(false)
  gameId=0;called='';throws.clear();shot=target=null;opening=false
@@ -662,6 +698,8 @@ function finale(){
  const title=players.length===1||!stayed.length?'Game over':stayed.length>1&&total(stayed[0])===total(stayed[1])?'Tie game':stayed[0].name+' wins!'
  modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),gameId?'Continue':'Play again',()=>gameId?lobby():setup())
  showResults(stayed.map(saveResult),mode)
+ keepsakes(ranked.map(p=>({...p,score:total(p),winner:stayed.includes(p)&&total(p)===total(stayed[0]),quit:gaveUp(p),
+   marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,themes[theme]?.name,!!view)
  if(view){
    const best=stayed.length?total(stayed[0]):-1
    $('#podium').hidden=false
@@ -705,7 +743,7 @@ function restoreGame(){
  gameId=room.game.id;target=null;shot=null;ended=false
  mode=modes.find(m=>m.name===room.game.mode)??modes[0]
  if(fresh){
-   throws.clear();hideLobby();if(dlg.open)dlg.close()
+   reel=[];$('#postcard').close();throws.clear();hideLobby();if(dlg.open)dlg.close()
    const i=themes.findIndex(t=>t.name===room.game.theme)
    if(i>=0)dress(i)
    opening=false
@@ -793,6 +831,7 @@ function clearShot(){
  busy=false;document.body.classList.remove('busy')
 }
 function modal(title,text,label,action){
+ $('#keepsakes').hidden=true
  $('#highlights').hidden=true
  $('#setup').hidden=$('#podium').hidden=true
  $('dialog h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
@@ -816,7 +855,7 @@ function intro(){
    $('#rejoin').onclick=()=>{
      closeIntro();connecting=true
      modal('Back to your game','Connecting…','Cancel',()=>{room?.drop();room=null;connecting=false;intro()})
-     enter(found.code,[],false)
+     enter(found.code,[],false,found.role)
    }
  })
  const primary=$('#resume').hidden?$('#play'):$('#resume')
@@ -851,9 +890,21 @@ $('#records').onclick=()=>{
 $('#play').onclick=()=>leaveIntro(false)
 $('#resume').onclick=resume
 $('#friends').onclick=()=>leaveIntro(true)
+$('#bigScreen').onclick=async e=>{
+ const button=e.currentTarget
+ const label=button.lastChild
+ button.disabled=true;label.textContent='Opening room…'
+ try{
+   const code=await createRoom()
+   if($('#intro').open){closeIntro();enter(code,[],true,'screen')}
+   label.textContent='Phone as controller'
+ }catch{label.textContent='Connection failed · Retry'}
+ finally{button.disabled=false}
+}
 $('#rules').onclick=learn
 $('#intro').oncancel=e=>e.preventDefault()
 function restart(settings=players){
+ reel=[]
  match=newMatch()
  song(false)
  gameId=0;called='';rolls=[];played=0;throws.clear();shot=target=null
@@ -868,13 +919,15 @@ let refreshSetup
 const openSeats=()=>4-(room?.members??[]).filter(m=>m.n!==room.you&&m.online).reduce((n,m)=>n+m.players.length,0)
 function setup(lineup=players,inviting=false){
  if(ended)song(true)
- const guest=!!room&&!room.running,host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
+ const host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
+ const firstPhone=room?.role==='remote'&&!host
+ const guest=!!room&&!room.running&&!firstPhone
  pickedTheme=room&&pickedTheme>=0?pickedTheme:-1;pickedMode=ended||room?recall('mode',modes):modes.indexOf(mode);showChoices()
  const read=playerSetup(lineup,()=>$('#ok').click(),!!view,openSeats)
  refreshSetup=read.refresh
- const title=guest?'Join the game':inviting?'Invite friends':ended?'Who’s bowling?':'Players'
- const about=guest?(host?host+' invited you. ':'')+'Pick your name and look. If more of you share this phone, choose how many.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
- modal(title,about,guest?'Join':room?'Done':'Start game',()=>{
+ const title=firstPhone?'Set up the lane':guest?'Join the game':inviting?'Invite friends':ended?'Who’s bowling?':'Players'
+ const about=firstPhone?'You’re the first phone. Pick your bowler, game and alley for the big screen.':guest?(host?host+' invited you. ':'')+'Pick your name and look. If more of you share this phone, choose how many.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
+ modal(title,about,guest||firstPhone?'Join':room?'Done':'Start game',()=>{
    const chosen=read()
    remember(chosen);store('mode',modes[pickedMode].name)
    if(room){room.lineup(chosen);room.joined=true;if(room.game&&!gameOver())catchUp();else lobby();return}
@@ -912,12 +965,17 @@ function setup(lineup=players,inviting=false){
  $('#ok').focus({preventScroll:true})
 }
 const gameOver=()=>ended&&gameId===room?.game?.id
-function enter(code,chosen,joined){
- room=joinRoom(code,chosen,heard);room.joined=joined
- if(joined)lobby()
+function enter(code,chosen,joined,role=''){
+ document.body.classList.toggle('tv',role==='screen')
+ phone.set(role==='remote')
+ if(role==='remote')manual(false)
+ room=joinRoom(code,chosen,heard,role);room.joined=joined
+ if(joined&&!connecting)lobby()
 }
 // Out of the room, to player setup or to the main menu.
 function leaveRoom(menu){
+ if(room?.role==='screen')menu=true
+ document.body.classList.remove('tv');phone.set(false)
  greeting?.()
  const last=room?.mine??[]
  room?.leave();room=null;hideLobby()
@@ -957,7 +1015,7 @@ function heard(m){
    // A device that was here before goes straight back in.
    if(room.mine.length)room.joined=true
    if(!room.joined){
-     if($('#setup').hidden||!$('#setup').classList.contains('guest')&&!room.running||!dlg.open)setup(lastLineup().slice(0,1).length?lastLineup().slice(0,1):[{name:'',hand:1,bumpers:false}])
+     if($('#setup').hidden||!$('#setup').classList.contains('guest')&&!room.running&&room.members.some(m=>m.n===room.boss&&m.players.length)||!dlg.open)setup(lastLineup().slice(0,1).length?lastLineup().slice(0,1):[{name:'',hand:1,bumpers:false}])
      else{const host=room.members.find(o=>o.n===room.boss)?.players[0]?.name;if(host)$('dialog p').textContent=host+' invited you. Pick your name and look. If more of you share this phone, choose how many.'}
      return
    }
@@ -1368,7 +1426,8 @@ if(invitation){
  // Wait for the room before asking anything, so a reload lands back in the game.
  connecting=true
  modal('Join the game','Connecting…','Start my own game',leaveRoom)
- enter(invitation,[],false)
+ const params=new URLSearchParams(location.search),tv=params.has('screen')
+ enter(invitation,[],tv,tv?'screen':params.has('remote')?'remote':'')
 }else{
  intro()
  // A link straight to the techniques page.

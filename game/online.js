@@ -18,18 +18,18 @@ const forget=()=>{try{localStorage.removeItem(slot)}catch{}}
 // The room this device was last in, if there is still something to return to.
 export async function lastRoom(){
  try{
-   const {code,key}=JSON.parse(localStorage.getItem(slot))
+   const {code,key,role}=JSON.parse(localStorage.getItem(slot))
    const reply=await fetch(server+'/rooms/'+code+'/peek',{method:'POST',body:key,signal:AbortSignal.timeout?.(8000)})
    if(!reply.ok)return null
    const found=await reply.json()
    if(!found)forget()
-   return found&&(found.playing||found.others.length)?{code,...found}:null
+   return found&&(found.playing||found.others.length)?{code,role,...found}:null
  }catch{return null}
 }
-function keyFor(code){
+function keyFor(code,role){
  try{const saved=JSON.parse(localStorage.getItem(slot));if(saved?.code===code)return saved.key}catch{}
  const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
- try{localStorage.setItem(slot,JSON.stringify({code,key}))}catch{}
+ try{localStorage.setItem(slot,JSON.stringify({code,key,role}))}catch{}
  return key
 }
 // Skins travel by name, and everything from another device is checked.
@@ -42,10 +42,10 @@ export async function createRoom(){
  return (await reply.json()).code
 }
 // `heard` gets every message. The connection repairs itself until it is closed.
-export function joinRoom(code,players,heard){
- const key=keyFor(code)
+export function joinRoom(code,players,heard,role){
+ const key=keyFor(code,role)
  let socket,closed=false,tries=0,retry,pulse,answered=0
- const room={code,link:linkTo(code),live:false,you:undefined,boss:undefined,members:[],game:null,
+ const room={code,role,link:linkTo(code)+(role?'&remote=1':''),live:false,you:undefined,boss:undefined,members:[],game:null,
    get running(){return room.you===room.boss},
    get mine(){return room.members.find(m=>m.n===room.you)?.players??[]},
    send(message){if(socket?.readyState!==1)return false;socket.send(JSON.stringify(message));return true},
@@ -98,7 +98,9 @@ export function joinRoom(code,players,heard){
    const old=socket;socket=null;old?.close();tries=0;connect()
  }
  document.addEventListener('visibilitychange',wake);addEventListener('online',wake)
- mark(code);connect()
+ mark(code)
+ if(role)try{history.replaceState(null,'','?join='+code+'&'+role+'=1')}catch{}
+ connect()
  return room
 }
 
@@ -123,7 +125,9 @@ export function sure(button,question,action){
 // The invite screen. `on` holds what its buttons do. During a game `bowlers`
 // lists who is in it, and which of them can quit from this device.
 export function showLobby(room,on,{playing,about,models,bowlers}){
- const box=$('#lobby')
+ const box=$('#lobby'),tv=room.role==='screen'
+ $('#lobbyTitle').textContent=tv?'Scan to bowl':room.role?'Phone controller':'Invite friends'
+ $('#begin').classList.toggle('back',playing)
  if($('#qr').dataset.link!==room.link){drawCode($('#qr'),room.link);$('#qr').dataset.link=room.link}
  $('#address').textContent=room.link.replace(/^https?:\/\//,'')
  const here=room.members.filter(m=>m.players.length&&(m.online||m.near||m.n===room.you)),count=here.reduce((s,m)=>s+m.players.length,0)
@@ -145,15 +149,17 @@ export function showLobby(room,on,{playing,about,models,bowlers}){
  const host=room.members.find(m=>m.n===room.boss)?.players[0]?.name??'the host',watching=!room.mine.length
  const late=room.game&&!playing?here.filter(m=>m.online&&m.n!==room.you&&m.ready!==room.game.id).flatMap(m=>m.players.map(p=>p.name)):[]
  $('#lobbyNote').textContent=!room.live?'Connecting…':playing?'A game is under way.'
+   :tv?count?'Start the game on '+host+'’s phone.':'Scan with up to four phones. The first bowler picks the alley and starts the game.'
+   :room.role&&room.running?'Choose Players & game to set the alley. Start when everyone is ready.'
    :late.length&&room.running?late.join(' and ')+(late.length>1?' are':' is')+' still looking at the scores.'
    :room.running?(count<2?'Waiting for friends to scan the code or open the link.':count>=4?'All four spots are taken.':'Start when everyone is here.')
    :watching?'All four spots are taken, so you’ll watch this one.':'Waiting for '+host+' to start.'
- $('#lobbyGame').textContent=about??'';$('#lobbyGame').hidden=!about||playing||!room.running
+ $('#lobbyGame').textContent=about??'';$('#lobbyGame').hidden=tv||!about||playing||!room.running
  $('#begin').hidden=!playing&&!room.running
  $('#begin').disabled=!playing&&(!room.live||!count)
  $('#begin').textContent=playing?'Back to game':'Start game'
  $('#begin').onclick=()=>playing?box.close():on.start()
- $('#change').hidden=playing;$('#change').textContent=room.running?'Players & game':'Change players';$('#change').onclick=on.edit
+ $('#change').hidden=playing||tv;$('#change').textContent=room.running?'Players & game':'Change players';$('#change').onclick=on.edit
  $('#leave').textContent=playing?'Quit & leave':'Leave'
  if(playing&&bowlers.some(b=>b.quit))sure($('#leave'),'Quit for good?',on.leave);else $('#leave').onclick=on.leave
  $('#share').hidden=!navigator.share
