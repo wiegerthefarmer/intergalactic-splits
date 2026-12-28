@@ -34,6 +34,7 @@ import {slowRoom} from './slow.js'
 import {standing as tellAlley,shareShot} from './live.js'
 import {neighbors,describe} from './beside.js'
 import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './online.js'
+import {showStandings,stillBowling,showRanking,headline,ranked} from './league.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
@@ -151,6 +152,23 @@ let show=null
 const displayOnly=()=>!!show||room?.role==='screen'
 const mine=()=>!displayOnly()&&(!gameId||players[current].driver===room?.you)
 const own=()=>show?[]:gameId?players.filter(p=>p.owner===room.you):players
+// In a league the room holds other teams too, each on its own lane. A team that
+// is done first rests, and can look around until the last lane has finished.
+const inLeague=()=>!!room?.game?.league&&gameId===room.game.id
+let rested=''
+const resting=()=>inLeague()&&ended&&!room.game.results&&rested===room.code+gameId
+// The team's score so far. Whoever gives up early does not count.
+function teamAverage(){
+ const counted=players.filter(p=>p.quit===undefined||Number.isInteger(scores(p.frames,mode)[9]))
+ return counted.length?counted.reduce((s,p)=>s+total(p),0)/counted.length:null
+}
+let alongside=''
+function standings(){
+ const now=inLeague()?JSON.stringify(room.lanes.map(l=>[l.team,l.current])):''
+ if(now!==alongside){alongside=now;if(besides)besides.show()}
+ showStandings(inLeague()&&!$('#intro').open&&(!ended||resting())?room.lanes:null,{own:room?.game?.team,average:teamAverage(),frame:ended?11:frames.length,
+   watch:view&&(team=>{const lane=besides.laneOf('team-'+team);if(lane!==undefined)faceNeighbor(lane)})})
+}
 // The chosen mode stays on this device, like the players.
 const recall=(key,list)=>{try{return Math.max(0,list.findIndex(o=>o.name===localStorage.getItem('neon-lanes.'+key)))}catch{return 0}}
 const store=(key,value)=>{try{localStorage.setItem('neon-lanes.'+key,value)}catch{}}
@@ -206,7 +224,7 @@ function centerRack(){
  draw()
 }
 // Waiting for another phone leaves the eyes free, even while the ball rolls.
-const away=()=>!!gameId&&!ended&&!mine()
+const away=()=>!!gameId&&(resting()||!ended&&!mine())
 const roaming=()=>look.active&&away()
 function roam(){
  if(!away()||look.active||dlg.open||!view)return
@@ -414,7 +432,8 @@ function mark(f,j,frame=frames.length){
 // What the people on the other lanes should know about this device.
 function takeLane(){
  const p=mine()?players[current]:own()[0]
- tellAlley(p&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p)}:null)
+ // Only the teams share the alley in a league.
+ tellAlley(p&&!room?.game?.league&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p)}:null)
 }
 // Look over at a lane beside this one, and back again.
 let facing=null
@@ -428,9 +447,10 @@ function faceNeighbor(lane){
  draw()
 }
 const inRoom=o=>!!room&&room.members.some(m=>m.n!==room.you&&m.players.some(p=>p.name===o.name&&JSON.stringify(p.look)===JSON.stringify(o.look)))
-if(view)neighbors({view:{...view,face:l=>portrait(l,{width:72,height:72})},face:faceNeighbor,skip:inRoom})
+const besides=view&&neighbors({view:{...view,face:l=>portrait(l,{width:72,height:72})},face:faceNeighbor,skip:inRoom,
+ teams:()=>inLeague()?{own:room.game.team,lanes:room.lanes}:null})
 function update(){
- takeLane()
+ takeLane();standings()
  const roster=$('#roster')
  roster.replaceChildren()
  if(players.length>1)players.forEach((p,i)=>{
@@ -652,7 +672,10 @@ function settle(start){
  ended=next&&lastTurn()
  keepGame()
  const fresh=finished||nextFrame||!standing.length
- if(!shot&&!show&&!displayOnly())shareShot(describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''}))
+ if(!shot&&!show&&!displayOnly()){
+   const seen=describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''})
+   if(inLeague())room.send({type:'shot',game:gameId,seq:played-1,p:current,shot:seen});else shareShot(seen)
+ }
  const tv=displayOnly(),bowler=players[current]
  // The TV celebrates in the corner picture. Then the bowler fetches the ball
  // or makes way for the next player.
@@ -785,17 +808,26 @@ function finale(){
  celebrate(flawless?'perfect':'finish');sparks.burst(flawless?6:3)
  // Anyone who quit before their last frame ranks below those who finished.
  const gaveUp=p=>p.quit!==undefined&&!Number.isInteger(scores(p.frames,mode)[9])
- const ranked=[...players].sort((a,b)=>gaveUp(a)-gaveUp(b)||total(b)-total(a)),stayed=ranked.filter(p=>!gaveUp(p))
+ const order=[...players].sort((a,b)=>gaveUp(a)-gaveUp(b)||total(b)-total(a)),stayed=order.filter(p=>!gaveUp(p))
  const title=players.length===1||!stayed.length?'Game over':stayed.length>1&&total(stayed[0])===total(stayed[1])?'Tie game':stayed[0].name+' wins!'
- if(show){crown(title,ranked);return}
- modal(title,ranked.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),displayOnly()?'Show QR code':gameId?'Continue':'Play again',()=>gameId?lobby():setup())
+ if(show){crown(title,order);return}
+ const league=inLeague(),results=league&&room.game.results,own=order.map(p=>p.name+'   ·   '+total(p)+(gaveUp(p)?'   ·   quit':'')).join('\n')
+ // The other lanes may still be bowling. The ranking follows when they are done.
+ if(league&&!results){
+   rested=room.code+gameId
+   modal('Your team is done',own,'Watch the others',()=>{})
+ }else if(league)modal(headline(room.lanes),own,'Continue',lobby)
+ else modal(title,order.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),displayOnly()?'Show QR code':gameId?'Continue':'Play again',()=>gameId?lobby():setup())
+ if(league)showRanking(room.lanes,room.game.team,results)
  showResults(stayed.map(saveResult),mode)
- keepsakes(ranked.map(p=>({...p,score:total(p),winner:stayed.includes(p)&&total(p)===total(stayed[0]),quit:gaveUp(p),
+ keepsakes(order.map(p=>({...p,score:total(p),winner:stayed.includes(p)&&total(p)===total(stayed[0]),quit:gaveUp(p),
    marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,themes[theme]?.name,!!view)
  if(view){
    const best=stayed.length?total(stayed[0]):-1
    $('#podium').hidden=false
-   stage().podium(ranked.map(p=>({...p,winner:!gaveUp(p)&&total(p)===best})),displayOnly());stage().open($('#podium'))
+   // A league celebrates the winning team, or your own if it shares the win.
+   const top=results&&ranked(room.lanes),first=top?.filter(l=>l.average!==null&&l.average===top[0].average),team=first?.find(l=>l.team===room.game.team)??first?.[0]
+   stage().podium(team?team.players.filter(p=>p.done).sort((a,b)=>b.score-a.score).map(p=>({...p,winner:true})):order.map(p=>({...p,winner:!gaveUp(p)&&total(p)===best})),displayOnly());stage().open($('#podium'))
  }
 }
 // This shot's place in the shared game, and how the bowler is standing.
@@ -906,13 +938,22 @@ function watch(){
  $('#players').lastChild.textContent=gameId?room?.slow?'Friends':'Room':'Players'
  $('#ahead').hidden=!room?.slow||!others||ended||played>=rolls.length
  const gone=others&&!lost&&!room.members.find(m=>m.n===bowler.driver)?.online,box=$('#watch')
- box.hidden=!gameId||ended||!others&&!lost
+ box.hidden=!gameId||ended&&!resting()||!others&&!lost
  $('#watch span').textContent=displayOnly()&&!lost&&!gone
    ?bowler.name+'  ·  Frame '+frames.length+'  /  Ball '+(frames.at(-1).length+1)
    :lost?'Reconnecting…':gone?bowler.name+' lost connection':bowler.name+' is bowling'
- $('#cover').hidden=!gone||!room.running
+ // A teammate stands in for someone in a league, and the host anywhere else.
+ $('#cover').hidden=!gone||(inLeague()?room.game.captain!==room.you:!room.running)
  $('#cover').textContent='Bowl for '+bowler.name
  $('#skip').hidden=$('#cover').hidden;$('#skip').textContent='Remove'
+ standings()
+ if(resting()&&!lost){
+   const {text,gone}=stillBowling(room.lanes)
+   $('#watch span').textContent=text
+   $('#skip').hidden=true;$('#cover').hidden=gone===undefined||!room.running
+   if(gone!==undefined)$('#cover').textContent='Finish without them'
+   return
+ }
  if(!$('#skip').hidden){const i=current;sure($('#skip'),'Remove '+bowler.name+'?',()=>quitGame(i))}
 }
 function setAim(value){
@@ -928,7 +969,7 @@ function clearShot(){
  busy=false;document.body.classList.remove('busy')
 }
 function modal(title,text,label,action){
- $('#keepsakes').hidden=true
+ $('#keepsakes').hidden=$('#ranking').hidden=true
  $('#highlights').hidden=true
  $('#setup').hidden=$('#podium').hidden=true
  $('dialog h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
@@ -1119,7 +1160,7 @@ function restart(settings=players){
 }
 let refreshSetup
 // Spots left for this device once the others in the room have theirs.
-const openSeats=()=>4-(room?.members??[]).filter(m=>m.n!==room.you&&m.online).reduce((n,m)=>n+m.players.length,0)
+const openSeats=()=>4-(room?.members??[]).filter(m=>m.n!==room.you&&m.online&&(!room.teams||m.team===room.members.find(o=>o.n===room.you)?.team)).reduce((n,m)=>n+m.players.length,0)
 function setup(lineup=players,inviting=false){
  if(ended)song(true)
  const host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
@@ -1169,7 +1210,7 @@ function setup(lineup=players,inviting=false){
  if(inviting){$('#ok').textContent='Get the code';$('#ok').onclick=openRoom}
  $('#ok').focus({preventScroll:true})
 }
-const gameOver=()=>ended&&gameId===room?.game?.id
+const gameOver=()=>ended&&gameId===room?.game?.id&&!(inLeague()&&!room.game.results)
 function enter(code,chosen,joined,role=''){
  document.body.classList.toggle('tv',role==='screen')
  if(role==='remote')manual(false)
@@ -1203,7 +1244,7 @@ let readyFor=''
 function lobby(){
  if(!room)return
  if(room.slow){leaveSlow();return}
- const playing=!!gameId&&!ended
+ const playing=!!gameId&&(!ended||resting())
  if(!playing)song(true)
  // Tell the others that this phone is done with the scores.
  if(!displayOnly()&&gameOver()&&readyFor!==room.code+gameId&&room.send({type:'ready',game:gameId}))readyFor=room.code+gameId
@@ -1292,6 +1333,10 @@ function heard(m){
      }
      catchUp()
    }
+   // The last lane has finished, so the teams can be ranked.
+   if(inLeague()&&ended&&room.game.results&&rested===room.code+gameId){
+     rested='';closeWaiting();leaveLook();hideLobby();watch();finale()
+   }
    if((!room.game||gameOver())&&!dlg.open||$('#lobby').open)lobby()
  }else if(m.type==='aim'&&m.game===gameId&&m.seq===played&&(!busy||greeting)){
    target=m
@@ -1305,8 +1350,10 @@ function heard(m){
  }else if(m.type==='result'&&m.game===gameId){
    if(!rolls[m.seq])rolls[m.seq]=m.roll
    catchUp()
- }else if(m.type==='lost'){watch();if($('#lobby').open)lobby()}
- else if(m.type==='crowded')$('#lobbyNote').textContent='All four spots are taken.'
+ }else if(m.type==='lane'&&m.game===gameId){watch();if(resting()&&!$('#ranking').hidden)showRanking(room.lanes,room.game.team)}
+ else if(m.type==='shot'&&m.game===gameId){if(besides)besides.shot(m)}
+ else if(m.type==='lost'){watch();if($('#lobby').open)lobby()}
+ else if(m.type==='crowded')$('#lobbyNote').textContent=room.teams?'That team is full.':'All four spots are taken.'
  else if(['gone','full','old','moved','unreachable'].includes(m.type)){
    connecting=false
    const why={gone:'This invite has expired. Ask for a new link, or start your own game.',full:'That room is full. You can start your own game.',old:'This page is out of date. Reload it to join.',moved:'This game is now open in another tab.',unreachable:'Could not reach the game room. Check your connection.'}[m.type]
@@ -1330,7 +1377,9 @@ setInterval(()=>{
  if(now===sentPose)return
  sentPose=now;room.send({type:'aim',...turn(),...pose()})
 },120)
-$('#watch').onclick=e=>{if(e.target.id==='cover')room.send({type:'cover',owner:players[current].owner})}
+$('#watch').onclick=e=>{
+ if(e.target.id==='cover')room.send(resting()?{type:'forfeit',team:stillBowling(room.lanes).gone}:{type:'cover',owner:players[current].owner})
+}
 function skipOn(){
  skipQuitters();settleIn()
  if(ended){finish();return}
@@ -1344,7 +1393,7 @@ dlg.oncancel=e=>{
  if(!$('#cancel').hidden)$('#cancel').click()
 }
 // Browsers can force a dialog closed. Without a game in progress, return to setup.
-dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open&&!$('#intro').open){if(room?.joined)lobby();else setup()}}
+dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open&&!$('#intro').open){if(resting())watch();else if(room?.joined)lobby();else setup()}}
 $('#cancel').onclick=()=>{const back=ended&&!room;dlg.close();if(back)intro()}
 // Closing returns focus to the button that opened the dialog, where Space
 // would press it again instead of rolling.

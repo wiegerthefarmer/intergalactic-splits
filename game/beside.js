@@ -2,6 +2,7 @@
 // for the alley, and lists them on small buttons that turn you to face them.
 import {freshRack} from './physics.js'
 import {nearby,onNearby} from './live.js'
+import {teams as sides} from './league.js'
 
 const $=s=>document.querySelector(s),calls=new Map()
 const box=Object.assign(document.createElement('div'),{id:'beside'})
@@ -24,9 +25,16 @@ export function describe({pins,trace,half,gate,v,n,full,fresh,mark}){
  const fine=x=>Math.round(x*1e3)/1e3
  return {n,full,fresh,mark,v,down:pins.flatMap((p,i)=>p.down?[i]:[]),standing:pins.map(({x,z})=>[fine(x),fine(z)]),path:Array.from({length:8},(_,i)=>fine(at(gate*i/7)/half))}
 }
-// `face` turns the player to a lane. `skip` leaves out people already in their game.
-export function neighbors({view,face,skip}){
+// `face` turns the player to a lane. `skip` leaves out people already in their
+// game. In a league `teams` lists the lanes, and nobody else is in the alley.
+export function neighbors({view,face,skip,teams}){
  function show(){
+   const now=teams()
+   if(now){
+     box.replaceChildren()
+     view.host(now.lanes.filter(l=>l.team!==now.own).map(l=>['team-'+l.team,{player:l.players[l.current],lane:l.team-now.own,tag:sides[l.team].name}]),true)
+     return
+   }
    // Friends come first, then whoever has been here longest.
    const here=[...nearby].filter(([,at])=>!skip(at.player)).sort((a,b)=>!!b[1].pal-!!a[1].pal).slice(0,8)
    view.host(here)
@@ -37,16 +45,20 @@ export function neighbors({view,face,skip}){
      b.append(img,text);return b
    }))
  }
- onNearby((id,shot)=>{
-   if(!shot){show();return}
+ function pass(id,shot,player){
    if(!shot.standing.length)return
    const pins=shot.standing.map(([x,z])=>({x,z})),half=Math.max(1,...pins.map(p=>Math.abs(p.x)+.13))
    const rack=shrink({pins,falls:new Set(shot.down),full:shot.full,half})
    if(shot.path.length<2)return
-   view.throwFor(id,{...shot,pins:rack,left:rack.filter(p=>!p.falls)})
-   if(!shot.mark)return
+   view.throwFor(id,{...shot,player,pins:rack,left:rack.filter(p=>!p.falls)})
+   if(!shot.mark||player)return
    // Said once the pins have fallen on that lane too.
    setTimeout(()=>{calls.set(id,shot.mark==='X'?'Strike!':'Spare!');show();setTimeout(()=>{calls.delete(id);show()},3500)},5500)
+ }
+ onNearby((id,shot)=>{
+   if(teams())return
+   if(shot)pass(id,shot);else show()
  })
  show()
+ return {show,laneOf:view.laneOf,shot({team,p,shot}){pass('team-'+team,shot,teams()?.lanes.find(l=>l.team===team)?.players[p])}}
 }

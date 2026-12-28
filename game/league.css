@@ -1,0 +1,27 @@
+/* A team league: the teams in the room, the standings by the lane and the ranking. */
+#teams{margin:12px 0}#teams[hidden],#standings[hidden],#ranking[hidden]{display:none}
+#format{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px;margin-bottom:10px}#format button{height:38px;padding:0 4px;font-size:13px;white-space:nowrap}#format [aria-pressed=true]{background:var(--aqua);color:#101027}#format button:disabled{opacity:.4}
+#sides{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side{min-width:0;padding:9px 10px 10px;border-radius:12px;background:#ffffff0d;border-top:4px solid var(--team);display:flex;flex-direction:column;gap:5px}
+.side.mine{background:#ffffff1f}.side h3{margin:0;font:600 17px/1.2 sign,sans-serif;color:var(--team);display:flex;justify-content:space-between;gap:6px}.side h3 small{color:#fff;font-size:13px;white-space:nowrap}
+.side div{display:flex;align-items:center;gap:7px;min-width:0;font-size:14px;line-height:1.3}.side img{width:26px;height:26px;flex:none;border-radius:50%;background:#4b3a8c}.side b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.side span{font-size:11px;color:#c4beda}
+.side button{margin-top:auto;height:34px;font-size:13px}.side em{font-style:normal;font-size:12px;color:#c4beda;margin-top:auto;line-height:34px;text-align:center}
+#standings{position:absolute;top:140px;left:3%;display:grid;gap:4px;justify-items:stretch;z-index:1;pointer-events:none}
+#standings button,#standings div{display:flex;align-items:center;gap:7px;height:30px;padding:0 11px 0 8px;border-radius:15px;background:#100d29eb;border:1px solid #ffffff30;font-size:13px;pointer-events:auto;color:#fff}
+#standings i{width:11px;height:11px;border-radius:50%;background:var(--team);flex:none}#standings b{min-width:0;font-weight:600;white-space:nowrap}#standings span{margin-left:auto;padding-left:8px;font-variant-numeric:tabular-nums;white-space:nowrap}#standings small{color:#c4beda;font-size:11px;white-space:nowrap}
+#standings .own{border-color:var(--team)}
+.title #standings,.tv #standings,.replaying #standings,.acting #standings{display:none}
+@media(max-width:1100px){#standings{top:176px}}@media(max-width:900px){#standings{top:212px}}@media(max-height:570px){#standings{top:110px}#standings button,#standings div{height:26px}}
+#ranking{display:grid;gap:6px;margin:12px 0}#ranking div{display:grid;grid-template-columns:20px 11px 1fr auto auto;align-items:center;gap:9px;padding:8px 12px;border-radius:12px;background:#ffffff0d;line-height:1.25}
+#ranking .own{background:#ffffff1f}#ranking i{width:11px;height:11px;border-radius:50%;background:var(--team)}#ranking b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ranking span{font-variant-numeric:tabular-nums}#ranking small{color:#c4beda;font-size:12px;min-width:52px;text-align:right}
+/* The start button stays in reach under a long list of teams. */
+#lobby:has(#sides) nav{position:sticky;bottom:-28px;margin:14px -28px -28px;padding:12px 28px 24px;background:#101027}
+#lobby:has(#sides) canvas{width:min(34%,120px)}
+/* What everyone is waiting for comes before the teams. */
+#lobby[open]:has(#sides){display:flex;flex-direction:column}#lobby:has(#sides)>*{flex:none}
+#lobby:has(#sides)>#lobbyNote{order:1}#lobby:has(#sides)>:is(#guestsHead,#guests,#teams,#lobbyGame){order:2}#lobby:has(#sides)>nav{order:3}
+@media(max-width:440px){#lobby:has(#sides) nav{bottom:-19px;margin:14px -19px -19px;padding:12px 19px 16px}}
+/* On a phone held upright the pins need the space, so the teams share one row. */
+@media(max-width:900px) and (min-height:571px){#standings{left:2%;right:2%;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+ #standings button,#standings div{display:grid;grid-template-columns:auto 1fr;gap:1px 4px;height:42px;padding:4px 6px;border-radius:11px;text-align:left;line-height:1.2;align-content:center}
+ #standings b{font-size:11px;overflow:hidden;text-overflow:ellipsis}#standings i{width:9px;height:9px}#standings small{grid-area:2/1/3/3;font-size:11px}#standings span{grid-area:2/1/3/3;justify-self:end;padding:0;font-size:12px}}
