@@ -113,6 +113,12 @@ const dances={
  }
 }
 const others={
+ // Bend down to the ball return with both hands. `reach` runs from 0 to 1.
+ Reach(f,t,{reach=1}={}){
+   squat(f,.32*reach,.12)
+   f.bone.chest.rotation.x=.62*reach;f.bone.head.rotation.x=.05*reach
+   for(const side of ['R','L'])arm(f,side,mix(.55,.95,reach),.02,mix(1.2,.15,reach))
+ },
  // Body english: leaning to steer a ball that has already gone.
  Watch(f,t,{lean=0}={}){
    const k=ease(t/.5),side=k*lean,bob=.05*sin(t*9)
@@ -162,6 +168,12 @@ export function act(f,move,t,options={}){
  if(!dance)idle(f,t,options)
  else dance(f,t,options)
  life(f,t,options.seed)
+}
+// A plain walk, with the ball held at the hip once it is picked up.
+export function walk(f,stride,t,{ball=false,hand=1,seed}={}){
+ if(!ball){deliver(f,{stride,crouch:0,back:0,through:0,recover:0,t,seed,hand});return}
+ act(f,'idle',t,{ball,hand,seed})
+ for(const [side,s] of [['R',1],['L',-1]]){const a=s*stride*1.3;leg(f,side,a,.03,Math.max(0,-a)*.9+.1)}
 }
 // The walk, slide and swing of a throw, for bowlers on other lanes.
 export function deliver(f,{stride,crouch,back,through,recover,t,seed,hand=1}){
