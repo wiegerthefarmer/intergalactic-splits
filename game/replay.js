@@ -32,30 +32,35 @@ export function recorder(film=[],impact=0,lastFall=0){
      })
    }
  }
- // Slowest at the moment of impact, then easing up as the pins scatter.
+ // Slowest at the moment of impact, then easing up as the pins scatter. Returns
+ // a way to drop the replay without finishing it.
  function play({show,hit,done}){
    if(!impact){done();return}
    const from=Math.max(film[0].time,impact-lead),to=Math.min(film.at(-1).time,Math.max(impact+tail,lastFall+.25))
    // A big rack takes longer to fall, so speed up to keep the replay short.
    const ease=Math.max(.42,(to-impact-.35)/2.4)
-   let when=from,last=performance.now(),struck=false,skipped=false
+   let when=from,last=performance.now(),struck=false,skipped=false,dropped=false
    const skip=e=>{if(e.type==='pointerdown'||[' ','Escape','Enter'].includes(e.key)){e.preventDefault();skipped=true}}
    // Wait a moment so that a tap meant for the throw does not skip it.
    const arm=setTimeout(()=>{for(const type of ['pointerdown','keydown'])addEventListener(type,skip,true)},250)
+   const quit=()=>{
+     clearTimeout(arm)
+     for(const type of ['pointerdown','keydown'])removeEventListener(type,skip,true)
+   }
    function frame(now){
+     if(dropped)return
      const dt=Math.min(.05,(now-last)/1000);last=now
      const since=when-impact
      when+=dt*(since<-.08?.5:since<.35?.2:ease)
      if(!struck&&when>=impact){struck=true;hit()}
      if(skipped||when>=to){
-       clearTimeout(arm)
-       for(const type of ['pointerdown','keydown'])removeEventListener(type,skip,true)
-       done(skipped);return
+       quit();done(skipped);return
      }
      show({...at(when),progress:(when-from)/(to-from)})
      requestAnimationFrame(frame)
    }
    requestAnimationFrame(frame)
+   return ()=>{dropped=true;quit()}
  }
  // clear() replaces the array, so a saved clip keeps its own frames.
  const clip=()=>impact?recorder(film,impact,lastFall).play:null
