@@ -30,8 +30,8 @@ function sync(){
    }
  }).catch(()=>{})
 }
-// Linked devices share one line per bowler on the board.
-export const boardKey=()=>state.id
+// Linked devices share one line per bowler on the board, so the key has to last.
+export const boardKey=()=>{save();return state.id}
 export function adoptBoard(id){state.id=id;save()}
 export const sharing=()=>!state.off
 export function share(on){

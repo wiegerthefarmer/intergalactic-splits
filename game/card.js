@@ -24,7 +24,8 @@ const pack=({name,hand,bumpers,granny,skin,look})=>({name,hand:hand===-1?-1:1,bu
 const unpack=c=>({...c,skin:Math.max(0,skins.findIndex(s=>s.name===c.skin)),look:cleanLook(c.look)??dealLook([])})
 export const bowlerFor=name=>({hand:1,bumpers:false,granny:false,skin:0,look:dealLook([]),...Object.fromEntries(Object.entries(savedBowler(name)??{}).filter(([,v])=>v!==null)),name})
 export const cardBowler=()=>state.card&&unpack(state.card)
-linkProgress(state.card?.name??'',state.parts)
+const link=()=>linkProgress(state.card?.name??'',state.parts,!!state.claimed)
+link()
 
 async function post(action,more={}){
  const reply=await fetch(server+'/club',{method:'POST',body:JSON.stringify({do:action,key:state.key,device:state.device,...more}),signal:AbortSignal.timeout?.(12000)})
@@ -34,16 +35,16 @@ async function post(action,more={}){
  return found
 }
 function take({me,friends,games,push,parts}){
- Object.assign(state,{code:me.code,friends,games,push,parts})
- const {id,code,at,...card}=me
- if(!state.card||at>state.card.at){
+ const {id,code,at,claimed,...card}=me
+ Object.assign(state,{code,claimed,friends,games,push,parts})
+ // The server decides the name, because no two cards can share one.
+ if(!state.card||at>state.card.at||card.name!==state.card.name){
    const was=state.card?.name??card.name
    state.card={...card,at}
    if(was!==card.name)renameProgress(was,card.name)
    storeBowler(unpack(card),was)
  }
- linkProgress(state.card.name,parts)
- save()
+ link();save()
  // The number on the Home Screen icon.
  const waiting=waitingGames()
  ;(waiting?navigator.setAppBadge?.(waiting):navigator.clearAppBadge?.())?.catch(()=>{})
@@ -64,7 +65,7 @@ async function exchange(){
    await post('bowl',first)
    state.out=state.out.filter(o=>o!==first);save()
  }
- await post('enter',{card:state.card})
+ await post('enter',{card:state.card,board:boardKey()})
  const share=JSON.stringify(shareOf(state.card.name))
  if(share!=='null'&&share!==state.sent&&!(await post('part',{part:JSON.parse(share)})).error){state.sent=share;save()}
  await refreshBuzz()
@@ -72,16 +73,18 @@ async function exchange(){
 export const sync=()=>next(exchange).then(()=>true,()=>false)
 // Anything a person presses. Gives back the answer, or an error to show.
 export const ask=(action,more)=>next(()=>post(action,more)).catch(()=>({error:'offline'}))
+// Makes a card or changes it. Gives back what went wrong, if anything.
 export async function makeCard(bowler){
- const at=Math.max(Date.now(),(state.card?.at??0)+1),was=state.card
- state.card={...pack(bowler),at}
- storeBowler(unpack(state.card),was?.name)
- if(was&&was.name!==bowler.name)renameProgress(was.name,bowler.name)
- linkProgress(bowler.name,state.parts);save()
- const online=await sync()
- // A first card only counts once the server knows it.
- if(!online&&!state.code){state.card=null;linkProgress('',[]);save()}
- return online
+ const card={...pack(bowler),at:Math.max(Date.now(),(state.card?.at??0)+1)}
+ // A new name only counts once the server says nobody else has it.
+ if(card.name!==state.card?.name){
+   const {error}=await ask('enter',{card,rename:true,board:boardKey()})
+   if(!error)sync()
+   return error
+ }
+ state.card=card
+ storeBowler(unpack(card),card.name);link();save()
+ if(!await sync())return 'offline'
 }
 onRemember(list=>{
  const p=state.card&&list.find(p=>p.name.toLowerCase()===state.card.name.toLowerCase())
@@ -97,7 +100,7 @@ export const claimCard=code=>next(async()=>{
  const found=await post('claim',{code,board:boardKey()})
  if(!found.secret)return found
  // The old card's name stays on this device as an ordinary bowler.
- Object.assign(state,{key:found.secret,card:null,parts:[],sent:'',out:[],friends:[],games:[]})
+ Object.assign(state,{key:found.secret,card:null,claimed:false,parts:[],sent:'',out:[],friends:[],games:[]})
  adoptBoard(found.board);save()
  const {me}=await post('state')
  if(state.buzz)state.buzzed=''

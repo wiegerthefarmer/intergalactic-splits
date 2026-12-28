@@ -83,11 +83,11 @@ const find=(data,name)=>data.profiles.find(p=>normalize(p.name)===normalize(name
 // A bowler with a card (card.js) plays on several devices. Each device keeps its
 // own share here, and the others' shares are added on top when it is shown.
 let linked={name:'',parts:[]},changed=()=>{}
-export function linkProgress(name,parts){linked={name,parts}}
+export function linkProgress(name,parts,claimed=false){linked={name,parts,claimed}}
 export const onProgress=action=>{changed=action}
 export function progressOf(name,data=read()){
  const own=find(data,name)??profile(name),parts=linked.name&&normalize(linked.name)===normalize(name)?linked.parts:[]
- const all={...own,stats:own.stats.map(s=>({...s})),earned:[...own.earned],unlocked:[...own.unlocked??[]],prizes:{...own.prizes}}
+ const all={...own,card:linked.claimed&&normalize(linked.name)===normalize(name),stats:own.stats.map(s=>({...s})),earned:[...own.earned],unlocked:[...own.unlocked??[]],prizes:{...own.prizes}}
  for(const part of parts){
    all.stats.forEach((s,i)=>{for(const k in s)s[k]=k==='best'?Math.max(s.best,part.stats?.[i]?.best||0):s[k]+(part.stats?.[i]?.[k]||0)})
    all.earned=[...new Set([...all.earned,...part.earned??[]])]
@@ -272,7 +272,8 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
      const place=rows.findIndex(o=>o.best===s.best)+1
      const li=node('li',''),row=node(local?'button':'div','',s.you?'you':'')
      row.append(...[place,s.name,s.games,Math.round(s.sum/s.games),s.best].map(letters))
-     const said=place+', '+s.name+(s.you?' (you)':'')+', high game '+s.best+', average '+Math.round(s.sum/s.games)+', '+s.games+(s.games===1?' game':' games')
+     if(s.guest===false)row.children[1].prepend(node('small','✓'))
+     const said=place+', '+s.name+(s.you?' (you)':'')+(s.guest?' (guest)':'')+', high game '+s.best+', average '+Math.round(s.sum/s.games)+', '+s.games+(s.games===1?' game':' games')
      if(local){
        row.setAttribute('aria-label',said+'. Show stats')
        row.onclick=()=>{
@@ -288,7 +289,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    // A real board has empty rails waiting for more names.
    for(let i=$('#ranks').children.length;i<8;i++){const li=node('li','');li.setAttribute('aria-hidden','true');$('#ranks').append(li)}
    $('#signTotal').replaceChildren(node('span',known?total+' games bowled in all modes, '+bowlers+(bowlers===1?' bowler in ':' bowlers in ')+modes[active].name:'','spoken'),letters('Games bowled'),letters(known?total.toLocaleString('en'):'-'))
-   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.':'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. A bowler who plays on two devices is listed twice.'
+   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.':'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. ✓ means the name belongs to that bowler’s card. Everyone else is a guest. Make a card under Friends to claim yours.'
  }
  function render(){
    modal.classList.toggle('ranked',board)

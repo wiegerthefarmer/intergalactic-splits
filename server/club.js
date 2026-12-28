@@ -3,7 +3,7 @@
 // other people only ever see its id, its code, and the name and look on it.
 import {DurableObject} from 'cloudflare:workers'
 import {modes,scores} from '../game/modes.js'
-import {cleanPlayer,cleanRoll,cleanThrow,text} from './clean.js'
+import {cleanPlayer,cleanRoll,cleanThrow,nameKey,text} from './clean.js'
 import {follow} from './turns.js'
 import {makeKeys,seal,sign,pushHost} from './push.js'
 
@@ -29,6 +29,7 @@ export class Club extends DurableObject{
      CREATE TABLE IF NOT EXISTS rolls(game TEXT,seq INTEGER,n INTEGER,data TEXT,PRIMARY KEY(game,seq)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS parts(member TEXT,device TEXT,data TEXT,PRIMARY KEY(member,device)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS buzzers(endpoint TEXT PRIMARY KEY,member TEXT,device TEXT,keys TEXT);
+     CREATE TABLE IF NOT EXISTS names(id TEXT PRIMARY KEY,member TEXT UNIQUE,board TEXT) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS moves(code TEXT PRIMARY KEY,secret TEXT,board TEXT,until INTEGER)`)
    this.busy=new Map();this.since=Date.now()
    ctx.blockConcurrencyWhile(async()=>{
@@ -67,9 +68,20 @@ export class Club extends DurableObject{
    }
  }
  // Cards.
+ // The first card to take a name owns it until it takes another. Only a person
+ // asking for a new name changes it, never a device catching up.
  enter(m,token,me){
-   const c=card(m.card),at=Math.min(Date.now(),Number.isFinite(m.card?.at)?m.card.at:0)
+   const c=card(m.card),renaming=!me||m.rename===true
+   let at=Math.min(Date.now(),Number.isFinite(m.card?.at)?m.card.at:0)
+   if(!renaming)c.name=JSON.parse(me.card).name
    if(!c.name)deny('name')
+   const key=nameKey(c.name)
+   if(renaming){
+     if(/^player\d*$/.test(key))deny('plain')
+     const owner=this.one('SELECT member FROM names WHERE id=?',key)
+     if(owner&&owner.member!==me?.id)deny('taken')
+     if(me)at=Math.max(at,me.at+1)
+   }
    if(!me){
      me={id:code(12),token,code:code(8),card:JSON.stringify(c),at}
      this.sql.exec('INSERT INTO members VALUES(?,?,?,?,?)',me.id,token,me.code,me.card,at)
@@ -77,7 +89,14 @@ export class Club extends DurableObject{
      // The latest change wins, whichever device made it.
      this.sql.exec('UPDATE members SET card=?,at=? WHERE id=?',JSON.stringify(c),at,me.id)
    }
+   this.sql.exec('DELETE FROM names WHERE member=? AND id<>?',me.id,key)
+   this.sql.exec('INSERT OR IGNORE INTO names(id,member) VALUES(?,?)',key,me.id)
+   if(secret(m.board))this.sql.exec('UPDATE names SET board=? WHERE member=?',m.board,me.id)
    return me
+ }
+ // Which leaderboard key speaks for each of these names.
+ owners(keys){
+   return keys.map(key=>this.one('SELECT board FROM names WHERE id=?',key)?.board??null)
  }
  face(id){
    const row=this.one('SELECT card FROM members WHERE id=?',id)
@@ -112,7 +131,7 @@ export class Club extends DurableObject{
      const g=this.read(game)
      if(g&&!g.over)this.leave(g,g.players.findIndex(p=>p.id===id))
    }
-   for(const [table,column] of [['seats','member'],['parts','member'],['buzzers','member'],['friends','a'],['friends','b']])this.sql.exec(`DELETE FROM ${table} WHERE ${column}=?`,id)
+   for(const [table,column] of [['seats','member'],['parts','member'],['buzzers','member'],['names','member'],['friends','a'],['friends','b']])this.sql.exec(`DELETE FROM ${table} WHERE ${column}=?`,id)
    this.sql.exec('UPDATE members SET token=?,code=? WHERE id=?','gone-'+id,'gone-'+id,id)
  }
  // Each device sends its own share of the games, stats and achievements.
@@ -276,7 +295,7 @@ export class Club extends DurableObject{
      const {name,look}=this.face(b)
      return {id:b,name,look,won,lost:this.friend(b,id)?.won??0}
    }).sort((a,b)=>a.name.localeCompare(b.name))
-   return {me:{id,code:me.code,at:me.at,...JSON.parse(me.card)},friends,games:this.games(id),push:this.keys.open,
+   return {me:{id,code:me.code,at:me.at,claimed:!!this.one('SELECT 1 FROM names WHERE member=?',id),...JSON.parse(me.card)},friends,games:this.games(id),push:this.keys.open,
      parts:this.all('SELECT data FROM parts WHERE member=? AND device<>?',id,text(device,40)).map(r=>JSON.parse(r.data))}
  }
  // Notifications.
