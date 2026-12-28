@@ -5,6 +5,7 @@ import {sfx,celebrate,callUp,slowCrash,unlock,mute,theme as song} from './effect
 import {call} from './caller.js'
 import {flair} from './flair.js'
 import {keepsakes} from './keepsakes.js'
+import {joinPicker} from './join.js'
 import {handset} from './remote.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
@@ -891,6 +892,16 @@ $('#records').onclick=()=>{
 $('#play').onclick=()=>leaveIntro(false)
 $('#resume').onclick=resume
 $('#friends').onclick=()=>leaveIntro(true)
+const openJoin=joinPicker(({code,role})=>{
+ if(room)return
+ if(!ended)keepGame()
+ if($('#intro').open)closeIntro()
+ if(look.active)leaveLook()
+ ended=true;clearShot();connecting=true
+ modal('Join the game','Connecting…','Cancel',()=>{connecting=false;leaveRoom(true)})
+ enter(code,[],false,role)
+})
+$('#join').onclick=$('#joinLane').onclick=()=>openJoin(!ended&&rolls.length>0)
 $('#bigScreen').onclick=async e=>{
  const button=e.currentTarget
  const label=button.lastChild
@@ -947,6 +958,7 @@ function setup(lineup=players,inviting=false){
    sure(b,p.name+' quits?',()=>{dlg.close();quitGame(players.indexOf(p))})
    return b
  }))
+ $('#joinLane').hidden=!!room||inviting
  $('#invite').hidden=!!room||!ended||inviting
  if(ended&&!room){$('#cancel').hidden=false;$('#cancel').style.display='';$('#cancel').textContent='Back'}
  const openRoom=async()=>{
@@ -1018,6 +1030,10 @@ function heard(m){
    if(!room.joined){
      if($('#setup').hidden||!$('#setup').classList.contains('guest')&&!room.running&&room.members.some(m=>m.n===room.boss&&m.players.length)||!dlg.open)setup(lastLineup().slice(0,1).length?lastLineup().slice(0,1):[{name:'',hand:1,bumpers:false}])
      else{const host=room.members.find(o=>o.n===room.boss)?.players[0]?.name;if(host)$('dialog p').textContent=host+' invited you. Pick your name and look. If more of you share this phone, choose how many.'}
+     if(room.game&&!room.game.players.some(p=>p.owner===room.you)){
+       $('dialog p').textContent='This match has started. Watch now and join the next game if a spot is available.'
+       $('#ok').textContent='Watch game'
+     }
      return
    }
    if(connecting){connecting=false;dlg.close()}
@@ -1382,8 +1398,9 @@ controller({
  used:unlock,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#career','#school','#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#joinGame','#career','#school','#locker','dialog','#lobby','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
+   if($('#joinGame').open){$('#joinGame').close();return}
    const menu=['#career','#school','#locker','dialog','#lobby'].map($).find(d=>d.open)
    if(greeting)greeting()
    else if(menu)[...menu.querySelectorAll('#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()

@@ -8,6 +8,7 @@ for font,key in [('barlow-condensed','800-italic'),('barlow','700-normal')]:
 license_text=Path('node_modules/@fontsource/barlow/LICENSE').read_text()
 license_text+='\n'+Path('node_modules/cannon-es/LICENSE').read_text()
 license_text+='\n'+Path('node_modules/three/LICENSE').read_text()
+license_text+='\njsQR (Apache-2.0)\n'+Path('node_modules/jsqr/LICENSE').read_text()
 license_text+='\nqrcode-generator: MIT License, Copyright (c) 2009 Kazuhiko Arase'
 license_text+='\nSVOX Pico: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0, Copyright (C) 2008-2009 SVOX AG'
 Path('index.html').write_text(s+'\n<!-- Barlow and Barlow Condensed\n'+license_text+'\n-->')

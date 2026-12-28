@@ -332,6 +332,41 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #keepsakes button,#postcard button{font-size:15px;padding:0 11px;height:38px}
 #postcard{width:min(94vw,780px);padding:16px;text-align:center}
 #print{display:block;position:static;width:100%;height:auto;max-height:58vh;object-fit:contain;pointer-events:auto}
+#roomDoors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#roomDoors button{padding:0 6px}
+#doors #join,#joinLane,#scan{color:var(--aqua);border-color:var(--aqua);background:#153343}
+#joinLane[hidden]{display:none}
+#joinGame{padding:22px;max-height:94dvh;overflow:auto}
+#finder{width:min(100%,32dvh);aspect-ratio:1;object-fit:cover;border:2px solid var(--aqua);border-radius:18px;margin:0 auto 12px;background:#09081c}
+#finder:not([hidden]){display:block}
+#scan{width:100%;font-size:17px}
+#joinNote{color:var(--gold);margin:10px 0}
+#roomCode{cursor:text;user-select:text;font:18px bar;color:white;background:#09081c;height:46px;padding:0 12px;border-radius:10px;border:1px solid #ffffff50;margin:4px 0}
+#ticketCode{color:var(--aqua);font:26px race;letter-spacing:2px}
+#joinForm label{display:block;width:auto;font:15px bar}
+.tv #lobby{text-align:center;background:radial-gradient(ellipse at top left,#291c50,#100d27 70%);border-color:#8268c2}
+.tv #ticketCode{font:clamp(34px,7.4vw,8.6vh) bar;letter-spacing:.05em;line-height:1.15;user-select:text}
+.tv #address{font:clamp(17px,2.4vw,4.4vh)/1.25 bar;color:white;background:#08061a;padding:.45em .5em;border-radius:12px;margin:0;overflow-wrap:anywhere}
+.tv #ticket{display:contents}
+.tv #ticket span{display:none}
+.tv #qr{display:block;margin:12px auto;width:min(58vw,32vh)}
+.tv #ticket .send{display:flex;justify-content:center}
+.tv #lobby #lobbyNote{color:#ded7ff;font-size:clamp(16px,1.5vw,2.8vh);line-height:1.35}
+.tv #guestsHead,.tv #guests:empty{display:none}
+.tv #guests{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:760px) and (min-aspect-ratio:6/5){
+ .tv #lobby[open]{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"qr title" "qr code" "qr note" "qr actions" "url url" "people people" "exit exit";align-items:center;gap:1.6vh 3vw;width:94vw;padding:3.5vh 3vw;max-width:96vw}
+ .tv #qr{grid-area:qr;width:min(30vw,43vh);margin:0}
+ .tv #lobbyTitle{grid-area:title;font-size:min(4vw,6vh)}
+ .tv #ticketCode{grid-area:code;font-size:min(7.8vw,12vh)}
+ .tv #lobby #lobbyNote{grid-area:note;margin:0}
+ .tv #ticket>div{grid-area:actions}
+ .tv #ticket .send{margin:0}
+ .tv #ticket button,.tv #leave{height:clamp(32px,5.5vh,62px);font-size:clamp(14px,2vh,26px);padding:0 1.25em}
+ .tv #address{grid-area:url}
+ .tv #guests{grid-area:people;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;font-size:clamp(14px,2.4vh,32px)}
+ .tv #lobby nav{grid-area:exit;margin:0;padding:0;position:static;background:none}
+}
 </style>
 <canvas></canvas><canvas id=ink></canvas><div id=roster></div>
 <header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
@@ -342,7 +377,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <footer><div id=watch hidden role=status><span></span><button id=cover hidden></button><button id=skip hidden></button></div><div id=lounge role=group aria-label="While you wait"><button id=roam>Look around</button><button id=wipe>Wipe ball</button><button id=games>Mini games</button></div><div id=keyHint><div><span><b>← →</b> <span class=moveTip>Move</span><span class=aimTip>Aim</span></span><span><b>Enter</b> <span class=moveTip>Aim</span><span class=aimTip>Move</span></span><span><b>↑ ↓</b> Power</span><span><b>Space</b> Throw</span><span><b>Esc</b> Reset</span></div>
 <div><span><b>A D</b> Hook</span><span><b>Q E</b> Break</span><span><b>F</b> Loft</span><span><b>X</b> Spinner</span><span><b>G</b> Granny</span><span><b>B</b> Bumpers</span><span><b>L</b> Look</span><span><b>H</b> Help</span></div></div><div id=padHint>Left stick: <b>move</b> · <b>A</b> for angle and power · Flick right stick to <b>throw</b></div><div id=handset hidden><div><button id=tilt aria-pressed=false>Tilt</button><button id=swing>Hold Swing</button></div><small id=sensorHint role=status></small></div><div id=swipe>Slide ball to <b>move</b> · Slide lane to <b>aim</b> · Swipe up to <b>throw</b></div><div class=strip><div class=stats></div><div class=styles role=group aria-label="Throw style"><button id=classic aria-pressed=true>Classic</button><button id=granny aria-pressed=false>Granny</button></div><button id=manual aria-label="Aim and spin controls" aria-controls=sliders><svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div><section id=sliders><label>POSITION <output></output><input aria-label="Position" type=range min=-100 max=100 value=0></label><label>ANGLE <output></output><input aria-label="Angle" type=range min=-100 max=100 value=0></label><label>HOOK <output></output><input aria-label="Hook" type=range min=-100 max=100 value=0></label><button class=primary id=roll><span>ROLL<small id=skin></small></span><svg viewBox="0 0 24 24"><path stroke-width="3" d="m5 10 7-7 7 7M5 20l7-7 7 7"/></svg></button></section></footer>
 <div id=sheet role=region aria-labelledby=sheetTitle hidden><div class=sheetHead><h2 id=sheetTitle></h2><button id=sheetClose aria-label="Close">×</button></div><div id=sheetNote role=status></div><div id=sheetPlay></div></div>
-<dialog><h2></h2><div id=podium hidden></div><p></p><div id=keepsakes hidden><button id=card>Scorecard</button><button id=booth>Photo booth</button></div><div id=highlights hidden></div><div id=setup hidden><div id=quitting hidden><div class=pickHead>Quit this game</div><div id=quitters></div></div><div id=counts></div><div id=names></div><button id=invite><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Play on separate phones</button><div id=previous hidden><div class=previousHead><span>Previous players</span><button id=edit>Edit</button></div><div id=chips></div></div><div class=pickHead>Game</div><div id=modes class=picks></div><div id=about></div><div class=pickHead id=alleyHead>Alley</div><div id=themes class=picks></div></div><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
+<dialog><h2></h2><div id=podium hidden></div><p></p><div id=keepsakes hidden><button id=card>Scorecard</button><button id=booth>Photo booth</button></div><div id=highlights hidden></div><div id=setup hidden><button id=joinLane hidden>Join game · Scan QR or enter code</button><div id=quitting hidden><div class=pickHead>Quit this game</div><div id=quitters></div></div><div id=counts></div><div id=names></div><button id=invite><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Play on separate phones</button><div id=previous hidden><div class=previousHead><span>Previous players</span><button id=edit>Edit</button></div><div id=chips></div></div><div class=pickHead>Game</div><div id=modes class=picks></div><div id=about></div><div class=pickHead id=alleyHead>Alley</div><div id=themes class=picks></div></div><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
 <dialog id=career aria-labelledby=careerTitle>
 <div class=careerHead><h2 id=careerTitle>My stats</h2><select aria-label="Bowler" id=profileName></select><button id=careerClose aria-label="Close stats">×</button></div>
 <div class=goal><small>Daily challenge <span id=goalStatus></span></small><strong id=goalTitle></strong><div id=goalText></div>
@@ -351,7 +386,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class=picks id=statModes></div><div id=metrics></div><div id=metricNote></div>
 <h3>Achievements <span id=earnedCount></span></h3><div id=badges></div><div id=progressNote></div>
 </dialog>
-<dialog id=intro tabindex=-1 aria-labelledby=sign><button id=hush aria-label="Toggle sound" aria-pressed=false><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><h1 id=sign aria-label="Neon Lanes"><span aria-hidden=true>NE<svg viewBox="0 0 38 38"><circle fill="#ffb443" cx="19" cy="19" r="19"/><g fill="#100c20"><circle cx="16" cy="9" r="3"/><circle cx="25" cy="11" r="3"/><circle cx="17" cy="18" r="3"/></g></svg>N</span><span aria-hidden=true>LANES</span></h1><div id=crew aria-hidden=true></div><div id=doors><button id=rejoin hidden></button><button id=resume hidden>Resume last game</button><button class=primary id=play>Play</button><button id=friends><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Play on separate phones</button><button id=bigScreen><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>TV mode · Phone controllers</button><button id=records><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7M17 5h4q0 7-5 7M12 14v6m-5 1h10"/></svg>Stats &amp; daily challenge</button><button id=rules>How to play</button></div></dialog>
+<dialog id=intro tabindex=-1 aria-labelledby=sign><button id=hush aria-label="Toggle sound" aria-pressed=false><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><h1 id=sign aria-label="Neon Lanes"><span aria-hidden=true>NE<svg viewBox="0 0 38 38"><circle fill="#ffb443" cx="19" cy="19" r="19"/><g fill="#100c20"><circle cx="16" cy="9" r="3"/><circle cx="25" cy="11" r="3"/><circle cx="17" cy="18" r="3"/></g></svg>N</span><span aria-hidden=true>LANES</span></h1><div id=crew aria-hidden=true></div><div id=doors><button id=rejoin hidden></button><button id=resume hidden>Resume last game</button><button class=primary id=play>Play</button><div id=roomDoors><button id=friends><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Host game</button><button id=join>Join game</button></div><button id=bigScreen><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>TV mode · Phone controllers</button><button id=records><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7M17 5h4q0 7-5 7M12 14v6m-5 1h10"/></svg>Stats &amp; daily challenge</button><button id=rules>How to play</button></div></dialog>
 <dialog id=school tabindex=-1 aria-labelledby=schoolTitle><div id=schoolTop><h2 id=schoolTitle>How to play</h2><button id=schoolClose aria-label="Close">×</button><div id=ways role=group aria-label="Controls"><button>Swipe</button><button>Keyboard</button><button>Controller</button></div></div><div id=guide>
 <div><h3>Game basics</h3>
 <p>Play ten frames, solo or with up to three friends. Share a device or invite friends by link or QR code.</p>
@@ -361,6 +396,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <p>Choose Classic for a one-handed swing or Granny for a slower two-handed throw with less hook. Turn on bumpers to bank shots off the rails.</p>
 <div id=controlTips>
 <div><p>Slide the ball sideways to move. Slide across the lane to aim. Follow the dotted line, then swipe up to bowl. Swipe faster for power or bend the finish for a hook.</p>
+<p><b>Join game</b> · From the menu or Players, scan the host’s QR code or enter the room code. Include TV- when shown.</p>
 <p><b>TV mode · Phone controllers</b> · The TV displays the game. All four player spots stay open for phones. Scan the code, join on your phone and start from the first phone. Pick Cosmic Bowling under Players &amp; game for UV lanes.</p>
 <p>Swipe to bowl or tap Tilt with the phone level to steer the hook before throwing. For motion, grant access if prompted, then hold Swing and make a gentle forward swing in clear space. Keep a firm grip on your phone. Lift your finger to cancel before the motion peaks. Sensors and vibration depend on your browser.</p>
 <p>With a mouse or touchpad, click the ball to pick it up, then flick up. Click the lane to aim and click again to set the angle. Use the sliders for precise control.</p></div>
@@ -370,8 +406,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <p>The bumpers add hook. Hold the left trigger for loft or the right trigger for a spinner. X toggles lane bumpers, Y switches style and View lets you look around.</p></div>
 </div></div></div>
 <h3 id=throwTitle>All throws</h3><div id=preface><p>Watch the controls on the left and the ball on the right. Real throws stray a little, so your pins will not always fall the same way.</p><div id=hands role=group aria-label="Throwing hand"><button>Left hand</button><button>Right hand</button></div><button id=still>Pause demos</button></div><div id=lessons></div></dialog>
-<dialog id=lobby aria-labelledby=lobbyTitle><h2 id=lobbyTitle>Invite friends</h2><div id=ticket><canvas id=qr role=img aria-label="QR code for the invite link"></canvas><div><span>Scan with a phone camera, or send the link.</span><div class=send><button id=share>Share link</button><button id=copy>Copy link</button></div></div></div><div id=address></div><div class=pickHead id=guestsHead>Who’s here</div><div id=guests></div><div id=lobbyGame></div><p id=lobbyNote role=status></p><nav><button id=leave>Leave</button><button id=change></button><button class=primary id=begin></button></nav></dialog>
+<dialog id=lobby aria-labelledby=lobbyTitle><h2 id=lobbyTitle>Invite friends</h2><div id=ticketCode></div><div id=ticket><canvas id=qr role=img aria-label="QR code for the invite link"></canvas><div><span>Scan with a phone camera, or send the link.</span><div class=send><button id=share>Share link</button><button id=copy>Copy link</button></div></div></div><div id=address></div><div class=pickHead id=guestsHead>Who’s here</div><div id=guests></div><div id=lobbyGame></div><p id=lobbyNote role=status></p><nav><button id=leave>Leave</button><button id=change></button><button class=primary id=begin></button></nav></dialog>
 <dialog id=locker aria-labelledby=dresser><div id=stage></div><div id=closet><h2 id=dresser></h2><div id=tabs></div><div id=wardrobe></div><nav><button id=shuffle>Surprise me</button><button class=primary id=dressed>Done</button></nav></div></dialog>
+<dialog id=joinGame aria-labelledby=joinTitle>
+<h2 id=joinTitle>Join game</h2><p id=joinInfo></p>
+<video id=finder muted playsinline hidden></video>
+<button id=scan>Scan QR code</button>
+<div id=joinNote role=status></div>
+<form id=joinForm>
+<label for=roomCode>Room code or invite link</label>
+<input id=roomCode placeholder="ABCDE or TV-ABCDE" autocomplete=off autocapitalize=characters spellcheck=false enterkeyhint=go>
+<nav><button type=button id=cancelJoin>Cancel</button><button type=submit class=primary>Join</button></nav>
+</form></dialog>
 <dialog id=postcard aria-labelledby=printTitle><h2 id=printTitle></h2><canvas id=print></canvas>
 <div id=studio><button id=pose>Pose</button><button id=scene>Backdrop</button><button id=group>Everyone</button></div>
 <div class=send><button id=savePrint class=primary>Save PNG</button><button id=sendPrint>Share</button><button id=closePrint>Close</button></div><div id=printNote role=status></div></dialog>

@@ -131,10 +131,11 @@ export function sure(button,question,action){
 // lists who is in it, and which of them can quit from this device.
 export function showLobby(room,on,{playing,about,models,bowlers}){
  const box=$('#lobby'),tv=room.role==='screen'
- $('#lobbyTitle').textContent=tv?'TV mode · Scan to bowl':room.role?'Phone controller':'Invite friends'
+ $('#ticketCode').textContent=(tv?'':'Room ')+(room.role?'TV-':'')+room.code
+ $('#lobbyTitle').textContent=tv?'Scan to bowl':room.role?'Phone controller':'Invite friends'
  $('#begin').classList.toggle('back',playing)
  if($('#qr').dataset.link!==room.link){drawCode($('#qr'),room.link);$('#qr').dataset.link=room.link}
- $('#address').textContent=room.link.replace(/^https?:\/\//,'')
+ $('#address').textContent=tv?room.link:room.link.replace(/^https?:\/\//,'')
  const here=room.members.filter(m=>m.players.length&&(m.online||m.near||m.n===room.you)),count=here.reduce((s,m)=>s+m.players.length,0)
  function row(p,text){
    const row=document.createElement('div'),name=document.createElement('b'),note=document.createElement('span')
@@ -154,7 +155,7 @@ export function showLobby(room,on,{playing,about,models,bowlers}){
  const host=room.members.find(m=>m.n===room.boss)?.players[0]?.name??'the host',watching=!room.mine.length
  const late=room.game&&!playing?here.filter(m=>m.online&&m.n!==room.you&&m.ready!==room.game.id).flatMap(m=>m.players.map(p=>p.name)):[]
  $('#lobbyNote').textContent=!room.live?'Connecting…':playing?'A game is under way.'
-   :tv?count?'Start the game on '+host+'’s phone.':'Display only. Scan with up to four phones. The first phone picks the alley and starts the game.'
+   :tv?count?'Start the game on '+host+'’s phone.':'On your phone, select Join game and scan the QR code or enter the room code. Up to four players can join.'
    :room.role&&room.running?'Choose Players & game to set the alley. Start when everyone is ready.'
    :late.length&&room.running?late.join(' and ')+(late.length>1?' are':' is')+' still looking at the scores.'
    :room.running?(count<2?'Waiting for friends to scan the code or open the link.':count>=4?'All four spots are taken.':'Start when everyone is here.')

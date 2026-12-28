@@ -57,9 +57,13 @@ The 3D game rotates among three replay cameras. The end-of-game reel shows up to
 
 Choose **Scorecard** at the results screen to save a PNG or share it on supported devices. In 3D, **Photo booth** lets you choose a backdrop, pose and winning bowlers or the full group.
 
+## Joining from inside the game
+
+Select **Join game** on the main menu or open **Players → Join game** between local throws. Scan the host’s QR code, enter the room code including the TV- prefix when shown, or paste the invitation link. Camera frames are decoded on the device. You can resume a local match with completed throws from the main menu. Once an online match starts, new arrivals watch until the next match.
+
 ## Playing on separate phones
 
-Select **Play on separate phones** on the title screen or the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them or remove them. After closing the game, open it again and tap **Rejoin your game** on the title screen. A room lasts a day.
+Select **Host game** on the title screen or **Play on separate phones** on the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them or remove them. After closing the game, open it again and tap **Rejoin your game** on the title screen. A room lasts a day.
 
 To quit while the others carry on, tap **Room** and then **Quit** beside your name. The others skip your turns and your score stays on the board. In a game on one device, the same choice is under **Players**, and an unfinished game can be picked up with **Resume last game**.
 
