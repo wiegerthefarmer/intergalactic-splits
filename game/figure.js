@@ -11,7 +11,7 @@ const shade=(hex,by)=>{
  return '#'+(by<0?c.lerp(new T.Color('#180a26'),-by):c.lerp(new T.Color('#ffffff'),by)).getHexString()
 }
 const white='#fffaf0',ink='#17131f',gum='#7c1f33'
-const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor','spine','neck','clavR','clavL','wristR','wristL','toeR','toeL','fingersR','fingersL','tipsR','tipsL','thumbR','thumbL','skirt']
+const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor','spine','neck','clavR','clavL','wristR','wristL','toeR','toeL','fingersR','fingersL','tipsR','tipsL','thumbR','thumbL','skirt','jaw','cornerR','cornerL','lidR','lidL','lowR','lowL','lookR','lookL','browR','browL']
 const id=Object.fromEntries(names.map((n,i)=>[n,i]))
 const builds={
  Classic:{leg:.8,wide:1,belly:0,arm:1,head:1,tall:1,shoulder:1},
@@ -52,7 +52,7 @@ const covering=['Cap','Beanie','Cowboy','Propeller']
 function colors(look){
  const skin=colorOf(tones,look.tone),main=colorOf(dyes,look.main),trim=colorOf(dyes,look.trim),legs=colorOf(dyes,look.legs),dye=colorOf(dyes,look.dye)
  const hide={color:skin,gloss:0,pattern:look.kind==='Yeti'||look.kind==='Cat'?patterns.fur:patterns.felt}
- if(look.kind==='Robot')hide.gloss=1
+ if(look.kind==='Robot')Object.assign(hide,{gloss:.85,hard:true,pattern:0})
  return {skin,main,trim,legs,dye,hide,
    cloth:{color:main,tone:trim,gloss:.1,pattern:patterns[look.pattern]},
    plain:{color:main,gloss:.1},edge:{color:trim,gloss:.14},
@@ -65,30 +65,38 @@ function colors(look){
 // counting the open mouth as part of it.
 const sculpted=new Map()
 function faceOf(look){
- const name=heads[look.kind]?look.kind:look.kind+' '+look.build,both=heads[name]
- if(!both)return null
- const smiling=look.mood==='Happy'||look.mood==='Goofy',key=name+look.mood
- if(sculpted.has(key))return sculpted.get(key)
- const packed=both[smiling?'smile':'rest'],whole=unpack(packed,true)
- const [y,w,curl,deep,near,far]=packed.mouth
- // A resting mouth curves with the mood. The pull fades out over the cheeks.
- const bend={Cool:[.018,.12],Fierce:[-.034,0],Sleepy:[-.004,0],Happy:[0,0],Goofy:[0,.08]}[look.mood]
- const reach=([px,py,pz])=>pz<.08?0:1-smooth(Math.hypot(px/w,(py-y+deep/2)/(.09+deep/2)),1,1.7)
- const pull=p=>{const u=clamp(p[0]/w,-1.3,1.3);return reach(p)*(bend[0]*u*u+bend[1]*u*w)}
- const clay={...whole,points:whole.points.map(p=>[p[0],p[1]+pull(p),p[2]])}
+ const name=heads[look.kind]?look.kind:look.kind+' '+look.build,packed=heads[name]
+ if(!packed)return null
+ if(sculpted.has(name))return sculpted.get(name)
+ const clay=unpack(packed,true),[y,w,curl,deep,near,far]=packed.mouth
  const height=frontOf(clay),plate=x=>near-(near-far)*(x/(.8*w))**2
- const line=x=>y+curl*(x/w)**2+pull([x,y,1])
- const f=(x,py)=>Math.max(height(x,py),deep&&Math.abs(x)<w&&py<line(x)+.02&&py>y-deep-.02?plate(x):0)
- const face={clay,f,plate,reach,line,smiling,mouth:{y,w,curl,deep,near},eye:packed.eye,nose:packed.nose,brow:packed.brow}
- sculpted.set(key,face)
+ const line=x=>y+curl*(x/w)**2
+ const f=(x,py)=>Math.max(height(x,py),Math.abs(x)<w&&py<line(x)+.02&&py>y-deep-.02?plate(x):0)
+ // How skin follows the jaw and the corners of the mouth. The jaw takes the
+ // lower lip along whole, and less of the chin.
+ const [hx,base,wide,high]=packed.holes??[],flesh=([px,py,pz])=>{
+   const u=px/w,front=smooth(pz,-.02,.1),round=Math.max(0,1-u*u)**.5,top=line(px),low=top-deep*round,under=Math.max(0,low-py)
+   const broad=mix(round,Math.exp(-.5*u*u),smooth(under,0,.13))
+   const jaw=front*(py>=top?0:py>low?round*(top-py)/Math.max(.001,top-low):broad*mix(1,hx?0:.3,smooth(under,0,hx?.15:.2)))
+   const near=pz<.08?0:1-smooth(Math.hypot(u,(py-y+deep/2)/(.09+deep/2)),1,1.7),corner=near*Math.min(1.2,u*u)*(1-.85*smooth(top-py,.03,.15))
+   // Eyes that are holes change shape: the lid bones carry the top and the bottom.
+   if(hx){
+     const at=(py-base)/high,near=front*(1-smooth(Math.abs(Math.abs(px)-hx),wide*1.05,wide*1.9)),side=px<0?'R':'L',t=clamp(at,0,1)
+     const lift=near*t*(1-smooth(at,1.1,2.2)),drop=near*(1-t)*smooth(at,-.55,0),k=1-lift-drop
+     return [[id.head,k*(1-jaw-corner)],[id['corner'+side],k*corner],[id['low'+side],drop],at>0?[id['lid'+side],lift]:[id.jaw,k*jaw]]
+   }
+   return [[id.head,1-jaw-corner],[id.jaw,jaw],[id[px<0?'cornerR':'cornerL'],corner]]
+ }
+ const face={clay,f,plate,line,flesh,mouth:{y,w,curl,deep,near},eye:packed.eye,nose:packed.nose,brow:packed.brow,holes:packed.holes}
+ sculpted.set(name,face)
  return face
 }
 // Skin with a little life in it: flushed cheeks, shaded creases and a dark mouth.
-function complexion({clay},skin,her,stubble){
- const base=new T.Color(skin),flush=base.clone().lerp(new T.Color('#e8402f'),.55),deep=new T.Color('#4e0f1b'),c=new T.Color(),tint=.25+.75*smooth(base.getHSL({}).l,.05,.5)
+function complexion({clay},skin,her,stubble,kind){
+ const base=new T.Color(skin),flush=base.clone().lerp(new T.Color('#e8402f'),.55),deep=new T.Color(kind==='Pumpkin'?'#a8480c':'#4e0f1b'),warm=kind==='Pin'||kind==='Pumpkin'?.12:1,c=new T.Color(),tint=.25+.75*smooth(base.getHSL({}).l,.05,.5)
  return i=>{
-   const [,open,inside,blush]=clay.weights[i],dark=1-open
-   c.copy(base).lerp(flush,blush*(her?.5:.36)*tint)
+   const [,open,inside,blush]=clay.weights[i],dark=(1-open)*(kind==='Pumpkin'?.45:1)
+   c.copy(base).lerp(flush,blush*(her?.5:.36)*tint*warm)
    if(stubble){const [x,y,z]=clay.points[i],edge=mix(-.2,-.06,smooth(Math.abs(x),.12,.28));c.lerp(stubble,.42*(1-smooth(y,edge-.05,edge+.03))*smooth(z,-.1,.03))}
    c.r*=1-dark*.32;c.g*=1-dark*.5;c.b*=1-dark*.48
    return c.lerp(deep,inside).toArray()
@@ -100,84 +108,68 @@ function headOf(s,look,c,crown){
  const {hide,dark,white}=c,f=face?.f??((x,y)=>front(rings,x,y)),seg=36
  const on=(bone,fn)=>{s.joint(id[bone]);fn();s.joint(id.head)}
  const mood=look.mood,patch=(x0,x1,low,high,paint,more)=>s.patch(rings,x0,x1,low,high,paint,{...more,depth:face?.f})
- const covered=covering.includes(look.hat),hatEdge=kind==='Pin'?.27:face?.215:.17
+ const covered=covering.includes(look.hat),hatEdge=kind==='Pin'?.27:face?.215:kind==='Robot'?.19:.17
  s.joint(id.head)
  // A layer over the scalp. Where the thickness is negative it sinks out of sight.
  const shell=(thick,paint,options)=>s.loft(options?.from?locks.filter(r=>r[0]>options.from):locks,paint,{segs:44,swell:thick,...options,...(face&&{segs:88})})
  const hollow=shade(c.skin,-.75),blush=new T.Color(c.skin).lerp(new T.Color('#ff3c5f'),.1+.2*new T.Color(c.skin).getHSL({}).l).getHexString()
 
  if(face){
-   s.joint((x,y,z,p)=>{const k=face.reach(p);return [[id.head,1-k],[id.mouth,k]]})
-   s.clay(face.clay,{...hide,each:complexion(face,c.skin,kind==='Woman',look.beard==='Stubble'&&new T.Color(shade(c.dye,-.2)))});s.joint(id.head)
+   s.joint((x,y,z,p)=>face.flesh(p))
+   s.clay(face.clay,{...hide,each:complexion(face,c.skin,kind==='Woman',look.beard==='Stubble'&&new T.Color(shade(c.dye,-.2)),kind)});s.joint(id.head)
  }
- else if(kind==='Pumpkin')s.loft(rings,{...hide,gloss:.3},{segs:60,swell:a=>-.034*(1-Math.abs(Math.sin(a*5)))**1.6})
- else s.loft(rings,hide,{segs:seg})
 
  // Faces.
- let eyeY=.03,eyeX=.142,brow=true,mouthY=-.17,size=1
- // Two ball eyes side by side with felt lids that set the mood.
- const balls=(ex,ey,ez,er,her)=>{
-   const goofy=mood==='Goofy',drop={Happy:.95,Cool:.38,Fierce:.42,Goofy:1.25,Sleepy:.02}[mood],roll={Happy:-.06,Cool:.06,Fierce:.42,Goofy:-.1,Sleepy:-.16}[mood]
+ let eyeY=.03,eyeX=.142,mouthY=-.17
+ // Two ball eyes side by side with felt lids. Everything is modelled wide awake,
+ // and game/faces.js moves it.
+ let rig=null,flesh=face?.flesh
+ const balls=(ex,ey,ez,er,her,white={color:'#fbf8f0',gloss:.55,hard:true})=>{
+   const goofy=mood==='Goofy'
+   rig={eye:[ex,ey,ez]}
    for(const side of [-1,1]){
-     const at=[side*ex,ey,ez],across=-side*(goofy?.26:.12),up=goofy&&side>0?.12:-.04
+     const at=[side*ex,ey,ez],across=-side*(goofy?.2:.12),up=-.04,own=n=>s.joint(id[n+(side<0?'R':'L')])
      // A cap on the eyeball around the way it looks.
      const cap=(r,size,paint,across,up)=>s.sheet(4,20,(v,u)=>{
        const a=size*v,b=u*Math.PI*2,q=[Math.sin(a)*Math.cos(b),Math.sin(a)*Math.sin(b),Math.cos(a)],y=q[1]*Math.cos(up)+q[2]*Math.sin(up),z=q[2]*Math.cos(up)-q[1]*Math.sin(up)
        return [at[0]+r*(q[0]*Math.cos(across)+z*Math.sin(across)),at[1]+r*y,at[2]+r*(z*Math.cos(across)-q[0]*Math.sin(across))]
      },paint)
-     s.orb(...at,er,er,er,{color:'#fbf8f0',gloss:.55,hard:true},{segs:24})
-     cap(er+.0016,goofy?.24:.3,{color:'#100c10',gloss:.6,hard:true},across,up)
+     s.joint(id.head);s.orb(...at,er,er,er,white,{segs:24})
+     own('look');cap(er+.0016,goofy?.25:.3,{color:'#100c10',gloss:.6,hard:true},across,up)
      cap(er+.003,.075,{color:'#ffffff',glow:.8},across-.1,up+.13)
-     const lid={...hide,color:shade(c.skin,-.16)},turn=side*roll,r=er+.011
-     const rim=(t,e,r)=>{const x=r*Math.cos(t),y=r*Math.sin(t)*Math.sin(e);return [at[0]+x*Math.cos(turn)-y*Math.sin(turn),at[1]+x*Math.sin(turn)+y*Math.cos(turn),at[2]+r*Math.sin(t)*Math.cos(e)]}
-     s.sheet(7,18,(v,u)=>rim(u*Math.PI,mix(drop,2.6,v),r),lid)
-     s.tube(Array.from({length:13},(_,i)=>rim(i/12*Math.PI,drop,r-.002)),[.0105,.0105],lid,{segs:6,steps:20})
-     if(her)for(let i=0;i<3;i++){const t=side>0?.42+i*.3:Math.PI-.42-i*.3;s.tube([rim(t,drop,er+.012),rim(t,drop+.12,er+.045-i*.005)],[.0085,.0035],{color:shade(c.dye,-.5)},{segs:6})}
+     const lid={...hide,color:shade(c.skin,-.16)}
+     const rim=(t,e,r)=>[at[0]+r*Math.cos(t),at[1]+r*Math.sin(t)*Math.sin(e),at[2]+r*Math.sin(t)*Math.cos(e)]
+     for(const [name,edge,back,r] of [['lid',.95,3.3,er+.011],['low',-1.35,-3.3,er+.007]]){
+       own(name);s.sheet(8,18,(v,u)=>rim((edge>0?u:1-u)*Math.PI,mix(edge,back,v),r),lid)
+       s.tube(Array.from({length:13},(_,i)=>rim(i/12*Math.PI,edge,r-.002)),[.0105,.0105],lid,{segs:6,steps:20})
+     }
+     own('lid')
+     if(her)for(let i=0;i<3;i++){const t=side>0?.42+i*.3:Math.PI-.42-i*.3;s.tube([rim(t,.95,er+.012),rim(t,1.07,er+.045-i*.005)],[.0085,.0035],{color:shade(c.dye,-.5)},{segs:6})}
    }
+   s.joint(id.head)
  }
- const eyeball=()=>{const r=.1*size;eyeX=r*1.05;balls(eyeX,eyeY,f(eyeX,eyeY)-r*.25,r)}
  // Everything a sculpted head needs: eyes, brows, a nose and what is in the mouth.
- const puppet=(her,brows=c.dye)=>{
+ const puppet=(her,brows=c.dye,{eyes=true,nose=true,lining={color:'#5a1220',pattern:patterns.felt},tongue=true}={})=>{
    const [ex,ey,ez,er]=face.eye,b=face.brow
    // Hats and headbands push the brows down onto the lids.
    const ceiling=covered||look.hat==='Headband'?hatEdge-.04-b*.5:1
-   brow=false;eyeY=ey;eyeX=ex;mouthY=face.mouth.y
-   balls(ex,ey,ez,er,her)
-   for(const side of [-1,1]){
-     const lift={Happy:.05,Cool:.028,Fierce:.012,Goofy:side>0?.1:.05,Sleepy:.03}[mood],tilt={Happy:-.012,Cool:.004,Fierce:.05,Goofy:0,Sleepy:-.03}[mood]
-     s.tube([[-.052,-tilt],[-.015,.012-tilt*.4],[.035,.012+tilt*.4],[.085,tilt-.012]].map(([q,rise])=>{const px=side*(ex+q*er/.09),y=Math.min(ceiling+rise*.6,ey+er+lift+rise),ball=(er+.014)**2-(px-side*ex)**2-(y-ey)**2;return [px,y,Math.max(f(px,y)+.004,ball>0?ez+Math.sqrt(ball):0)]}),[b*.7,b,b,b*.45],{...c.fuzz,color:shade(brows,look.dye==='Silver'||look.dye==='Blonde'?-.25:-.08)},{flat:.7,segs:10})
+   eyeY=ey;eyeX=ex;mouthY=face.mouth.y
+   if(eyes)balls(ex,ey,ez,er,her)
+   if(eyes)for(const side of [-1,1]){
+     s.joint(id[side<0?'browR':'browL'])
+     s.tube([[-.052,0],[-.015,.012],[.035,.012],[.085,-.012]].map(([q,rise])=>{const px=side*(ex+q*er/.09),y=Math.min(ceiling+rise*.6,ey+er+.05+rise),ball=(er+.014)**2-(px-side*ex)**2-(y-ey)**2;return [px,y,Math.max(f(px,y)+.004,ball>0?ez+Math.sqrt(ball):0)]}),[b*.7,b,b,b*.45],{...c.fuzz,color:shade(brows,look.dye==='Silver'||look.dye==='Blonde'?-.25:-.08)},{flat:.7,segs:10})
    }
+   s.joint(id.head)
+   const browY=Math.min(ceiling,ey+er+.05);if(eyes)Object.assign(rig,{w:face.mouth.w,deep:face.mouth.deep,mouth:face.mouth,brow:[ex,browY,f(ex,browY)],room:covered||look.hat==='Headband'?.05:.11})
    const [ny,nx,nr,nz]=face.nose
-   s.orb(0,ny,f(0,ny)+nz*.42,nx,nr,nz,kind==='Cat'?{...hide,color:'#ff6d8e'}:{...hide,color:shade(c.skin,-.13)},{segs:20})
+   if(nose)s.orb(0,ny,f(0,ny)+nz*.42,nx,nr,nz,kind==='Cat'?{...hide,color:'#ff6d8e'}:{...hide,color:shade(c.skin,-.13)},{segs:20})
    const {w,deep}=face.mouth,back=x=>face.plate(x)-.024,low=x=>face.line(x)-deep*Math.max(0,1-(x/w)**2)**.5
-   on('mouth',()=>{
-     s.sheet(6,22,(v,u)=>{const x=(u*2-1)*w*.98;return [x,mix(low(x)-.004,face.line(x)+.02,v),mix(f(x,low(x)-.03),back(x),.35+.65*v)-.1]},{color:'#5a1220',pattern:patterns.felt})
-     if(face.smiling)s.orb(0,low(0)+.03,f(0,low(0)-.035)-.066,w*.5,.04,.05,{color:'#e0606c',pattern:patterns.felt},{segs:16})
-     if(face.smiling&&mood==='Goofy')for(const side of [-1,1])s.orb(side*.024,face.line(0)-.006,back(0)-.004,.023,.034,.012,{color:'#fbf8f0'},{segs:10})
-   })
+   s.joint((x,y,z,p)=>face.flesh(p))
+   s.sheet(6,22,(v,u)=>{const x=(u*2-1)*w*.98;return [x,mix(low(x)-.004,face.line(x)+.02,v),mix(f(x,low(x)-.03),back(x),.35+.65*v)-.1]},lining)
+   s.joint(()=>[[id.jaw,.8],[id.head,.2]]);if(tongue)s.orb(0,low(0)+.03,f(0,low(0)-.035)-.066,w*.5,.04,.05,{color:'#e0606c',pattern:patterns.felt},{segs:16})
+   s.joint(id.head)
+   if(mood==='Goofy'&&tongue)for(const side of [-1,1])s.orb(side*.024,face.line(0)-.006,back(0)-.004,.023,.034,.012,{color:'#fbf8f0'},{segs:10})
  }
- const mouth=()=>on('mouth',()=>{
-   const y=mouthY,lip={color:gum,gloss:.3}
-   const grin=(w,deep,curl)=>{
-     const top=x=>y+curl*(x/w)**2,low=x=>top(x)-deep*(1-(x/w)**2)**.5
-     patch(-w,w,low,top,lip,{lift:.007,cols:18,rows:6})
-     return [top,low]
-   }
-   if(mood==='Happy'){
-     const [top,low]=grin(.135,.115,.042)
-     patch(-.115,.115,x=>Math.max(low(x),top(x)-.036),top,white,{lift:.012,cols:14})
-     patch(-.06,.06,x=>low(x)+.002,x=>low(x)+.036*(1-(x/.06)**2),{color:'#ff6f7d',gloss:.5},{lift:.012})
-   }else if(mood==='Goofy'){
-     const [top,low]=grin(.125,.08,.05)
-     for(const side of [-1,1])patch(side<0?-.043:.003,side<0?-.003:.043,x=>top(x)-.056,x=>top(x)+.002,white,{lift:.015})
-     s.tube([[.062,low(.062)+.03,f(.062,y)+.004],[.066,low(.062)-.015,f(.066,y-.05)+.03],[.066,low(.062)-.062,f(.066,y-.09)+.026]],[.026,.031,.028],{color:'#ff6f7d',gloss:.7},{flat:.5})
-   }else if(mood==='Fierce'){
-     const [top,low]=[x=>y-.008-.03*(x/.12)**2,x=>y-.066-.03*(x/.12)**2]
-     patch(-.12,.12,low,top,lip,{lift:.007})
-     for(let i=0;i<6;i++)patch(-.107+i*.036,-.074+i*.036,x=>low(x)+.009,x=>top(x)-.009,white,{lift:.012,cols:3})
-   }else if(mood==='Cool')s.tube([-.075,-.02,.05,.105].map((x,i)=>[x,y+[-.018,-.026,-.008,.032][i],f(x,y)+.004]),[.011,.015,.013,.009],{color:shade(c.skin,-.62)})
-   else s.orb(.0,y-.02,f(0,y)-.002,.03,.036,.014,lip)
- })
  if(adult(look)){
    const her=kind==='Woman'
    puppet(her)
@@ -198,23 +190,44 @@ function headOf(s,look,c,crown){
    }
    for(const x of [-.075,0,.075])s.tube([[x,.215,f(x,.215)],[x*1.05,.29,f(x,.285)-.004]],[.02,.01],{color:shade(c.skin,-.45)},{flat:.6})
  }else if(kind==='Robot'){
-   brow=false
-   patch(-.262,.262,()=>-.215,()=>.215,{color:'#0c1020',gloss:1},{lift:.012,cols:20})
-   const lamp={color:shade(c.trim,.28),glow:1.15}
-   on('eyes',()=>{for(const side of [-1,1]){
-     const x=side*.125
-     const [low,top]={Happy:[u=>.0+.065*(1-u*u)**.5,u=>.0+.1*(1-u*u)**.5+.016],Cool:[()=>.018,()=>.07],Fierce:[()=>-.01,u=>.055+side*u*.052],Goofy:side>0?[u=>.04-.062*(1-u*u)**.5,u=>.04+.062*(1-u*u)**.5]:[()=>.018,()=>.052],Sleepy:[u=>.03-.034*(1-u*u)**.5,u=>.052-.034*(1-u*u)**.5]}[mood]
-     patch(x-.062,x+.062,v=>low((v-x)/.0621),v=>top((v-x)/.0621),lamp,{lift:.018,cols:12})
-   }})
-   on('mouth',()=>{
-     const bars=[.4,.75,1,.6,.9,.5,.3]
-     bars.forEach((h,i)=>{const x=(i-3)*.034,bend=mood==='Fierce'?-.004*(i-3)**2:.005*(i-3)**2;patch(x-.012,x+.012,()=>-.125+bend-h*.032,()=>-.125+bend+h*.032,lamp,{lift:.018,cols:2})})
+   // A tin toy: a visor with two lamps for eyes, and a jaw that hinges at the back
+   // and hides a row of lights.
+   const lamp={color:shade(c.trim,.28),glow:1.1},steel={color:shade(c.skin,-.42),gloss:1,hard:true},pale={...hide,color:shade(c.skin,.22)},black={color:'#15171f',gloss:.1}
+   s.loft([[-.14,.29,.258],[-.13,.318,.286],[-.11,.327,.294],[.1,.335,.3],[.27,.33,.295],[.305,.318,.283],[.325,.29,.255],[.33,.25,.215]].map(r=>[...r,0,7]),hide,{segs:56})
+   s.loft([[-.33,.27,.24],[-.1,.29,.262]].map(r=>[...r,0,6]),black,{segs:40})
+   for(let i=0;i<7;i++){const x=(i-3)*.066,y=-.2+1.1*x*x,z=front([[-.33,.27,.24,0,6],[-.1,.29,.262,0,6]],x,y);s.tube([[x,y-.034,z],[x,y+.034,z]],[.022,.022],lamp,{segs:8,flat:.6})}
+   // The jaw is a tray around the box, with its rim curved like a smile.
+   const side=(a,out)=>{const e=v=>Math.sign(v)*Math.abs(v)**(2/7);return [(.335+out)*e(Math.sin(a)),(.3+out)*e(Math.cos(a))]}
+   const rim=(x,z)=>-.128+.05*Math.min(1,(x/.3)**2)-.03*smooth(-z,-.1,.25)
+   const held=([px,py,pz])=>{const k=.55*smooth(Math.abs(px),.08,.29)*smooth(pz,.02,.24)*smooth(py,-.3,-.13);return [[id.jaw,1-k],[id[px<0?'cornerR':'cornerL'],k]]}
+   flesh=p=>p[1]>-.15?[[id.head,1]]:held(p);s.joint((x,y,z,p)=>held(p))
+   const tray=[[0,-.3],[0,-.07],[0,-.035],[.06,-.008],[.16,.016],[.5,.022],[.94,.022],[1,.016],[1,-.002],[.7,-.004],[.2,-.012]]
+   s.sheet(tray.length-1,64,(_,u,i)=>{const a=(u-.5)*Math.PI*2,[h,out]=tray[i],[x,z]=side(a,out);return [x,mix(-.37,rim(x,z),h),z]},hide,{wrap:true})
+   s.tube(Array.from({length:49},(_,i)=>{const [x,z]=side((i/48-.5)*Math.PI*2,.02);return [x,rim(x,z),z]}),[.0125,.0125],steel,{segs:8,steps:96})
+   for(const q of [-1,1])s.orb(q*.285,-.315,front([[-.4,.352,.317,0,7],[0,.352,.317,0,7]],q*.285,-.3),.016,.016,.012,steel,{segs:8})
+   s.joint(id.head)
+   // The visor.
+   const vy=.035,vw=.262,vh=.122,visor=Array.from({length:41},(_,i)=>{const a=i/40*Math.PI*2,e=(v,p)=>Math.sign(v)*Math.abs(v)**p,x=vw*e(Math.sin(a),.62),y=vy+vh*e(Math.cos(a),.62);return [x,y,f(x,y)]})
+   s.sheet(3,40,(v,u,i,j)=>[visor[j][0]*v,mix(vy,visor[j][1],v),f(visor[j][0]*v,vy)+.008],{color:'#1b1d27',pattern:patterns.felt})
+   s.tube(visor.map(([x,y,z])=>[x,y,z+.012]),[.03,.03],pale,{segs:10,steps:80})
+   const er=.103,ex=.113,ez=f(ex,vy)+.012
+   eyeX=ex;eyeY=vy;mouthY=-.16
+   balls(ex,vy,ez,er,false,{color:shade(c.trim,.4),glow:.5,gloss:.8,hard:true})
+   const browY=covered||look.hat==='Headband'?.165:.2,browZ=f(ex,.2)+.062
+   for(const q of [-1,1])on(q<0?'browR':'browL',()=>{
+     s.tube([[q*(ex-.075),browY-.004,browZ],[q*(ex+.085),browY-.004,browZ-.012]],[.019,.019],steel,{segs:8,flat:.8})
    })
-   for(const side of [-1,1]){
-     s.tube([[side*.31,0,0],[side*.375,0,0]],[.095,.08],c.edge,{blunt:false,segs:16});s.orb(side*.378,0,0,.035,.05,.05,c.glow)
-     for(const y of [-.25,.25])s.orb(side*.262,y,.262,.017,.017,.012,{color:shade(c.skin,-.35),gloss:1},{segs:8})
+   Object.assign(rig,{shut:true,hinge:.17,deep:.05,brow:[ex,browY,browZ],room:covered?.05:.11,w:1,bulge:ez+er+.012,jaw:[0,-.14,-.3]})
+   for(const q of [-1,1]){
+     s.tube([[q*.31,.05,0],[q*.375,.05,0]],[.09,.076],c.edge,{blunt:false,segs:16});s.orb(q*.378,.05,0,.035,.048,.048,c.glow)
+     s.tube([[q*.33,-.19,-.2],[q*.372,-.19,-.2]],[.04,.036],steel,{blunt:false,segs:14});s.orb(q*.372,-.19,-.2,.01,.018,.018,pale,{segs:8})
+     s.orb(q*.283,.27,f(.283,.27),.016,.016,.012,steel,{segs:8})
    }
-   if(!covered)on('dangle',()=>{s.tube([[0,crown,0],[0,crown+.13,0]],[.014,.012],{color:'#8b93a8',gloss:1});s.orb(0,crown+.17,0,.045,.045,.045,{color:'#ff3b5c',glow:.85})})
+   if(!covered)on('dangle',()=>{
+     s.tube([[0,crown-.02,0],[0,crown+.03,0]],[.075,.05],steel,{blunt:false,segs:16})
+     s.tube(Array.from({length:41},(_,i)=>{const a=i/40*Math.PI*10;return [Math.sin(a)*.026,crown+.03+i/40*.125,Math.cos(a)*.026]}),[.0085,.0085],pale,{segs:5,steps:70})
+     s.orb(0,crown+.195,0,.047,.047,.047,{color:'#ff3b5c',glow:.85})
+   })
  }else if(kind==='Alien'){
    puppet(false,shade(c.skin,-.4))
    if(!covered)on('dangle',()=>{for(const side of [-1,1]){
@@ -223,55 +236,73 @@ function headOf(s,look,c,crown){
    }})
    for(const [x,y,r] of [[-.29,.24,.03],[-.22,.31,.02],[.31,.21,.024]])s.orb(x,y,f(x,y)-.01,r,r,.012,{color:shade(c.skin,-.28)})
  }else if(kind==='Skeleton'){
-   brow=false
    const socket={color:'#1a1020',gloss:.1},spark={color:shade(c.trim,.2),glow:1.2}
+   // The skull opens between the two rows of teeth, and the corners lift or drop.
+   const split=x=>-.2215+.9*Math.min(.17,Math.abs(x))**2
+   flesh=([px,py,pz])=>{
+     const a=Math.abs(px),fore=smooth(pz,-.04,.12),m=split(px)
+     const k=.7*fore*smooth(a,.04,.165)*(1-smooth(a,.2,.27))*(1-smooth(Math.abs(py-m),.055,.12)),j=fore*smooth(m-py,-.004,mix(.012,.09,smooth(a,.15,.22)))
+     return [[id.head,(1-k)*(1-j)],[id.jaw,(1-k)*j],[id[px<0?'cornerR':'cornerL'],k]]
+   }
+   s.joint((x,y,z,p)=>flesh(p))
+   s.loft(rounded(skulls[kind],8),hide,{segs:52})
+   patch(-.165,.165,x=>-.268+.9*x*x,x=>-.178+.9*x*x,socket,{cols:20,rows:12,lift:.007})
+   for(let i=0;i<7;i++){const x=(i-3)*.043;for(const row of [0,1]){const k=.7*smooth(Math.abs(x),.04,.165);s.joint(()=>[[id.head,(1-k)*(1-row)],[id.jaw,(1-k)*row],[id[x<0?'cornerR':'cornerL'],k]]);s.orb(x,-.2-row*.043+.9*x*x,f(x,-.21)+.006,.0195,.022,.012,{color:'#fffdf2',gloss:.7},{segs:8})}}
+   s.joint(id.head)
    for(const side of [-1,1]){
-     const x=side*.137,tilt=mood==='Fierce'?side*.045:0
-     patch(x-.095,x+.095,v=>.02-.098*(1-((v-x)/.0951)**2)**.5,v=>.02+tilt*(v-x)/.095*side*side+(mood==='Sleepy'||mood==='Cool'?.03:.092)*(1-((v-x)/.0951)**2)**.5,socket,{cols:18,rows:8})
-     on('eyes',()=>s.orb(x,-.004,f(x,0)+.002,.032,.034,.02,spark))
-     patch(side<0?-.036:.004,side<0?-.004:.036,x=>-.125,x=>-.07-Math.abs(x)*.6,socket)
+     const x=side*.137,R=side<0?'R':'L'
+     // Sockets narrow and slant like eyelids would.
+     s.joint((_,y,z,p)=>{const up=smooth(p[1],.02,.09),down=1-smooth(p[1],-.06,.02);return [[id.head,1-up-down],[id['lid'+R],up],[id['low'+R],down]]})
+     patch(x-.095,x+.095,v=>.02-.098*(1-((v-x)/.0951)**2)**.5,v=>.02+.092*(1-((v-x)/.0951)**2)**.5,socket,{cols:20,rows:10})
+     on('look'+R,()=>s.orb(x,-.004,f(x,0)+.004,.032,.034,.02,spark))
+     patch(side<0?-.036:.004,side<0?-.004:.036,()=>-.125,x=>-.07-Math.abs(x)*.6,socket)
      s.orb(side*.262,-.1,f(.262,-.1)-.028,.07,.032,.04,hide,{turn:[0,side*.7,side*.2]})
    }
-   on('mouth',()=>{
-     patch(-.165,.165,x=>-.268+.9*x*x,x=>-.178+.9*x*x,socket,{cols:16})
-     for(let i=0;i<7;i++){const x=(i-3)*.043;for(const row of [0,1])s.orb(x,-.2-row*.043+.9*x*x,f(x,-.21)+.006,.0195,.022,.012,{color:'#fffdf2',gloss:.7},{segs:8})}
-   })
+   rig={shut:true,slit:.15,slope:.12,eye:[.137,.0,f(.137,0)-.1],deep:.1,room:.1}
    s.tube([[.12,.31,f(.12,.31)],[.17,.25,f(.17,.25)+.003],[.15,.2,f(.15,.2)+.003],[.2,.15,f(.2,.15)+.003]],[.007,.004],socket,{segs:5})
  }else if(kind==='Yeti'){
    puppet(false,'#f4f8ff')
    // Two teeth poke up over the lip.
-   on('mouth',()=>{for(const side of [-1,1]){const x=side*.12,y=face.line(x)-face.mouth.deep*.85;s.tube([[x,y-.012,f(x,y-.03)-.002],[x,y+.045,f(x,y-.03)+.006]],[.021,.004],{color:'#fbf8f0'})}})
+   on('jaw',()=>{for(const side of [-1,1]){const x=side*.12,y=face.line(x)-face.mouth.deep*.85;s.tube([[x,y-.012,f(x,y-.03)-.002],[x,y+.045,f(x,y-.03)+.006]],[.021,.004],{color:'#fbf8f0'})}})
    for(const side of [-1,1])s.tube([[side*.27,.21,0],[side*.42,.3,.01],[side*.46,.44,.05]],[.065,.047,.006],{color:'#f4e2b8',gloss:.5,pattern:patterns.ribs})
  }else if(kind==='Pumpkin'){
-   brow=false
-   const fire={color:'#ffd34d',glow:1.15}
-   on('eyes',()=>{for(const side of [-1,1]){
-     const x=side*.16,k=v=>(v-x)*side/.09
-     const cut={Happy:[()=>-.02,v=>.12-.13*Math.abs(k(v))],Goofy:side>0?[v=>.04-.08*(1-Math.min(1,k(v)**2))**.5,v=>.04+.08*(1-Math.min(1,k(v)**2))**.5]:[()=>-.01,()=>.035],Fierce:[v=>-.03+.03*k(v)**2,v=>.035+.06*k(v)],Cool:[()=>.0,()=>.055],Sleepy:[v=>.03-.045*(1-Math.min(1,k(v)**2))**.5,()=>.036]}[mood]
-     patch(x-.09,x+.09,...cut,{color:'#5a2208'},{lift:.004,cols:14});patch(x-.074,x+.074,v=>cut[0](v)+.01,v=>Math.max(cut[0](v)+.01,cut[1](v)-.014),fire,{lift:.013,cols:14})
-   }})
-   on('mouth',()=>{
-     const curve=mood==='Fierce'?-1.1:1.5,teeth=x=>.024*(Math.abs((x*13+20.5)%2-1)>.5),w=.225
-     for(const [k,paint,lift] of [[0,{color:'#5a2208'},.004],[.012,fire,.014]])patch(-w+k,w-k,x=>-.2+curve*x*x-.045*(1-(x/w)**2)**.5+k,x=>Math.max(-.2+curve*x*x-.045*(1-(x/w)**2)**.5+k,-.165+curve*x*x-teeth(x)+.03*(1-(x/w)**2)-k),paint,{lift,cols:48})
-     patch(-.028,.028,()=>-.085,x=>-.035-Math.abs(x)*1.7,fire,{lift:.012})
-   })
-   if(!covered)s.tube([[0,.24,0],[.012,.35,0],[.07,.43,.02]],[.062,.04,.045],{color:'#5c7a2c',pattern:patterns.ribs})
- }else if(kind==='Pin'){
-   eyeX=.118;eyeY=.1;size=.88;mouthY=-.085;eyeball();mouth()
-   for(const y of [-.335,-.27])s.loft(rings.filter(r=>r[0]>y-.002&&r[0]<y+.046).map(([a,w,d,z,p])=>[a,w+.004,d+.004,z,p]),{color:'#e6202f',gloss:.6},{open:true})
- }
- if(brow){
-   const lift={Happy:.05,Cool:.012,Fierce:-.012,Goofy:.055,Sleepy:.035}[mood],tilt={Happy:-.012,Cool:.012,Fierce:.062,Goofy:0,Sleepy:-.034}[mood]
-   const paint=kind==='Human'?{color:shade(c.dye,-.25),gloss:.3}:{color:shade(c.skin,-.62),gloss:.2}
-   for(const side of [-1,1]){
-     const odd=mood==='Goofy'&&side>0?.035:0,y=eyeY+.098*size+lift+odd
-     s.tube([[-.064,-tilt*.6],[0,.018],[.068,tilt]].map(([x,up])=>{const px=side*(eyeX+x);return [px,y+up,f(px,Math.min(.33,y+up))+.008]}),[.021,.025,.011],paint,{flat:.7})
+   const fire={color:'#ffcf3d',glow:1.1},{deep,w}=face.mouth,[hx,base,wide,high]=face.holes,thread={color:shade(c.skin,-.62)}
+   puppet(false,'',{eyes:false,nose:false,lining:fire,tongue:false})
+   eyeX=hx;eyeY=base+high*.45
+   rig={eye:[hx,base+high*.4,f(hx,base-.03)-.04],slit:high,slope:.62,shear:.9,chin:.075,w:0,deep,room:.1}
+   // Light behind the holes.
+   s.joint((x,y,z,p)=>face.flesh(p))
+   for(const [x0,x1,y0,y1] of [[hx-wide,hx+wide,base-.02,base+high+.01],[-hx-wide,-hx+wide,base-.02,base+high+.01],[-.05,.05,-.08,.0]])s.sheet(6,8,(v,u)=>{const x=mix(x0,x1,u),y=mix(y0,y1,v);return [x,y,.39*Math.sqrt(Math.max(.05,1-(x/.44)**2-((y+.02)/.325)**2))-.082]},fire)
+   // Felt teeth, sewn to the lips.
+   s.joint((x,y,z,p)=>face.flesh([p[0],p[1]>face.line(0)-deep*.45?face.line(p[0]):face.line(p[0])-deep*Math.max(0,1-(p[0]/w)**2)**.5-.001,p[2]]))
+   const tooth=(x,y,to)=>s.loft([0,.12,.9,1].map((h,i)=>[mix(Math.min(y,to),Math.max(y,to),h),i%3?.034:.029,i%3?.016:.011,face.plate(x)-.012,5]),{...hide,color:mixHex(c.skin,'#ffd873',.4)},{segs:20,swell:(a,_,v)=>{v[0]+=x;return 0}})
+   for(const x of [-.118,.105])tooth(x,face.line(x)+.02,face.line(x)-.042)
+   tooth(-.012,face.line(0)-deep-.02,face.line(0)-deep+.042)
+   // Running stitches down the seams between the segments.
+   s.joint((x,y,z,p)=>face.flesh(p))
+   for(const a of [-3,-1,1,3])for(let i=0;i<9;i++){
+     const at=q=>{const y=mix(.25,-.24,(i+q)/9),x=Math.sin(a*Math.PI/10)*.4*Math.sqrt(Math.max(0,1-((y+.02)/.36)**2));return [x,y,f(x,y)+.002]},p=at(.2),q=at(.72)
+     const clear=([x,y])=>Math.abs(x)<w+.02&&y<face.line(x)+.035&&y>face.line(x)-deep-.035||Math.abs(Math.abs(x)-hx)<wide+.03&&y>base-.035&&y<base+high+.04
+     if(!clear(p)&&!clear(q)&&p[2]>.05)s.tube([p,q],[.0055,.0055],thread,{segs:5,steps:2})
    }
+   s.joint(id.head)
+   if(!covered){
+     const felt={color:'#5f8a34',pattern:patterns.felt},vine={color:'#7fae45',pattern:patterns.felt}
+     s.tube([[0,.22,0],[0,.27,0],[.012,.36,0],[.075,.44,.02]],[.095,.058,.05,.058],{...felt,color:'#55762c'})
+     on('dangle',()=>{
+       // A leaf, and a tendril that bobs.
+       s.sheet(10,8,(v,u)=>{const k=u*2-1,r=.075*Math.sin(Math.PI*Math.min(1,v*1.04))**.7*(1+.16*Math.cos(v*22));return [-.03-.2*v+k*r*.25,.285+.06*Math.sin(v*2.6)-k*r*.75,.06+k*r*.6]},felt)
+       s.tube([[-.03,.288,.066],[-.12,.348,.066],[-.21,.325,.066]],[.007,.004],vine,{segs:5})
+       s.tube(Array.from({length:25},(_,i)=>{const t=i/24,a=t*Math.PI*5;return [.05+.13*t+.022*Math.sin(a),.29+.02*Math.sin(t*3)+.028*Math.cos(a),.09+.05*t]}),[.0085,.005],vine,{segs:6,steps:60})
+     })
+   }
+ }else if(kind==='Pin'){
+   puppet(false)
+   for(const y of [-.35,-.295])s.loft([0,.012,.024,.034].map((h,i)=>{const r=f(0,y+h)+(i%3?.013:.004);return [y+h,r,r,0,2]}),{color:'#e6202f',gloss:.6},{open:true})
  }
-
  // Hair grows from a hairline that dips at the sides and falls to the nape.
  // Below it the hair sinks out of sight, further where a sculpted face is slimmer.
- const sunk=y=>face?mix(.14,.035,smooth(y,-.22,.04)):.03
+ const sunk=y=>face?.holes?.17:face?mix(.14,.035,smooth(y,-.22,.04)):.03
  const line=(a,frontY,sideY,backY)=>{const k=Math.abs(a)/Math.PI;return k<.5?mix(frontY,sideY,smooth(k,.18,.4)):mix(sideY,backY,smooth(k,.5,.75))}
  const grow=(thick,frontY=.19,sideY=.02,backY=-.2,soft=.05)=>(a,y)=>{
    let t=typeof thick==='function'?thick(a,y):thick
@@ -360,12 +391,13 @@ function headOf(s,look,c,crown){
  if(style==='Short afro')shell(grow((a,y)=>covered&&y>.05?.02:.075+.02*smooth(y,-.1,.2)+.005*Math.sin(a*29+y*37)*Math.sin(y*53-a*17),.2,.0,-.2,.05),c.fuzz,{segs:64})
 
  // Beards follow the jaw.
+ if(flesh)s.joint((x,y,z,p)=>flesh(p))
  const beard=look.beard,low=mouthY,wool=face?{...hair,pattern:patterns.fur}:hair
  if(beard==='Full beard'||beard==='Goatee'||beard==='Stubble'&&!face){
    const shadow=beard==='Stubble',full=shadow||beard==='Full beard'
    const pelt=face?(swell,paint)=>s.clay(finer(face.clay,p=>!(Math.abs(p[0])<face.mouth.w&&p[1]<face.line(p[0])+.012&&p[1]>face.line(p[0])-face.mouth.deep*Math.max(0,1-(p[0]/face.mouth.w)**2)**.5-.02)&&swell(Math.atan2(p[0],p[2]),p[1])>-.011,k=>face.clay.weights[k][2]>.05),paint,{swell}):shell
    pelt((a,y)=>{
-     const k=Math.abs(a),reach=full?1.75:face?.2+.14*smooth(-y,.27,.36):.42,top=full?mix(low-(face?.05+(face.smiling?face.mouth.deep:0):.045),.04,smooth(k,.3,1.25)):low-(face?.045+(face.smiling?face.mouth.deep:0):.055)
+     const k=Math.abs(a),reach=full?1.75:face?.2+.14*smooth(-y,.27,.36):.42,top=full?mix(low-(face?.05+face.mouth.deep:.045),.04,smooth(k,.3,1.25)):low-(face?.045+face.mouth.deep:.055)
      if(k>reach+.3||y>top+.06)return -.05
      if(shadow)return mix(.004,-.02,Math.max(smooth(y,top-.035,top+.02),smooth(k,reach-.15,reach+.15)))
      const t=(adult(look)?.6:1)*((full?.075:.05)+.014*Math.sin(a*19)*Math.sin(y*30)+(full?(face?.1*smooth(-y,.2,.4)*(1-smooth(k,.35,1.3)):.05*smooth(-y,.2,.36)):0))
@@ -381,9 +413,11 @@ function headOf(s,look,c,crown){
    }
  }
 
+ s.joint(id.head)
+
  // Glasses sit a little in front of the eyes.
  const wear=look.glasses,frame={color:c.trim,gloss:.9,hard:true},gx=Math.max(eyeX+.004,.12),gy=eyeY+.002
- const bulge=face?face.eye[2]+face.eye[3]+.012:kind==='Pin'?f(eyeX,eyeY)+.1*size*.75+.012:0
+ const bulge=face?.holes?.4:face?face.eye[2]+face.eye[3]+.012:rig.bulge??0
  const arms=()=>{for(const side of [-1,1])s.tube([[side*(gx+.095),gy+.02,Math.max(f(gx+.095,gy)+.045,bulge-.03)],[side*(rings[12][1]+.03),gy+.02,.14],[side*(rings[12][1]+.022),gy,-.05]],[.013,.011],frame,{segs:6})}
  if(wear==='Round'||wear==='Shades'||wear==='Stars'){
    for(const side of [-1,1]){
@@ -404,8 +438,9 @@ function headOf(s,look,c,crown){
    s.tube([[-.04,gy+.018,Math.max(f(0,gy)+.052,bulge)],[0,gy+.032,Math.max(f(0,gy)+.06,bulge+.008)],[.04,gy+.018,Math.max(f(0,gy)+.052,bulge)]],[.013,.013],frame,{segs:6});arms()
  }
  if(wear==='Visor'){
-   s.loft(rings.filter(r=>r[0]>eyeY-.075&&r[0]<eyeY+.085).map(([y,w,d,z,p])=>[y,w+.035,Math.max(d+.05,bulge+.02-z),z,p]),{color:'#120e1c',gloss:1.5},{open:true})
-   s.loft(rings.filter(r=>r[0]>eyeY-.035&&r[0]<eyeY+.045).map(([y,w,d,z,p])=>[y,w+.04,Math.max(d+.056,bulge+.026-z),z,p]),c.glow,{open:true})
+   const ringed=rounded(skulls[kind],8)
+   s.loft(ringed.filter(r=>r[0]>eyeY-.075&&r[0]<eyeY+.085).map(([y,w,d,z,p])=>[y,w+.035,Math.max(d+.05,bulge+.02-z),z,p]),{color:'#120e1c',gloss:1.5},{open:true})
+   s.loft(ringed.filter(r=>r[0]>eyeY-.035&&r[0]<eyeY+.045).map(([y,w,d,z,p])=>[y,w+.04,Math.max(d+.056,bulge+.026-z),z,p]),c.glow,{open:true})
  }
  if(wear==='Eyepatch'){
    const x=eyeX,flat=!bulge
@@ -414,12 +449,12 @@ function headOf(s,look,c,crown){
  }
 
  // Hats take the shape of whatever head they are on.
- const hat=look.hat,brim=hats=>hats.filter(r=>r[0]>hatEdge-.09),dome=(extra,edge=hatEdge)=>(a,y)=>y<edge-.03?-.05:mix(-.03,extra(a,y),smooth(y,edge-.03,edge+.015))
+ const hat=look.hat,sink=face?.holes?.17:.05,brim=hats=>hats.filter(r=>r[0]>hatEdge-.09),dome=(extra,edge=hatEdge)=>(a,y)=>y<edge-.03?-sink:mix(-sink*.6,extra(a,y),smooth(y,edge-.03,edge+.015))
  const wide=ring=>rounded(skulls[kind],8).reduce((best,r)=>Math.abs(r[0]-ring)<Math.abs(best[0]-ring)?r:best)
  const band=(y,tall,out,paint)=>{const list=[];for(let i=0;i<=4;i++){const r=wide(y+tall*i/4);list.push([y+tall*i/4,r[1]+out,r[2]+out,r[3],r[4]])}s.loft(list,paint,{open:true,segs:40})}
  if(hat==='Cap'||hat==='Propeller'){
    s.loft(brim(rings),{...c.plain,tone:c.trim,gloss:.12},{segs:48,swell:dome((a,y)=>.05+.02*smooth(y,.2,.35))})
-   if(hat==='Propeller')for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;shell((b,y)=>{const off=Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)));return off<.42&&y>hatEdge?.058+.02*smooth(y,.2,.35):-.05},c.edge,{segs:80,from:hatEdge-.09})}
+   if(hat==='Propeller')for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;shell((b,y)=>{const off=Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)));return off<.42&&y>hatEdge?.058+.02*smooth(y,.2,.35):-sink},c.edge,{segs:80,from:hatEdge-.09})}
    band(hatEdge-.02,.045,.052,c.edge)
    const r=wide(hatEdge)
    s.sheet(6,18,(v,u)=>{const a=(u-.5)*2.2,out=v*.27*Math.max(0,Math.cos(a*(face?1.4:1.25)))**.6;return [Math.sin(a)*(r[1]+.05+out*.35),hatEdge+.005-(face?out*(.1+.45*Math.sin(a)**2):(.07*Math.sin(a)**2+.05)*v),r[3]+Math.cos(a)*(r[2]+.045)+out]},c.edge)
@@ -444,7 +479,7 @@ function headOf(s,look,c,crown){
    s.loft([0,.03,.06].map(k=>[y0+k,r[1]*(1-k*(square?0:.55))+.038,r[2]*(1-k*(square?0:.4))+.038,r[3],r[4]]),c.edge,{open:true,segs:40});s.orb(0,y0+.035,r[3]+r[2]+.045,.036,.036,.014,{color:'#ffd66b',gloss:1.4})
  }
  if(hat==='Crown'){
-   const lift=style==='None'?0:.07,y=crown-.115+lift*.5,r=Math.max(.2,wide(Math.min(crown-.1,.28))[1]+.02),gold={color:'#ffc53d',gloss:1.5}
+   const lift=style==='None'?0:.07,square=kind==='Robot',y=crown-(square?.01:.115)+lift*.5,r=square?.25:Math.max(.2,wide(Math.min(crown-.1,.28))[1]+.02),gold={color:'#ffc53d',gloss:1.5}
    s.sheet(3,60,(v,u)=>{const a=u*Math.PI*2,point=Math.abs(((u*6)%1)-.5)*2;return [Math.sin(a)*r*(1+v*.14),y+v*(.12+.13*point),Math.cos(a)*r*(1+v*.14)]},gold,{wrap:true})
    s.tube(Array.from({length:25},(_,i)=>{const a=i/24*Math.PI*2;return [Math.sin(a)*r,y,Math.cos(a)*r]}),[.026,.026],gold,{segs:8,steps:48})
    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;s.orb(Math.sin(a)*r*1.16,y+.262,Math.cos(a)*r*1.16,.03,.03,.03,gold,{segs:8});s.orb(Math.sin(a+.52)*r*1.05,y+.055,Math.cos(a+.52)*r*1.05,.03,.034,.03,i%2?{color:'#ff3568',gloss:1.5,glow:.4}:{color:'#36d6ff',gloss:1.5,glow:.4},{segs:8})}
@@ -454,6 +489,7 @@ function headOf(s,look,c,crown){
    s.tube([[-x-.01,0,0],[-x*.96,.24,0],[-x*.55,crown+big*.75,0],[0,crown+big+.02,0],[x*.55,crown+big*.75,0],[x*.96,.24,0],[x+.01,0,0]],[.03,.034,.034,.03],{color:c.main,gloss:.8},{steps:30})
    for(const side of [-1,1]){s.orb(side*(r[1]+.035),-.02,0,.075,.13,.125,{color:'#221d2e'},{segs:18});s.orb(side*(r[1]+.085),-.02,0,.05,.108,.104,{color:c.main,gloss:.9},{segs:18});s.tube(Array.from({length:17},(_,i)=>{const a=i/16*Math.PI*2;return [side*(r[1]+.122),-.02+Math.cos(a)*.062,Math.sin(a)*.062]}),[.0125,.0125],c.glow,{segs:6})}
  }
+ return rig
 }
 function mixHex(a,b,t){return '#'+new T.Color(a).lerp(new T.Color(b),t).getHexString()}
 
@@ -461,7 +497,7 @@ const longSleeves=['Varsity','Hoodie','Tuxedo','Tracksuit','Space suit','Shirt',
 // Thickness of the bare forearm for each kind of bowler.
 const thin={Skeleton:.58,Alien:.74,Robot:.9,Yeti:1.3}
 function hand(s,c,look,x,y,z,side,k,gloved,[palm,fingers,tip,thumb]){
- const paint=look.top==='Space suit'?{color:white,gloss:.4}:gloved?{color:c.trim,gloss:.3}:c.hide,tips=gloved&&look.top!=='Space suit'?c.hide:paint
+ const paint=look.top==='Space suit'&&look.kind!=='Robot'?{color:white,gloss:.4}:gloved?{color:c.trim,gloss:.3}:c.hide,tips=gloved&&look.top!=='Space suit'?c.hide:paint
  const n=look.kind==='Skeleton'?.72:1
  s.joint(palm);s.orb(x,y,z,.05*k*n,.075*k,.078*k*n,paint,{segs:14})
  for(let i=0;i<4;i++){
@@ -497,6 +533,7 @@ const ringAtHeight=(rings,y)=>rings.reduce((a,b)=>Math.abs(b[0]-y)<Math.abs(a[0]
 export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const s=sculptor(24,detail),c=colors(look),B=bodyOf(look),grown=adult(look),her=look.kind==='Woman'
  const W=B.wide,A=B.arm*(thin[look.kind]??1),tall=B.tall
+ const metal=look.kind==='Robot'&&look.top==='Space suit'
  const hip=B.leg,neck=hip+.6*tall,shoulderY=neck-.165*tall,shoulderX=.268*W*B.shoulder+.012,upper=.3*tall,lower=.27*tall
  const elbow=shoulderY-upper,wrist=elbow-lower,legX=.125*W,knee=hip*.53,ankle=.1
  // How big the hands are.
@@ -504,7 +541,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const crown=rounded(skulls[look.kind],5).at(-1)[0]
  const headY=neck+(grown?.485:.40-(look.kind==='Pin'?0:look.kind==='Pumpkin'||look.kind==='Cat'?.05:.0))*B.head
  // Joints in the rest pose, arms straight down.
- const at={hips:[0,hip,0],spine:[0,hip+.08*tall,0],chest:[0,hip+.26*tall,0],neck:[0,neck-.03,0],head:[0,neck+(grown?.12:.05),0],eyes:[0,headY+(faceOf(look)?.eye[1]??.03)*B.head,0],mouth:[0,headY+(faceOf(look)?.mouth.y??-.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W],skirt:[0,hip+.06,0]}
+ const at={hips:[0,hip,0],spine:[0,hip+.08*tall,0],chest:[0,hip+.26*tall,0],neck:[0,neck-.03,0],head:[0,neck+(grown?.12:.05),0],eyes:[0,headY+(faceOf(look)?.eye?.[1]??.03)*B.head,0],mouth:[0,headY+(faceOf(look)?.mouth.y??-.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W],skirt:[0,hip+.06,0]}
  for(const [side,x] of [['R',-1],['L',1]]){
    at['arm'+side]=[x*shoulderX,shoulderY,0];at['elbow'+side]=[x*shoulderX,elbow,0]
    at['clav'+side]=[x*.05*W,shoulderY-.01,0];at['wrist'+side]=[x*shoulderX,wrist,0]
@@ -512,7 +549,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    at['fingers'+side]=[hx+x*.012*palm,hy-.035*palm,0];at['tips'+side]=[hx+x*.018*palm,hy-.085*palm,0];at['thumb'+side]=[hx-x*.02*palm,hy+.01,.055*palm]
    at['leg'+side]=[x*legX,hip-.05,0];at['knee'+side]=[x*legX,knee,0];at['ankle'+side]=[x*legX,ankle,0];at['toe'+side]=[x*legX,.03,.11]
  }
- const top=look.top,b=B.belly
+ const top=look.top,b=B.belly,mid=hip+.33*tall
  // Torso under the clothes, then the clothes a little outside it.
  // Width of each ring from the hips up. Builds differ in outline, not only in size.
  const outline={Classic:[.96,.95,.9,1.02,1.08,1.08,1.05],Tall:[.95,.94,.88,1,1.08,1.06,1],Strong:[.93,.92,.9,1.12,1.16,1.12,1.5],Stout:[1.02,1.04,1.06,1.02,1.02,1.04,1.15],Small:[.97,.95,.9,.98,1.04,1.06,1.02]}
@@ -532,28 +569,44 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
 
  // Legs.
  const kneeBend=(k,side)=>(x,y)=>{const t=smooth(y,knee-.08,knee+.08);return [[k,1-t],[id['leg'+side],t]]}
- s.joint(bend);s.loft(trunk(.012).filter(r=>r[0]<hip+.08),c.pants)
- const cut=look.bottom,skirt=cut==='Skirt',bareLegs=cut==='Shorts'||skirt
+ // A robot's own body: a tin box with ringed hoses for arms and legs.
+ const tin=look.kind==='Robot',steel={color:shade(c.skin,-.42),gloss:1,hard:true},hose={color:'#23252f',gloss:.15}
+ const rings=(x,from,to,r,n)=>{for(let i=0;i<n;i++){const y=mix(from,to,(i+.5)/n);s.tube(Array.from({length:13},(_,k)=>{const a=k/12*Math.PI*2;return [x+Math.cos(a)*r,y,Math.sin(a)*r]}),[.0135,.0135],c.hide,{segs:5,steps:14,blunt:false})}}
+ const box=metal&&[[hip-.075,.16*W,.12*W],[hip-.06,.19*W+b*.4,.145*W+b*.5],[hip-.03,.2*W+b*.6,.155*W+b*.7],[mid,.232*W*mix(1,B.shoulder,.6)+b*.5,.172*W+b*.6],[neck-.12*tall,.25*W*B.shoulder,.175*W+b*.2],[neck-.085*tall,.245*W*B.shoulder,.17*W+b*.15],[neck-.06*tall,.215*W*B.shoulder,.14*W],[neck-.052*tall,.13*W,.11*W]].map(([y,w,d],i)=>[y,w,d,i>1&&i<5?b*.35:0,6])
+ s.joint(bend);if(metal)s.loft([[hip-.14,.1*W,.1*W],[hip-.13,.15*W,.125*W],[hip-.06,.172*W,.135*W+b*.4]].map(r=>[...r,0,4]),steel);else s.loft(trunk(.012).filter(r=>r[0]<hip+.08),c.pants)
+ const cut=look.bottom,skirt=cut==='Skirt',bareLegs=cut==='Shorts'||skirt||metal&&cut==='Trousers'
  for(const [side,x] of [['R',-1],['L',1]]){
    const lx=x*legX,leg=id['leg'+side],shin=id['knee'+side],k=(thin[look.kind]??1)*Math.min(1.12,B.arm)
    s.joint(kneeBend(shin,side))
-   if(bareLegs){
+   if(bareLegs&&tin){
+     s.tube([[lx,hip-.06,0],[lx,knee,.004],[lx,.1,0]],[.07*W,.056,.05],hose,{steps:14});rings(lx,hip-.09,.13,.066,Math.round((hip-.2)/.058))
+     s.tube([[lx,.15,0],[lx,.085,0]],[.06,.075],steel,{blunt:false,segs:16})
+   }else if(bareLegs){
      s.tube([[lx,hip-.06,0],[lx,knee,.012],[lx,.12,0]],grown?[.105*W*k,.098*k,.078*k,.062*k,.077*k,.062*k,.046*k]:[.1*W*k,.074*k,.062*k],bare,{steps:grown?18:12})
      s.tube([[lx,.3*Math.min(1,hip/.8),0],[lx,.1,0]],[.077*Math.max(.8,k),.073*Math.max(.8,k)],{color:white,gloss:.05,pattern:patterns.ribs},{blunt:false})
      for(const y of [.255,.215])s.tube([[lx,(y+.018)*Math.min(1,hip/.8),0],[lx,y*Math.min(1,hip/.8),0]],[.08*Math.max(.8,k),.08*Math.max(.8,k)],c.edge,{blunt:false})
    }
    if(cut==='Shorts')s.tube([[lx,hip-.05,0],[lx,knee+.055,0]],[Math.max(.125*W,.112*W*k),Math.max(.122*W,.095*k)],c.pants,{blunt:false,steps:6})
-   if(cut==='Trousers')s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx,.095,-.004]],grown?[.124*W,.12*W,.104*W,.088*W,.093*W,.086*W,.082*W]:[.122*W,.1*W,.09*Math.max(1,W*.95)],c.pants,{blunt:false,steps:grown?20:14})
+   if(cut==='Trousers'&&!metal)s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx,.095,-.004]],grown?[.124*W,.12*W,.104*W,.088*W,.093*W,.086*W,.082*W]:[.122*W,.1*W,.09*Math.max(1,W*.95)],c.pants,{blunt:false,steps:grown?20:14})
    if(cut==='Jeans'){
      s.tube([[lx,hip-.05,0],[lx,knee,.008],[lx,.1,-.004]],grown?[.122*W,.116*W,.1*W,.082*W,.09*W,.082*W,.077*W]:[.121*W,.092*W,.082*Math.max(.94,W*.95)],c.pants,{blunt:false,steps:grown?20:14})
      s.tube([[lx,.15,-.003],[lx,.098,-.004]],[.09*Math.max(.94,W*.95),.09*Math.max(.94,W*.95)],{...c.pants,color:shade(c.legs,.3)},{blunt:false})
    }
    if(cut==='Flares')s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx*1.05,knee*.55,0],[lx*1.1,.055,.012]],[.12*W,.086*W,.115,.175],c.pants,{blunt:false,steps:16})
    if(cut!=='Shorts'&&!skirt&&(top==='Tracksuit'||top==='Tuxedo'))s.tube([[lx+x*.118*W,hip-.08,0],[lx+x*.1*W,knee,.006],[lx+x*(cut==='Flares'?.165:.092*Math.max(1,W*.95)),.1,0]],[.013,.013],top==='Tracksuit'?c.glow:c.edge,{flat:2.2})
-   if(top==='Space suit'&&!bareLegs)for(const y of [knee+.09,knee-.07])s.tube([[lx,y+.022,0],[lx,y-.022,0]],[.118*W,.118*W],c.edge,{blunt:false})
+   if(top==='Space suit'&&!metal&&!bareLegs)for(const y of [knee+.09,knee-.07])s.tube([[lx,y+.022,0],[lx,y-.022,0]],[.118*W,.118*W],c.edge,{blunt:false})
    // Rental shoes: a different color on each half.
    s.joint((x,y,z)=>{const t=smooth(z,.075,.145);return [[id['ankle'+side],1-t],[id['toe'+side],t]]})
    const o=lx+x*.012,big=look.kind==='Yeti'?1.2:her?.84:grown?.94:1,foot=(y,grow,z=0)=>[y,(.078+grow)*big,(.148+grow)*big,.052+z,2.7]
+   if(tin){
+     // Dome feet, still in two colors like rental shoes.
+     const own=look.shoes&&look.shoes!=='Match'?colorOf(dyes,look.shoes):c.plain.color===c.edge.color?shade(c.main,-.3):c.main
+     const dome=(y,k)=>[y,.098*k,.158*k,.048,2.4]
+     s.loft([dome(.002,.97),dome(.012,1.03),dome(.034,1.03),dome(.04,1)],steel,{segs:26,swell:(a,y,v)=>{v[0]+=o;return 0}})
+     s.loft([dome(.036,1),dome(.06,.975),dome(.085,.86),dome(.108,.64),dome(.12,.4)],{color:own,gloss:.9,hard:true},{segs:26,swell:(a,y,v)=>{v[0]+=o;return 0}})
+     s.sheet(5,16,(v,u)=>{const q=mix(.02,.97,v),k=(1-q*q)**.42*1.012,a=(u-.5)*1.75;return [o+Math.sin(a)*.098*k,.036+.086*q,.048+Math.cos(a)*.158*k+.003]},{color:c.trim,gloss:.9,hard:true})
+     continue
+   }
    s.loft([foot(.002,-.004),foot(.012,.009),foot(.036,.009),foot(.044,0)].map(r=>r),{color:'#f2e4cb'},{segs:22,swell:(a,y,v)=>{v[0]+=o;return 0}})
    const shoe=(paint,z,rz,h)=>s.orb(o,.05,z,.074*big,h*big,rz*big,paint,{segs:18,to:Math.PI/2})
    const picked=look.shoes&&look.shoes!=='Match'?{color:colorOf(dyes,look.shoes),gloss:.8}:null
@@ -571,8 +624,27 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
 
  // Body and clothes.
  s.joint(bend)
- const mid=hip+.33*tall,cloth=c.cloth,patch=(...a)=>s.patch(shirt,...a),up=y=>()=>y
- if(top==='Tank top'){
+ const cloth=c.cloth,patch=(...a)=>s.patch(shirt,...a),up=y=>()=>y
+ if(metal){
+   s.loft(box,c.hide,{segs:44})
+   const plate=(...a)=>s.patch(box,...a),bw=.17*W,y0=mid-.13*tall,y1=mid+.115*tall,z=(x,y)=>front(box,x,y)
+   // The control panel: a dial, three lamps and a grille.
+   plate(-bw,bw,()=>y0,()=>y1,{color:'#15171f'},{lift:.006,cols:12,rows:8});plate(-bw+.012,bw-.012,()=>y0+.012,()=>y1-.012,{color:c.main,gloss:.7,hard:true},{lift:.012,cols:12,rows:8})
+   const dx=-.075*W,dy=mid+.035*tall,dr=.058*W,face=z(dx,dy)
+   s.orb(dx,dy,face+.008,dr+.012,dr+.012,.018,steel,{segs:22});s.orb(dx,dy,face+.015,dr,dr,.016,{color:'#fff6e0',gloss:.6,hard:true},{segs:22})
+   for(let i=0;i<5;i++){const a=(i-2)*.55;s.tube([.7,.88].map(k=>[dx+Math.sin(a)*dr*k,dy+Math.cos(a)*dr*k-.004,face+.031-.012*k*k]),[.0035,.0035],{color:ink},{segs:5,steps:2})}
+   s.tube([[dx,dy-.012,face+.033],[dx+dr*.42,dy+dr*.5,face+.03]],[.0065,.002],{color:'#e2283f'},{segs:6,steps:2});s.orb(dx,dy-.012,face+.031,.01,.01,.007,{color:ink,gloss:.8,hard:true},{segs:8})
+   for(const [i,color] of ['#ffd23b','#46e08a','#ff4d5e'].entries()){const x=(.03+i*.052)*W;s.orb(x,dy+.022,z(x,dy)+.012,.024*W,.024*W,.008,steel,{segs:12});s.orb(x,dy+.022,z(x,dy)+.016,.018*W,.018*W,.015,{color,glow:.75},{segs:12})}
+   plate(.012*W,.152*W,()=>dy-.05,()=>dy-.022,{color:'#15171f'},{lift:.017,cols:8,rows:1});plate(.018*W,.11*W,()=>dy-.045,()=>dy-.027,c.glow,{lift:.021,cols:8,rows:1})
+   for(let i=0;i<4;i++){const y=y0+.03+i*.02;plate(-bw+.035,bw-.035,()=>y,()=>y+.009,{color:'#15171f'},{lift:.017,cols:10,rows:1})}
+   for(const q of [-1,1])for(const y of [y0-.024,y1+.03])s.orb(q*(bw-.004),y,z(bw,y),.011,.011,.009,steel,{segs:8})
+   // A key in the back winds the robot up.
+   s.joint(id.chest)
+   const back=-(.172*W+b*.25),ky=mid+.06*tall
+   s.tube([[0,ky,back+.02],[0,ky,back-.012]],[.045,.04],steel,{blunt:false,segs:14});s.tube([[0,ky,back],[0,ky,back-.11]],[.014,.014],c.edge,{segs:8})
+   for(const q of [-1,1])s.tube(Array.from({length:21},(_,i)=>{const a=i/20*Math.PI*2;return [q*(.056-.048*Math.cos(a)),ky+.044*Math.sin(a),back-.12]}),[.0155,.0155],{color:c.trim,gloss:.9,hard:true},{segs:8,steps:30})
+   s.joint(throat);s.tube([[0,neck-.07*tall,0],[0,neck+.09,.005]],[.07,.066],hose);rings(0,neck-.045*tall,neck+.05,.082,3)
+ }else if(top==='Tank top'){
    s.loft(trunk(.004),bare)
    if(look.kind==='Skeleton')for(let i=0;i<2;i++)for(const x of [-1,1])s.tube([[x*.03,shoulderY-.005-i*.05,front(trunk(.004),.03,shoulderY-i*.05)],[x*.17,shoulderY+.02-i*.05,front(trunk(.004),.17,shoulderY-i*.05)]],[.016,.014],bare)
    // The cloth sinks into the skin at the arms and around the neck.
@@ -647,7 +719,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    s.loft([[neck-.06,.155*W,.135*W],[neck,.12,.118],[neck+.06,.112,.112]],c.edge,{open:true})
    ringed(mid-.015,.022,.006,c.glow);ringed(hem-.005,.04,.004,{...c.edge,pattern:patterns.ribs})
  }
- if(top==='Space suit'){
+ if(top==='Space suit'&&!metal){
    s.tube(Array.from({length:21},(_,i)=>{const a=i/20*Math.PI*2;return [Math.sin(a)*.17,neck+.0,Math.cos(a)*.165]}),[.05,.05],{color:'#dfe5f2',gloss:1.2},{steps:40})
    patch(-.12*W,.12*W,up(mid-.09*tall),up(mid+.07*tall),{color:'#e9edf5',gloss:.8},{lift:.022,cols:12})
    patch(-.095*W,.0,up(mid-.06*tall),up(mid+.04*tall),{color:'#0c1020',gloss:1},{lift:.028});patch(-.085*W,-.01,v=>mid-.02*tall+.018*Math.sin(v*150)-.006,v=>mid-.02*tall+.018*Math.sin(v*150)+.006,c.glow,{lift:.033,cols:24,rows:1})
@@ -674,14 +746,17 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }
 
  // Arms, with the throwing hand in a glove.
- const long=longSleeves.includes(top),sleeve=top==='Varsity'?{color:c.trim,gloss:.4}:cloth
+ const long=longSleeves.includes(top)&&!tin,sleeve=top==='Varsity'?{color:c.trim,gloss:.4}:cloth
  for(const [side,x] of [['R',-1],['L',1]]){
    const ax=x*shoulderX,arm=id['arm'+side],fore=id['elbow'+side]
    s.joint((px,y)=>{const t=smooth(y,elbow-.07,elbow+.07),u=smooth(y,wrist-.02,wrist+.05);return [[fore,(1-t)*u],[arm,t],[id['wrist'+side],(1-t)*(1-u)]]})
    const r=.064*A,puff=top==='Space suit'?.034:top==='Hoodie'?.02:.014
    if(look.kind==='Skeleton'&&!long){s.orb(ax,shoulderY,0,.06,.06,.06,bare);s.tube([[ax,shoulderY,0],[ax,elbow,0]],[.036,.028,.036],bare,{steps:8});s.orb(ax,elbow,0,.045,.045,.045,bare);for(const q of [-1,1])s.tube([[ax+q*.02,elbow,0],[ax+q*.018,wrist,0]],[.02,.014,.019],bare)}
-   else s.tube([[ax-(grown?x*.034:0),shoulderY-(grown?.012:0),0],[ax,elbow,0],[ax,wrist,0]],grown?B.arm>1.1?[r*1.2,r*1.26,r*1.18,r*.92,r*1.1,r*.9,r*.66]:[r*1.02,r*1.08,r*1.02,r*.84,r*.98,r*.8,r*.62]:B.arm>1.3?[r*1.35,r*1.4,r*.95,r*1.12,r*.8]:[r*1.12,r*1.02,r*.92,r*.94,r*.78],bare,{steps:14})
-   if(look.kind==='Robot')for(let i=0;i<3;i++)s.tube([[ax,elbow-.06-i*.055,0],[ax,elbow-.085-i*.055,0]],[r*1.12,r*1.12],{color:shade(c.skin,-.35),gloss:1},{blunt:false})
+   else if(tin){
+     s.tube([[ax,shoulderY,0],[ax,elbow,0],[ax,wrist,0]],[.05*A/.9,.045*A/.9,.043*A/.9],hose,{steps:14});rings(ax,shoulderY-.06,wrist+.055,.056*A/.9,Math.round((shoulderY-wrist-.1)/.05))
+     s.tube([[ax,wrist+.055,0],[ax,wrist-.004,0]],[.05*A/.9,.066*A/.9],steel,{blunt:false,segs:16})
+     if(metal||top==='Tank top')s.orb(ax,shoulderY,0,.09*Math.max(.9,B.arm),.09*Math.max(.9,B.arm),.09*Math.max(.9,B.arm),{...c.hide,color:shade(c.skin,.12)},{segs:20})
+   }else s.tube([[ax-(grown?x*.034:0),shoulderY-(grown?.012:0),0],[ax,elbow,0],[ax,wrist,0]],grown?B.arm>1.1?[r*1.2,r*1.26,r*1.18,r*.92,r*1.1,r*.9,r*.66]:[r*1.02,r*1.08,r*1.02,r*.84,r*.98,r*.8,r*.62]:B.arm>1.3?[r*1.35,r*1.4,r*.95,r*1.12,r*.8]:[r*1.12,r*1.02,r*.92,r*.94,r*.78],bare,{steps:14})
    const cap=Math.max(.088*Math.max(.9,B.arm),r*(B.arm>1.3?1.42:grown?B.arm>1.1?1.36:1.18:1.12)-.006),fat=Math.max(.86,A)*(B.arm>1.3?1.12:1)
    if(long){
      s.tube([[ax-x*(grown?.03:.012),shoulderY+(grown?-.004:.012),0],[ax,elbow,0],[ax,wrist+.045,0]],[cap+puff,.078*fat+puff,.068*fat+puff],sleeve,{steps:16,blunt:true})
@@ -690,12 +765,12 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
      if(top==='Varsity')s.tube([[ax,wrist+.042,0],[ax,wrist+.026,0]],[cuff+.004,cuff+.003],{color:white},{blunt:false})
      if(top==='Tracksuit')s.tube([[ax+x*(cap+puff),shoulderY,0],[ax+x*(.08*Math.max(.86,A)+puff),elbow,0],[ax+x*(cuff-.004),wrist+.06,0]],[.013,.013],c.glow,{flat:2.2})
      if(top==='Space suit')for(const y of [elbow+.05,elbow-.05])s.tube([[ax,y+.018,0],[ax,y-.018,0]],[.112*Math.max(.86,A)+.012,.112*Math.max(.86,A)+.012],c.edge,{blunt:false})
-   }else if(top!=='Tank top'){
+   }else if(top!=='Tank top'&&!metal){
      const end=elbow+.075*tall
      const inset=grown?.03:.014,drop=grown?-.004:.012
      s.tube([[ax-x*inset,shoulderY+drop,0],[ax+x*.006,end,0]],[cap+(grown?.008:.016),cap+(grown?.016:.026)],{...cloth},{blunt:false,steps:6});s.orb(ax-x*inset,shoulderY+drop,0,cap+(grown?.009:.017),cap*.72,cap+(grown?.009:.017),cloth,{segs:18,to:Math.PI/2})
      s.tube([[ax+x*.005,end+.032,0],[ax+x*.006,end-.004,0]],grown?[cap+.018,cap+.02]:[cap+.029,cap+.031],top==='Overalls'?c.plain:c.edge,{blunt:false})
-   }else if(look.kind!=='Skeleton'){
+   }else if(look.kind!=='Skeleton'&&!tin){
      // A studded wristband.
      s.tube([[ax,wrist+.09,0],[ax,wrist+.045,0]],[r*1.05,r*1.02],c.dark,{blunt:false});for(let i=0;i<6;i++){const a=i/6*Math.PI*2;s.tube([[ax+Math.cos(a)*r,wrist+.067,Math.sin(a)*r],[ax+Math.cos(a)*(r+.034),wrist+.067,Math.sin(a)*(r+.034)]],[.013,.002],{color:'#dfe5f2',gloss:1.5},{segs:6})}
    }
@@ -704,10 +779,17 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  if(look.kind==='Cat'){s.joint(id.tail);s.tube([[0,hip-.02,-.16*W-b*.3],[.03,hip-.12,-.36],[.12,hip+.02,-.5],[.1,hip+.24,-.5],[.02,hip+.32,-.42]],[.05,.052,.05,.05,.045],c.hide,{steps:28});s.orb(.02,hip+.33,-.415,.052,.06,.052,{color:shade(c.skin,.62)})}
 
  s.base=headY;s.scale=B.head;s.move(0,headY,0,B.head,grown?.88:1)
- headOf(s,look,c,crown)
+ const rig=headOf(s,look,c,crown)
+ // Joints of the face, in the figure's own space.
+ const spot=([x,y,z])=>[x*B.head*(grown?.88:1),headY+y*B.head,z*B.head]
+ for(const [side,x] of [['R',-1],['L',1]]){
+   for(const n of ['lid','low','look'])at[n+side]=rig?spot([x*rig.eye[0],rig.eye[1],rig.eye[2]]):at.head
+   at['brow'+side]=rig?.w?spot([x*rig.brow[0],rig.brow[1],rig.brow[2]]):at.head;at['corner'+side]=at.head
+ }
+ at.jaw=rig?.jaw?spot(rig.jaw):at.head
 
  const bones=names.map(n=>{const o=new T.Bone();o.name=n;return o}),bone=Object.fromEntries(bones.map(o=>[o.name,o]))
- const parent={spine:'hips',chest:'spine',neck:'chest',head:'neck',clavR:'chest',clavL:'chest',wristR:'elbowR',wristL:'elbowL',toeR:'ankleR',toeL:'ankleL',fingersR:'wristR',fingersL:'wristL',tipsR:'fingersR',tipsL:'fingersL',thumbR:'wristR',thumbL:'wristL',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',skirt:'hips',armR:'clavR',armL:'clavL',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
+ const parent={...Object.fromEntries(names.slice(names.indexOf('jaw')).map(n=>[n,'head'])),spine:'hips',chest:'spine',neck:'chest',head:'neck',clavR:'chest',clavL:'chest',wristR:'elbowR',wristL:'elbowL',toeR:'ankleR',toeL:'ankleL',fingersR:'wristR',fingersL:'wristL',tipsR:'fingersR',tipsL:'fingersL',thumbR:'wristR',thumbL:'wristL',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',skirt:'hips',armR:'clavR',armL:'clavL',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
  const rest={}
  for(const n of names){
    const from=parent[n]?at[parent[n]]:[0,0,0]
@@ -727,8 +809,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    label(name.toUpperCase(),{y:mid+.035*tall,wide:.35*W,tall:.13*tall,back:true,ink:top==='Varsity'||top==='Tracksuit'?c.trim:paint,halo:light(top==='Varsity'||top==='Tracksuit'?c.trim:paint)?'#1a0f28':'#fff6e4'})
    if(top==='Varsity')label(name[0].toUpperCase(),{y:mid+.03*tall,x:.115*W,wide:.13*W,tall:.13*W,ink:c.trim,halo:white})
  }
- return {group,mesh,bone,rest,look,
-   height:headY+crown*B.head,headSize:B.head,balls:!!faceOf(look)||look.kind==='Pin',reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,chestY:shoulderY,
+ return {group,mesh,bone,rest,look,rig:rig&&{...rig,scale:B.head},
+   height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,chestY:shoulderY,
    // Where a held ball sits against the palm, in the right wrist's space.
    grip:[ballSize+.05*palm-.012,-.045-.05*palm,.012],handSize:palm,
    dispose(){mesh.geometry.dispose();mesh.skeleton.dispose();for(const l of labels){l.geometry.dispose();l.material.map.dispose();l.material.dispose()}}}
@@ -774,11 +856,11 @@ export function forearm(look,mat){
  const s=sculptor(26),c=colors(look),k=look.kind==='Skeleton'?.62:look.kind==='Yeti'?1.22:look.kind==='Woman'?.86:builds[look.build].arm>1.3?1.16:look.kind==='Alien'?.82:1
  const wrist=new T.Vector3(.155,-.132,.075),elbow=new T.Vector3(.316,-.54,.59)
  const along=(t,out=0)=>{const p=wrist.clone().lerp(elbow,t);p.x+=out;return p.toArray()}
- const suit=look.top==='Space suit',long=longSleeves.includes(look.top)
+ const tin=look.kind==='Robot',metal=tin&&look.top==='Space suit',suit=look.top==='Space suit'&&!tin,long=longSleeves.includes(look.top)&&!tin
  const glove=suit?{color:white,gloss:.4}:{color:c.trim,gloss:.3},under={color:shade(suit?white:c.trim,-.3),gloss:.2},tips=suit?glove:c.hide
- s.tube([along(-.02),along(.5),along(1.9)],[.058*k,.074*k,.09*k],c.hide,{steps:12})
+ s.tube([along(-.02),along(.5),along(1.9)],[.058*k,.074*k,.09*k],tin?{color:'#23252f',gloss:.15}:c.hide,{steps:12})
  if(look.kind==='Skeleton'&&!long){s.tube([along(.1,.05),along(.6,.06),along(1.8,.06)],[.026,.022,.034],c.hide)}
- if(look.kind==='Robot'&&!long)for(let i=0;i<5;i++)s.tube([along(.34+i*.13),along(.38+i*.13)],[.088,.09],{color:shade(c.skin,-.35),gloss:1},{blunt:false})
+ if(tin)for(let i=0;i<9;i++)s.tube([along(.33+i*.1),along(.355+i*.1),along(.38+i*.1)],[.078+i*.002,.09+i*.002,.078+i*.002],c.hide,{blunt:false})
  if(look.kind==='Cat'&&!long)for(let i=0;i<4;i++)s.tube([along(.4+i*.17),along(.45+i*.17)],[.077+i*.003,.078+i*.003],{color:shade(c.skin,-.45),pattern:patterns.fur},{blunt:false})
  if(long){
    const sleeve=look.top==='Varsity'?{color:c.trim,gloss:.4}:c.cloth,fat=suit?.022:0
@@ -787,9 +869,9 @@ export function forearm(look,mat){
    if(look.top==='Varsity')s.tube([along(.34),along(.39)],[.102,.104],{color:white},{blunt:false})
    if(suit)for(const t of [.7,1])s.tube([along(t),along(t+.07)],[.137,.139],c.edge,{blunt:false})
    if(look.top==='Tracksuit')s.tube([along(.46,.1),along(1,.112),along(1.95,.125)],[.014,.014],c.glow)
- }else if(look.top!=='Tank top'){
+ }else if(look.top!=='Tank top'&&!metal){
    s.tube([along(1.02),along(1.95)],[.135,.15],c.cloth,{blunt:false});s.tube([along(1),along(1.07)],[.14,.141],look.top==='Overalls'?c.plain:c.edge,{blunt:false})
- }else for(let i=0;i<8;i++){
+ }else if(!tin)for(let i=0;i<8;i++){
    const band=new T.Vector3(...along(.52)),axis=elbow.clone().sub(wrist).normalize(),u=new T.Vector3(1,0,0).cross(axis).normalize(),v=axis.clone().cross(u),a=i/8*Math.PI*2
    if(!i)s.tube([along(.42),along(.62)],[.08*Math.max(k,.9),.083*Math.max(k,.9)],c.dark,{blunt:false})
    const out=u.multiplyScalar(Math.cos(a)).addScaledVector(v,Math.sin(a));s.tube([band.clone().addScaledVector(out,.07*k).toArray(),band.clone().addScaledVector(out,.07*k+.05).toArray()],[.015,.002],{color:'#dfe5f2',gloss:1.5},{segs:6})
@@ -820,4 +902,4 @@ export function kneecap(look,mat){
  return new T.Mesh(s.build(),mat)
 }
 export const seeThrough=()=>vinyl({transparent:true})
-export const palette=look=>{const c=colors(look);return {skin:c.skin,skinDark:shade(c.skin,-.35),skinLight:shade(c.skin,.3),sleeve:look.top==='Varsity'?c.trim:c.main,sleeveDark:shade(c.main,-.3),sleeveLight:shade(c.main,.35),trim:c.trim,pants:c.legs,pantsDark:shade(c.legs,-.35),pantsLight:shade(c.legs,.3),main:c.main,bareArms:!longSleeves.includes(look.top),bareLegs:look.bottom==='Shorts'||look.bottom==='Skirt'}}
+export const palette=look=>{const c=colors(look);return {skin:c.skin,skinDark:shade(c.skin,-.35),skinLight:shade(c.skin,.3),sleeve:look.top==='Varsity'?c.trim:c.main,sleeveDark:shade(c.main,-.3),sleeveLight:shade(c.main,.35),trim:c.trim,pants:c.legs,pantsDark:shade(c.legs,-.35),pantsLight:shade(c.legs,.3),main:c.main,bareArms:!longSleeves.includes(look.top)||look.kind==='Robot',bareLegs:look.bottom==='Shorts'||look.bottom==='Skirt'}}
