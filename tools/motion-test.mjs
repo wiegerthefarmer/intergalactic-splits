@@ -8,7 +8,7 @@ import {act,approachPose,cycleOf,heldBall,pickUp,soften,standOff,walk} from '../
 
 const at=bone=>bone.getWorldPosition(new Vector3()),dt=1/60
 const looks=[...cast.map(c=>c.look),...parts.kind.list.flatMap(k=>parts.build.list.map(b=>({...cast[0].look,kind:k.name,build:b.name})))]
-let grab=0,slip=0,sink=0,count=0
+let grab=0,slip=0,sink=0,count=0,knees=1
 for(const look of looks){
  for(const hand of [1,-1]){
    const f=figure(look,{hand,detail:.3}),{bone}=f
@@ -54,10 +54,15 @@ for(const look of looks){
        if(t>.35&&t<.7)assert.ok(at(bone['wrist'+(hand>0?'R':'L')]).y>at(bone['arm'+(hand>0?'R':'L')]).y,`${look.kind} ${look.build} drops the finish`)
      }
    }
-   for(const move of [...parts.move.list.map(m=>m.name),'Ready','Sit','Gutter','Clap','Cheer'])for(let t=0;t<1.6;t+=dt){act(f,move,t);tick()}
+   for(const move of [...parts.move.list.map(m=>m.name),'Ready','Sit','Gutter','Clap','Cheer'])for(let t=-.05;t<1.6;t+=dt){
+     act(f,move,t);tick()
+     // Knees face roughly the way the hips do, or a skirt would wrap around the legs.
+     for(const s of ['R','L'])knees=Math.min(knees,new Vector3(1,0,0).applyQuaternion(bone['leg'+s].quaternion).x)
+   }
    f.dispose();count++
  }
 }
+assert.ok(knees>.3,`legs twist under the hips to ${knees}`)
 assert.ok(slip<.12,`planted feet slide ${slip}`)
 assert.ok(sink<.05,`toes sink ${sink}`)
 assert.ok(grab<.16,`hands miss the ball by ${grab}`)
