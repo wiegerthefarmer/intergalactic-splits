@@ -135,7 +135,7 @@ def head(p, smile):
     # Four masks for the paint: unused, shade in the creases, inside of the mouth, blush.
     calm = c.calm(); shade = np.mean([np.clip(c.sample(calm, v + n*h)/h, 0, 1) for h in (.014, .03, .06)], 0)
     zf = np.array([front(min(abs(x), W), np.clip(y, my-deep, my+.05)) for x, y in v[:, :2]])
-    inside = np.clip((zf - v[:, 2] - .014)/.012, 0, 1) * (np.abs(v[:, 0]) < W+.006) * (v[:, 1] < line(v[:, 0])+.04) * (v[:, 1] > under(v[:, 0])-.006)
+    inside = np.clip((zf - v[:, 2] - .014)/.012, 0, 1) * (np.abs(v[:, 0]) < W+.006) * (v[:, 1] < line(v[:, 0])+.04) * (v[:, 1] > under(v[:, 0])-.006) * (v[:, 2] > -.1)
     blush = np.exp(-(((np.abs(v[:, 0])-W*1.05)**2 + (v[:, 1]-my-.075)**2 + (v[:, 2]-.25)**2)/.085**2))
     num = lambda q: round(float(q), 4)
     look = dict(mouth=[num(q) for q in (my, W, curl, deep, front(0, my-deep*.4), front(W*.8, line(W*.8)))], eye=[num(q) for q in (ex, ey, ez, r)], nose=[p['noseY']-long*.4, *p['nose']], brow=p['brow'])
