@@ -313,6 +313,8 @@ const others={
  }
 }
 export function act(f,move,t,options={}){
+ // A dance can be asked for a moment after the frame it is first drawn in.
+ t=Math.max(0,t)
  rest(f)
  const dance=dances[move]??others[move],holding=!dance&&options.ball
  f.mode=dance?move:holding?'hold':'idle'

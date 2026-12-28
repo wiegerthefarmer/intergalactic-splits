@@ -46,7 +46,10 @@ function leg(f,side,spec){
  foot.setFromEuler(turn.set(pitch,yaw,0,'YXZ'))
  goal.copy(pivot).applyAxisAngle(tmp.set(0,1,0),yaw).sub(to.copy(pivot).applyQuaternion(foot))
  goal.x+=x;goal.y+=floor+y;goal.z+=z
- bend(f,f.bone.hips,'leg'+side,'knee'+side,'ankle'+side,goal,-1,yaw*.7,solved.leg,solved.knee)
+ // The knee turns out with the foot, as far as the hips have not turned already.
+ tmp.set(0,0,1).applyQuaternion(f.bone.hips.quaternion)
+ const out=yaw-Math.atan2(tmp.x,tmp.z),apart=Math.atan2(Math.sin(out),Math.cos(out))
+ bend(f,f.bone.hips,'leg'+side,'knee'+side,'ankle'+side,goal,-1,apart*.7,solved.leg,solved.knee)
  pose.copy(f.bone.hips.quaternion).multiply(solved.leg).multiply(solved.knee)
  solved.ankle.copy(pose.invert()).multiply(foot)
  solved.toe.setFromAxisAngle(X,-Math.max(0,pitch))
@@ -84,6 +87,15 @@ export function settle(f){
  for(const side of sides)if(f.feet[side])plant(f,side,1)
 }
 
+const facing=Q()
+// A skirt opens out and lifts as the body spins, and settles when it stops.
+function flare(f,swung,dt){
+ const now=f.bone.hips.quaternion,turned=2*Math.atan2(now.y,now.w)-2*Math.atan2(facing.y,facing.w)
+ const speed=dt>0?Math.abs(Math.atan2(Math.sin(turned),Math.cos(turned))+Math.atan2(Math.sin(swung),Math.cos(swung)))/dt:0
+ const k=f.flare=(f.flare??0)+(ease((speed-2)/9)-(f.flare??0))*Math.min(1,dt*(speed>2?9:5))
+ f.bone.skirt.scale.set(1+1.15*k,1-.5*k,1+1.15*k)
+}
+
 // How quickly each joint follows a new pose. The body leads and the ends of the
 // limbs arrive last, so nothing starts or stops all at once.
 const haste={hips:1.35,spine:1.25,chest:1.1,neck:1,head:.85,elbowR:.85,elbowL:.85,dangle:1.2,rotor:1.2}
@@ -92,6 +104,7 @@ const drag=Q()
 // feet held still.
 export function soften(f,dt,rate=13){
  const {bone}=f,fresh=!bone.hips.userData.q
+ if(!fresh)facing.copy(bone.hips.userData.q)
  if(f.mode!==f.lastMode){f.hold=fresh?1:0;f.lastMode=f.mode}
  f.hold=Math.min(1,(f.hold??0)+dt*4.5)
  for(const [name,b] of Object.entries(bone)){
@@ -112,6 +125,7 @@ export function soften(f,dt,rate=13){
  }
  // Feet that stand still step around when the body turns on the spot.
  const heading=f.group.rotation.y,swung=heading-(f.heading??heading),speed=dt>0?Math.abs(Math.atan2(Math.sin(swung),Math.cos(swung)))/dt:0
+ if(f.look.bottom==='Skirt')flare(f,fresh?0:swung,dt)
  f.heading=heading;f.turning=(f.turning??0)+(Math.min(1,speed/2.5)-(f.turning??0))*Math.min(1,dt*12)
  for(const side of sides)if(f.feet[side]){
    const beat=Math.max(0,outward(side)*Math.sin(heading*4.5)),lift=f.steps?0:f.turning*.09*beat
