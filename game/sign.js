@@ -1,35 +1,40 @@
 // The Neon Lanes sign, bent out of glass tubes. Its tubes are drawn once, under
 // `tubing` in template.html, and `darkSign` there is the whole sign without power.
 // This lays the light of each tube over the glass, so they can come on in turn.
+import {blend} from './letters.js'
 const $=s=>document.querySelector(s)
 // The color of the gas, the color of its bright middle, and how many seconds after
 // the switch a tube starts to flicker.
 export const gas={
- Frame:['#ff9d1c','#fff3d6',0],Neon:['#ff2470','#ffe9f0',.12],Ball:['#ff9d1c','#fff3d6',.5],
- Lanes:['#12cfff','#eafcff',.62],Pin:['#12cfff','#eafcff',.92],Stripes:['#ff2470','#ffe9f0',1]
+ Frame:['#ff7d0a','#ffe0a6',0],Neon:['#ff125f','#ffc4d8',.12],Ball:['#ff7d0a','#ffe0a6',.5],
+ Lanes:['#00b4ff','#d8f8ff',.62],Pin:['#8fb8ff','#ffffff',.92],Stripes:['#ff1208','#ff9a80',1]
 }
 // Until the last tube burns steadily, in milliseconds.
 export const warmUp=1250
 // Both words on one line, for the top of the screen and over the front door of the
 // alley: a tube, where it goes and its slant in degrees.
-export const row=[['Neon',28,6,-10],['Ball',28,6,-10],['Lanes',306,18,-6]],rowSize=[660,124]
+export const row=[['Neon',28,8,-10],['Ball',28,8,-10],['Lanes',312,20,-6]],rowSize=[680,130]
 
-const use=(name,at,kind)=>`<use href="#tube${name}" transform="${at}" class="${kind}"/>`
+const use=(name,at,kind,what='tube')=>`<use href="#${what}${name}" transform="${at}" class="${kind}"/>`
 // Hangs the sign in `el`, on its board or on one line.
 export function hangSign(el,flat=false){
  const list=flat?row.map(([name,x,y,slant])=>[name,`translate(${x} ${y}) skewX(${slant})`])
    :[...document.querySelectorAll('#darkSign .tubeGlass')].map(u=>[u.getAttribute('href').slice(5),u.getAttribute('transform')??''])
- const box=`viewBox="0 0 ${flat?rowSize.join(' '):'420 282'}"`
- el.classList.add('tubes');el.classList.toggle('flat',flat)
- el.innerHTML=`<svg ${box}>${flat?list.map(([name,at])=>use(name,at,'tubeGlass')).join(''):'<use href="#darkSign"/>'}</svg>`+list.map(([name,at])=>{
+ const box=`viewBox="0 0 ${flat?rowSize.join(' '):'420 282'}"`,all=(...kinds)=>kinds.map(kind=>list.map(([name,at])=>use(name,at,kind)).join('')).join('')
+ const lit=(kind,draw)=>list.map(([name,at])=>{
    const [color,core,after]=gas[name]
-   return `<svg ${box} class=tubeLit style="--gas:${color};--core:${core};animation-delay:${after}s">${use(name,at,'tubeBody')}${use(name,at,'tubeCore')}</svg>`
+   return `<svg ${box} class="tubeLit ${kind}" style="--gas:${color};--mid:${blend(color,core,.6)};--core:${core};animation-delay:${after}s">${draw(name,at)}</svg>`
  }).join('')
+ el.classList.add('tubes');el.classList.toggle('flat',flat)
+ // All the light around the tubes lies under all the tubes, so none of them takes on the color of its neighbor.
+ el.innerHTML=`<svg ${box}>${flat?all('tubeGlass','tubeHollow'):'<use href="#darkSign"/>'}</svg>`
+   +lit('tubeGlow',(name,at)=>(flat?'':`<g transform="translate(5 9)">${use(name,at,'tubeCast')}</g>`)+use(name,at,'tubeBody'))
+   +lit('',(name,at)=>['tubeBody','tubeMid','tubeCore'].map(kind=>use(name,at,kind)).join(''))
 }
-// The bends of a tube as lists of points, one for each piece of glass. It knows the
-// commands that `tubing` uses: M, H, V, L, C and Z.
+// The bends of a tube as lists of points, one for each piece of glass, with how `thick` it
+// is. It knows the commands that `tubing` uses: M, H, V, L, C and Z.
 export function bends(name,fine=6){
- return [...$('#tube'+name).querySelectorAll('path')].flatMap(p=>trace(p.getAttribute('d'),fine))
+ return [...$('#tube'+name).querySelectorAll('path')].flatMap(p=>trace(p.getAttribute('d'),fine).map(line=>Object.assign(line,{thick:+p.closest('.bent').style.getPropertyValue('--w')})))
 }
 export function trace(d,fine=6){
  const pieces=[];let at,line
