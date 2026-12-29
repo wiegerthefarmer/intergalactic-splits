@@ -290,6 +290,8 @@ let resetPhase=-1,clearing=false,order=[0,1,2,3]
 // Someone who sees through the bowler's eyes picks the ball up from the return while the
 // pins are set, once they have seen what fell.
 let fetching=false
+// The same at the start of their turn, in seconds since they got up.
+let arriving
 // In seconds: with their own hands, and as seen from the bench.
 const fetchTime=()=>person?3.1:2.66,cutAway=.06
 // Ends the fetching at once.
@@ -508,7 +510,7 @@ function draw(){
  const last=(pro||lesson)&&!busy&&!ended&&mine()&&!trace.length&&players[current].line,trail=last||trace
  const opacity=last?.4:resetPhase<0?1:Math.max(0,1-resetPhase*5)
  if(lesson?.drill)guideLesson()
- if(view)return view.draw({title:$('#intro').open,lesson:lesson?.path&&{line:lesson.path,ring:lesson.want.offset,stood:stands(posed(),lesson.want),faint:busy},person:eyes(),fetch:fetching&&resetPhase>=cutAway?sinceCut():undefined,pocket:lesson?onGold():coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,clear:clearly(),gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
+ if(view)return view.draw({title:$('#intro').open,lesson:lesson?.path&&{line:lesson.path,ring:lesson.want.offset,stood:stands(posed(),lesson.want),faint:busy},person:eyes(),fetch:arriving??(fetching&&resetPhase>=cutAway?sinceCut():undefined),pocket:lesson?onGold():coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,clear:clearly(),gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -1070,7 +1072,8 @@ function greet(){
  if(show||rival())caption()
  watch()
  // They come for their ball. Anyone looking around sees them get up from the bench.
- const errand=!view||lesson?undefined:displayOnly()||mine()?'Arrive':roaming()?'Rise':undefined
+ // Whoever bowls in first person gets their own ball, and never sees themselves do it.
+ const inside=!!view&&!lesson&&mine()&&person===0,errand=!view||lesson||inside?undefined:displayOnly()||mine()?'Arrive':roaming()?'Rise':undefined
  const bowler=players[current],text=players.length>1&&own().length===1&&own()[0]===bowler?'YOUR TURN':bowler.name
  if((!view&&!displayOnly())||quiet()){flash(text);return}
  busy=true;document.body.classList.add('busy','acting')
@@ -1078,7 +1081,7 @@ function greet(){
  let start,on=true
  greeting=()=>{
    if(!on)return
-   on=false;greeting=moment=null;busy=false
+   on=false;greeting=moment=null;arriving=undefined;busy=false
    document.body.classList.remove('busy','acting');$('#result').textContent=''
    if(!look.active)cv.animate([{opacity:.16},{opacity:1}],{duration:250})
    update();catchUp()
@@ -1086,13 +1089,21 @@ function greet(){
  function wave(now){
    if(!on)return
    start??=now
+   if(inside){
+     arriving=(now-start)/1000
+     if(arriving>fetchTime()){greeting();return}
+     if(arriving>1)$('#result').textContent=''
+     draw();soon(wave);return
+   }
    moment={move:'Ready',errand,t:(now-start)/1000}
    if(moment.t>(errand?errandTime(errand):rival()?1.2:1.8)){greeting();return}
    // The name would hide whoever is walking up.
    if(errand==='Rise'&&moment.t>1.4)$('#result').textContent=''
    draw();soon(wave)
  }
- moment={move:'Ready',errand,t:0};draw();soon(wave)
+ if(inside)arriving=0
+ else moment={move:'Ready',errand,t:0}
+ draw();soon(wave)
 }
 // Rebuild the shared game from its rolls, after joining late or losing touch.
 function restoreGame(){
@@ -1320,7 +1331,7 @@ function uncrown(){
 function tuneOut(){
  const {kept}=show
  era++;dropReplay?.();uncrown();show=null
- greeting=moment=replay=null;resetPhase=-1
+ greeting=moment=replay=null;arriving=undefined;resetPhase=-1
  $('#live').hidden=true;$('#result').textContent='';$('#call').className=''
  document.body.classList.remove('tv','live','acting','replaying','waiting')
  ;({players,current,mode,match,rolls,played}=kept)
@@ -1757,7 +1768,7 @@ function skipBots(){
 }
 function jumpAhead(){
  dropReplay?.();era++;const mine=era
- botting=greeting=moment=replay=null;resetPhase=-1
+ botting=greeting=moment=replay=null;arriving=undefined;resetPhase=-1
  document.body.classList.remove('acting','replaying','waiting');$('#call').className=''
  replayRolls();settleIn();watch()
  busy=true;document.body.classList.add('busy')
@@ -2348,7 +2359,7 @@ function firstPerson(x,y,s){
  const side=granny?0:throwing*Math.min(1,follow*9)*(1-release)*Math.min(held*.92,W*.46-throwing*x-held)
  const bx=x+side,by=y-radius-held*(1-release)*((granny?.31:.78)-wind*.68)
  const visible=displayOnly()?0:Math.min(1,release*5)*Math.max(0,1-open*2)
- if(granny&&visible){
+ if(granny&&visible&&players[current].look?.kind!=='Ghost'){
    for(const sign of [-1,1]){
      c.save();c.translate(x,B);c.scale(sign*held,held)
      c.globalAlpha=visible

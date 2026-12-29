@@ -34,7 +34,7 @@ A thumb turns around the corner of the phone, so a swipe that feels straight ben
 
 You choose what you see of your own bowler. The button next to **Look around**, **V**, or a press on the right stick of a controller switches the view, and the choice is kept on the device:
 
-- **1st person**, where everyone starts: when you throw you take the ball in both hands, walk up to the line and swing it past your hip. Everyone looks from the same height, whoever they bowl as.
+- **1st person**, where everyone starts: your turn begins with you taking your ball off the return, also after someone else has bowled. When you throw you take the ball in both hands, walk up to the line and swing it past your hip. Everyone looks from the same height, whoever they bowl as.
 - **3rd person**: when you throw you see your bowler from behind, taking the steps and letting go, and then in the corner, steering the ball.
 
 Lining up looks exactly the same in both, and the same swipe makes the same throw. The TV, bots and people on other phones keep their own cameras. Browsers without WebGL 2 have no choice. The cameras are in `draw` in `game/alley.js`, and `grips` there says how each hand sits on the ball.
@@ -306,7 +306,7 @@ Eight of the characters have a trick of their own:
 | Gumbo, a gumball machine | Its gumballs rattle around in the globe with every throw |
 | Ember, a dragon | Breathes fire at a strike and puffs smoke at a gutter ball |
 | Finley, a fish in a fishbowl | The water sloshes, and the fish swims laps when it goes well |
-| Boolinda, a ghost under a sheet | Never touches the ball: it floats around the ghost and down the lane |
+| Boolinda, a ghost under a sheet | Drifts above the floor, with no feet under the sheet, and twirls where others do a backflip. Never touches the ball: it floats around the ghost and down the lane |
 
 Their heads, hands, tails and tricks are in `game/creatures.js`. `game/mind.js` moves the ghost's ball and snacks, `game/sheet.js` drapes its sheet, `game/cords.js` swings tails, tentacles and loose wrappings, and `game/breath.js` has the fire and smoke. Their roars, croaks and rattles are made in `game/cries.js` when they are first needed.
 
@@ -315,7 +315,7 @@ Their heads, hands, tails and tricks are in `game/creatures.js`. `game/mind.js` 
 - **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the sixteen neighboring lanes. During someone else’s turn you see all of it from there: the ball comes back, the bowler picks it up, throws, reacts and walks back to the bench, and the next one gets up. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
 - **Bumpers** or **B** toggles the gutter rails between shots. The dotted guide previews bank shots.
 - Strikes, spares and hits of eight or more pins get music and a neon burst. The PA calls every strike and spare, with its own calls for strikes in a row, a converted split and a perfect game. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
-- With more than one player, the next bowler steps up and waves before their turn. Tap to skip. The PA calls them by name on the device they bowl from. Any username works, because `game/caller.js` reads the names on the device with the SVOX Pico speech engine and gives them the tone of the recorded announcements. Names in camel case, or with numbers and underscores, are read as separate words.
+- With more than one player, the next bowler steps up and waves before their turn. In 1st person you don't see yourself do that: you pick up your ball instead. Tap to skip. The PA calls them by name on the device they bowl from. Any username works, because `game/caller.js` reads the names on the device with the SVOX Pico speech engine and gives them the tone of the recorded announcements. Names in camel case, or with numbers and underscores, are read as separate words.
 - Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
 - Twelve alleys: Neon, Diner, Space, Beach, Haunted, Winter, Deep Sea, Jungle Temple, Wild West, Tokyo Nights, Candy Shop and Cosmic Bowling. Each has its own building, machines, light and back wall. Each game gets a random one unless you pick on the start screen. They need WebGL 2.
 - **Black light** makes any alley glow in the dark: dark walls, glowing pins, clothes and carpet, moving beams, a mirror ball and luminous trails. Switch it on under the alleys on the start screen, or with the star button or **C** in the middle of a game. The choice stays on the device. A shared game starts with the host's choice.

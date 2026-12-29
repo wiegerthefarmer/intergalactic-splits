@@ -6,6 +6,7 @@ import {figure,forearm,snackHand} from '../game/figure.js'
 import {characters,parts,shows} from '../game/looks.js'
 import {act,approachPose,heldBall,pickUp,soften,standOff,walk} from '../game/moves.js'
 import {odd} from '../game/creatures.js'
+import {dances} from '../game/dances.js'
 import {cries,noises} from '../game/cries.js'
 
 const dt=1/60,kinds=Object.keys(odd).filter(k=>k!=='Fish'),paint=new MeshBasicMaterial(),at=b=>b.getWorldPosition(new Vector3())
@@ -29,7 +30,7 @@ for(const kind of kinds){
  }
  for(let i=0;i<6;i++)assert.ok(sound(snackHand(by(kind),i,paint).hand.geometry.attributes.position.array),kind+' eats')
 }
-assert.ok(!shows('hair',by('Ghost'))&&!shows('top',by('Ghost'))&&shows('pattern',by('Ghost'))&&shows('hair',by('Dragon'))&&shows('hair',characters[0].look))
+assert.ok(!shows('hair',by('Ghost'))&&!shows('top',by('Ghost'))&&shows('pattern',by('Ghost'))&&!shows('shoes',by('Ghost'))&&!shows('bottom',by('Ghost'))&&shows('hair',by('Dragon'))&&shows('hair',characters[0].look))
 
 // The ghost never touches the ball, which never jumps or passes through the ghost.
 for(const hand of [1,-1])for(const {name:build} of parts.build.list){
@@ -45,6 +46,21 @@ for(const hand of [1,-1])for(const {name:build} of parts.build.list){
  lift();go(f,.5,t=>act(f,'idle',t,{ball:true,hand}),watch(false,.1));go(f,.5,t=>walk(f,{phase:t,speed:1.2},t,{ball:true,hand}),watch(false,.1))
  for(const granny of [false,true]){lift();first=true;go(f,.3,t=>act(f,'idle',t,{ball:true,hand}),watch(granny));go(f,1.75,t=>approachPose(f,{follow:(t/1.75)**2*.52,length:2,wind:0,granny,busy:true,hand,t}),watch(granny))}
  assert.ok(near>-.02,`a ${build} ghost touches the ball by ${-near}`);f.dispose()
+}
+// It has no feet, and the sheet neither tears nor lets go of the head, whatever the ghost does.
+for(const detail of [.55,1]){
+ const f=make('Ghost',{},{detail}),[sheet]=f.solids,{position}=sheet.geometry.attributes,a=new Vector3(),b=new Vector3(),wide=detail<.6?33:73;let low=9,gap=0,what=''
+ const {position:body}=f.mesh.geometry.attributes;for(let i=0;i<body.count;i++)low=Math.min(low,body.getY(i))
+ assert.ok(low>1,`something hangs under the sheet at ${low}`);low=9
+ const check=name=>()=>{for(let i=0;i<position.count;i++){
+   a.fromBufferAttribute(position,i);if(name==='idle'||name==='walk')low=Math.min(low,a.y)
+   for(const j of [i+wide,(i+1)%wide?i+1:-1])if(j>0&&j<position.count){const d=a.distanceTo(b.fromBufferAttribute(position,j));if(d>gap){gap=d;what=name}}}}
+ // Nor does it turn over, in any version of a dance.
+ const upright=name=>{const seen=check(name);return ()=>{seen();b.setFromMatrixColumn(f.bone.head.matrixWorld,1);assert.ok(b.y>.35,`the ghost tips over in ${name}`)}}
+ for(const [name,versions] of Object.entries(dances))versions.forEach((_,part)=>{if(!part||detail<.6||name==='Spin')go(f,1.5,t=>act(f,name,t,{part}),upright(name+' '+part))})
+ for(const name of ['idle','Cheer','Gutter','Miss','Good','Ready'])go(f,1.2,t=>act(f,name,t),check(name))
+ go(f,1.5,t=>walk(f,{phase:t,speed:1.2},t),check('walk'))
+ assert.ok(low>.08,`the hem hangs down to ${low}`);assert.ok(gap<(detail<.6?.36:.22),`the sheet stretches by ${gap} in ${what}`);f.dispose()
 }
 // Fire for joy, smoke for grief and neither in between.
 {

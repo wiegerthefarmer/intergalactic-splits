@@ -198,7 +198,9 @@ export function sculptor(segments=24,detail=1){
    const flip=size[0]*size[1]*size[2]<0,list=points.map((p,j)=>{const up=swell?.(Math.atan2(p[0],p[2]),p[1])??0;return p.map((v,i)=>(v+normals[j][i]*up)*size[i]+at[i])})
    add(list,normals.map(n=>n.map((v,i)=>v/size[i])),flip?faces.toReversed():faces,list.map(p=>[p[0]+p[2],p[1]]),paint)
  }
- return {detail,lock,loft,orb,tube,patch,sheet,clay,build,
+ // Forget all of it, and start over with the same joints.
+ const empty=()=>{for(const list of [position,normal,color,tone,finish,weave,skinIndex,skinWeight,index])list.length=0}
+ return {detail,empty,lock,loft,orb,tube,patch,sheet,clay,build,
    joint(...list){joints=typeof list[0]==='function'?list[0]:()=>[[list[0],1]]},
    move(x=0,y=0,z=0,scale=1,wide=1){place.makeScale(scale*wide,scale,scale).setPosition(x,y,z)}}
 }

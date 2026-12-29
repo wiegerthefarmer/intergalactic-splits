@@ -5,6 +5,7 @@ import * as T from 'three'
 import {rounded,front,patterns,sculptor,vinyl} from './sculpt.js'
 import {placeOf,sides,outward} from './limbs.js'
 import {drift,swing,strip} from './cords.js'
+import {hang,curl} from './poses.js'
 import {breath} from './breath.js'
 import {sheet} from './sheet.js'
 
@@ -341,7 +342,8 @@ const odd={
  },
  // Somebody, or something, under a bedsheet. It never touches the ball.
  Ghost:{
-   skull:[[-.36,.24,.24,.02],[-.28,.31,.3,.02],[-.12,.345,.335,.01],[.05,.35,.34,0],[.2,.315,.31,-.005],[.31,.215,.215,-.01],[.375,.09,.09,-.01],[.39,.03,.03,-.01]],
+   // It does not tuck in at the chin, because the cloth falls straight from the widest part.
+   skull:[[-.36,.358,.35,.012],[-.28,.356,.348,.012],[-.12,.352,.343,.008],[.05,.35,.34,0],[.2,.315,.31,-.005],[.31,.215,.215,-.01],[.375,.09,.09,-.01],[.39,.03,.03,-.01]],
    neck:[.12,.9,.03],bald:true,draped:true,mind:true,
    // Seen from under the sheet: an arm lifts the cloth, and the ball floats clear of it.
    sleeve({s,look,c,along}){
@@ -360,6 +362,19 @@ const odd={
      return {shape:s.build(),wrist:new T.Vector3(x+.01,-.12,.05),glow:flat?[-.12,.02,0,.74]:[0,.05,0,.8]}
    },
    hide:skin=>({color:skin,pattern:0,gloss:0}),
+   // It drifts instead of walking, and lifts its hands under the sheet while they are free.
+   before(f,t){
+     const {bone}=f,going=f.mode==='walk'
+     if(!['idle','hold','walk','throw','pickup','Sit'].includes(f.mode)){
+       // Upside down it would slip out of the sheet. It twirls where others flip, and nods where they bow.
+       const over=bone.hips.rotation.x;bone.hips.rotation.y+=over*smooth(abs(over),.4,1.2)
+       bone.hips.rotation.x=clamp(sin(over),-.4,.4);bone.chest.rotation.x=clamp(bone.chest.rotation.x,-.4,.4);bone.head.rotation.x=clamp(bone.head.rotation.x,-.35,.35)
+     }
+     if(f.mode!=='idle'&&f.mode!=='hold'&&!going)return
+     bone.hips.position.set(0,f.rest.hips[1]+.03*sin(t*1.7),0);bone.hips.rotation.set(going&&!f.holding?.1:0,.05*sin(t*.8),.035*sin(t*1.1))
+     if(going)bone.chest.rotation.set(f.holding?.03:.1,0,.03*sin(t*1.3))
+     if(!f.holding)for(const side of sides){const q=side==='R'?0:1.3;hang(f,side,(going?.75:.98)+.08*sin(t*1.5+q),.3+.04*sin(t*1.1+q),.5);curl(f,side,.5)}
+   },
    head({s,look,c,balls,id,core,patch,shade}){
      const ex=.128,ey=.045,er=.088,ez=.262,black={color:'#0b0812',gloss:0},edge={color:shade(c.skin,-.22),pattern:patterns.gauze}
      // Two holes, cut by hand.
@@ -539,7 +554,7 @@ export const linen=(look,c)=>{const plain=look.pattern==='Solid';return {color:c
 export const ghostly=c=>new T.Color(c.trim).lerp(new T.Color('#7fffe6'),.35)
 function haunt(f,{look,c,headY,B,at,hip,shade,detail}){
  const drop=headY-at.head[1],k=B.head,rings=rounded(odd.Ghost.skull,detail<.6?2:4).filter(r=>r[0]>-.17).toReversed().map(([y,w,d,z,p])=>[drop+y*k,w*k,d*k,z*k,p])
- const cloth=sheet(f,{rings:[[rings[0][0]+.002,.0001,.0001,rings[0][3],2],...rings],paint:linen(look,c),hem:.2+.06*hip,fine:detail>=.6});f.group.add(cloth.mesh);f.solids.push(cloth.mesh)
+ const cloth=sheet(f,{rings:[[rings[0][0]+.002,.0001,.0001,rings[0][3],2],...rings],paint:linen(look,c),hem:.27,fine:detail>=.6});f.group.add(cloth.mesh);f.solids.push(cloth.mesh)
  const glow=auraMesh(ghostly(c));glow.visible=false;f.group.add(glow);f.lips=.36*k;let shown=0,size=1,mode='',last=null;const slip=V()
  f.step=dt=>{
    const own=mood(f,dt),by=drift(f);cloth.step(dt,by)
