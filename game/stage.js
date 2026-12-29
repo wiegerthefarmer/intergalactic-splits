@@ -27,7 +27,7 @@ export function portrait(look,{view='head',move,width=112,height=112}={}){
  const key=JSON.stringify([look,view,move,width,height])
  if(album.has(key))return album.get(key)
  booth??=studio(true)
- const {renderer,scene,cam}=booth,f=figure(look,{detail:.7})
+ const {renderer,scene,cam}=booth,small=view==='body'&&height<230,f=figure(look,{detail:small?.69:.7})
  scene.add(f.group);f.group.rotation.y=move?0:-.32
  act(f,move??'idle',move?posing[move]:1.2,{part:0});soften(f,0)
  renderer.setSize(width,height,false)
