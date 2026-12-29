@@ -654,7 +654,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  // Under a skirt even a big leg starts slim, or it would hold the cloth up.
  const bulk=(thin[look.kind]??1)*Math.min(1.12,B.arm),thighs=look.bottom==='Skirt'?Math.min(1.12,bulk):bulk
  // On a robot, space pants are its own metal legs.
- const cut=look.bottom,skirt=cut==='Skirt',bareLegs=cut==='Shorts'||skirt||tin&&cut==='Space pants',straight=!bareLegs&&cut!=='Jeans'&&cut!=='Flares'
+ const cut=look.bottom,skirt=cut==='Skirt'&&!own?.draped,bareLegs=cut==='Shorts'||skirt||tin&&cut==='Space pants',straight=!bareLegs&&cut!=='Jeans'&&cut!=='Flares'
  for(const [side,x] of [['R',-1],['L',1]]){
    const lx=x*legX,leg=id['leg'+side],shin=id['knee'+side],k=bulk
    s.joint(kneeBend(shin,side))
@@ -884,7 +884,9 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }
  const space={s,look,c,B,W,tall,hip,neck,shoulderY,shoulderX,mid,b,headY,at,id,cord,owners,shade,detail,wrist,elbow,ankle,knee,legX,shirt,thickArm:.064*A,bareArms:!longSleeves.includes(top),bareLegs}
  own?.body?.(space)
- if(!own?.draped)regalia(look.hat,{...space,front,ringAt:ringAtHeight,patterns,nw,nz,nd,tin,grown,hem,smooth,mix})
+ // There is nothing under the sheet but the head that holds it up.
+ if(own?.draped)s.empty()
+ else regalia(look.hat,{...space,front,ringAt:ringAtHeight,patterns,nw,nz,nd,tin,grown,hem,smooth,mix})
 
  s.base=headY;s.scale=B.head;s.move(0,headY,0,B.head,grown?.88:1)
  const rig=headOf(s,look,c,crown,top==='Hoodie'&&grown?(neck+.035-headY)/B.head:undefined)
@@ -917,7 +919,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    const l=badge(text,shirt,options);l.position.set(...at.chest.map(v=>-v));bone.chest.add(l);labels.push(l)
  }
  const light=color=>new T.Color(color).getHSL({}).l>.55
- if(name&&!costumeOf(look)&&cut!=='Overalls'&&top!=='Space suit'&&top!=='Hoodie'){
+ if(name&&!own?.draped&&!costumeOf(look)&&cut!=='Overalls'&&top!=='Space suit'&&top!=='Hoodie'){
    const paint=light(c.main)?ink:white
    label(name.toUpperCase(),{y:mid+.035*tall,wide:.35*W,tall:.13*tall,back:true,ink:top==='Varsity'||top==='Tracksuit'?c.trim:paint,halo:light(top==='Varsity'||top==='Tracksuit'?c.trim:paint)?'#1a0f28':'#fff6e4'})
    if(top==='Varsity')label(name[0].toUpperCase(),{y:mid+.03*tall,x:.115*W,wide:.13*W,tall:.13*W,ink:c.trim,halo:white})
@@ -1072,11 +1074,11 @@ export function forearm(look,mat){
  }
  return {hand,sleeve:new T.Mesh(sleeve,mat),axis,hold}
 }
-// The knee that comes into view in a two-handed roll.
+// The knee that comes into view in a two-handed roll. Under a sheet there is none.
 export function kneecap(look,mat){
  look=dressed(look)
  const s=sculptor(26),c=colors(look),bare=look.bottom==='Shorts'||look.bottom==='Skirt'
- s.orb(0,0,0,.204,.31,.37,odd[look.kind]?.draped?linen(look,c):bare?c.hide:c.pants,{segs:24})
+ if(!odd[look.kind]?.draped)s.orb(0,0,0,.204,.31,.37,bare?c.hide:c.pants,{segs:24})
  return new T.Mesh(s.build(),mat)
 }
 export const seeThrough=()=>vinyl({transparent:true})

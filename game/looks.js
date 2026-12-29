@@ -108,9 +108,10 @@ export const locals=[
 // The regulars nobody plays as bowl on the lanes next door, a mix of both.
 // Everybody, with old and new characters and people taking turns.
 export const cast=characters.map((_,i)=>characters[i*7%characters.length]).flatMap((c,i)=>people[i]?[c,people[i]]:[c])
-// What some characters have no place for. A sheet hides a shirt, but not its pattern.
+// What some characters have no place for. A sheet hides a shirt, but not its pattern, and
+// a ghost floats, so it has no use for pants or shoes.
 const smooth=['Frog','Mummy','Ghost','Fishbowl','Gumball machine']
-export const shows=(key,{kind})=>!(smooth.includes(kind)&&['hair','beard','dye'].includes(key)||kind==='Ghost'&&key==='top')
+export const shows=(key,{kind})=>!(smooth.includes(kind)&&['hair','beard','dye'].includes(key)||kind==='Ghost'&&['top','bottom','legs','hem','shoes'].includes(key))
 export const sameLook=(a,b)=>!!a&&!!b&&order.every(key=>a[key]===b[key])
 // `from` names the ready-made bowler a look started as. Without it, it is the one
 // who has the most in common.

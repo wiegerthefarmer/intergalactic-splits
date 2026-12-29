@@ -10,7 +10,7 @@ const lift=.95,arms=f=>[-f.rest.elbowR[1],-f.rest.wristR[1]]
 // What floats, and how large the glow around it is.
 const float=(f,x,y,z,size=1)=>{f.floats=(f.floating??=new Vector3()).set(x,y,z);f.glow=size}
 // Where a ball waits: over the palm of a hand held out in front.
-const home=(f,hand)=>{const [a,b]=arms(f);return [-hand*(f.reach+.15),f.chestY-a*cos(lift)+.43,a*sin(lift)+b*.95+.11]}
+const home=(f,hand)=>{const [a,b]=arms(f);return [-hand*(f.reach+.15),f.chestY-a*cos(lift)+.46,a*sin(lift)+b*.95+.11]}
 function reach(f,hand,t){
  const [a,b]=main(hand)
  hang(f,a,lift+.03*sin(t*1.7),.2,.62+.05*sin(t*2.1),-.1);curl(f,a,.15,.1)
@@ -29,9 +29,9 @@ function along(keys,p){
 const boo=(f,after,t)=>{for(const side of sides){const w=side==='R'?0:1.4;hang(f,side,mix(.95,2.25,after)+.08*sin(t*9+w)*after,.32+.12*after,mix(.5,.72,after)+.1*sin(t*11+w)*after);curl(f,side,mix(.2,.7,after)+.25*sin(t*13+w)*after)}}
 // Once around the bowler, then low past the side and away.
 export function orbit(f,{p,after,recover,hand,t}){
- const [x,y,z]=home(f,hand),s=-hand,far=Math.max(.7,f.waist+.44),top=f.chestY
+ const [x,y,z]=home(f,hand),s=-hand,far=Math.max(.73,f.waist+.47),top=f.chestY
  // It keeps clear of the hands in front and of the hem beside the feet.
- const front=Math.max(.8,z+.2),[bx,by,bz]=along([[0,x,y,z],[.13,x*.95,y+.1,front-.02],[.29,-s*.3,top+.26,front+.1],[.43,-s*(far+.12),top+.16,.32],[.55,-s*far*.85,top+.02,-.5],[.65,-s*.1,top-.05,-far],[.76,s*far*.85,top*.76,-far*.7],[.88,s*(f.reach+.43),top*.4,.05],[1,s*(f.reach+.185),.34,1]],Math.min(1,p))
+ const front=Math.max(.8,z+.2),[bx,by,bz]=along([[0,x,y,z],[.13,x*.95,y+.1,front-.02],[.29,-s*.3,top+.26,front+.1],[.43,-s*(far+.12),top+.16,.32],[.55,-s*far*.85,top+.02,-.5],[.65,-s*.1,top-.05,-far],[.76,s*far*.85,top*.76,-far*.7],[.88,s*(f.reach+.46),top*.4,.05],[1,s*(f.reach+.185),.34,1]],Math.min(1,p))
  float(f,bx,by+.018*sin(t*2.3)*(1-ease(p/.1)),bz,p<1?1:0)
  const [a,b]=main(hand),up=ease(p/.24),down=ease((p-.74)/.26),free=ease(after*1.15)*(1-recover)
  if(free>0)boo(f,free,t)
