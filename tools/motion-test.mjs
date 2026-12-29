@@ -89,7 +89,8 @@ for(const look of looks){
    const tick=()=>{
      soften(f,dt);f.group.updateMatrixWorld(true)
      for(const [name,b] of Object.entries(bone))assert.ok([...b.quaternion.toArray(),...b.position.toArray()].every(Number.isFinite),name)
-     for(const s of ['R','L'])sink=Math.max(sink,.03-at(bone['toe'+s]).y)
+     // A ghost has no legs, only the joints for them.
+     if(!f.mind)for(const s of ['R','L'])sink=Math.max(sink,.03-at(bone['toe'+s]).y)
    }
    // A steady walk, a brisk one and a jog.
    for(const speed of [.9,1.5,4]){
@@ -131,7 +132,7 @@ for(const look of looks){
    // Every routine gets done by a third of the bowlers.
    for(const [move,part] of [...routines.filter((_,i)=>(i+Math.floor(i/3)+count)%3===0),...['Ready','Sit','Gutter','Miss','Good','Clap','Cheer'].map(move=>[move])])for(let t=-.05;t<(part===undefined?1.6:span);t+=dt){
      act(f,move,t,{part});tick()
-     if(part!==undefined)for(const s of ['R','L'])for(const n of ['knee','ankle','toe','wrist'])assert.ok(at(bone[n+s]).y>-.04,`${look.kind} ${look.build} puts a ${n} through the floor in ${move} ${part}`)
+     if(part!==undefined)for(const s of ['R','L'])for(const n of f.mind?['wrist']:['knee','ankle','toe','wrist'])assert.ok(at(bone[n+s]).y>-.04,`${look.kind} ${look.build} puts a ${n} through the floor in ${move} ${part}`)
      // Knees face roughly the way the hips do, or a skirt would wrap around the legs.
      for(const s of ['R','L'])knees=Math.min(knees,new Vector3(1,0,0).applyQuaternion(bone['leg'+s].quaternion).x)
    }
