@@ -123,4 +123,6 @@ export function soften(f,dt,rate=13){
    for(const part of ['leg','knee','ankle','toe'])bone[part+side].userData.q.copy(bone[part+side].quaternion)
  }
  if(f.skirt)drape(f,fresh?0:swung,dt,fresh)
+ // Tails, tentacles and whatever else moves by itself.
+ f.step?.(fresh?0:dt)
 }

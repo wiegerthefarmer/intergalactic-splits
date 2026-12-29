@@ -13,6 +13,7 @@ export {posing,span} from './dances.js'
 export {soften} from './limbs.js'
 
 function life(f,t,seed=0,part=''){
+ f.part=part;f.clock=t;f.before?.(f,t,part)
  express(f,t,{seed,part,shout:f.shout})
  f.bone.dangle.rotation.x+=.05*sin(t*2.6+seed);f.bone.dangle.rotation.z+=.045*sin(t*2+seed)
  if(f.look.hat==='Propeller')f.bone.rotor.rotation.y=t*7
