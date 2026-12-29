@@ -641,7 +641,8 @@ function roll(v=pace,seen=null,bot=false){
    draw()
    // Falling pins keep knocking others over in a big rack.
    const busyPins=pins.some(p=>p.settling)||full>10&&after-lastFall<.6
-   if(after>1&&!busyPins)calmed=true
+   // Nearly all of them down is good news already. Bad news waits for the last pin.
+   if(after>1&&!busyPins||after>.6&&pins.length===full&&pins.filter(p=>p.down).length>=full*.8)calmed=true
    if(after<(gutter?filmed()||roaming()?1.5:.45:2.05)||after<(full>10?6:3.5)&&busyPins)raf=soon(tick)
    else settle(now)
  }
