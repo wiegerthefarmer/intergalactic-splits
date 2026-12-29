@@ -19,20 +19,16 @@ import {wings,cafe} from './wings.js'
 import {hallWide as W,deep,rugEdge} from './plan.js'
 import {fuse,kit} from './kit.js'
 import {bulbs,tubeSign} from './marquee.js'
+import {neonWord} from './letters.js'
 import {settees,settleZ,street,island,boards,planters,arcadeEdge,snackEdge,roomOf,stone,carpet,checks,shadow,pool,bay,fluorescent,shell,roof,floorLight,settee,banquette,grow,planter,entrance,fame,doorWide,doorHigh} from './lounge.js'
 
 export const clawAt=[-13.05,deep-.85],shopAt=[10.95,deep-1.75],ballsAt=[7.95,deep-.55],mirrorAt=[13.45,deep-.12],prizeAt=[6.42,deep-.85]
-function neon(c,text,x,y,size,color,font='script'){
- c.font=size+'px '+font;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
- c.shadowColor=color;c.fillStyle='#fff';for(const blur of [46,24,10]){c.shadowBlur=blur;c.fillText(text,x,y)}
- c.shadowBlur=0
-}
 // Where the bulbs of a letter board sit in its picture, once around the edge.
 const rim=[],across=21,down=18
 for(const [n,x,y,dx,dy] of [[across,42,202,816,0],[down,858,202,0,756],[across,858,958,-816,0],[down,42,958,0,-756]])for(let i=0;i<n;i++)rim.push([x+dx*i/n,y+dy*i/n])
 // A letter board like the full-size one, with a few lines on it. Its bulbs are real.
 function board(c,w,h,{title,color,head,rows}){
- c.clearRect(0,0,w,h);neon(c,title,w/2,92,130,color)
+ c.clearRect(0,0,w,h);neonWord(c,title,w/2,72,94,color,w-70)
  const y0=180,x0=20
  c.fillStyle='#e9e2d6';c.fillRect(x0-6,y0-6,w-2*x0+12,h-y0-8);c.fillStyle='#7c1420';c.fillRect(x0,y0,w-2*x0,h-y0-20)
  c.fillStyle='#3c0910';for(const [x,y] of rim){c.beginPath();c.arc(x,y,14,0,7);c.fill()}
@@ -103,8 +99,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
  const mesh=(geo,mat,x,y,z,parent=into)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m}
  const box=(mat,x,y,z,w,h,d,parent)=>{const m=mesh(cube,mat,x,y,z,parent);m.scale.set(w,h,d);return m}
  const flat=(map,x,y,z,w,h,ry=0,see=false)=>{const m=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:see}),x,y,z);m.rotation.y=ry;return m}
- const tube=(text,color,size,w,h)=>texture(w,h,c=>neon(c,text,w/2,h/2,size,color))
- const glow=(...a)=>{flat(...a,pi,true).material.blending=T.AdditiveBlending}
+ const tube=(text,color,size,w,h)=>texture(w,h,c=>neonWord(c,text,w/2,h/2-size*.2,size,color,w-h*.4))
  // The floor: stone everywhere, felt by the seats, the loud carpet in the arcade
  // and checkers in the snack bar.
  const tiled=(paint,size,w,h=w)=>{const t=texture(w,h,paint);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/size,1/size);t.anisotropy=8;return t}
@@ -114,13 +109,13 @@ export function lobby({pinGeo,mats,skin,reflect}){
  ground(floors[2],[...bay(-1,arcadeEdge),[-W,deep]],.008,west);ground(floors[3],[...bay(1,snackEdge),[W,deep]],.008,east)
  // What can be seen through the front doors.
  const outside=new T.MeshBasicMaterial({color:0xd6d6e4});mesh(new T.PlaneGeometry(doorWide,doorHigh),outside,0,doorHigh/2,deep-.05).rotation.y=pi
- flat(texture(256,96,(c,w,h)=>{c.fillStyle='#120a18';c.fillRect(0,0,w,h);neon(c,'EXIT',w/2,h/2,72,'#ff2b3d','sign')}),0,3.07,deep-.24,.78,.3,pi)
+ flat(texture(256,96,(c,w,h)=>{c.fillStyle='#120a18';c.fillRect(0,0,w,h);c.font='72px sign';c.textAlign='center';c.textBaseline='middle';c.shadowColor='#ff2b3d';c.fillStyle='#fff';for(const blur of [46,24,10]){c.shadowBlur=blur;c.fillText('EXIT',w/2,h/2)}}),0,3.07,deep-.24,.78,.3,pi)
  // The signs share a wall with the friends corkboard.
  const signs=['scores','stats'].map(name=>{const [x,w]=boards[name],map=texture(900,1000,()=>{});flat(map,x,2.44,deep-.17,w,w/.9,pi,true);return map})
  const repaint=(i,what)=>{const map=signs[i];board(map.image.getContext('2d'),900,1000,what);map.needsUpdate=true}
- flat(texture(780,600,corkboard),boards.friends[0],2.2,deep-.17,boards.friends[1],boards.friends[1]/1.3,pi);glow(tube('Friends','#1fe88a',140,600,200),boards.friends[0],3.55,deep-.18,1.7,.57)
+ flat(texture(780,600,corkboard),boards.friends[0],2.2,deep-.17,boards.friends[1],boards.friends[1]/1.3,pi);flat(tube('Friends','#0fe070',104,600,200),boards.friends[0],3.55,deep-.18,1.7,.57,pi,true)
  // Above them hang the bowlers of the month.
- const wall=texture(12*cellWide,cellHigh,(c,w,h)=>gallery(c,w,h,[])),wide=7.68;flat(wall,boards.stats[0]-.18,5.18,deep-.15,wide,wide*cellHigh/(12*cellWide),pi,true);glow(tube('Bowler of the Month','#ffb52e',120,1400,200),boards.stats[0]-.18,6.03,deep-.14,3.6,.515)
+ const wall=texture(12*cellWide,cellHigh,(c,w,h)=>gallery(c,w,h,[])),wide=7.68;flat(wall,boards.stats[0]-.18,5.18,deep-.15,wide,wide*cellHigh/(12*cellWide),pi,true);flat(tube('Bowler of the Month','#ff9d12',104,1400,200),boards.stats[0]-.18,6.03,deep-.14,3.6,.515,pi,true)
  let framed=''
  async function frame(){
    const best=calendar(await champions()),key=JSON.stringify(best);if(key===framed)return
@@ -132,7 +127,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
    await document.fonts.ready;gallery(wall.image.getContext('2d'),wall.image.width,wall.image.height,best,shots);wall.needsUpdate=true
  }
  // The claw machine stands at the front of the arcade.
- const claw=clawMachine(texture(640,176,(c,w,h)=>{c.fillStyle='#2b0a3a';c.fillRect(0,0,w,h);neon(c,'Lucky Claw',w/2,h/2,120,'#25e6ff')}))
+ const claw=clawMachine(texture(640,176,(c,w,h)=>{c.fillStyle='#2b0a3a';c.fillRect(0,0,w,h);neonWord(c,'Lucky Claw',w/2,h/2-8,92,'#12c4ff',w-60)}))
  claw.group.position.set(clawAt[0],0,clawAt[1]);claw.group.rotation.y=pi;west.add(claw.group)
  // Pro shop: a striped awning over a counter, shoes in cubbyholes, balls on a rack.
  into=east
@@ -142,7 +137,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
  const looking=mirror(1.35,2.5,reflect?512:0);looking.position.set(mirrorAt[0],0,mirrorAt[1]);looking.rotation.y=pi;east.add(looking)
  box(oak,sx,.5,sz,long,1,.6);box(darkOak,sx,1.03,sz,long+.15,.07,.74);box(glowB,sx,.86,sz-.31,long,.03,.02)
  for(let k=0;k<8;k++)box(stripes[k%2],sx-long/2+.22+k*.436,3.55,deep-.72,.436,.05,1.35).rotation.x=-.34
- glow(tube('Pro Shop','#ffb52e',190,900,240),sx,4.35,deep-.13,2.9,.77)
+ flat(tube('Pro Shop','#ff9d12',120,900,240),sx,4.35,deep-.13,2.9,.77,pi,true)
  // The till and a bell.
  box(black,sx-1.2,1.22,sz,.42,.3,.36);box(glowA,sx-1.2,1.27,sz-.19,.26,.1,.01);mesh(round,paint(0xffc53d,{shininess:140}),sx+.7,1.1,sz-.05).scale.set(.08,.06,.08)
  const ballRack=new T.Group();ballRack.position.set(ballsAt[0],0,ballsAt[1]);ballRack.rotation.y=-pi/2;east.add(ballRack)

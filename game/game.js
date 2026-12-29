@@ -26,6 +26,7 @@ import {joinPicker} from './join.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
 import {hangSign,warmUp} from './sign.js'
+import {bendText} from './letters.js'
 import {playerSetup,lastLineup,savedBowler,regulars,remember,keepBowler,nameOf} from './setup.js'
 import {unnamed} from './names.js'
 import {hall,inHall} from './hall.js'
@@ -1248,6 +1249,7 @@ function stockRack(){
 }
 const checkBuild=watchBuild($('#intro'))
 hangSign($('header .logo'),true);hangSign($('#sign div'));hangSign($('#hung'))
+for(const words of ['#entrance em','#patchHead','#wall h3','#medal small','#clawWon small','#arcadeList h2','#jukeTitle'])bendText($(words))
 // Paint the balls while the title screen is up, for the rack and the returns.
 setTimeout(warm,1500)
 let opening=true

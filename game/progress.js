@@ -1,3 +1,4 @@
+import {bendText} from './letters.js'
 import {modes,scores} from './modes.js'
 import {starsOf,balance,unlocked,priceOf,openedBefore,pantsFor,countOpen,total as allUnlocks,starRules} from './unlocks.js'
 import {seasonAt,startOf,monthOf,tierOf,counted,first,grace} from './season.js'
@@ -469,7 +470,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
  }
  function render(){
    modal.classList.toggle('ranked',board)
-   $('#neonSign').textContent=board?'High Scores':'My Stats'
+   bendText($('#neonSign'),board?'High Scores':'My Stats')
    $('#flip').textContent=board?'My stats':'Season & leaderboard'
    Array.from($('#statModes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
    if(board){renderBoard();return}
