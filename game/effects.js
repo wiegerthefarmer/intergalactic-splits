@@ -3,6 +3,7 @@ import {clips,clipRate} from './clips.js'
 import {calls} from './calls.js'
 import {cues} from './music.js'
 import {soundtrack} from './soundtrack.js'
+import {noises,cries} from './cries.js'
 import {call,prepare as fetchVoice,rate as callRate} from './caller.js'
 import {sound} from './sounds.js'
 const rate=44100,recorded={}
@@ -176,7 +177,7 @@ const recipes={
  slurp(){return rush(.55,.32,p=>620+900*p+160*Math.sin(p*70),p=>.3*Math.min(1,p*9,(1-p)*7)*(.55+.45*Math.sin(p*92+3*Math.sin(p*23))))},
  tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out}
 }
-const made={}
+const made={},throats=noises(rate)
 function stereo(channels){
  const buffer=audio.createBuffer(channels.length,channels[0].length,rate)
  channels.forEach((data,i)=>buffer.getChannelData(i).set(data))
@@ -188,8 +189,9 @@ function sample(name){
  if(entry instanceof Float32Array)entry=made[name]=stereo([entry])
  return entry
 }
-// Build the sounds between frames so that the first throw does not stall.
-const queue=Object.keys(recipes)
+// Build the sounds between frames so that the first throw does not stall. What one
+// kind of bowler has to say waits until one of them throws.
+const queue=Object.keys(recipes);Object.assign(recipes,throats)
 function prepare(){
  const name=queue.shift()
  if(!name)return
@@ -365,6 +367,12 @@ export function sfx(type,arg=0){
    case 'pop':play('ping',.22,{pitch:1.5});break
    case 'gleam':for(const [i,n] of [0,4,7,12].entries())play('ping',.2,{delay:i*.07,pitch:2**(n/12)});break
    case 'score':play('tick',.4,{pitch:.7});break
+   // What this kind of bowler has to say about it.
+   case 'cry':{
+     const own=cries[arg.kind]??{},[name,level]=own[arg.how]??[]
+     if(arg.how==='throw'){if(!queue.length)setTimeout(prepare,60);queue.push(...Object.values(own).map(([name])=>name).filter(name=>!made[name]))}
+     if(name)play(name,level,{pitch:rand(.95,1.05),delay:arg.delay??0});break
+   }
  }
 }
 

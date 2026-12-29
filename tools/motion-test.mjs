@@ -11,13 +11,15 @@ import {dances} from '../game/dances.js'
 
 const at=bone=>bone.getWorldPosition(new Vector3()),dt=1/60
 const looks=[...cast.map(c=>c.look),...parts.kind.list.flatMap(k=>parts.build.list.map(b=>({...cast[0].look,kind:k.name,build:b.name})))]
-// Whatever they wear, a neck joins the head to the shoulders. The pin is all neck.
-for(const {name:kind} of parts.kind.list)if(kind!=='Pin')for(const {name:top} of parts.top.list){
+// Whatever they wear, a neck joins the head to the shoulders. The pin is all neck,
+// and nobody has seen what is under the ghost's sheet.
+for(const {name:kind} of parts.kind.list)if(kind!=='Pin'&&kind!=='Ghost')for(const {name:top} of parts.top.list){
  const f=figure({...cast[0].look,kind,top},{detail:.3}),{skinIndex,skinWeight}=f.mesh.geometry.attributes,neck=f.mesh.skeleton.bones.indexOf(f.bone.neck)
  let held=0;for(let i=0;i<skinIndex.array.length;i++)if(skinIndex.array[i]===neck&&skinWeight.array[i]>.3)held++
  assert.ok(held>8,`${kind} has no neck in a ${top}`);f.dispose()
 }
 // Every snack is held between the thumb and the fingers of one hand, and drinks stay upright.
+// The ghost holds nothing.
 const foods=snacks.map((_,i)=>snack(i,finishes()))
 let loose=0,short=0
 for(const {name:kind} of parts.kind.list)for(const hand of [1,-1])for(const [i,food] of foods.entries()){
@@ -26,7 +28,7 @@ for(const {name:kind} of parts.kind.list)for(const hand of [1,-1])for(const [i,f
  for(let t=0;t<.6;t+=dt){walk(f,{phase:t*1.4,speed:4.4},t,{hand,food:i});place()}
  for(let t=0;t<.6;t+=dt){act(f,'idle',t,{hand,food:i});place()}
  const skin=[];food.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,n=o.geometry.index;for(let k=0;k<(n??p).count;k+=3)skin.push(new Triangle(...[0,1,2].map(q=>new Vector3().fromBufferAttribute(p,n?n.getX(k+q):k+q).applyMatrix4(o.matrixWorld))))})
- for(const part of ['thumb','tips']){
+ if(!f.mind)for(const part of ['thumb','tips']){
    const bone=f.mesh.skeleton.bones.indexOf(f.bone[part+side]);let gap=1
    for(let v=0;v<skinIndex.count;v+=2)if(skinIndex.getX(v)===bone&&skinWeight.getX(v)>.5){f.mesh.getVertexPosition(v,point).applyMatrix4(f.mesh.matrixWorld);for(const t of skin)gap=Math.min(gap,t.closestPointToPoint(point,near).distanceTo(point))}
    loose=Math.max(loose,gap);assert.ok(gap<.014,`${kind} ${part} ${gap} away from the ${snacks[i]}`)
@@ -100,17 +102,17 @@ for(const look of looks){
    for(let k=0;k<1;k+=dt/1.05){
      pickUp(f,k,from,{hand},lifted);tick()
      assert.ok(lifted.distanceTo(was)<.06,`${look.kind} ${look.build} jerks the ball by ${lifted.distanceTo(was)}`);was.copy(lifted)
-     if(k>.45&&k<.65)for(const s of ['R','L'])grab=Math.max(grab,at(bone['fingers'+s]).distanceTo(lifted)-.185)
+     if(k>.45&&k<.65&&!f.mind)for(const s of ['R','L'])grab=Math.max(grab,at(bone['fingers'+s]).distanceTo(lifted)-.185)
    }
    assert.ok(heldBall(f,hand,false,new Vector3()).distanceTo(lifted)<.1,`${look.kind} ${look.build} swaps hands badly`)
-   // Both throws, let go at the foul line.
+   // Both throws, let go at the foul line. Tiny arms cannot reach quite as low.
    for(const granny of [false,true]){
      f.group.position.z=0
      for(let t=0;t<.35;t+=dt){act(f,'idle',t,{ball:true,hand});tick()}
      const p=new Vector3()
      for(let q=0;q<1.001;q+=dt/1.75){approachPose(f,{follow:q*q*.52,length:2,wind:0,granny,busy:true,hand,t:q});tick()}
      heldBall(f,hand,granny,p)
-     assert.ok(p.y>-.05&&p.y<.62,`${look.kind} ${look.build} lets go at ${p.y}`)
+     assert.ok(p.y>-.05&&p.y<(f.short<1?.72:.62),`${look.kind} ${look.build} lets go at ${p.y}`)
      const line=granny?0:-hand*f.reach
      assert.ok(Math.abs(p.x-line)<.2,`${look.kind} ${look.build} ball is ${p.x-line} off line`)
      for(let i=0;i<15;i++){approachPose(f,{follow:Math.min(1,.52+i/24),wind:0,granny,busy:true,hand,t:3+i*dt});tick()}

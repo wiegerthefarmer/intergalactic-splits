@@ -1,5 +1,5 @@
 // The pro shop: change every part of a bowler on a live 3D stage, or pick a ball.
-import {parts,tabs,people,characters,randomLook,sameLook,itemOf,fitted,colorOf} from './looks.js'
+import {parts,tabs,people,characters,randomLook,sameLook,itemOf,fitted,colorOf,shows} from './looks.js'
 import {stage,portrait} from './stage.js'
 import {closet} from './closet.js'
 import {skins,picture,pictureUrl,pictureReady} from './skins.js'
@@ -137,7 +137,7 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap}){
      }))
      return [head,grid]
      }))
-   }else{const fit=fits(player.look);options.replaceChildren(...tabs[tab].keys.flatMap(key=>{
+   }else{const fit=fits(player.look);options.replaceChildren(...tabs[tab].keys.filter(key=>shows(key,player.look)).flatMap(key=>{
      const {label,list}=parts[key],head=document.createElement('div'),grid=document.createElement('div'),swatch=key!=='shoes'&&!!list[1].color
      head.className='pickHead';head.textContent=label;head.id='wear-'+key
      const view=heads.includes(key)?'head':views[key]??'body'
