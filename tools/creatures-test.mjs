@@ -6,6 +6,7 @@ import {figure,forearm,snackHand} from '../game/figure.js'
 import {characters,parts,shows} from '../game/looks.js'
 import {act,approachPose,heldBall,pickUp,soften,standOff,walk} from '../game/moves.js'
 import {odd} from '../game/creatures.js'
+import {styles} from '../game/shots.js'
 import {dances} from '../game/dances.js'
 import {cries,noises} from '../game/cries.js'
 
@@ -35,16 +36,16 @@ assert.ok(!shows('hair',by('Ghost'))&&!shows('top',by('Ghost'))&&shows('pattern'
 // The ghost never touches the ball, which never jumps or passes through the ghost.
 for(const hand of [1,-1])for(const {name:build} of parts.build.list){
  const f=make('Ghost',{build},{hand}),ball=new Vector3(),was=new Vector3(),[sheet]=f.solids,v=new Vector3();let first=true,near=1
- const watch=(granny,far=.3)=>()=>{
-   heldBall(f,hand,granny,ball);if(!first)assert.ok(ball.distanceTo(was)<far,`the ball of a ${build} ghost jumps ${ball.distanceTo(was)}`)
+ const watch=(far=.3)=>()=>{
+   heldBall(f,hand,ball);if(!first)assert.ok(ball.distanceTo(was)<far,`the ball of a ${build} ghost jumps ${ball.distanceTo(was)}`)
    was.copy(ball);first=false
    for(const s of ['R','L'])near=Math.min(near,at(f.bone['tips'+s]).distanceTo(ball)-.185)
    const {position}=sheet.geometry.attributes;for(let i=0;i<position.count;i+=3)near=Math.min(near,v.fromBufferAttribute(position,i).distanceTo(ball)-.185)
  }
  const from=new Vector3(0,.63,standOff(f)),out=new Vector3()
  const lift=()=>go(f,1.05,t=>pickUp(f,t/1.05,from,{hand,t},out))
- lift();go(f,.5,t=>act(f,'idle',t,{ball:true,hand}),watch(false,.1));go(f,.5,t=>walk(f,{phase:t,speed:1.2},t,{ball:true,hand}),watch(false,.1))
- for(const granny of [false,true]){lift();first=true;go(f,.3,t=>act(f,'idle',t,{ball:true,hand}),watch(granny));go(f,1.75,t=>approachPose(f,{follow:(t/1.75)**2*.52,length:2,wind:0,granny,busy:true,hand,t}),watch(granny))}
+ lift();go(f,.5,t=>act(f,'idle',t,{ball:true,hand}),watch(.1));go(f,.5,t=>walk(f,{phase:t,speed:1.2},t,{ball:true,hand}),watch(.1))
+ for(const {granny,two} of styles){lift();first=true;go(f,.3,t=>act(f,'idle',t,{ball:true,hand}),watch());go(f,1.75,t=>approachPose(f,{follow:(t/1.75)**2*.52,length:2,wind:0,granny,two,busy:true,hand,t}),watch())}
  assert.ok(near>-.02,`a ${build} ghost touches the ball by ${-near}`);f.dispose()
 }
 // It has no feet, and the sheet neither tears nor lets go of the head, whatever the ghost does.

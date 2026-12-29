@@ -2,6 +2,7 @@
 // movement to make, drawn where it has to happen. What she teaches is in training.js.
 import {chapters,drills,needed,ways,pro,look,steps,proShot,shapeOf,standing,ownRack,tell} from './training.js'
 import {route,spots} from './lessons.js'
+import {styles,heldAs} from './shots.js'
 import {portrait} from './stage.js'
 
 const $=s=>document.querySelector(s),key='neon-lanes.lessons'
@@ -26,7 +27,7 @@ const face=(models,size)=>models?'url('+portrait(look,{width:size,height:size})+
 const pinArt=up=>'<svg viewBox="0 0 48 42" aria-hidden="true">'+spots.map((p,i)=>'<circle cx="'+(24+p.x*21).toFixed(1)+'" cy="'+(36-(p.z-14)*21).toFixed(1)+'" r="4" class="'+(up.includes(i+1)?'up':'')+'"/>').join('')+'</svg>'
 function throwArt({like},hand){
  const path=route(like,hand),x=t=>(24+path(t)*18).toFixed(1),y=t=>(40-t*2.7).toFixed(1),line=(from,to)=>Array.from({length:15},(_,i)=>from+(to-from)*i/14).map((t,i)=>(i?'L':'M')+x(t)+' '+y(t)).join('')
- return '<svg viewBox="0 0 48 42" aria-hidden="true"><path class="lane" d="M8 42V1M40 42V1"/>'+(like.loft?'<path class="air" d="'+line(0,4.6)+'"/>':'')+'<path class="way" d="'+line(like.loft?4.6:0,13.4)+'"/><circle class="up" cx="'+x(0)+'" cy="'+y(0)+'" r="4"/>'+(like.granny?'<path class="way" d="M15 40q-5-3-2-8M33 40q5-3 2-8"/>':'')+(like.name==='Spinner'?'<path class="air" d="M16 24q8-7 16 0M32 18q-8 7-16 0"/>':'')+'</svg>'
+ return '<svg viewBox="0 0 48 42" aria-hidden="true"><path class="lane" d="M8 42V1M40 42V1"/>'+(like.loft?'<path class="air" d="'+line(0,4.6)+'"/>':'')+'<path class="way" d="'+line(like.loft?4.6:0,13.4)+'"/><circle class="up" cx="'+x(0)+'" cy="'+y(0)+'" r="4"/>'+(like.granny?'<path class="way" d="M15 40q-5-3-2-8M33 40q5-3 2-8"/>':'')+(like.two?'<path class="way" d="M'+(+x(0)-7)+' 36q-3 4 0 8m14-8q3 4 0 8"/>':'')+(like.name==='Spinner'?'<path class="air" d="M16 24q8-7 16 0M32 18q-8 7-16 0"/>':'')+'</svg>'
 }
 let own=[2,4,10]
 // The board. `start` begins a lesson and `leave` is what closing the board does.
@@ -179,7 +180,7 @@ export function desk({models,ask,still}){
    if(demo||at.id==='throw')swing(...ball,t,{q:demo?.q,loft:want.loft>.2})
    else if(at.id==='place')slide(ball[0],ball[1],ring[0],t)
    else if(at.id==='angle')slide(lane[0],lane[1],lane[0]+clamp((want.aim-now.aim)/165*wide,-innerWidth*.36,innerWidth*.36),t)
-   else{const b=$(want.granny?'#granny':'#classic').getBoundingClientRect(),q=t%1.5/1.5;tip(b.x+b.width/2,b.y+b.height/2+(still()?0:6*Math.sin(q*Math.PI*2)),q>.5,(q-.5)*2)}
+   else{const b=document.querySelectorAll('.styles button')[styles.indexOf(heldAs(want))].getBoundingClientRect(),q=t%1.5/1.5;tip(b.x+b.width/2,b.y+b.height/2+(still()?0:6*Math.sin(q*Math.PI*2)),q>.5,(q-.5)*2)}
  }
  // The next thing to do in words, for the line under the ball.
  function next(now){

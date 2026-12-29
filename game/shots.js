@@ -3,6 +3,8 @@
 //   loft   how far the ball flies before it lands, from 0 to 1
 //   whirl  spinning like a top, -1 or 1. It runs straight and drags pins sideways
 //   pace   speed at release. Slow balls hook more, fast ones less
+// The ball is also held in one of three ways. `two` keeps both hands on it, which turns it
+// more, and `granny` rolls it from between the knees, which turns it less.
 export const plain={snap:0,loft:0,whirl:0,pace:9.75}
 export const slowest=6.5,fastest=15
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -14,12 +16,20 @@ export function lift(z,loft){
 }
 // Sideways position after rolling t units of the 14 to the head pin. On ice the ball
 // slides first, and a hook takes late.
-export function curve(t,{offset,aim,spin,granny,snap=0,loft=0,whirl=0,pace=9.75,ice=false}){
+export function curve(t,{offset,aim,spin,granny,two,snap=0,loft=0,whirl=0,pace=9.75,ice=false}){
  const q=t/14,air=flight(loft),h=Math.max(0,(t-air)/(14-air))
- const bite=(granny?.003:.006)*clamp((9.75/pace)**.55,.78,1.28)*(whirl?.12:1)
+ const bite=(granny?.003:two?.009:.006)*clamp((9.75/pace)**.55,.78,1.28)*(whirl?.12:1)
  if(ice)return offset+aim*.011*q+1.15*spin*bite*Math.max(0,(h-.5)/.5)**(1.8+snap*.7)
  return offset+aim*.011*q+spin*bite*h**(3+snap*(snap>0?2.2:1.35))
 }
+// The styles in the order that a key or a button goes through them. Players, throws and
+// lessons carry `two` or `granny`, and neither for the standard one.
+export const styles=[{name:'Standard'},{name:'2 hands',two:true},{name:'Granny',granny:true}]
+export const heldAs=({granny,two})=>styles[granny?2:two?1:0]
+export const sameStyle=(a,b)=>heldAs(a)===heldAs(b)
+// How hard the ball still turns when it reaches the pins, from -1 to 1. With two hands it
+// has the turns left to drag pins along with it, so a hook that comes in light still carries.
+export const revs=({two,spin})=>two?clamp(-spin/25,-1,1):0
 // Fit x = a·u + b·u² + c·u³ to a swipe that starts at the origin. Curvature at
 // its two ends says where it turns, and whether it turns back on itself.
 function fit(points,tall){
@@ -82,9 +92,9 @@ export function shotName({spin,snap,loft,whirl},hand=1){
  return loft>.2?n<8?'Loft':'Lofted '+kind.toLowerCase():kind
 }
 // Whether a ball that crosses the head pin's row at x strikes more often than not.
-// A hook coming in from its own side has a wider gap to hit.
-export function inPocket(x,{spin=0,whirl=0}){
+// A hook coming in from its own side has a wider gap to hit, and with two hands wider still.
+export function inPocket(x,{spin=0,whirl=0,two=false}){
  const far=Math.abs(x)
  if(whirl)return false
- return Math.abs(spin)>=20&&x*spin<0?far>.08&&far<.19:far>.065&&far<.14
+ return Math.abs(spin)>=20&&x*spin<0?two?far>.09&&far<.22:far>.08&&far<.19:far>.065&&far<.14
 }

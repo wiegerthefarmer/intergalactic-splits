@@ -71,7 +71,7 @@ export function fromBehind(ctx,width,height,player,orb,delivery){
  const span=Math.min(width*.72,height*.74),unit=scale*span/size
  const x=width/2+(offset-(granny?0:hand*f.reach))*unit
  const y=height*(.94-.07*Math.min(1,follow/.52))
- const at=heldBall(f,hand,granny,new Vector3())
+ const at=heldBall(f,hand,new Vector3())
  const radius=unit*.185
  const ball=()=>ctx.drawImage(orb,x-at.x*unit-radius,y-Math.max(.185,at.y)*unit-radius,radius*2,radius*2)
  if(at.z>0)ball()

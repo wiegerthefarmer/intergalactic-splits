@@ -138,6 +138,8 @@ export function alley(canvas,context){
    // The arm hangs down behind the ball and shakes hands with the pins as it comes up.
    swing:[[.72,.12,.69],[-.05,-.93,-.35]],finish:[[.86,-.25,.42],[-.1,.8,-.6]],
    // Both hands on the sides, to pick a ball up and for the roll between the legs.
+   // With two hands the other one comes along, over the front of the ball.
+   along:[[.72,.42,-.55],[-.3,-.35,-.9]],
    lift:[[.9,-.3,.3],[-.1,-.5,-.86]],low:[[.88,-.4,.25],[-.05,-.75,-.65]]
  }
  const out=v(),up=v(),turned=new T.Matrix4()
@@ -235,9 +237,9 @@ export function alley(canvas,context){
          if(around&&!busy&&!goTo(one,x,z,Math.PI,dt,now,{seed:i,hand,ball:true}));
          else f.group.position.set(x,0,z)
          if(one.walking);
-         else if(shot.mood)act(f,shot.mood,shot.t,{seed:i,hand,lean:shot.lean,granny:bowling.granny})
+         else if(shot.mood)act(f,shot.mood,shot.t,{seed:i,hand,lean:shot.lean,granny:bowling.granny,two:bowling.two})
          else approachPose(f,{...bowling,length:runUp,t:now,seed:i,hand})
-       }else if(busy)deliver(f,{p:Math.sqrt(Math.min(1,follow/.52)),finish:letGo(f,Math.sqrt(Math.min(1,follow/.52)),now),recover:smooth((z-7)/5),gone:.55*k,length:.55,t:now,seed:i,hand})
+       }else if(busy)deliver(f,{p:Math.sqrt(Math.min(1,follow/.52)),finish:letGo(f,Math.sqrt(Math.min(1,follow/.52)),now),recover:smooth((z-7)/5),gone:.55*k,length:.55,t:now,seed:i,hand,two:bowling.two})
        else act(f,'idle',now,{seed:i,hand})
      }else if(goTo(one,...seat,Math.PI+[-.12,0,.12][spot-1],dt,now,{seed:i,hand})){
        // On TV the bench takes turns showing off while a player lines up. A reaction
@@ -366,7 +368,7 @@ export function alley(canvas,context){
  const lessonLine=laneTrail(deck,distance,golden,.01)
  const ring=mesh(new T.RingGeometry(.215,.285,48),new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false}),0,.013,.74,deck)
  ring.rotation.x=-Math.PI/2
- function draw({title,person=-1,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,fetch,pins:state,clear=1,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt,lesson}){
+ function draw({title,person=-1,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,two,z,offset,wind,follow,path,busy,fetch,pins:state,clear=1,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt,lesson}){
    govern(performance.now());renderer.info.reset()
    blackLight.value=theme.cosmic?1:0
    // A new rack moves the handoff. The camera waits until the ball is back.
@@ -398,7 +400,7 @@ export function alley(canvas,context){
    const around=!!filming?.around,approach=!!filming&&!filming.inset&&!around,own=!!filming?.own
    const showHands=tv||replay||filming?0:(first?1:smooth((stroke-.25)/.1))*(1-smooth(open))
    see.opacity=showHands
-   pose(current,moment,look.active,(away||filming)&&{offset,wind,follow,busy,z,granny},filming,offset,felt)
+   pose(current,moment,look.active,(away||filming)&&{offset,wind,follow,busy,z,granny,two},filming,offset,felt)
    const resetting=resetPhase>=0
    const phase=resetPhase
    const above=replay?.camera===2||filming?.shot==='above',time=now/1000
@@ -432,6 +434,8 @@ export function alley(canvas,context){
      cam.position.lerp(v(offset+.02*step4*Math.sin(beat/2),mix(2.15,granny?1.75:1.6,smooth((stroke-.6)/.4))+.03*step4*Math.cos(beat),mix(3.5,1.75,step)),near)
      cam.rotation.x=mix(cam.rotation.x,-mix(.2,tall?.4:.44,step),near)
      cam.fov=mix(cam.fov,tall?66:55,near)
+     // Two hands on one side tip the whole bowler over, and the head with them.
+     if(two&&!still)cam.rotation.z=-hand*.065*near*smooth((stroke-.3)/.3)*(1-smooth((seen-.2)/2))
      if(fetch!==undefined){
        // At the return: look down at the ball that comes out, then take it back to the lane.
        const back=smooth((fetch-1.2)/1.05)
@@ -535,7 +539,8 @@ export function alley(canvas,context){
      }else{
        ball.position.copy(waits)
        ball.position.lerp(at(side,-.46,-1.95),smooth(stroke/.28))
-       ball.position.lerp(at(side+.12,-1.5,-.95),smooth((stroke-.2)/.3))
+       // With two hands it only goes as far back as the hip.
+       ball.position.lerp(two?at(side+.2,-1.02,-1.02):at(side+.12,-1.5,-.95),smooth((stroke-.2)/.3))
        const land=Math.max(0,(stroke-.72)/.28)
        ball.position.lerp(pos,land*land*(3-2*land))
      }
@@ -551,7 +556,7 @@ export function alley(canvas,context){
    }
    if(filming&&crew[current]){
      // The ball stays in the hand until it is let go.
-     if(q<1){heldBall(crew[current].f,hand,granny&&!crew[current].walking,ball.position);ball.position.y=Math.max(.185,ball.position.y);loose.hold(ball.position,path(0),pos.z)}
+     if(q<1){heldBall(crew[current].f,hand,ball.position);ball.position.y=Math.max(.185,ball.position.y);loose.hold(ball.position,path(0),pos.z)}
      else if(t<4&&!body)loose.ease(ball.position,now*.001)
    }
    if(whirl)ball.rotation.set(.5,whirl*now*.03,0,'YXZ')
@@ -562,7 +567,7 @@ export function alley(canvas,context){
    drilled.scale.x=hand
    // From the grip for waiting to the one for the swing, once the ball is on its way.
    const swung=first&&fetch===undefined?smooth((stroke-.12)/.3):first?0:1,taken=fetch===undefined?1:smooth((fetch-1.1)/.7)
-   const palmOn=(sign,rise=0)=>granny?sit(first?'lift':'low').slerp(sit('low'),swung):sign===hand?sit('lift').slerp(sit('stance'),taken).slerp(sit('swing'),swung).slerp(sit('finish'),rise):sit('lift').slerp(sit('help'),taken)
+   const palmOn=(sign,rise=0)=>granny?sit(first?'lift':'low').slerp(sit('low'),swung):sign===hand?sit('lift').slerp(sit('stance'),taken).slerp(sit('swing'),swung).slerp(sit('finish'),rise):sit('lift').slerp(sit('help'),taken).slerp(sit('along'),two?swung:0)
    if(showHands&&!look.active&&(q>0||first)&&q<1){
      const turn=palmOn(hand)
      if(granny)turn.setFromAxisAngle(v(1,0,0),-.3)
@@ -587,8 +592,8 @@ export function alley(canvas,context){
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&!moment&&(q===0&&!first||q>.9||first&&ball.position.y<1);ballShadow.scale.setScalar(Math.max(.3,1-(first&&q<1?ball.position.y-.185:height)))
    for(const {g,knee,sign,hand:palm,sleeve,axis,hold} of arms){
-     // The other hand helps to hold the ball until the swing.
-     const helps=first&&!granny&&sign!==hand,off=helps?smooth((stroke-.1)/.22):0
+     // The other hand helps to hold the ball until the swing, or all the way with two hands.
+     const helps=first&&!granny&&sign!==hand,off=!helps?0:two?smooth((stroke-.9)/.1):smooth((stroke-.1)/.22)
      g.visible=!look.active&&showHands>0&&(granny||sign===hand||helps&&off<1)
      knee.visible=g.visible&&granny&&fetch===undefined
      if(!g.visible)continue

@@ -13,7 +13,7 @@ export const wave=t=>.5-.5*cos(t*2*PI)
 
 export function rest(f){
  for(const [n,b] of Object.entries(f.bone)){b.position.set(...f.rest[n]);b.rotation.set(0,0,0);b.scale.set(1,1,1)}
- f.feet={R:null,L:null};f.hands={R:null,L:null};f.shout=f.clutch=0;f.quick=f.steps=f.holding=false;f.floats=f.bite=null;f.glow=0
+ f.feet={R:null,L:null};f.hands={R:null,L:null};f.shout=f.clutch=0;f.quick=f.steps=f.holding=false;f.floats=f.bite=f.ballAt=null;f.glow=0
  for(const side of sides)curl(f,side,.26)
 }
 // Close the fingers, from 0 for flat to about 1.5 for a fist.

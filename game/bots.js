@@ -17,7 +17,8 @@ const hash=name=>[...name].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>
 // Every regular always bowls the same way: the hand, the hook and the speed.
 export function styleOf(name){
  const n=hash(name),part=k=>(n>>>k)%16/15
- return {hand:part(4)<.2?-1:1,granny:part(9)<.13,spin:26+Math.round(part(14)*28),pace:9.8+part(20)*1.8}
+ const granny=part(9)<.13
+ return {hand:part(4)<.2?-1:1,granny,two:!granny&&part(17)<.1,spin:26+Math.round(part(14)*28),pace:9.8+part(20)*1.8}
 }
 const clash=(regular,taken)=>taken.some(p=>same(p.name,regular.name)||sameLook(p.look,regular.look))
 // Somebody who is not playing yet. `taken` holds players, or anyone to avoid.
@@ -27,8 +28,8 @@ export function dealBot(taken,random=Math.random){
 }
 // The champion of a stop on the alley tour, who never makes way. See tour.js.
 export function seatChampion(name,level,person,balls){
- const {look}=cast.find(c=>c.name===name),{hand,granny}=styleOf(name),skin=hash(name)%balls
- return {name,look,hand,granny,bumpers:false,skin:skin===person.skin?(skin+1)%balls:skin,bot:level}
+ const {look}=cast.find(c=>c.name===name),{hand,granny,two}=styleOf(name),skin=hash(name)%balls
+ return {name,look,hand,granny,two,bumpers:false,skin:skin===person.skin?(skin+1)%balls:skin,bot:level}
 }
 // Turns names into players, on balls that nobody else has. A bot who has the name
 // or the look of a person at the lane makes way for another.
@@ -38,16 +39,16 @@ export function seatBots(names,level,people,balls){
    const taken=[...people,...seated]
    let regular=cast.find(c=>c.name===wanted)
    if(!regular||clash(regular,taken)){const name=dealBot(taken);regular=cast.find(c=>c.name===name)}
-   const {hand,granny}=styleOf(regular.name)
+   const {hand,granny,two}=styleOf(regular.name)
    let skin=hash(regular.name)%balls
    while(taken.some(p=>p.skin===skin))skin=(skin+1)%balls
-   seated.push({name:regular.name,look:regular.look,hand,granny,bumpers:false,skin,bot:level})
+   seated.push({name:regular.name,look:regular.look,hand,granny,two,bumpers:false,skin,bot:level})
  }
  return seated
 }
 // Where a bot stands and aims. `full` is the size of a fresh rack.
-export function plan(pins,{name,hand,granny,bot},full,random=Math.random,ice=false){
+export function plan(pins,{name,hand,granny,two,bot},full,random=Math.random,ice=false){
  const {miss,spare,wild}=levelOf(bot)??levels[1],style=styleOf(name),fresh=pins.length===full
  const off=(fresh?miss:spare)*(random()<wild?2.6:1)
- return lineUp(pins,{hand,granny,spin:style.spin,pace:style.pace,miss:off,ice},full)
+ return lineUp(pins,{hand,granny,two,spin:style.spin,pace:style.pace,miss:off,ice},full)
 }

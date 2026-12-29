@@ -8,7 +8,7 @@ registerHooks({resolve(url,context,next){
 }})
 const {Board,board:handle}=await import('../server/board.js'),{seasonAt,startOf,endOf,tierOf}=await import('../game/season.js')
 const {oils,oilAt,oilUntil,wornTo,oiled,proof}=await import('../game/oil.js'),{release}=await import('../game/throw.js')
-const {freshRack}=await import('../game/physics.js'),{bowlQuietly}=await import('../game/unseen.js')
+const {freshRack}=await import('../game/physics.js'),{bowlQuietly}=await import('../game/unseen.js'),{plausible,bowlAgain}=await import('../server/replay.js')
 function fresh(){
  const db=new DatabaseSync(':memory:')
  return new Board({storage:{setAlarm(at){alarms.push(at)},sql:{exec(query,...args){
@@ -120,12 +120,12 @@ now=Date.UTC(2027,0,16);t.add(a,[game('Ann',50,{lane:lane(game('Ann',50).frames,
 
 // The server bowls the games at the top again. Real ones stay, and made-up ones go.
 const run=s=>{for(;;){const r=s.next();if(r.done)return r.value}}
-function bowl(name){
+function bowl(name,two=false){
  const oil=oilAt(now),frames=[],throws=[]
  for(let i=0;i<10;i++){
    const f=[];let pins=freshRack()
    for(;;){
-     const shot={offset:.1,aim:0,spin:0,pace:9.75,snap:0,loft:0,whirl:0,granny:false,swiped:true,wobble:oiled(release(),{oil,frame:i+1,hook:0,swiped:true})},r=run(bowlQuietly(pins,shot,shot))
+     const shot={offset:two?.5:.1,aim:0,spin:two?-25:0,pace:9.75,snap:0,loft:0,whirl:0,granny:false,two,swiped:true,wobble:oiled(release({two}),{oil,frame:i+1,hook:two?-25:0,swiped:true})},r=run(bowlQuietly(pins,shot,shot))
      f.push(r.n);throws.push(proof(shot));pins=r.standing.length?r.standing:freshRack()
      if(i<9?f.length===2||r.n===10:f.length===3||f.length===2&&f[0]+f[1]<10)break
    }
@@ -133,6 +133,8 @@ function bowl(name){
  }
  return {id:'g'+n++,name,mode:'Classic',age:0,frames,lane:{oil:oil.name,throws}}
 }
+// It knows a throw with two hands too, for when those are let into ranked games.
+{const {frames,lane}=bowl('Both',true);assert.ok(lane.throws.every(t=>t.length===13)&&plausible(frames,lane));assert.ok(run(bowlAgain(frames,lane)).fair,'a two-handed game holds up')}
 t=fresh();alarms.length=0
 t.add(a,Array.from({length:5},()=>bowl('Real')),'x');const honest=t.season(a).mine[0].rating
 // A perfect scorecard on throws that miss the head pin.

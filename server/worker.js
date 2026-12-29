@@ -243,7 +243,7 @@ export class Room extends DurableObject{
      const {type,seq,p}=m
      if(type==='aim'||type==='throw'){
        this.relay(ws,{type,game:game.id,seq,p,...type==='throw'?cleanThrow(m):cleanAim(m)},lane)
-       if(type==='throw')Object.assign(lane.players[p],{bumpers:m.bumpers===true,granny:m.granny===true})
+       if(type==='throw')Object.assign(lane.players[p],{bumpers:m.bumpers===true,granny:m.granny===true,two:m.two===true})
      }else if(type==='result'){
        const roll={p,...cleanRoll(m)}
        // Only the latest roll needs its pins. Older ones count for the score.

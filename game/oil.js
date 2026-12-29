@@ -39,5 +39,5 @@ export function oiled({aim,spin,speed},{oil,frame,hook,swiped}){
  return {aim:tidy(aim*far+lean),spin:tidy(spin*far+hook*grip),speed:tidy(speed)}
 }
 // A throw as a short list, for the server to bowl again. See server/replay.js.
-export const proof=({offset,aim,spin,pace,snap,loft,whirl,granny,wobble,swiped})=>[offset,aim,spin,pace,snap,loft,whirl,+granny,wobble.aim,wobble.spin,wobble.speed,+swiped]
-export const unproof=([offset,aim,spin,pace,snap,loft,whirl,granny,a,b,c,swiped])=>({offset,aim,spin,pace,snap,loft,whirl,granny:!!granny,wobble:{aim:a,spin:b,speed:c},swiped:!!swiped})
+export const proof=({offset,aim,spin,pace,snap,loft,whirl,granny,two,wobble,swiped})=>[offset,aim,spin,pace,snap,loft,whirl,+granny,wobble.aim,wobble.spin,wobble.speed,+swiped,...two?[1]:[]]
+export const unproof=([offset,aim,spin,pace,snap,loft,whirl,granny,a,b,c,swiped,two])=>({offset,aim,spin,pace,snap,loft,whirl,granny:!!granny,two:!!two,wobble:{aim:a,spin:b,speed:c},swiped:!!swiped})

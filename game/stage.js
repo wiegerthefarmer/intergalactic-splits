@@ -140,7 +140,7 @@ function makeStage(){
        if(!drag&&!still){turn+=spin*dt;spin*=Math.exp(-2.5*dt);if(Math.abs(spin)<.05)turn+=(-.35-turn)*Math.min(1,dt*(dancing?4:.6))}
        f.group.rotation.y=turn
        ball.visible=!dancing
-       heldBall(f,hand,false,ball.position);heldTurn(f,hand,ball.quaternion)
+       heldBall(f,hand,ball.position);heldTurn(f,hand,ball.quaternion)
      }else if(mode==='crew'){
        const age=t-since-.8,turnTime=2*span,up=age>=0&&Math.floor(age/turnTime)%people.length===i
        act(f,up&&!still?f.look.move:'idle',up&&!still?age%turnTime:t+i*1.7,{seed:i});soften(f,dt)

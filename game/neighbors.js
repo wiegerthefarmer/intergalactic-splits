@@ -42,8 +42,8 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
    ballShade.material=shadow.material
    const cycle=10.7+index*.47,delay=[2,6,1,4.2,1.45,7,0,5,3.1,8.2,.6,5.6,9.1,2.7,6.8,4.6][index]
    const loose=handoff(),waiting=new T.Vector3(),turned=new T.Quaternion(),rollAxis=new T.Vector3(1,0,0)
-   // Some of the regulars roll it with two hands.
-   let two=false,hand=1
+   // Some of the regulars roll it from between the knees, and some swing it with both hands.
+   let granny=false,two=false,hand=1
    let last=-1,simulation,pins,aim,hitTime,rate,previous=-1
    let before=0
    // Someone playing on another device. They wait at the line until their next
@@ -52,7 +52,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
    const queue=[]
    // Puts someone on the lane, with their own look, hand and ball.
    function wear(p){
-     two=p.granny===true
+     granny=p.granny===true;two=p.two===true&&!granny
      if(live.skin!==p.skin){live.skin=p.skin;dressBall(projectile,p.skin,ball.material(p.skin))}
      if(sameLook(live.look,p.look)&&live.who===p.name)return
      live.look=p.look;live.who=p.name
@@ -115,19 +115,19 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
      }
      // Walk up and throw, watch the pins, walk back to the return for the ball,
      // then carry it to the start of the approach.
-     const length=two?1.5:live?1.6:2.4,home=.65+length,line=x-(two?0:hand*(guest?.reach??.31)),side=returnOf(lane)
+     const length=granny?1.5:live?1.6:2.4,home=.65+length,line=x-(granny?0:hand*(guest?.reach??.31)),side=returnOf(lane)
      const rackX=x+side*1.43,standX=rackX-side*(guest?standOff(guest):.8)
-     const p=two?clamp((phase-1.95)/1.05):clamp((phase-.8)/2.2),flying=phase>=3
+     const p=granny?clamp((phase-1.95)/1.05):clamp((phase-.8)/2.2),flying=phase>=3
      let at=home,across=line
      if(guest&&seen){
        const {group:body}=guest,finish=clamp((phase-3)/followTime)
        if(phase<6.3){
-         const done=two?smooth((phase-.5)/1.4):smooth((phase-.6)/2.4)
+         const done=granny?smooth((phase-.5)/1.4):smooth((phase-.6)/2.4)
          at=.65+length*(1-done);body.position.set(across,0,at);body.rotation.y=Math.PI
-         if(phase>.5&&phase<(two?1.9:0))strolls(guest,paces(guest,length,done,length/1.3),time,{seed:index,ball:true,hand})
-         else if(phase>(two?1.9:.6)&&phase<(two?4.3:4.95)){
-           if(two)underhand(guest,{p,finish,t:time,seed:index})
-           else deliver(guest,{p,finish,recover:smooth((phase-4.1)/.85),gone:length*done,length,t:time,seed:index,hand})
+         if(phase>.5&&phase<(granny?1.9:0))strolls(guest,paces(guest,length,done,length/1.3),time,{seed:index,ball:true,hand})
+         else if(phase>(granny?1.9:.6)&&phase<(granny?4.3:4.95)){
+           if(granny)underhand(guest,{p,finish,t:time,seed:index})
+           else deliver(guest,{p,finish,recover:smooth((phase-4.1)/.85),gone:length*done,length,t:time,seed:index,hand,two})
          }else{
            const down=pins.filter(p=>p.down).length,since=phase-hitTime-.5
            const how=live&&!live.shot?'':reaction({n:live?live.shot.mark?pins.length:live.shot.n:down,up:pins.length,full:10}),mood=how==='Win'?guest.look.move:how||'idle'
@@ -162,7 +162,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
        if(previous>=7.2&&previous<7.2+knock&&phase>=7.2+knock){spares.knock(lane+side*.5,time);if(!far)sfx('botClunk',lane)}
      }else if(!flying||fetching){
        if(guest&&seen){
-         heldBall(guest,hand,two&&phase>=1.9&&phase<3,projectile.position)
+         heldBall(guest,hand,projectile.position)
          if(phase>=8.2&&phase<9.25)projectile.position.lerp(guest.lifting,1-smooth((phase-9.05)/.2))
          heldTurn(guest,hand,projectile.quaternion)
          if(stroll){scene.worldToLocal(projectile.position);projectile.quaternion.premultiply(scene.getWorldQuaternion(turned).invert())}
@@ -241,7 +241,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
        if(live)return
        if(guest){scene.remove(guest.group);guest.dispose()}
        guest=figure(regular.look,{detail:far?.3:.55})
-       hand=1;two=index%4===2
+       hand=1;granny=index%4===2;two=index%4===1
        if(far)guest.mesh.layers.set(1)
        if(stroll){scene.add(guest.group);return}
        guest.fade(background,depth)

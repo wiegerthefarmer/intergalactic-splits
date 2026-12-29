@@ -22,7 +22,7 @@ function save(){
  for(const action of watchers)action()
 }
 // Skins travel by name.
-const pack=({name,hand,bumpers,granny,skin,look})=>({name,hand:hand===-1?-1:1,bumpers:!!bumpers,granny:!!granny,skin:skins[skin]?.name??skin??skins[0].name,look})
+const pack=({name,hand,bumpers,granny,two,skin,look})=>({name,hand:hand===-1?-1:1,bumpers:!!bumpers,granny:!!granny,two:!!two,skin:skins[skin]?.name??skin??skins[0].name,look})
 const unpack=c=>({...c,skin:Math.max(0,skins.findIndex(s=>s.name===c.skin)),look:cleanLook(c.look)??dealLook([])})
 export const bowlerFor=name=>({hand:1,bumpers:false,granny:false,skin:0,look:dealLook([]),...Object.fromEntries(Object.entries(savedBowler(name)??{}).filter(([,v])=>v!==null)),name})
 export const cardBowler=()=>state.card&&unpack(state.card)

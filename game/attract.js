@@ -26,7 +26,7 @@ const rounds=['Quarterfinal','Semifinal','Final']
 export function liveMatch(balls){
  const skins=shuffle(Array.from({length:balls},(_,i)=>i))
  const players=shuffle(cast).slice(0,2+Math.floor(Math.random()*3)).map(({name,look},i)=>({
-   name,look,skin:skins[i],hand:Math.random()<.2?-1:1,granny:Math.random()<.12,bumpers:false,
+   name,look,skin:skins[i],hand:Math.random()<.2?-1:1,...pick([{},{},{},{},{},{two:true},{two:true},{granny:true}]),bumpers:false,
    // How far off the pocket this bowler usually is, in lane units.
    miss:between(.06,.12),spin:between(22,58),pace:between(9.6,11.8)
  }))
@@ -52,17 +52,17 @@ export function liveMatch(balls){
 }
 // Where to stand and aim. A full rack gets a hook into the pocket, and a spare a
 // straighter ball at the front pin. `rack` is how many pins a full one has.
-export function lineUp(pins,{hand,granny,miss,spin,pace,ice},rack=10){
+export function lineUp(pins,{hand,granny,two,miss,spin,pace,ice},rack=10){
  const up=pins.filter(p=>!p.down),full=up.length===rack
  const front=up.reduce((a,b)=>b.z<a.z-.01||Math.abs(b.z-a.z)<=.01&&Math.abs(b.x)<Math.abs(a.x)?b:a)
  const beside=up.filter(p=>p!==front)
  // Clip the front pin on the side away from the others, to push it into them.
  const lean=full||!beside.length?0:Math.sign(beside.reduce((s,p)=>s+p.x-front.x,0))
  const hook=full?-hand*Math.round(spin):-hand*8
- const at=full?hand*.14:front.x-lean*.1,z=full?front.z-.3:front.z
+ const at=full?hand*(two?.155:.14):front.x-lean*.1,z=full?front.z-.3:front.z
  const offset=full?hand*between(.25,.42):-Math.sign(front.x)*between(.15,.4)
  const speed=granny?Math.min(15,pace*1.15):pace
- const drift=curve(z,{...plain,offset:0,aim:0,spin:hook,granny,pace:speed,ice})
+ const drift=curve(z,{...plain,offset:0,aim:0,spin:hook,granny,two,pace:speed,ice})
  return {offset,spin:hook,pace:speed,aim:Math.round((at+stray()*miss*(full?1:.8)-offset-drift)/(.011*z/14))}
 }
 const count=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten'][n]

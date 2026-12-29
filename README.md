@@ -4,7 +4,9 @@ A ten-frame bowling game for one to four players, or up to four teams online, re
 
 Each game starts by entering the players, with a look, ball, throwing hand, throw style and bumpers for each. Whoever leaves the name empty goes by a nickname, the same one every time. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
 
-Choose **Standard** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style on the start screen, and press **G** or tap the style under the lane to switch between rolls. The game remembers the last one each player used.
+Choose **Standard** for a one-handed throw, **2 hands** for a bigger hook or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style on the start screen, and press **G** or tap the style under the lane to switch before any ball, also between the first and the second of a frame. The game remembers the last one each player used.
+
+With **2 hands** both hands stay on the ball until the line. The same bend hooks about half as much again, and the ball spins harder, so the pins fly further. The price is that it strays half as much again from your line and hook, which shows on spares. Bowl the first ball with two hands and the spare with one if you like. It cannot be used in [ranked games](#ranked-seasons) yet.
 
 The Neon Lanes sign is bent out of glass tubes and hangs dark until you come in. The first tap or key switches it on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With reduced motion the signs light up without flickering.
 
@@ -28,7 +30,7 @@ The name of the shot shows while you drag:
 | Loft | Pull the ball well back first, then swipe up |
 | Spinner | Swipe an S |
 
-Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes the paths.
+Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes the paths, and lists the styles.
 
 A thumb turns around the corner of the phone, so a swipe that feels straight bends toward the throwing hand. On a touch screen a bend of that size counts as a straight ball. `tools/swipe-test.mjs` checks it.
 
@@ -47,9 +49,9 @@ Each drag does one of these, decided by its first movement. Every throw strays s
 
 With a keyboard, press **Enter** to play and again to start. Use **Tab** or **Shift + Tab** to navigate and **Enter** to select. On the lane, **← →** move the bowler. Press **Enter** to aim with those arrows, then **Enter** again to return to moving. **↑ ↓** adjust power in either step. Press **Space** to bowl or **Esc** to reset the shot. If a button or slider has focus, **Esc** returns control to the lane.
 
-Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and **X** for a spinner. **G** switches style, **B** toggles bumpers, **C** switches the black light on or off, **V** changes the view and **L** lets you look around using the arrows. **P** opens players or the room, **M** toggles sound, **H** opens help and **Home** returns to the main menu after confirmation.
+Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and **X** for a spinner. **G** goes through the three styles, **B** toggles bumpers, **C** switches the black light on or off, **V** changes the view and **L** lets you look around using the arrows. **P** opens players or the room, **M** toggles sound, **H** opens help and **Home** returns to the main menu after confirmation.
 
-With a game controller, push the left stick sideways to move, then press **A** and use the same stick for the angle (left and right) and the power (up and down). **A** or **B** goes back to moving. Pull the right stick back and flick it forward to throw. It reads curves the way a swipe does, and the power stays as you set it. The bumpers add hook, the left trigger adds loft and the right trigger makes a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
+With a game controller, push the left stick sideways to move, then press **A** and use the same stick for the angle (left and right) and the power (up and down). **A** or **B** goes back to moving. Pull the right stick back and flick it forward to throw. It reads curves the way a swipe does, and the power stays as you set it. The bumpers add hook, the left trigger adds loft and the right trigger makes a spinner. **X** toggles the lane bumpers, **Y** goes through the three styles and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
 
 ## Bots
 
@@ -73,11 +75,12 @@ A stop is an entry in `game/tour.js`: the alley, the champion, what is different
 
 ## Lessons with a pro
 
-Choose **Lessons with a pro** on the title screen for a training lane with Rollanda, who bowls for a living. She has 21 short lessons:
+Choose **Lessons with a pro** on the title screen for a training lane with Rollanda, who bowls for a living. She has 24 short lessons:
 
 | Chapter | Lessons |
 | --- | --- |
 | Throws | Straight ball, hook, late hook, curve, backup ball, loft, spinner and granny |
+| Two hands | Two-handed hook, a spare with two hands (2-4-5), and changing hands between two balls to pick off the 10 |
 | Spares | Ten pin, seven pin, the sleeper (2-8), the right rail (3-6-10), the bucket (2-4-5-8) and the washout (1-2-10) |
 | Splits | Baby 3-10, baby 2-7, 5-7, 5-10, 6-7-10, the Big Four (4-6-7-10) and the 7-10 |
 
@@ -194,6 +197,8 @@ There is nothing to sign up for. Every finished Classic game on [Pro lanes](#coa
 
 A ranked game sends its throws along with the scorecard. The server bowls the games at the top again through the same pin physics, one at a time, and takes a score out of the season if the pins do not fall the way the card says. Nobody gets a prize before that is done. The throws are deleted once the season is closed. This is in `server/replay.js`.
 
+Throws with **2 hands** are left out of ranked games until enough real games show that they are fair, so the button is dimmed there. The server can already bowl them again. `holds` in `game/game.js` decides which styles a game allows.
+
 The rewards screen shows the bowler's rank, rating and place after each game. A game finished without a connection counts for the month it was bowled in if it arrives within two days of the end. Resetting a bowling card, linking a device and switching sharing off treat the seasons like the other scores.
 
 ### Costume of the month
@@ -225,7 +230,7 @@ Open **TV mode · Phone controllers** on the TV or computer. Scan its QR code on
 
 Swipe up to throw, swipe faster for power, or curve your swipe to hook. Tap the sliders for manual adjustments. Vibration on release and pin contact depends on browser support.
 
-On TV, the camera shows the bowler in third person for both Standard and Granny throws. While nobody is moving the shot it cuts to the bowler’s face, a low side angle, the whole alley and the bench, where the others take turns showing off. Once the ball is away it cuts between a tracking shot, the rail, a crane, the far end of the lane and close views of the pins, in a different order from roll to roll, with the bowler leaning and reacting in a corner picture. The shots are picked in `game/director.js`. After a strike or spare the bowler does their victory move in the corner picture, through the replay. A good throw, a miss and a gutter ball each get a reaction there too, with the people on the bench behind them joining in. Before each roll the bowler collects the ball from the return, and a player whose turn is over walks back to the bench. These walks are in `game/errand.js`. TVs without WebGL 2 show the player on a simpler stage. With reduced motion, the TV shows the same people and replays from cameras that hold still.
+On TV, the camera shows the bowler in third person for every style of throw. While nobody is moving the shot it cuts to the bowler’s face, a low side angle, the whole alley and the bench, where the others take turns showing off. Once the ball is away it cuts between a tracking shot, the rail, a crane, the far end of the lane and close views of the pins, in a different order from roll to roll, with the bowler leaning and reacting in a corner picture. The shots are picked in `game/director.js`. After a strike or spare the bowler does their victory move in the corner picture, through the replay. A good throw, a miss and a gutter ball each get a reaction there too, with the people on the bench behind them joining in. Before each roll the bowler collects the ball from the return, and a player whose turn is over walks back to the bench. These walks are in `game/errand.js`. TVs without WebGL 2 show the player on a simpler stage. With reduced motion, the TV shows the same people and replays from cameras that hold still.
 
 ## Live event
 
