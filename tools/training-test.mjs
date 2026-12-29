@@ -2,7 +2,7 @@
 // the steps gets there for every way of playing, and that she judges a ball fairly.
 // Run with: node tools/training-test.mjs
 import assert from 'node:assert/strict'
-import {chapters,drills,ways,look,needed,ownRack,standing,setPins,proShot,shapeOf,stands,points,steps,judge,tell,findLine} from '../game/training.js'
+import {chapters,drills,ways,look,needed,ownRack,standing,setPins,proShot,shapeOf,stands,points,settled,steps,judge,tell,findLine} from '../game/training.js'
 import {curve,readSwipe,shotName,plain,slowest,fastest} from '../game/shots.js'
 import {bowlQuietly} from '../game/unseen.js'
 import {isSplit} from '../game/physics.js'
@@ -27,7 +27,7 @@ for(const hand of [1,-1])for(const drill of drills){
    if(drill.name!=='Granny'&&drill.name!=='Loft')assert.equal(shotName(want,hand),drill.name)
    // The shape on the screen, drawn by a finger or a mouse, is that throw.
    for(const thumb of [hand,0]){const read=readSwipe(shapeOf(drill,hand),thumb);assert(bowl(drill,{...want,...read},hand,thumb?'touch':'mouse').good,drill.name)}
- }else for(const pace of [8,9.75,12,14])assert(bowl(drill,{...want,pace},hand).good,drill.name+' at '+pace)
+ }else for(const pace of [drill.thin?9:8,9.75,12,15])assert(bowl(drill,{...want,pace},hand).good,drill.name+' at '+pace)
 }
 // Splits are splits, and spares are not.
 for(const {name,drills} of chapters)if(name!=='Throws')for(const d of drills)assert.equal(isSplit(setPins(d),10),name==='Splits',d.name)
@@ -41,6 +41,7 @@ function follow(drill,way,hand){
    const list=steps(drill,way,now,hand),at=list.find(s=>!s.done);clean(at.text);seen.add(at.id)
    assert(way!=='keys'||at.keys?.length);assert(way!=='pad'||at.stick||at.keys)
    if(at.id==='throw'){
+     if(!drill.like)Object.assign(now,settled(now,want))
      if(way!=='keys'){const {spin,snap,whirl}=readSwipe(shapeOf(drill,hand),way==='touch'?hand:0);Object.assign(now,{spin,snap,whirl,loft:want.loft});if(at.hold==='Right trigger')now.whirl=1}
      return {...bowl(drill,now,hand,way),seen}
    }
@@ -73,8 +74,15 @@ assert(!bowl(ten,{...line,aim:0},1).good);assert(bowl(named('The 7-10'),{...line
 for(const hand of [1,-1])for(const drill of drills)for(const {id} of ways)for(const [offset,aim,spin,extra] of [[0,0,0],[.6,-90,60],[-.6,90,-60],[0,100,0],[.2,0,-40,{snap:1}],[0,0,0,{whirl:1}],[0,0,50,{loft:1}],[0,0,0,{granny:true}]])
  clean(judge(drill,{...flat,offset,aim,spin,...extra,end:offset+aim*.011},{down:[],gutter:Math.abs(offset+aim*.011)>1},id,hand).say)
 
+// The 6-7-10 takes all three pins, and a miss says whether it was the pace or the line.
+const wide=named('The 6-7-10'),brush=proShot(wide)
+assert.deepEqual(bowl(wide,brush,1).down.sort(),[10,6,7].sort());assert.equal(wide.enough,3)
+assert.match(bowl(wide,{...brush,pace:7},1).say,/too soft/)
+assert.deepEqual(settled({offset:.7,aim:0},brush),{offset:brush.offset,aim:brush.aim},'standing in the ring is enough for a finger')
+assert.match(bowl(wide,{...brush,aim:brush.aim-5},1).say,/too full.*right/);assert.match(bowl(wide,{...brush,aim:brush.aim+5},1).say,/past the 6.*left/)
+
 // Pins of your own: she finds a line that works, or says how many she can get.
-for(const pins of [[1],[2,4,10],[3,9,10],[1,2,3,4,5,6,7,8,9,10]]){
+for(const pins of [[1],[2,4,10],[3,9,10],[6,7,10],[4,7,10],[6,7],[1,2,3,4,5,6,7,8,9,10]]){
  const own=ownRack(pins),found=run(findLine(pins));Object.assign(own,{line:found.line,enough:Math.max(1,found.n)})
  const r=bowl(own,proShot(own),1);assert(r.good&&r.down.length>=found.n,pins+': '+r.say);assert(found.n>=(pins.length>3?7:pins.length),pins+' gets '+found.n)
 }

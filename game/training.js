@@ -13,10 +13,17 @@ export const ways=[{id:'touch',name:'Finger'},{id:'mouse',name:'Mouse'},{id:'key
 
 // A throw is one of the lessons on the How to play page. The pro has the bowler in the
 // right spot already, so it is all about the shape. A pin lesson has a `line` instead:
-// where to stand and the angle, for a straight ball. `enough` is for layouts that nobody
-// clears on purpose. {in} is the side of the other hand and {out} that of the bowling hand.
+// where to stand and the angle, for a straight ball, and how hard if it matters. `enough`
+// is for layouts that nobody clears on purpose. `thin` is for a pin that has to slide
+// across the lane: what she says after a ball that is too soft, too full on that pin or
+// past it. {in} is the side of the other hand and {out} that of the bowling hand.
 const thrown=(name,says,after,mouse,extra)=>{const like={...lessons.find(l=>l.name===name),...extra};return {id:name,name,like,pins:like.pins,says,after,mouse,does:like.does}}
-const rack=(name,pins,line,says,after,enough=pins.length)=>({id:pins.join('-'),name,pins,line,says,after,enough})
+const rack=(name,pins,line,says,after,{enough=pins.length,thin}={})=>({id:pins.join('-'),name,pins,line,says,after,enough,thin})
+const brush={
+ soft:'Right line, but too soft. Throw it harder and the 6 slides all the way across.',
+ full:'You hit the 6 too full, so it went back and not across. Move your line a hair to the right.',
+ past:'You slid past the 6. Move your line a hair to the left.'
+}
 export const chapters=[
  {name:'Throws',about:'The shape of your throw makes the shot.',drills:[
    thrown('Straight ball','A straight ball goes where you point it. It’s your tool for picking off pins.','See? No tricks. It goes where you point it.','Click the ball, then flick straight up.'),
@@ -41,9 +48,9 @@ export const chapters=[
    rack('Baby 2-7',[2,7],[.26,-66],'The other baby split. Same gap, same ball, this time from the right.','It just fits on this side too.'),
    rack('The 5-7',[5,7],[.26,0],'Clip the 5 on its right side, and it slides across into the 7.','The thinner you hit the 5, the more it goes sideways.'),
    rack('The 5-10',[5,10],[-.26,0],'Clip the 5 on its left this time, and it slides over to the 10.','The 5 did the work. You only showed it the way.'),
-   rack('The 6-7-10',[6,7,10],[.6,17],'Take the 6 and 10 together. If the 6 slides over to the 7, I’ll buy you a lemonade.','Two for sure, and a chance of all three.',2),
-   rack('The Big Four',[4,6,7,10],[0,62],'Two on each side. Don’t be a hero. Pick one side and take both.','Two pins more on the card. That’s good bowling.',2),
-   rack('The 7-10',[7,10],[-.3,87],'The hardest leave in bowling. A pro takes one of them, and smiles.','One is a win here. Trust me.',1)
+   rack('The 6-7-10',[6,7,10],[.75,8,12],'Throw it hard down the right edge. Brush the 6 and it slides all the way over to the 7.','Thin on the 6, and the ball went on to the 10.',{thin:brush}),
+   rack('The Big Four',[4,6,7,10],[.75,8,12],'Two on each side, and nobody gets all four. Brush the 6 again and take three.','The 6 took one from the other side. Three of four is good bowling.',{enough:3,thin:brush}),
+   rack('The 7-10',[7,10],[-.3,87],'The hardest leave in bowling. A pro takes one of them, and smiles.','One is a win here. Trust me.',{enough:1})
  ]}
 ]
 export const drills=chapters.flatMap(c=>c.drills)
@@ -68,6 +75,13 @@ const across=s=>s.offset+s.aim*.011*row/14
 // Whether somebody stands where the pro would, and whether their line ends there too.
 export const stands=(now,want)=>Math.abs(now.offset-want.offset)<.05
 export const points=(now,want)=>Math.abs(across(now)-across(want))<.032
+// Close to the gold line is good enough: the spot first, and the angle once that is right.
+// This takes in everything that `stands` and `points` call right, and a brush along the
+// edge, which is too small an angle to set with a finger.
+export function settled(now,want){
+ const offset=Math.abs(now.offset-want.offset)<.09?want.offset:now.offset
+ return {offset,aim:offset===want.offset&&Math.abs(now.aim-want.aim)<8.5?want.aim:now.aim}
+}
 const sides=hand=>hand>0?['left','right']:['right','left']
 export function tell(text,hand=1){const [inward,outward]=sides(hand);return text.replaceAll('{in}',inward).replaceAll('{out}',outward)}
 
@@ -103,8 +117,8 @@ export function steps(drill,way,now,hand=1){
    add('throw',false,'Throw',{keys:['Space']})
  }else if(pad){
    const hold=loft?'Left trigger':want.whirl?'Right trigger':''
-   add('throw',false,'Pull the right stick back, then flick it '+(want.whirl||!hooked?'straight forward':want.snap>0?'forward and finish '+inward:want.snap<0?inward+' early, then straight':'forward, bending '+side(want.spin)),{hold,stick:['Right stick',0,1]})
- }else add('throw',false,tell(way==='mouse'?drill.mouse??'Click the ball, then flick straight up.':drill.does?.[0]??'Swipe straight up.',hand))
+   add('throw',false,'Pull the right stick back, then flick it '+(drill.thin?'hard and straight forward':want.whirl||!hooked?'straight forward':want.snap>0?'forward and finish '+inward:want.snap<0?inward+' early, then straight':'forward, bending '+side(want.spin)),{hold,stick:['Right stick',0,1]})
+ }else add('throw',false,tell(way==='mouse'?drill.mouse??'Click the ball, then flick straight up'+(drill.thin?', and fast.':'.'):drill.does?.[0]??'Swipe straight up'+(drill.thin?', and fast.':'.'),hand))
  return list
 }
 
@@ -116,10 +130,12 @@ export function judge(drill,ball,{down,gutter},way,hand=1){
  const swipe=way==='touch'?'Swipe':'Flick',pick=list=>list[Math.floor(Math.random()*list.length)]
  const x=ball.x??curve(row,ball),far=x-curve(row,want),boards=Math.round(Math.abs(far)/(2/39)),side=far<0?'left':'right',other=far<0?'right':'left'
  if(!drill.like){
-   if(down.length>=drill.enough)return {good:true,all,say:all?up.length===1?pick(['Got it. Clean as a whistle.','That’s the one. Lovely.','One pin, one ball. Perfect.']):pick(['All of them! That’s how it’s done.','Clean lane. I’d sign that one.','Every last pin. Beautiful.']):drill.enough===1?'That’s one. On this leave, that’s a win.':'That’s the pair. Exactly what we wanted.'}
+   if(down.length>=drill.enough)return {good:true,all,say:all?up.length===1?pick(['Got it. Clean as a whistle.','That’s the one. Lovely.','One pin, one ball. Perfect.']):pick(['All of them! That’s how it’s done.','Clean lane. I’d sign that one.','Every last pin. Beautiful.']):down.length===1?'That’s one. On this leave, that’s a win.':down.length===2?'That’s the pair. Exactly what we wanted.':down.length+' of '+up.length+'. Exactly what we wanted.'}
    if(gutter)return {say:'Gutter. You went too far '+(ball.end<0?'left':'right')+'. Aim a little more to the '+(ball.end<0?'right':'left')+'.'}
    if(Math.abs(ball.spin)>=20&&boards>=2)return {say:'That one hooked '+boards+' boards off my line. Keep it straight for these.'}
    if(!drill.own&&boards>=2)return {say:'You were '+boards+' boards too far '+side+'. Move your line a touch '+other+'.'}
+   if(drill.thin&&Math.abs(ball.spin)>=8)return {say:'That one bent a little. Keep it dead straight for this split.'}
+   if(drill.thin)return {say:drill.thin[Math.abs(far)<.005?'soft':far<0?'full':'past']}
    const left=up.filter(n=>!down.includes(n))
    return {say:(down.length?'So close. The '+left.join(' and the ')+' stayed up. ':'Just past it. ')+(drill.own?pick(['Try a hair to one side.','Move your line a touch.']):'Get right on the gold line and send it again.')}
  }
@@ -151,22 +167,29 @@ export function judge(drill,ball,{down,gutter},way,hand=1){
 }
 
 // The pro looks for a line on pins without a lesson: from three places at every edge of
-// every pin, or of the front three in a big rack. She tries a slow and a fast ball,
-// because the line has to work for both, and does it a slice at a time so a phone stays
-// awake. `n` is how many pins she can count on.
+// every pin, or of the front three in a big rack. If that leaves some, she tries to brush
+// each pin so that it slides across to the others, which takes a harder ball: `hard`. She
+// throws two paces, because the line has to work for both, and a slice at a time so a
+// phone stays awake. `n` is how many pins she can count on.
 export function* findLine(pins){
- const at=setPins({pins}),goals=[...new Set((pins.length>5?at.slice(0,3):at).flatMap(p=>[0,-.1,.1,-.18,.18].map(d=>Math.round((p.x+d)*100)/100)))].filter(x=>Math.abs(x)<.78)
+ const at=setPins({pins}),tries=[]
+ const goals=[...new Set((pins.length>5?at.slice(0,3):at).flatMap(p=>[0,-.1,.1,-.18,.18].map(d=>Math.round((p.x+d)*100)/100)))].filter(x=>Math.abs(x)<.78)
+ for(const x of goals)for(const from of [-Math.sign(x)*.3,Math.sign(x)*.3,0])tries.push([from,x,[9,12]])
+ if(pins.length<=5)for(const p of at)for(const side of [-1,1]){
+   const x=p.x+side*.26
+   if(Math.abs(x)<.93&&at.some(o=>(p.x-o.x)*side>0))tries.push([Math.max(-.75,Math.min(.75,Math.round((x-side*.09)*100)/100)),x,[10,13]])
+ }
  let best={n:0,sum:0}
- for(const x of goals)for(const from of [-Math.sign(x)*.3,Math.sign(x)*.3,0]){
+ for(const [from,x,paces] of tries){
    const aim=Math.round((x-from)/.011);if(Math.abs(aim)>100)continue
    const fell=[]
-   for(const pace of [9,12]){
+   for(const pace of paces){
      const ball=bowlQuietly(at.map(p=>({...p})),{offset:from,aim,spin:0,pace},{wobble:{aim:0,spin:0,speed:1}})
      let r;while(!(r=ball.next()).done)yield
      fell.push(r.value.n)
    }
    const sum=fell[0]+fell[1]
-   if(sum>best.sum)best={n:Math.min(...fell)||1,sum,line:[from,aim,fell[0]<fell[1]?12:9]}
+   if(sum>best.sum)best={n:Math.min(...fell)||1,sum,line:[from,aim,fell[0]<fell[1]?12:paces[0]],hard:paces[0]>9}
    if(sum===2*pins.length)break
  }
  return best
