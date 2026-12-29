@@ -266,7 +266,8 @@ let resetPhase=-1,clearing=false,order=[0,1,2,3]
 // Someone who sees through the bowler's eyes picks the ball up from the return while the
 // pins are set, once they have seen what fell.
 let fetching=false
-const fetchTime=3.1,cutAway=.06
+// In seconds: with their own hands, and as seen from the bench.
+const fetchTime=()=>person?3.1:2.66,cutAway=.06
 // Ends the fetching at once.
 let hasten=null
 const look={active:false,yaw:0,pitch:0,blend:0}
@@ -443,7 +444,7 @@ function onAir(){
  }
  return tv
 }
-const sinceCut=()=>(resetPhase-cutAway)*fetchTime
+const sinceCut=()=>(resetPhase-cutAway)*fetchTime()
 function draw(){
  const tv=onAir()
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
@@ -800,7 +801,7 @@ function settle(start){
    // Start the TV shot clock on its first rendered frame. A slow GPU
    // may still have been presenting the pin impact when the result arrived.
    if(tv&&prev<0)start=now
-   const whole=530+(goes?fetchTime*1000:2140)
+   const whole=530+(goes?fetchTime()*1000:2140)
    if(goes&&prev<0)hasten=()=>{hasten=null;start=performance.now()-whole}
    resetPhase=Math.max(0,1-(whole-now+start)/(whole-530))
    // Nothing is heard of what a tap skips.
@@ -824,7 +825,6 @@ function settle(start){
    if(!ended&&view&&!errand&&!fetching)cue(.82,'clunk')
    draw()
    if(resetPhase<1){soon(reset);return}
-   const fetched=fetching&&!skipped
    resetPhase=-1;moment=hasten=null;fetching=false
    document.body.classList.remove('acting');$('#result').textContent=''
    // Someone may have quit while the pins were being set.
@@ -836,7 +836,7 @@ function settle(start){
    applyRails()
    setStyle(players[current].granny??false)
    if(!away())leaveLook()
-   if(view&&!look.active&&!fetched)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
+   if(view&&!look.active)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    update()
    if(caughtUp()){handOver();return}
    if(next&&players.filter(p=>!out(p)).length>1)greet()

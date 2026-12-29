@@ -371,11 +371,11 @@ export function alley(canvas,context){
    animate({title,bumpers,returnTime,sfx,order,shift,fetched:moment?.errand?moment.t:fetch===undefined?undefined:fetch+knocks-.65,back:moment?.errand==='Leave',looking:look.active&&!shot?.around&&!moment,wide:tier<2&&(look.active||!!shot&&!shot.inset&&!shot.own)})
    const filming=shot&&crew[current]?shot:null
    // Everyone lines up in the same view. In first person the bowler takes the ball in
-   // their hands as they set off. Whoever fetches it with their own hands, which
-   // `fetch` times, puts it back on its spot.
+   // their hands as they set off. They also see it that way while they fetch it, which
+   // `fetch` times. Then the picture cuts to lining up.
    const first=(person===0&&busy||fetch!==undefined)&&!!worn&&!title&&!replay&&!moment&&!filming
    const q=replay?1:fetch!==undefined?0:Math.min(1,follow/.52),gone=Math.sqrt(q),lifting=.2
-   const eyes=!first?0:fetch!==undefined?1-smooth((fetch-2.2)/.68):still?1:smooth(gone/lifting)
+   const eyes=!first?0:fetch!==undefined||still?1:smooth(gone/lifting)
    const stroke=first?Math.max(0,(gone-lifting)/(1-lifting)):gone,step=smooth(stroke),open=fetch!==undefined?0:Math.max(0,(follow-.52)/.48)
    const skinId=replay?.skin??order[0]
    dressBall(ball.children[0],skinId,material(skinId))
@@ -421,11 +421,10 @@ export function alley(canvas,context){
      cam.fov=mix(cam.fov,tall?66:55,near)
      if(fetch!==undefined){
        // At the return: look down at the ball that comes out, then take it back to the lane.
-       const back=smooth((fetch-1.2)/1.05),away=1-eyes
+       const back=smooth((fetch-1.2)/1.05)
        cam.position.set(.55,2.1,5.35);cam.lookAt(1.33,.72,4.1)
        cam.position.lerp(v(0,2.15,3.5),back);cam.position.y+=.03*Math.sin(back*Math.PI*3)*Math.sin(back*Math.PI)
-       cam.position.lerp(v(0,granny?1.84:2.64,start),away)
-       cam.rotation.set(mix(mix(cam.rotation.x,-.2,back),granny?-.187:-.246,away),mix(cam.rotation.y,0,back),0);cam.fov=mix(tall?66:55,tall?62:51,away)
+       cam.rotation.set(mix(cam.rotation.x,-.2,back),mix(cam.rotation.y,0,back),0);cam.fov=tall?66:55
      }
      cam.updateProjectionMatrix()
    }
@@ -510,7 +509,7 @@ export function alley(canvas,context){
    const t=body?.z??z
    const pos=v(body?.x??(gutter?ditch:path(z)),body?.y??(gutter?.08:.185+height),-distance(t))
    // Rest on the approach while aiming. Then an arm lifts it, swings and lets go at the line.
-   const rest=v(fetch===undefined?offset:0,.185,granny?.74:.64),ahead=Math.max(1.14,.72/aspect),wide=Math.min(.33,aspect*.38)
+   const rest=v(offset,.185,granny?.74:.64),ahead=Math.max(1.14,.72/aspect),wide=Math.min(.33,aspect*.38)
    ball.position.copy(rest);palms.copy(rest)
    if(q>=1)ball.position.copy(pos)
    else if(first&&!look.active){
@@ -527,9 +526,8 @@ export function alley(canvas,context){
        const land=Math.max(0,(stroke-.72)/.28)
        ball.position.lerp(pos,land*land*(3-2*land))
      }
-     // It comes up from its spot. Put back, it is soon on the floor and rolls the rest.
+     // It comes up from its spot.
      palms.copy(ball.position);ball.position.lerp(rest,1-eyes)
-     if(fetch!==undefined)ball.position.y=mix(palms.y,rest.y,smooth((1-eyes)/.55))
    }else if(!look.active&&q>0){
      const lift=smooth((stroke-.06)/.29),forward=smooth((stroke-.32)/.22),back=smooth((stroke-.5)/.26),land=Math.max(0,(stroke-.76)/.24)
      const grip=v(granny?0:hand*(wide+.13*back),-.13-.1*forward-(granny?.29:.43)*back-.055*wind,-ahead-.34*forward+.59*back)
