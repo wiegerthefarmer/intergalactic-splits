@@ -76,6 +76,6 @@ export function visitors(scene,claw){
      elbowR.rotation.x=-.74
      head.rotation.x=-.18+down*.33
    }
-   claw.step(dt,[-.5+.88*drift,2.52-.98*down,.36-.54*drift,grip,stick])
+   claw.step(dt,[-.5+.88*drift,2.5-.62*down,.36-.54*drift,grip,stick])
  }
 }

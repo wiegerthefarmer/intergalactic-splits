@@ -55,9 +55,9 @@ Choose **Walk around the alley** on the title screen. Tap the floor to walk and 
 
 Behind the lanes is one open hall. The arcade is on the left, the boards and the pro shop are along the back, and the jukebox, the dance floor and the snack bar are on the right. Order at the snack bar and your bowler carries the snack around. **Take a bite** or **Take a sip**, **E**, or **X** on a controller eats it, and four of them finish it. `game/lounge.js` makes the floors, seats and ceiling of the hall for each alley, and `game/wings.js` the arcade, the jukebox and the snack bar. The snacks and the hand that holds them are in `game/snacks.js`.
 
-Local bots bowl on the sixteen side lanes while you walk around. Other visitors check the boards, try on outfits and use the claw machine. The claw demonstration leaves your stars and the prize pile untouched.
+Local bots bowl on the sixteen side lanes while you walk around. Other visitors check the boards, try on outfits and use the claw machine. The claw demonstration leaves your goes and the prize pile untouched.
 
-The claw machine is a game of aim. A prize caught near its middle always holds, and one caught by the edge may slip. There are eight kinds to collect, kept with the bowler's stats. The lobby is the same room that sits behind the lanes while you bowl: `game/lobby.js` builds the walls and furniture for both, and walking around in it is in `game/hall.js`. The machine is in `game/claw.js`.
+The claw machine gives away things from the pro shop that the bowler does not have yet. A bowler starts with three free goes and gets one more every day and one for each finished game, with room for five. Each device counts its own. The claw hangs on a cable and swings, so let it settle before you drop it. The line at the top names what the ring is on. A green ring means the capsule will hold, and one caught by the edge may slip. Gold capsules hold the dearest things and need the best aim. Once there is little left to win, some capsules hold two stars. **Wear it now** puts a prize on straight away. Move with the arrow keys, WASD, the buttons or a stick, and drop with **Space**, **Enter** or **A**. The lobby is the same room that sits behind the lanes while you bowl: `game/lobby.js` builds the walls and furniture for both, and walking around in it is in `game/hall.js`. The machine and its pile of capsules are in `game/claw.js`, and the goes are counted in `game/progress.js`.
 
 ## Arcade
 
@@ -102,13 +102,13 @@ Names that strangers see go through `game/names.js`. A rude one shows as a nickn
 
 ## Unlocks
 
-Every character is open from the start, with a basic set of clothes, colors and balls. Another 48 outfits, hats, patterns, moves, shoes and balls are for sale in the pro shop, and stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two and each new kind of claw machine prize one. Things of one kind cost about the same, from 2 stars for turquoise shoes to 9 for the space suit, and each has a one in six chance of being on sale on any day. A claw machine game costs a star. Tapping something with a price tries it on. Anyone who played before unlocks keeps what they were wearing. Prices and sales are in `game/unlocks.js`.
+Every character is open from the start, with a basic set of clothes, colors and balls. Another 48 outfits, hats, patterns, moves, shoes and balls are for sale in the pro shop, and stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two. Things of one kind cost about the same, from 2 stars for turquoise shoes to 9 for the space suit, and each has a one in six chance of being on sale on any day. The [claw machine](#walk-around-the-alley) gives the same things away for nothing. Tapping something with a price tries it on. Anyone who played before unlocks keeps what they were wearing. Prices and sales are in `game/unlocks.js`.
 
 ## Resetting your bowling card
 
 To start over, open **Friends** and choose **Reset my progress** below **Link a device**. The button shows only on a card that owns its name, and you must be online. Type the bowler's exact name to confirm. Cancel or type anything else and nothing changes. A reset cannot be undone.
 
-- **Cleared:** scores, achievements, daily progress, stars, purchases, claw machine prizes, the bowler's look and ball, the unfinished solo game and the card's scores on the online leaderboard.
+- **Cleared:** scores, achievements, daily progress, stars, purchases, claw machine prizes and goes, the bowler's look and ball, the unfinished solo game and the card's scores on the online leaderboard.
 - **Kept:** the card and its name, friends, shared games and the other bowlers on the device.
 
 Linked devices reset the next time they are online with the game open. Let each one catch up before playing on it, because games it finished before the reset no longer count.
@@ -245,6 +245,8 @@ node --experimental-sqlite tools/reset-test.mjs
 node tools/league-test.mjs
 # Bots, the coach's green line and the name filter
 node tools/bots-test.mjs
+# The claw machine's free goes and prizes
+node tools/claw-test.mjs
 ```
 
 Commit the regenerated `index.html` and `version.txt` alongside the source changes. The online title screen checks for a newer build on launch and when the window regains focus. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.

@@ -7,7 +7,7 @@ export const announcements=[
  'pa/courtesy','pa/welcome','pa/wings','pa/pretzel','pa/rings','pa/popcorn','pa/slush','pa/donuts','pa/mustard',
  'pa/strawberry','pa/salad','pa/sticks','pa/lights','pa/hat','pa/towel','pa/yelling','pa/spray','pa/feet',
  'pa/running','pa/reset','pa/foul','pa/hands','pa/arrows','pa/curve','pa/patience','pa/corner','pa/bumpers',
- 'pa/granny','pa/arcade','pa/scores','pa/daily','pa/cosmic','pa/propeller','pa/sale','pa/dances','pa/duck',
- 'pa/crown','pa/league','pa/first','pa/split','pa/anniversary','pa/grandpa','pa/oiled','pa/thermostat',
+ 'pa/granny','pa/arcade','pa/scores','pa/daily','pa/cosmic','pa/propeller','pa/sale','pa/dances',
+ 'pa/league','pa/first','pa/split','pa/anniversary','pa/grandpa','pa/oiled','pa/thermostat',
  'pa/cups','pa/knock','pa/name','pa/shirts','pa/lookgood','pa/gutter','pa/highfive','pa/towels'
 ]

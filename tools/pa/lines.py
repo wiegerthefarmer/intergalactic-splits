@@ -34,8 +34,6 @@ LINES={
  'propeller':'The pro shop has hats. One of them has a propeller.',
  'sale':'Something in the pro shop is on sale today. Probably.',
  'dances':'Victory dances are encouraged. Do the splits at your own risk.',
- 'duck':'The rubber duck in the claw machine is still undefeated.',
- 'crown':'The claw machine has a bear, a crown and an alien. Choose wisely.',
  'league':'League night is coming up. Captains, count your bowlers.',
  'first':'A big hand for lane thirteen. That was their first strike ever!',
  'split':'Lane eight just picked up the seven ten split. Nobody saw it.',

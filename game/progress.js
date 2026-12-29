@@ -1,5 +1,5 @@
 import {modes,scores} from './modes.js'
-import {starsOf,balance,unlocked,priceOf,clawCost,openedBefore,countOpen,total as allUnlocks,starRules} from './unlocks.js'
+import {starsOf,balance,unlocked,priceOf,openedBefore,countOpen,total as allUnlocks,starRules} from './unlocks.js'
 import {submit,standings,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
@@ -128,7 +128,7 @@ export function clearRecord(name,generation){
  }
  data.profiles=data.profiles.filter(p=>!same(p))
  data.profiles.push({name,...freshShare(generation)})
- data.recent=data.recent.filter(p=>!same(p))
+ data.recent=data.recent.filter(p=>!same(p));if(data.goes)delete data.goes[normalize(name)]
  if(data.shots)data.shots=data.shots.filter(r=>!ids.has(r.id))
  save(data)
  if(temporary)throw Error('Cannot persist reset')
@@ -136,7 +136,8 @@ export function clearRecord(name,generation){
 export function renameProgress(from,to){
  const data=read(),p=find(data,from)
  if(!p||normalize(from)!==normalize(to)&&find(data,to))return
- p.name=to;save(data)
+ p.name=to;const goes=data.goes?.[normalize(from)];if(goes){delete data.goes[normalize(from)];data.goes[normalize(to)]=goes}
+ save(data)
 }
 // `railed` games had the bumpers up. They count here, but not on the leaderboard.
 export function record(id,name,frames,mode,special=[],railed=false,day=today()){
@@ -173,6 +174,7 @@ export function record(id,name,frames,mode,special=[],railed=false,day=today()){
      player.days++;row.daily=true;award('daily')
    }
  }
+ const goes=goesOf(data,name);goes.n=Math.min(mostGoes,goes.n+1)
  data.recent.unshift(row)
  const now=progressOf(name,data)
  row.stars=starsOf(now)-starsOf(before);row.purse=balance(now)
@@ -276,7 +278,6 @@ function spend(name,price,id){
  return true
 }
 export const buy=(name,id)=>!unlocked(progressOf(name))(id)&&spend(name,priceOf(id).price,id)
-export const payClaw=name=>spend(name,clawCost)
 // Once per device: nobody loses what had opened before stars could be spent.
 export function keepOpened(){
  try{
@@ -288,13 +289,27 @@ export function keepOpened(){
    localStorage.setItem('neon-lanes.stars','shop')
  }catch{}
 }
-// Claw machine prizes are kept with the bowler's other records.
-export const prizesOf=name=>progressOf(name).prizes
-export function addPrize(name,prize){
+// The claw machine is free. A bowler starts with three goes and gets one more every
+// day and one for each finished game, with room for five. They are counted on each device.
+const mostGoes=5
+function goesOf(data,name){
+ const saved=(data.goes??={})[normalize(name)],now=today()
+ const n=saved?Math.min(mostGoes,saved.n+Math.max(0,now-saved.day)):3
+ return data.goes[normalize(name)]={n,day:Math.max(now,saved?.day??0)}
+}
+export const clawGoes=name=>goesOf(read(),name).n
+export function takeGo(name){
+ const data=read(),goes=goesOf(data,name)
+ if(!goes.n)return false
+ goes.n--;save(data)
+ return true
+}
+// Something from the pro shop, or stars, which are kept with the bowler's prizes.
+export function winPrize(name,id){
+ if(id!=='Stars'){grant(name,[id]);return}
  const data=read(),player=own(data,name)
- player.prizes={...player.prizes,[prize]:(player.prizes?.[prize]??0)+1}
+ player.prizes={...player.prizes,Stars:(player.prizes?.Stars??0)+1}
  save(data);changed()
- return prizesOf(name)
 }
 // Short versions of both signs, for the lobby wall.
 export function career(name){

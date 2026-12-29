@@ -9,7 +9,9 @@ import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
 import {coat} from './glass.js'
 import {spares} from './house.js'
-import {prizes} from './claw.js'
+import {tierOf} from './claw.js'
+import {portrait} from './stage.js'
+import {skins,picture} from './skins.js'
 import {pinShape} from './alley.js'
 import {lobby,clawAt,shopAt,ballsAt,mirrorAt} from './lobby.js'
 import {settees,settleZ,island,boards,planters} from './lounge.js'
@@ -27,8 +29,8 @@ import {laneSpacing,hallWide,returnLines,sides,near as nearLanes,deep,offset} fr
 import {openJukebox} from './jukebox.js'
 import {openArcade,openMachine} from './arcade.js'
 import {minigames,closeWaiting,waitingOpen} from './waiting.js'
-import {prizesOf,addPrize,payClaw,progressOf} from './progress.js'
-import {balance,clawCost} from './unlocks.js'
+import {clawGoes,takeGo,winPrize,progressOf} from './progress.js'
+import {missing,unlocked,title} from './unlocks.js'
 import {freshRack,pinCenter} from './physics.js'
 import {glowing} from './kit.js'
 
@@ -143,16 +145,17 @@ function makeHall(){
    return [at[0]+bx*back,at[1]+bz*back]
  }
  function use(spot=near){
+   if(won){(won.contains(document.activeElement)?document.activeElement:$('#clawOn')).click();return}
    if(playing){
      if(!claw.ready)return
-     if(!payClaw(known())){say('Bowl a game to earn a star');return}
-     claw.drop();call.sfx('click');count();return
+     if(!takeGo(known())){note(noGoes);return}
+     claw.drop();call.sfx('clunk');say('');count();return
    }
    if(!spot)return
    goal=null;call.sfx('click')
    if(spot.use==='claw')play(true)
    else if(spot.use==='balls')call.balls(player,()=>call.keep(player))
-   else if(spot.use==='shop')call.shop(player,()=>{dress();call.keep(player)})
+   else if(spot.use==='shop')call.shop(player,()=>{dress();call.keep(player);restock()})
    else if(spot.use==='friends')call.friends()
    else if(spot.use==='arcade'){keys.clear();openArcade({name:'Mini games',about:'Pin Pop, Gutter Run and Bowler Pairs',open:arcade},known())}
    else if(spot.use==='machine'){keys.clear();openMachine(spot.name,null,known())}
@@ -214,21 +217,78 @@ function makeHall(){
  }
  function showView(){for(const b of $('#hallEyes').children)b.setAttribute('aria-pressed',(b.value==='first')===first)}
  const known=()=>nameOf(player)
+ const noGoes='Bowl a game for another go'
+ // While aiming, the line at the top names what the ring is on, in green if it will hold.
+ let noted=0
+ function note(text){say(text);noted=elapsed+2.4}
+ function name(){
+   const on=playing&&!won&&claw.aim,line=$('#hallSay');line.classList.toggle('good',!!on?.good)
+   if(!playing||won||!claw.ready||elapsed<noted)return
+   const text=!clawGoes(known())?noGoes:on?on.content.id==='Stars'?'Two stars':title(on.content.id):'A green ring means it holds'
+   if(line.textContent!==text)say(text)
+ }
  function count(){
-   const won=prizesOf(known()),n=prizes.filter(p=>won[p]).length
-   $('#clawCount').textContent='★ '+balance(progressOf(known()))+' left  ·  '+(n?'Collected '+n+' of '+prizes.length+' prizes':'Eight prizes to collect')
+   const n=clawGoes(known())
+   $('#clawCount').textContent=(n?n===1?'1 free go left':n+' free goes left':'No goes left')+'  ·  one more every day and for each game'
+   $('#clawDrop').setAttribute('aria-disabled',String(!n))
+ }
+ // The machine holds pro shop things this bowler does not have yet, and stars once
+ // there are fewer of those than capsules.
+ function restock(){
+   const open=missing(progressOf(known()))
+   claw.stock(inside=>{
+     const rest=open.filter(([id])=>!inside.includes(id)),[id,price]=rest[Math.random()*rest.length|0]??['Stars',2]
+     return {id,tier:tierOf(price)}
+   },({id})=>id==='Stars'||open.some(o=>o[0]===id))
+ }
+ // What is in a capsule, on this bowler. `size` is the height and width of the picture.
+ async function depict(id,size){
+   const [part,item]=id.split(':'),out=document.createElement('canvas'),c=out.getContext('2d');out.width=out.height=size
+   if(id==='Stars'){c.font=size*.8+'px sign';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffd75e';c.fillText('★',size/2,size*.54);return out}
+   if(part==='skin'){c.drawImage(picture(skins.findIndex(s=>s.name===item),size>150?280:140),size*.06,size*.06,size*.88,size*.88);return out}
+   const view=part==='hat'||part==='glasses'?'head':part==='shoes'?'feet':'body',tall=view==='body'&&part!=='move',img=new Image()
+   img.src=portrait({...player.look,[part]:item},{view,move:part==='move'?item:undefined,width:size,height:tall?size*1.9:size});await img.decode()
+   // Clothes are seen close up, without the legs. In a capsule there is no room for the head either.
+   c.drawImage(img,0,tall&&size<150?-size*.36:0);return out
+ }
+ let drawing=false,rested=0,dressedAs=''
+ function pictures(dt){
+   rested+=dt
+   if(drawing||rested<.09||!playing&&Math.hypot(x-clawAt[0],z-clawAt[1])>7||pace>.6)return
+   const id=claw.wanted[0];if(!id)return
+   drawing=true;depict(id,112).then(c=>claw.picture(id,c)).finally(()=>{drawing=false;rested=0})
+ }
+ // The prize, large, with a button that puts it on at once.
+ let won=null
+ async function prize(id){
+   const [part,item]=id.split(':'),stars=id==='Stars'
+   winPrize(known(),id);call.sfx('gleam');keys.clear();say('');count()
+   $('#clawName').textContent=stars?'Two stars':title(id)[0].toUpperCase()+title(id).slice(1)
+   $('#clawWorth').textContent=stars?'To spend in the pro shop':'Yours to keep, from the pro shop'
+   const wear=$('#clawWear');wear.hidden=stars;wear.textContent=part==='skin'?'Bowl with it':part==='move'?'Use it now':'Wear it now'
+   wear.onclick=()=>{
+     if(part==='skin')player.skin=skins.findIndex(s=>s.name===item)
+     else player.look={...player.look,[part]:item}
+     dress();call.keep(player);call.sfx('click');playOn()
+   }
+   won=$('#clawWon');won.hidden=false;modal.classList.add('won');$('#clawOn').focus({preventScroll:true})
+   const art=await depict(id,280);if(won)$('#clawArt').replaceChildren(art)
+ }
+ function playOn(){
+   if(!won)return
+   won.hidden=true;won=null;modal.classList.remove('won');$('#clawArt').replaceChildren();restock();canvas.focus({preventScroll:true})
  }
  function play(on){
    playing=on;keys.clear();canvas.focus({preventScroll:true});$('#clawPad').hidden=!on;modal.classList.toggle('busy',on)
    $('#hallClose span').textContent=on?'Back':'Main menu'
-   if(!on){claw.stop();say('');$('#clawCount').textContent='';return}
-   count();say(balance(progressOf(known()))<clawCost?'Bowl a game to earn a star':'Line up the ring, then drop')
-   claw.play((what,prize)=>{
-     if(what==='win'){
-       const first=addPrize(known(),prize)[prize]===1
-       say('You won '+(/^[AEIOU]/.test(prize)?'an ':'a ')+prize+'!'+(first?' ★ +1':''));count();call.sfx('gleam')
-     }
-     else say(what==='slip'?'So close! It slipped.':'Nothing this time. Try again.')
+   if(!on){playOn();claw.stop();say('');$('#clawCount').textContent='';return}
+   let slipped=false
+   restock();count();noted=0
+   claw.play((what,content)=>{
+     if(what==='win'){prize(content.id);slipped=false;return}
+     if(what==='slip'){slipped=true;call.sfx('gutter')}
+     if(what==='slip')note('So close! It slipped.')
+     else{if(!slipped)note('Nothing this time');slipped=false}
    })
  }
  // Another alley, or its black light, while walking around in it.
@@ -251,13 +311,14 @@ function makeHall(){
    putAway()
    running=false;keys.clear();goal=null;modal.close()
  }
- function back(){if(waitingOpen())leaveArcade();else if(picking)pick(false);else if(playing)play(false);else{close();call.done()}}
+ function back(){if(waitingOpen())leaveArcade();else if(picking)pick(false);else if(won)playOn();else if(playing)play(false);else{close();call.done()}}
  function move(dt){
    let ax=held('right')-held('left'),ay=held('down')-held('up')
    // Through the bowler's own eyes the left and right arrows turn, and A and D step sideways.
    let turn=pad[2]
    if(first&&!playing){const by=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0);turn+=by;ax=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)}
    ax=clamp(ax+pad[0],-1,1);ay=clamp(ay+pad[1],-1,1)
+   if(won){if(ax||ay)(ax<0||ay<0?$('#clawWear'):$('#clawOn')).focus();return}
    if(playing){if(!thumb.x&&!thumb.y)claw.steer(ax,ay);else claw.steer(thumb.x,thumb.y);return}
    let vx=0,vz=0
    if(ax||ay){
@@ -328,7 +389,7 @@ function makeHall(){
      from.lerp(aimAt.set(x,eyes()+bob,z),k);to.lerp(aimAt.set(x+s*3*Math.cos(tilt),eyes()+bob+3*Math.sin(tilt),z+c*3*Math.cos(tilt)),k)
    }
    if(view>.001){
-     from.lerp(aimAt.set(clawAt[0],2.3,clawAt[1]-(narrow?3.5:2.7)),view);to.lerp(aimAt.set(clawAt[0],narrow?1.55:1.8,clawAt[1]),view)
+     const back=narrow?2.05+.35/cam.aspect:2.35;from.lerp(aimAt.set(clawAt[0],2.42,clawAt[1]-back),view);to.lerp(aimAt.set(clawAt[0],narrow?1.62:1.72,clawAt[1]),view)
    }
    const wide=narrow?62:52;cam.fov=wide+(sight()-wide)*k*(1-view)
    // On a phone the walker stands clear of the buttons at the bottom.
@@ -365,7 +426,7 @@ function makeHall(){
  function tick(dt,t){
    if(waitingOpen()||$('#jukebox').open)keys.clear();else move(dt)
    if(elapsed>quiet){quiet=Infinity;say('')}
-   chew(dt)
+   chew(dt);pictures(dt);name()
    const food=treat?.kind??-1,up=risen(),meal=bite<chewed?{up,chew:bite>biteAt&&!sipping?1-swing((bite-chewed+.4)/.4):0,left:1-.28*Math.min(eaten,helpings-1)}:undefined
    if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,food,eat:meal});else act(me,'idle',t,{hand:player.hand,food,eat:meal})
    soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading
@@ -442,7 +503,8 @@ function makeHall(){
    call=options;player=options.player;x=2.3;z=5.6;heading=yaw=Math.PI;pitch=tilt=0;goal=null;near=null;pace=0;view=0;arrived=false;showView()
    redecorate(options.theme)
    works.work({phase:-1,deep:0,crowd:0,spots:[]})
-   dress();hang();say('');quiet=Infinity;$('#hallUse').hidden=true;$('#clawPad').hidden=true;modal.classList.remove('busy')
+   const as=JSON.stringify([known(),player.look]);if(as!==dressedAs){dressedAs=as;claw.forget()}
+   dress();hang();restock();say('');quiet=Infinity;$('#hallUse').hidden=true;$('#clawPad').hidden=true;modal.classList.remove('busy')
    modal.showModal();canvas.focus({preventScroll:true});resize();shoot(0,true);running=true;last=0;requestAnimationFrame(frame)
  }
  function redecorate(look){
@@ -454,8 +516,8 @@ function makeHall(){
    sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]
    lamps.forEach((l,i)=>{l.color.set(theme.lamps[i][0]);l.intensity=theme.lamps[i][1]})
  }
- return Object.assign(open,{back,use,close,steer(a,b,c,d=0){pad[0]=a;pad[1]=b;pad[2]=c;pad[3]=d},flip(){if(!playing)look(!first)},eat,pick,picking:()=>picking,
+ return Object.assign(open,{back,use,close,steer(a,b,c,d=0){pad[0]=a;pad[1]=b;pad[2]=c;pad[3]=d},flip(){if(!playing)look(!first)},eat,pick,picking:()=>picking||!!won,
    // For tests: jump somewhere and run the clock without waiting for frames.
-   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,first,yaw,tilt,heading,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},from(...a){cam.position.set(...a.slice(0,3));cam.lookAt(...a.slice(3));renderer.info.reset();render()},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
+   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,first,yaw,tilt,heading,goal:!!goal,playing,claw:claw.peek()}),run(seconds,draw=true){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();if(draw)render()},go(name){go(spots.find(s=>s.name===name),false)},from(...a){cam.position.set(...a.slice(0,3));cam.lookAt(...a.slice(3));renderer.info.reset();render()},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
 }
 export const inHall=()=>shared
