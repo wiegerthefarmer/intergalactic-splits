@@ -3,16 +3,18 @@
 // to the side. Moves turn the chest, head and arms as whole pieces, and
 // `settle` spreads that over the back, neck and shoulders. Feet listed in
 // `f.feet` stay where they are put while the body moves above them.
-import {Vector3,Quaternion,Matrix4} from 'three'
+import {Vector3,Quaternion,Matrix4,Euler} from 'three'
 import {settle,grab,placeOf,sides,outward} from './limbs.js'
 import {express} from './faces.js'
 import {sin,cos,PI,mix,ease,wave,rest,curl,palm,stand,arm,hip,leg,squat,shout,hang} from './poses.js'
 import {dances,part} from './dances.js'
+import {hover,orbit,overhead,beckon,treat,feed} from './mind.js'
 export {rest} from './poses.js'
 export {posing,span} from './dances.js'
 export {soften} from './limbs.js'
 
 function life(f,t,seed=0,part=''){
+ f.part=part;f.clock=t;f.before?.(f,t,part)
  express(f,t,{seed,part,shout:f.shout})
  f.bone.dangle.rotation.x+=.05*sin(t*2.6+seed);f.bone.dangle.rotation.z+=.045*sin(t*2+seed)
  if(f.look.hat==='Propeller')f.bone.rotor.rotation.y=t*7
@@ -37,6 +39,7 @@ function beside(f,side,at,{weight=1,apart=0,under=.02,twist=.12}={}){
 }
 // The other hand comes across to the side of the ball.
 function steady(f,hand,weight=1){
+ if(f.mind)return
  const [a,b]=main(hand)
  placeOf(f,f.bone['wrist'+a],spot,palmTurn)
  spot.add(gripAt(f,a,aim).applyQuaternion(palmTurn))
@@ -44,6 +47,7 @@ function steady(f,hand,weight=1){
 }
 // The ball rides on the open palm in front of the shoulder.
 function carry(f,hand,t=0){
+ if(f.mind)return hover(f,hand,t)
  const [a]=main(hand)
  hang(f,a,.02+.015*sin(t*2.1),.06,1.42,-.3);palm(f,a,1);curl(f,a,.4,.5);f.holding=true
 }
@@ -59,6 +63,7 @@ const servings=[cup,{...cup,at:[.118,.043,.03],fingers:.63,tips:.95},cup,
  {at:[.03,.16,.004],roll:.8,fingers:.19,tips:.1,thumb:[.05,.09,-.014],bend:1.7}]
 const thumbRest=new Vector3(),thumbTo=new Vector3(),basis=new Matrix4(),axes=[new Vector3(),new Vector3(),new Vector3()]
 function carryFood(f,hand,i,t=0){
+ if(f.mind)return treat(f,hand,t,f.handSize)
  const [a]=main(hand),s=outward(a),g=servings[i]
  hang(f,a,.12+.015*sin(t*2.1),.05,g.bend,g.twist??0);palm(f,a,g.roll);f.holding=true
  // The wrist keeps a drink level.
@@ -69,12 +74,20 @@ function carryFood(f,hand,i,t=0){
 }
 // Put a snack where the hand has hold of it.
 export function heldFood(f,hand,i,food){
+ if(f.mind){f.group.localToWorld(food.position.copy(f.floats));f.group.getWorldQuaternion(food.quaternion).multiply(f.serve);food.scale.setScalar(f.handSize);return}
  const [a]=main(hand),s=outward(a),k=f.handSize,g=servings[i],wrist=f.bone['wrist'+a],[x,y,z]=axes
  if(g.up){x.set(1,0,0);y.set(0,0,1)}else{x.set(0,0,s);y.set(-s,0,0)}
  z.set(0,-1,0)
  wrist.localToWorld(food.position.set(-s*g.at[0]*k,-.045-g.at[1]*k,g.at[2]*k))
  wrist.getWorldQuaternion(food.quaternion).multiply(palmTurn.setFromRotationMatrix(basis.makeBasis(x,y,z)))
  food.scale.setScalar(k)
+ if(f.bite)toss(f,food,k)
+}
+// Arms too short to reach the mouth throw the snack the rest of the way and catch it again.
+function toss(f,food,k){
+ const {at,up}=f.bite;f.bone.mouth.localToWorld(lips.set(0,0,f.lips-f.rest.mouth[2]))
+ lips.sub(reach.set(...at).multiplyScalar(k).applyQuaternion(food.quaternion).add(food.position));const far=lips.length()
+ if(far>.04)food.position.addScaledVector(lips,up).y+=.5*far*sin(PI*up)
 }
 
 // How far the lips stand out from the middle of the head.
@@ -89,8 +102,12 @@ export const tips=[[.052,.225,0],[0,.085,-.05],[.047,.235,0],[.15,.015,0],[-.08,
 // Which way a snack without a cup points as it goes in: across, up and back.
 const entry=[,,,[.55,.2,-.8],[.35,.4,-.9],[.4,1,-.6]]
 const lips=new Vector3(),reach=new Vector3(),ahead=new Vector3(),hold=new Quaternion(),face=new Quaternion(),toward=new Quaternion(),frame=new Quaternion(),none=new Quaternion()
+// Where the bite is once some of it is gone.
+const biteOf=(i,left)=>tips[i].map(v=>servings[i].up?v:v*left)
 function toMouth(f,hand,i,up,left=1){
  if(!(up>0))return
+ if(f.tosses)f.bite={at:biteOf(i,left),up}
+ if(f.mind)return feed(f,biteOf(i,left),up,servings[i].up,f.handSize)
  const [a]=main(hand),s=outward(a),k=f.handSize,g=servings[i],wrist=f.bone['wrist'+a],[x,y,z]=axes
  placeOf(f,wrist,spot,hold)
  placeOf(f,f.bone.mouth,lips,face);ahead.set(0,0,1).applyQuaternion(face);lips.addScaledVector(ahead,(f.lips??=lipsOf(f))-f.rest.mouth[2])
@@ -131,7 +148,7 @@ function idle(f,t,{seed=0,ball=false,food=-1,hand=1,eat}={}){
  // Some people like a hand on the hip.
  if(seed%3===1)hip(f,hand>0?'L':'R')
  if(food>=0)carryFood(f,hand,food,t)
- if(eat){bone.head.rotation.x+=.16*eat.up;bone.head.rotation.y*=1-eat.up;bone.head.rotation.z*=1-eat.up;mouthful(f,eat,t)}
+ if(eat){bone.head.rotation.x+=(.16+f.bow)*eat.up;bone.chest.rotation.x+=f.bow*.6*eat.up;bone.head.rotation.y*=1-eat.up;bone.head.rotation.z*=1-eat.up;mouthful(f,eat,t)}
 }
 const others={
  // Body english: the finish is held while the ball leaves, then the bowler
@@ -292,7 +309,7 @@ export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,food=-1,hand=
  }
  if(ball)carry(f,hand,t)
  else if(food>=0)carryFood(f,hand,food,t)
- if(eat){bone.head.rotation.x+=.14*eat.up;mouthful(f,eat,t)}
+ if(eat){bone.head.rotation.x+=(.14+f.bow)*eat.up;bone.chest.rotation.x+=f.bow*.6*eat.up;mouthful(f,eat,t)}
  life(f,t,seed,feel);settle(f)
  if(ball)steady(f,hand)
  if(eat&&food>=0)toMouth(f,hand,food,eat.up,eat.left)
@@ -324,7 +341,8 @@ const follows=u=>{u=Math.max(0,Math.min(1,u));return 1.4*(u-2*u*u+u**3)+u*u*(3-2
 // at the foul line. `finish` carries the arm up and through, and `recover` stands
 // back up. `gone` is how much of the `length` of the approach is behind the bowler.
 function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,t=0}){
- const {bone}=f,[a,b]=main(hand),s=outward(a),long=f.hip-.15,late=ease((p-.62)/.38)
+ // Tiny arms are made up for by getting down lower.
+ const {bone}=f,[a,b]=main(hand),s=outward(a),long=f.hip-.15,late=ease((p-.62)/.38),stub=1-f.short
  // Four steps, the first with the foot on the ball side and the last a slide on
  // the other. A short run-up has room for three.
  const cycles=length>.9?1.8:1.3,done=Math.min(1,gone/length)
@@ -338,14 +356,14 @@ function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,t=0}){
    if(side===a)o.y+=.07*sin(PI*recover)+.05*sin(PI*late)
    f.feet[side]=o
  }
- bone.hips.position.y=mix(walkY,f.hip-long*(.33-.03*finish),late)
+ bone.hips.position.y=mix(walkY,f.hip-long*(.33+.27*stub-.03*finish),late)
  bone.hips.position.y=mix(bone.hips.position.y,f.hip-.02,recover)
  bone.hips.position.x=mix(bone.hips.position.x,-s*.07,down)
  // Swing: out in front, down, back to shoulder height, then through the ball.
  const swing=p<.24?mix(.5,.78,ease(p/.24)):p<.7?mix(.78,-1.42,ease((p-.24)/.46)):mix(-1.42,.14,((p-.7)/.3)**2)
  const after=follows(finish)
  const back=ease((p-.3)/.35)*(1-ease((p-.72)/.28))
- const lean=mix(mix(.08,.3,back),.66-.16*after,late)*(1-recover)
+ const lean=mix(mix(.08,.3,back),.66+.6*stub-.16*after,late)*(1-recover)
  // The ball side opens in the backswing and squares up to the pins at release.
  bone.hips.rotation.set(.12*down,bone.hips.rotation.y*(1-late)-s*.1*back+s*.1*down*after,bone.hips.rotation.z*(1-late)-s*.05*down)
  bone.chest.rotation.set(lean,s*.34*back-s*.2*down*after,s*.27*down*(1-.15*after))
@@ -360,6 +378,7 @@ function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,t=0}){
  // The palm stays behind the ball, opens as it rolls off, and turns in on the way up.
  palm(f,a,(1-.75*after)*(1-recover));curl(f,a,p<1?.42:mix(mix(.42,.05,ease(finish/.12)),.5,ease((finish-.2)/.6)),p<1?.5:.15)
  f.quick=recover<.3;f.holding=p<1
+ if(f.mind)orbit(f,{p,after,recover,hand,t})
  return holds
 }
 export function deliver(f,{t,seed=0,hand=1,...throwing}){
@@ -383,6 +402,7 @@ function scoop(f,{p,finish=0,wind=0,t=0}){
  // The ball hangs from the shoulders like a pendulum.
  const swing=p<.58?mix(.42-.45*wind+.03*sin(t*1.6),-.62,ease(p/.58)):mix(-.62,.4,((p-.58)/.42)**1.7)
  f.quick=true;f.holding=p<1
+ if(f.mind)overhead(f,{p,after,wind,t})
  return {angle:mix(swing,2.45,after),after}
 }
 function scoopHands(f,{angle,after}){
@@ -406,7 +426,7 @@ export function letGo(f,p,t){
 export function underhand(f,{p,finish=0,wind=0,t,seed=0}){
  rest(f);f.mode='throw'
  const swing=scoop(f,{p,finish,wind,t})
- life(f,t,seed,'aim');settle(f);scoopHands(f,swing)
+ life(f,t,seed,'aim');settle(f);if(!f.mind)scoopHands(f,swing)
 }
 // TV cameras share the phone's release clock. At follow=.52 the ball
 // leaves the hands and the existing simulation takes over.
@@ -418,13 +438,15 @@ export function approachPose(f,{follow,wind,granny,busy,hand,t,seed,length=1}){
 }
 // Where the ball is while a hand, or both, has hold of it.
 export function heldBall(f,hand,granny,out){
+ if(f.mind&&f.floats)return f.group.localToWorld(out.copy(f.floats))
  if(granny&&f.ballAt)return f.group.localToWorld(out.copy(f.ballAt))
  const [a]=main(hand)
  return f.bone['wrist'+a].localToWorld(gripAt(f,a,out))
 }
 // How a held ball is turned, with the finger holes under the fingertips.
-const holesAt=new Quaternion(),holesFace=new Vector3(),forward=new Vector3(0,0,1)
+const adrift=new Quaternion(),idling=new Euler(),holesAt=new Quaternion(),holesFace=new Vector3(),forward=new Vector3(0,0,1)
 export function heldTurn(f,hand,out){
+ if(f.mind)return f.group.getWorldQuaternion(out).multiply(adrift.setFromEuler(idling.set(.4*sin((f.clock??0)*.7),(f.clock??0)*.8,.3*sin((f.clock??0)*.9))))
  const [a]=main(hand),s=outward(a)
  f.bone['wrist'+a].getWorldQuaternion(out)
  return out.multiply(holesAt.setFromUnitVectors(forward,holesFace.set(s*.72,-.68,.1).normalize()))
@@ -452,6 +474,10 @@ export function pickUp(f,k,from,{hand=1,t=0,seed=0},out){
  const down=ease(k/.36)*(1-ease((k-.5)/.4)),held=ease((k-.45)/.45),grip=ease((k-.05)/.3),under=ease((k-.68)/.3)
  f.group.updateWorldMatrix(true,false)
  f.group.worldToLocal(rack.copy(from))
+ if(f.mind){
+   rest(f);f.mode='pickup';stand(f,.04);f.bone.chest.rotation.x=.05;beckon(f,k,rack,{hand,t});life(f,t,seed,'aim');settle(f)
+   return f.group.localToWorld(out.copy(f.floats))
+ }
  // Where the ball will be once it is carried.
  rest(f);stand(f,.04);carry(f,hand);settle(f)
  const [a]=main(hand)
@@ -459,7 +485,7 @@ export function pickUp(f,k,from,{hand=1,t=0,seed=0},out){
  rest(f);f.mode='pickup'
  const drop=Math.max(0,f.chestY-rack.y-.35)
  squat(f,.12+.55*down*Math.min(1,drop/.5),.14);f.bone.hips.position.z-=.05*down
- f.bone.chest.rotation.x=.04+down*Math.min(.75,.25+.6*drop);f.bone.head.rotation.x=.18*down
+ f.bone.chest.rotation.x=.04+down*Math.min(.75,.25+.6*drop)+(1-f.short)*Math.max(down,.8*sin(PI*held));f.bone.head.rotation.x=.18*down
  carry(f,hand,t)
  if(under<1)for(const side of sides){hang(f,side,.25,.12,.5);palm(f,side,side===a?under:0);curl(f,side,.3)}
  if(under>0){const {arm,elbow}={arm:f.bone['arm'+a],elbow:f.bone['elbow'+a]},qa=arm.quaternion.clone(),qe=elbow.quaternion.clone();carry(f,hand,t);arm.quaternion.slerpQuaternions(qa,arm.quaternion.clone(),under);elbow.quaternion.slerpQuaternions(qe,elbow.quaternion.clone(),under)}

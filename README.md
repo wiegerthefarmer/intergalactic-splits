@@ -197,11 +197,26 @@ Every ball return also has a few house balls, different ones each game. On your 
 
 ## Choosing a bowler
 
-Choose **Character designer** on the title screen, or tap a player's picture on the start screen, to open the pro shop. On the title screen the name at the top switches between the bowlers saved on the device. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, shirt, pants, pattern, colors, shoes and victory move. Shirts and pants have their own tabs and go together in any way, overalls included. Drag the bowler to turn them around. Looks are saved with the player on that device. A bowler you change stays in the shop under **Made by you**, up to twelve for each player, so you can try somebody else and come back. `game/closet.js` keeps them.
+Choose **Character designer** on the title screen, or tap a player's picture on the start screen, to open the pro shop. On the title screen the name at the top switches between the bowlers saved on the device. Start from one of eight everyday people or twenty characters, or change the character, build, face, hair, hat, shirt, pants, pattern, colors, shoes and victory move. Shirts and pants have their own tabs and go together in any way, overalls included. Drag the bowler to turn them around. Looks are saved with the player on that device. A bowler you change stays in the shop under **Made by you**, up to twelve for each player, so you can try somebody else and come back. `game/closet.js` keeps them.
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move, one of twelve with three variations each, while the pins reset. Eight or nine pins on the first ball get a fist pump, fewer than half of them or a missed spare gets despair, and a gutter ball gets a sulk. Every mood has its own way of showing it, and even the fierce ones smile when it goes well. `reaction` in `game/moves.js` decides which it is. During the game the players on the bench clap or wince, and the whole team celebrates on the podium at the end. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
 The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk and throws in `game/moves.js`. `game/dances.js` has the celebrations: every victory move is a set of three routines, and each celebration does the next one. `game/pelt.js` makes the fleece of the skin, the fur and the light on the hair, and `game/hair.js` combs each hairstyle into soft clumps of strands. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. `game/skirt.js` drapes skirts and dresses over the legs.
+
+Eight of the characters have a trick of their own:
+
+| Character | Trick |
+| --- | --- |
+| Octavia, an octopus | Bowls with one tentacle and claps with four others |
+| Wrecks, a dinosaur | Has tiny arms, balances with a big tail and roars at a strike |
+| Wrapunzel, a mummy | Comes unwrapped in a celebration and winds itself up again |
+| Ribbert, a frog | Puffs up its throat and hops for joy |
+| Gumbo, a gumball machine | Its gumballs rattle around in the globe with every throw |
+| Ember, a dragon | Breathes fire at a strike and puffs smoke at a gutter ball |
+| Finley, a fish in a fishbowl | The water sloshes, and the fish swims laps when it goes well |
+| Boolinda, a ghost under a sheet | Never touches the ball: it floats around the ghost and down the lane |
+
+Their heads, hands, tails and tricks are in `game/creatures.js`. `game/mind.js` moves the ghost's ball and snacks, `game/sheet.js` drapes its sheet, `game/cords.js` swings tails, tentacles and loose wrappings, and `game/breath.js` has the fire and smoke. Their roars, croaks and rattles are made in `game/cries.js` when they are first needed.
 
 ## Around the alley
 
@@ -234,7 +249,7 @@ python3 build.py
 
 The PA's announcements are listed in `game/pa.js` and its calls for strikes, spares and perfect games in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and add it to the list in `game/pa.js`, or raise its number in `game/calls.js`. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/audio/voice/` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/audio/original.mp3`.
 
-The page loads the music, the announcements and the voice from `game/audio/` after the title is up, through `game/sounds.js`. That keeps the first download at about 1.4 MB instead of 6.3. The build marks their addresses with a hash of the whole folder, so a changed sound is fetched again. A copy of `index.html` opened as a file gets them from the live game.
+The page loads the music, the announcements and the voice from `game/audio/` after the title is up, through `game/sounds.js`. That keeps the first download at about 1.6 MB instead of 6.3. The build marks their addresses with a hash of the whole folder, so a changed sound is fetched again. A copy of `index.html` opened as a file gets them from the live game.
 
 The picture that shows when somebody shares the link is `icons/preview.jpg`.
 
@@ -243,6 +258,8 @@ Run the checks that cover what you changed. The reset check needs Node 22.15 or 
 ```sh
 # How bowlers move
 npx esbuild tools/motion-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/motion-test.mjs && node /tmp/motion-test.mjs
+# The tricks of the octopus, dinosaur, mummy, frog, gumball machine, dragon, fishbowl and ghost
+npx esbuild tools/creatures-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/creatures-test.mjs && node /tmp/creatures-test.mjs
 # The propeller hat with every hairstyle
 node tools/propeller-test.mjs
 # Bowlers made in the pro shop

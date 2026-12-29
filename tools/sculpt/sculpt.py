@@ -1,5 +1,6 @@
 # Sculpts the puppets' heads in Blender and packs them for the game.
 #   pip install bpy && python tools/sculpt/sculpt.py
+# Name heads after the command to sculpt only those.
 # Shapes are soft blends of simple solids, meshed with OpenVDB, thinned out in
 # Blender, and written to game/sculpts.js. A head is measured from between the
 # eyes, in the units of game/figure.js.
@@ -120,15 +121,66 @@ def pumpkin(c, p):
     c.add(c.ball((0, p['mouthY'], .2), (p['mouth']*1.05, .15, .19)), .09)
     c.d = c.d + .055*(1-np.abs(np.cos(around*5)))**1.7*np.clip(1.25-np.abs(Y+.02)/.34, 0, 1)*np.clip((Y+.4)/.2, .35, 1)
     c.cut(c.ball((0, .35, 0), (.14, .09, .14)), .07)
-forms = {'Pin': pin, 'Pumpkin': pumpkin}
+def octopus(c, p):
+    # A soft bag of a head that leans back over a small face, with eyes on bumps.
+    c.add(c.ball((0, .25, -.09), (.37, .35, .37), spin('x', .25)))
+    c.add(c.ball((0, .0, .0), (.275, .28, .28)), .17)
+    c.add(c.ball((0, -.17, .04), (.265, .15, .25)), .1)
+    c.both(lambda s: c.ball((s*.155, .05, .17), (.115, .12, .11)), .07)
+    c.add(c.ball((0, p['mouthY']-.0, .19), (p['mouth']*1.15, .12, .14)), .07)
+def dinosaur(c, p):
+    # A long flat snout in front of a small skull, with heavy brows.
+    c.add(c.ball((0, .11, -.07), (.29, .27, .31)))
+    c.add(c.ball((0, -.1, -.04), (.27, .25, .27)), .12)
+    c.add(c.ball((0, -.035, .25), (.235, .135, .285)), .1)
+    c.add(c.ball((0, -.215, .2), (.225, .105, .29)), .07)
+    c.both(lambda s: c.ball((s*.1, .055, .45), (.06, .045, .055)), .045)
+    c.both(lambda s: c.ball((s*.155, .235, .12), (.1, .06, .13), spin('x', -.25)), .05)
+    c.both(lambda s: c.ball((s*.112, .07, .505), (.021, .017, .03)), .012, cut=True)
+def dragon(c, p):
+    # Narrower, with round nostrils to smoke from and wide cheeks.
+    c.add(c.ball((0, .1, -.05), (.3, .275, .31)))
+    c.add(c.ball((0, -.11, -.03), (.28, .23, .27)), .12)
+    c.add(c.ball((0, -.045, .22), (.19, .125, .26)), .09)
+    c.add(c.ball((0, -.03, .4), (.165, .1, .1)), .07)
+    c.add(c.ball((0, -.205, .18), (.185, .095, .27)), .07)
+    c.both(lambda s: c.ball((s*.095, .055, .43), (.062, .058, .06)), .035)
+    c.both(lambda s: c.ball((s*.1, .066, .495), (.029, .025, .035)), .012, cut=True)
+    c.both(lambda s: c.ball((s*.235, -.115, .04), (.085, .09, .11)), .07)
+def frog(c, p):
+    # Wide and flat, nearly all mouth, with the eyes on top.
+    c.add(c.ball((0, .0, -.03), (.4, .235, .33)))
+    c.add(c.ball((0, -.17, .02), (.385, .17, .33)), .1)
+    c.add(c.ball((0, p['mouthY'], .15), (p['mouth']*1.08, .13, .21)), .09)
+    c.both(lambda s: c.ball((s*.2, .2, .08), (.135, .14, .135)), .06)
+    c.both(lambda s: c.ball((s*.055, .035, .335), (.014, .01, .03)), .012, cut=True)
+def fish(c, p):
+    # A round goldfish seen from the front, with a pout.
+    c.add(c.ball((0, .02, -.03), (.265, .29, .33)))
+    c.add(c.ball((0, .0, -.3), (.08, .13, .16)), .16)
+    c.add(c.ball((0, p['mouthY'], .22), (p['mouth']*1.5, .115, .13)), .07)
+    c.both(lambda s: c.ball((s*.2, .1, .1), (.1, .12, .11)), .06)
+def mummy(c, p):
+    # Hollow cheeks and a long jaw under the bandages.
+    c.add(c.ball((0, .1, -.013), (.33, .29, .33)))
+    c.add(c.ball((0, -.19, .045), (.265, .235, .29)), .13)
+    c.add(c.ball((0, p['mouthY']+.02, .2), (p['mouth']*1.05, .15, .18)), .09)
+    c.both(lambda s: c.ball((s*.3, -.13, .16), (.07, .1, .09)), .08, cut=True)
+forms = {'Pin': pin, 'Pumpkin': pumpkin, 'Octopus': octopus, 'Dinosaur': dinosaur, 'Dragon': dragon, 'Frog': frog, 'Fish': fish, 'Mummy': mummy}
 builds |= {
  'Pin': dict(base, eye=.09, gap=1.06, eyeY=.105, nose=(.045, .04, .045), noseY=.0, mouth=.18, mouthY=-.095, brow=.026, ez=.26, deep=.115),
  'Pumpkin': dict(base, nose=(.04, .04, .03), noseY=-.03, mouth=.27, mouthY=-.125, deep=.13, holes=(.165, .005, .098, .155), faces=4200),
+ 'Octopus': dict(base, eye=.105, gap=1.42, eyeY=.06, ez=.2, nose=(.02, .02, .02), mouth=.165, mouthY=-.155, deep=.12, brow=.026, tall=.68),
+ 'Dinosaur': dict(base, eye=.088, gap=1.72, eyeY=.15, ez=.165, nose=(.02, .02, .02), mouth=.215, mouthY=-.125, deep=.12, brow=.036, faces=2600),
+ 'Dragon': dict(base, eye=.092, gap=1.55, eyeY=.145, ez=.17, nose=(.02, .02, .02), mouth=.18, mouthY=-.125, deep=.115, brow=.03, faces=2600),
+ 'Frog': dict(base, eye=.112, gap=1.8, eyeY=.255, ez=.125, nose=(.02, .02, .02), mouth=.32, mouthY=-.095, deep=.14, brow=.022, faces=2500),
+ 'Fish': dict(base, eye=.11, gap=1.7, eyeY=.11, ez=.155, nose=(.02, .02, .02), mouth=.095, mouthY=-.1, deep=.085, brow=.02, back=.52),
+ 'Mummy': dict(base, eye=.1, eyeY=.07, nose=(.04, .04, .035), noseY=-.05, mouth=.215, mouthY=-.18, brow=.026),
 }
 def head(p, form=None):
     # A tall dome over a wide mouth that hinges the whole face. Only the left
     # half is sculpted; the game mirrors it. The mouth is open, and the game's joints shut it.
-    c = Clay((-.049, -.54, -.42), (.49, .46, .6), .007); X, Y, Z = np.moveaxis(c.grid, -1, 0); r, long = p['eye'], p['long']
+    c = Clay((-.049, -.54, -p.get('back', .42)), (.49, p.get('tall', .46), .6), .007); X, Y, Z = np.moveaxis(c.grid, -1, 0); r, long = p['eye'], p['long']
     (a, b, d, y), (ja, jb, jd, jy) = p['skull'], p['jaw']
     if form: form(c, p)
     else:
@@ -182,6 +234,8 @@ def carve(name):
 if __name__ == '__main__':
     jobs = [name for name in builds if not only or name in only]
     with multiprocessing.get_context('fork').Pool(4) as pool: heads = dict(zip(jobs, pool.map(carve, jobs, 1)))
+    # Heads that were not named stay as they are.
+    if only: heads = json.loads(out.read_text().split('export const heads=')[1]) | heads
     text = '// Written by tools/sculpt/sculpt.py. Do not edit.\n'
     text += 'export const heads=' + json.dumps(heads, separators=(',', ':')) + '\n'
     out.write_text(text); print(len(jobs), 'heads', len(text))

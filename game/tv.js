@@ -11,43 +11,44 @@ function portrait(player){
  canvas.width=canvas.height=size
  const ctx=canvas.getContext('2d'),image=ctx.createImageData(size,size),pixels=image.data
  const depth=new Float32Array(size*size),point=new Vector3()
- const geometry=f.mesh.geometry,faces=geometry.index.array
- const {position,color}=geometry.attributes,vertices=new Float32Array(position.count*3)
  const scale=size/Math.max(2.9,f.height+.65)
- const colors=Uint8ClampedArray.from(color.array,c=>255*Math.pow(c,1/2.2))
+ // The bowler, and whatever hangs from them.
+ const layers=[f.mesh,...f.solids].map(mesh=>{const {index,attributes:{position,color}}=mesh.geometry;return {mesh,faces:index.array,position,vertices:new Float32Array(position.count*3),colors:Uint8ClampedArray.from(color.array,c=>255*Math.pow(c,1/2.2))}})
  // Orthographic projection. Interpolate depth across each triangle so hands
  // can cross the face, and hair and accessories turn with the player.
  function render(move,t,delivery,lean){
    if(delivery)approachPose(f,delivery)
    else act(f,move,t,{hand:player.hand,lean})
-   const facing=delivery?-1:1
+   f.step?.(0);const facing=delivery?-1:1
    f.group.updateMatrixWorld(true)
    pixels.fill(0);depth.fill(-Infinity)
-   for(let i=0;i<position.count;i++){
-     f.mesh.getVertexPosition(i,point)
-     vertices[3*i]=size*.5+scale*point.x*facing
-     vertices[3*i+1]=size*.94-scale*point.y
-     vertices[3*i+2]=scale*point.z*facing
-   }
-   for(let i=0;i<faces.length;i+=3){
-     const a=faces[i]*3,b=faces[i+1]*3,c=faces[i+2]*3
-     const x=vertices[a],y=vertices[a+1],z=vertices[a+2]
-     const u=vertices[b]-x,v=vertices[b+1]-y,w=vertices[b+2]-z
-     const p=vertices[c]-x,q=vertices[c+1]-y,r=vertices[c+2]-z
-     const area=u*q-v*p
-     if(Math.abs(area)<.01)continue
-     const left=Math.max(0,Math.ceil(x+Math.min(0,u,p))),right=Math.min(size-1,x+Math.max(0,u,p))
-     const top=Math.max(0,Math.ceil(y+Math.min(0,v,q))),bottom=Math.min(size-1,y+Math.max(0,v,q))
-     const dx=(w*q-v*r)/area,dy=(u*r-w*p)/area
-     const light=.62+.52*Math.max(0,(1+.4*dx+.55*dy)/Math.sqrt(1+dx*dx+dy*dy))
-     for(let row=top;row<=bottom;row++)for(let col=left;col<=right;col++){
-       const j=((col-x)*q-(row-y)*p)/area,k=((row-y)*u-(col-x)*v)/area
-       if(j<0||k<0||j+k>1)continue
-       const index=row*size+col,d=z+w*j+r*k
-       if(d<depth[index])continue
-       depth[index]=d
-       for(let channel=0;channel<3;channel++)pixels[4*index+channel]=colors[a+channel]*light
-       pixels[4*index+3]=255
+   for(const {mesh,faces,position,vertices,colors} of layers){
+     for(let i=0;i<position.count;i++){
+       mesh.getVertexPosition(i,point)
+       vertices[3*i]=size*.5+scale*point.x*facing
+       vertices[3*i+1]=size*.94-scale*point.y
+       vertices[3*i+2]=scale*point.z*facing
+     }
+     for(let i=0;i<faces.length;i+=3){
+       const a=faces[i]*3,b=faces[i+1]*3,c=faces[i+2]*3
+       const x=vertices[a],y=vertices[a+1],z=vertices[a+2]
+       const u=vertices[b]-x,v=vertices[b+1]-y,w=vertices[b+2]-z
+       const p=vertices[c]-x,q=vertices[c+1]-y,r=vertices[c+2]-z
+       const area=u*q-v*p
+       if(Math.abs(area)<.01)continue
+       const left=Math.max(0,Math.ceil(x+Math.min(0,u,p))),right=Math.min(size-1,x+Math.max(0,u,p))
+       const top=Math.max(0,Math.ceil(y+Math.min(0,v,q))),bottom=Math.min(size-1,y+Math.max(0,v,q))
+       const dx=(w*q-v*r)/area,dy=(u*r-w*p)/area
+       const light=.62+.52*Math.max(0,(1+.4*dx+.55*dy)/Math.sqrt(1+dx*dx+dy*dy))
+       for(let row=top;row<=bottom;row++)for(let col=left;col<=right;col++){
+         const j=((col-x)*q-(row-y)*p)/area,k=((row-y)*u-(col-x)*v)/area
+         if(j<0||k<0||j+k>1)continue
+         const index=row*size+col,d=z+w*j+r*k
+         if(d<depth[index])continue
+         depth[index]=d
+         for(let channel=0;channel<3;channel++)pixels[4*index+channel]=colors[a+channel]*light
+         pixels[4*index+3]=255
+       }
      }
    }
    ctx.putImageData(image,0,0)

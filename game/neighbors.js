@@ -244,12 +244,12 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
        hand=1;two=index%4===2
        if(far)guest.mesh.layers.set(1)
        if(stroll){scene.add(guest.group);return}
-       guest.mesh.material=background
+       guest.fade(background,depth)
        const surface=new T.SkinnedMesh(guest.mesh.geometry,depth)
        surface.bind(guest.mesh.skeleton,guest.mesh.bindMatrix)
        surface.boundingSphere=guest.mesh.boundingSphere
        surface.renderOrder=-1;surface.layers.mask=guest.mesh.layers.mask
-       guest.group.add(surface)
+       guest.group.add(surface);if(far)guest.group.traverse(o=>o.layers.set(1))
        scene.add(guest.group)
      }}
  }
