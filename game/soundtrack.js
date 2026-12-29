@@ -59,7 +59,7 @@ export function soundtrack(audio,out,canAnnounce,duck){
  function announce(){
    // Audio time pauses with the tab. Never catch up missed announcements.
    if(audio.currentTime<callAt||!canAnnounce())return
-   callAt=audio.currentTime+55+Math.random()*40
+   callAt=audio.currentTime+150+Math.random()*75
    decode(calls[nextCall()]).then(buffer=>{
      if(!buffer||!canAnnounce())return
      const gain=audio.createGain(),src=play(buffer,gain)

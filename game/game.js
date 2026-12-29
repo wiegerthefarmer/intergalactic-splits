@@ -632,7 +632,7 @@ function cheer(n){
  cheered=true
  const f=[...frames.at(-1),n],row=streak(n)
  if(mark(f,f.length-1)==='X'){
-   celebrate('strike',row,row>2||full>10)
+   celebrate('strike',row)
    announce(['STRIKE!','DOUBLE!','TURKEY!'][row-1]??row+' IN A ROW!',2+row)
  }else{celebrate('spare',1,split);announce(split?'SPLIT MADE!':'SPARE!',2)}
 }

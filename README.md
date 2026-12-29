@@ -77,7 +77,7 @@ The music is original. `songs.py`, `reggae.py`, `more.py`, `island.py` and `enco
 The speaker button on the title screen, in a game, in the lobby and in the jukebox opens a panel with a volume from 0 to 10 for each part of the alley:
 
 - **Jukebox**: the songs and the title music.
-- **PA announcer**: the announcements, the names and the calls for big shots.
+- **PA announcer**: the announcements, the names and the calls for strikes and spares.
 - **Your ball and pins**: everything on your own lane.
 - **Ambient**: the crowd and the other lanes.
 - **Chimes and arcade**: fanfares, buttons, the arcade and the claw machine.
@@ -181,7 +181,7 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 
 - **Look around** or **L** opens the view toward the ball return. Drag or use the arrow keys to watch bowlers on the sixteen neighboring lanes. Tap **Face the lane** or press Escape to bowl again. These features require WebGL 2.
 - **Bumpers** or **B** toggles the gutter rails between shots. The dotted guide previews bank shots.
-- Strikes, spares and hits of eight or more pins get music and a neon burst. The PA speaks only for three or more strikes in a row, a converted split, a cleared big rack and a perfect game, and picks among several calls for each. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
+- Strikes, spares and hits of eight or more pins get music and a neon burst. The PA calls every strike and spare, with its own calls for strikes in a row, a converted split and a perfect game. Strikes and spares also replay in slow motion. Tap to skip. The replay needs WebGL 2, and the bursts and replay are off when the device asks for reduced motion.
 - With more than one player, the next bowler steps up and waves before their turn. Tap to skip. The PA calls them by name on the device they bowl from. Any username works, because `game/caller.js` reads the names on the device with the SVOX Pico speech engine and gives them the tone of the recorded announcements. Names in camel case, or with numbers and underscores, are read as separate words.
 - Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
 - Twelve alleys: Neon, Diner, Space, Beach, Haunted, Winter, Deep Sea, Jungle Temple, Wild West, Tokyo Nights, Candy Shop and Cosmic Bowling. Each has its own building, machines, light and back wall. Each game gets a random one unless you pick on the start screen. They need WebGL 2.
@@ -206,7 +206,7 @@ npm ci
 python3 build.py
 ```
 
-The PA's announcements are listed in `game/pa.js` and its calls for special shots in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and import the MP3 in one of those two files. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/speech.js` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/theme.js`.
+The PA's announcements are listed in `game/pa.js` and its calls for strikes, spares and perfect games in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and import the MP3 in one of those two files. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/speech.js` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/theme.js`.
 
 Run the checks that cover what you changed. The reset check needs Node 22.15 or newer.
 
@@ -228,6 +228,6 @@ Commit the regenerated `index.html` and `version.txt` alongside the source chang
 
 The first tap or key press starts one intro. Each page load rotates through Disco Double, Orbit Lanes, Diner Jump and the original theme. Use `?intro=disco`, `?intro=orbit`, `?intro=diner` or `?intro=original` to audition a particular track without changing the rotation.
 
-The alley starts on the first interaction, 1.2 seconds before the music. The same room continues under the song and comes forward as the song fades over 3.5 seconds. Starting a game early shortens the fade to 1.2 seconds. The room stays quieter during play and the song stays off when returning to the menu. The PA shuffles 77 announcements and saves the remaining rotation locally between visits. Subsequent calls are spaced 55–95 seconds apart and wait for a break in play. A call to the bowlers cuts an announcement short. Only real games call bowlers by name. The speaker button controls everything.
+The alley starts on the first interaction, 1.2 seconds before the music. The same room continues under the song and comes forward as the song fades over 3.5 seconds. Starting a game early shortens the fade to 1.2 seconds. The room stays quieter during play and the song stays off when returning to the menu. The PA shuffles 77 announcements and saves the remaining rotation locally between visits. Subsequent calls are spaced 150–225 seconds apart and wait for a break in play. A call to the bowlers cuts an announcement short. Only real games call bowlers by name. The speaker button controls everything.
 
 `game/soundtrack.js` manages playback. `build.py` embeds the new MP3s from `game/audio/` for offline play. The additional music, crowd, bowling effects and first 27 announcements were generated with Sound and mixed for Neon Lanes.
