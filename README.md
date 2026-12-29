@@ -82,7 +82,7 @@ The speaker button on the title screen, in a game, in the lobby and in the jukeb
 - **Ambient**: the crowd and the other lanes.
 - **Chimes and arcade**: fanfares, buttons, the arcade and the claw machine.
 
-At 5 a part is as loud as the game was mixed. Moving a slider plays a bit of that part. The switch at the top turns all sound off, and so does **M** from anywhere. The device remembers the volumes. `game/mixer.js` is the panel, and `game/effects.js` sends every sound out through the volume of its part, so a new sound only has to name its part.
+At 5 a part is as loud as the game was mixed. Moving a slider plays a sample of that part, and the jukebox plays a few bars when no music is on. The switch at the top turns all sound off, and so does **M** from anywhere. The device remembers the volumes. `game/mixer.js` is the panel, and `game/effects.js` sends every sound out through the volume of its part, so a new sound only has to name its part.
 
 ## Unlocks
 

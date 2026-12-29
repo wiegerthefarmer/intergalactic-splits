@@ -13,16 +13,17 @@ const channels=[
 export function show(slider,number,part){
  const v=level(part);slider.value=v;slider.style.setProperty('--v',v);slider.setAttribute('aria-valuetext',v?v+' of 10':'Off');number.textContent=v||'Off'
 }
+// Moving a slider means you want to hear it.
 let soon
+export function slide(part,value){
+ setLevel(part,value);if(hushed())mute(false)
+ clearTimeout(soon);soon=setTimeout(taste,220,part)
+}
 const rows=channels.map(([part,name,about,icon])=>{
  const row=document.createElement('label');row.className=part
  row.innerHTML=`<svg viewBox="0 0 24 24">${icon}</svg><span><b>${name}</b><small>${about}</small></span><i></i><input class=fader type=range min=0 max=10 step=1>`
  const slider=row.querySelector('input'),number=row.querySelector('i');slider.setAttribute('aria-label',name)
- slider.oninput=()=>{
-   // Moving a slider means you want to hear it.
-   setLevel(part,+slider.value);if(hushed())mute(false)
-   clearTimeout(soon);soon=setTimeout(taste,220,part)
- }
+ slider.oninput=()=>slide(part,+slider.value)
  return {row,update(){show(slider,number,part)}}
 })
 $('#faders').replaceChildren(...rows.map(r=>r.row))
