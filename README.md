@@ -128,7 +128,7 @@ The slider button on the title screen, and the speaker in a game, in the lobby a
 
 At 5 a part is as loud as the game was mixed. Moving a slider plays a sample of that part, and the jukebox plays a few bars when no music is on. The switch at the top turns all sound off, and so does **M** from anywhere. The device remembers the volumes. `game/mixer.js` runs the volumes, and `game/effects.js` sends every sound out through the volume of its part, so a new sound only has to name its part.
 
-Below the volumes are the switches: **Share my scores online**, **Share the alley**, **Coach**, **PA on screen** and **Reactions**. **PA on screen** shows the words of each announcement on a sign over the lanes, also when the sound is off. They are in `game/settings.js`, and the sign is in `game/captions.js`. `privacy.html`, linked under them, says what the game stores and who can see it. Update it when that changes.
+Below the volumes are the switches: **Share my scores online**, **Share the alley**, **Coach**, **PA on screen** and **Reactions**. **PA on screen** shows the words of each announcement on a sign over the lanes, also when the sound is off. It is off until you turn it on. They are in `game/settings.js`, and the sign is in `game/captions.js`. `privacy.html`, linked under them, says what the game stores and who can see it. Update it when that changes.
 
 Names that strangers see go through `game/names.js`. A rude one shows as a nickname on the lanes and as Bowler on the boards, and cannot be used for a bowling card. The server checks names with the same file once it is deployed.
 
