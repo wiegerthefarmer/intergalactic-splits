@@ -200,6 +200,8 @@ function phrase(f,move,t){
  p.last=t
  return (p.index+Math.floor(t/1.48))%3
 }
+// The moment of each move that makes its picture in the pro shop.
+export const posing={Disco:.35,Robot:.8,'Air guitar':1.2,Flex:1.6,Spin:1.6,Shuffle:.35,'Power punch':.58,'Drum solo':.5,'Moon bounce':.4,Surf:1.3,Windmill:.6,'Victory march':.6}
 const dances={
  'Power punch'(f,t,v){
    const beat=t*2.6,s=sin(beat*PI),rise=wave(beat)

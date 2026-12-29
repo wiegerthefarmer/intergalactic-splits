@@ -173,11 +173,11 @@ Every ball return also has a few house balls, different ones each game. On your 
 
 ## Choosing a bowler
 
-Tap a player's picture on the start screen to open the pro shop. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
+Tap a player's picture on the start screen to open the pro shop. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device. A bowler you change stays in the shop under **Made by you**, up to twelve for each player, so you can try somebody else and come back. `game/closet.js` keeps them.
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move, one of twelve with three variations each, while the pins reset, a gutter ball gets a sulk, and the whole team celebrates on the podium at the end. During the game only the player who threw the ball celebrates. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
-The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk, throws and dances in `game/moves.js`. `game/pelt.js` makes the fleece of the skin, the fur and the light on the hair, and `game/hair.js` combs each hairstyle into soft clumps of strands. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders.
+The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk, throws and dances in `game/moves.js`. `game/pelt.js` makes the fleece of the skin, the fur and the light on the hair, and `game/hair.js` combs each hairstyle into soft clumps of strands. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. `game/skirt.js` drapes skirts and dresses over the legs.
 
 ## Around the alley
 
@@ -217,6 +217,8 @@ Run the checks that cover what you changed. The reset check needs Node 22.15 or 
 npx esbuild tools/motion-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/motion-test.mjs && node /tmp/motion-test.mjs
 # The propeller hat with every hairstyle
 node tools/propeller-test.mjs
+# Bowlers made in the pro shop
+node tools/closet-test.mjs
 # Resetting a bowling card, against the server code
 node --experimental-sqlite tools/reset-test.mjs
 # Team league rooms

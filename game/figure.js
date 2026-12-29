@@ -6,6 +6,7 @@ import {heads} from './sculpts.js'
 import {tones,dyes,colorOf} from './looks.js'
 import {standUp,coatOf} from './pelt.js'
 import {hairdo} from './hair.js'
+import {panels,angleOf} from './skirt.js'
 
 const mix=T.MathUtils.lerp,smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp
 const shade=(hex,by)=>{
@@ -13,7 +14,7 @@ const shade=(hex,by)=>{
  return '#'+(by<0?c.lerp(new T.Color('#180a26'),-by):c.lerp(new T.Color('#ffffff'),by)).getHexString()
 }
 const white='#fffaf0',ink='#17131f',gum='#7c1f33'
-const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor','spine','neck','clavR','clavL','wristR','wristL','toeR','toeL','fingersR','fingersL','tipsR','tipsL','thumbR','thumbL','skirt','jaw','cornerR','cornerL','lidR','lidL','lowR','lowL','lookR','lookL','browR','browL']
+const names=['hips','chest','head','eyes','mouth','dangle','tail','armR','elbowR','armL','elbowL','legR','kneeR','ankleR','legL','kneeL','ankleL','rotor','spine','neck','clavR','clavL','wristR','wristL','toeR','toeL','fingersR','fingersL','tipsR','tipsL','thumbR','thumbL','jaw','cornerR','cornerL','lidR','lidL','lowR','lowL','lookR','lookL','browR','browL',...Array.from({length:panels},(_,k)=>'panel'+k)]
 const id=Object.fromEntries(names.map((n,i)=>[n,i]))
 const builds={
  Classic:{leg:.8,wide:1,belly:0,arm:1,head:1,tall:1,shoulder:1},
@@ -549,7 +550,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  // The head rests on the neck, whatever shape its underside is.
  const chin=round?.low??(look.kind==='Robot'?-.42:-.35),headY=pinned?neck+.4*B.head:neck+shown*(grown?1:Math.min(1,tall))-chin*B.head,seat=headY+chin*B.head
  // Joints in the rest pose, arms straight down.
- const at={hips:[0,hip,0],spine:[0,hip+.08*tall,0],chest:[0,hip+.26*tall,0],neck:[0,neck-.03,0],head:[0,neck+(grown?.12:.05),0],eyes:[0,headY+(faceOf(look)?.eye?.[1]??.03)*B.head,0],mouth:[0,headY+(faceOf(look)?.mouth.y??-.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W],skirt:[0,hip+.06,0]}
+ const at={hips:[0,hip,0],spine:[0,hip+.08*tall,0],chest:[0,hip+.26*tall,0],neck:[0,neck-.03,0],head:[0,neck+(grown?.12:.05),0],eyes:[0,headY+(faceOf(look)?.eye?.[1]??.03)*B.head,0],mouth:[0,headY+(faceOf(look)?.mouth.y??-.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W]}
  for(const [side,x] of [['R',-1],['L',1]]){
    at['arm'+side]=[x*shoulderX,shoulderY,0];at['elbow'+side]=[x*shoulderX,elbow,0]
    at['clav'+side]=[x*.05*W,shoulderY-.01,0];at['wrist'+side]=[x*shoulderX,wrist,0]
@@ -600,7 +601,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    }
  }
  const thick=top==='Space suit'?.052:top==='Hoodie'||top==='Varsity'?.034:grown&&top!=='Sweater'?.016:.022
- const shirt=trunk(thick),hem=top==='Bowling shirt'||top==='Tuxedo'?hip-.12:hip-.045,worn=shirt.filter(r=>r[0]>=hem)
+ const shirt=trunk(thick),hem=look.bottom==='Skirt'?hip-.015:top==='Bowling shirt'||top==='Tuxedo'?hip-.12:hip-.045,worn=shirt.filter(r=>r[0]>=hem)
  const bare=look.kind==='Skeleton'?{...c.hide}:c.hide
 
  // Legs.
@@ -650,12 +651,14 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    for(let i=0;i<3;i++)s.tube([[o-.036,.127-i*.013,.045+i*.03],[o+.036,.127-i*.013,.045+i*.03]],[.0085,.0085],{color:white},{segs:5})
  }
  if(skirt){
-   const y0=hip+.06,y1=knee+.03
-   // The cloth goes with whichever thigh is under it, with some slack. The rest
-   // hangs from the skirt joint, which opens out in a spin.
-   s.joint((x,y,z)=>{const t=mix(.5,.97,smooth(z,-.1,.06))*smooth(-y,-hip-.02,.13-hip),u=smooth(x,-.07*W,.07*W);const h=smooth(-y,-hip-.02,.1-hip);return [[id.hips,(1-t)*(1-h)],[id.skirt,(1-t)*h],[id.legR,t*(1-u)],[id.legL,t*u]]})
-   s.sheet(8,56,(v,u)=>{const a=(u-.5)*Math.PI*2,fold=1+.055*v*Math.cos(a*12),q=v**.7;return [Math.sin(a)*mix(.235*W+b*.4,.36*W+b*.3,q)*fold,mix(y0,y1,v),b*.3+Math.cos(a)*mix(.185*W+b*.5,.32*W+b*.4,q)*fold]},c.pants,{wrap:true})
-   s.sheet(1,56,(v,u)=>{const a=(u-.5)*Math.PI*2,fold=1.012+.055*Math.cos(a*12);return [Math.sin(a)*(.36*W+b*.3)*fold,y1+v*.03,b*.3+Math.cos(a)*(.32*W+b*.4)*fold]},c.edge,{wrap:true})
+   // Shorts underneath, and cloth that hangs in panels from the waist.
+   const y0=hip+.06,y1=knee+.01,lean=.14*W,[,rx,rz,z0=0]=ringAtHeight(shirt,hem),tuck=.012+lean*(y0-hem)/(y0-y1),wx=rx-tuck,wz=rz-tuck
+   for(const [side,x] of [['R',-1],['L',1]]){s.joint(kneeBend(id['knee'+side],side));s.tube([[x*legX,hip-.05,0],[x*legX,mix(hip,knee,.55),.008]],[Math.max(.122*W,.112*W*B.arm),.108*W],{...c.pants,color:shade(c.legs,-.12)},{blunt:false,steps:6})}
+   for(let k=0;k<panels;k++)at['panel'+k]=[Math.sin(angleOf(k))*wx,y0,z0+Math.cos(angleOf(k))*wz]
+   s.joint((x,y,z)=>{const t=smooth(y0-y,0,(y0-y1)*.2),a=(Math.atan2(x/wx,(z-z0)/wz)/(Math.PI*2)+1)%1*panels,k=Math.floor(a)%panels,u=a-Math.floor(a);return [[id.hips,1-t],[id['panel'+k],t*(1-u)],[id['panel'+(k+1)%panels],t*u]]})
+   const ring=(a,v,out=0)=>{const fold=1+.07*v*Math.cos(a*12);return [Math.sin(a)*(wx+lean*v+out)*fold,mix(y0,y1,v),z0+Math.cos(a)*(wz+lean*v+out)*fold]}
+   s.sheet(10,72,(v,u)=>ring((u-.5)*Math.PI*2,v),c.pants,{wrap:true})
+   s.sheet(1,72,(v,u)=>ring((u-.5)*Math.PI*2,1-.075*(1-v),.004),c.edge,{wrap:true})
  }
 
  // Body and clothes.
@@ -825,10 +828,10 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }
  at.jaw=rig?.jaw?spot(rig.jaw):at.head
 
- const bones=names.map(n=>{const o=new T.Bone();o.name=n;return o}),bone=Object.fromEntries(bones.map(o=>[o.name,o]))
- const parent={...Object.fromEntries(names.slice(names.indexOf('jaw')).map(n=>[n,'head'])),spine:'hips',chest:'spine',neck:'chest',head:'neck',clavR:'chest',clavL:'chest',wristR:'elbowR',wristL:'elbowL',toeR:'ankleR',toeL:'ankleL',fingersR:'wristR',fingersL:'wristL',tipsR:'fingersR',tipsL:'fingersL',thumbR:'wristR',thumbL:'wristL',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',skirt:'hips',armR:'clavR',armL:'clavL',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
+ const bones=names.filter(n=>at[n]).map(n=>{const o=new T.Bone();o.name=n;return o}),bone=Object.fromEntries(bones.map(o=>[o.name,o]))
+ const parent={...Object.fromEntries(names.slice(names.indexOf('jaw')).map(n=>[n,n.startsWith('panel')?'hips':'head'])),spine:'hips',chest:'spine',neck:'chest',head:'neck',clavR:'chest',clavL:'chest',wristR:'elbowR',wristL:'elbowL',toeR:'ankleR',toeL:'ankleL',fingersR:'wristR',fingersL:'wristL',tipsR:'fingersR',tipsL:'fingersL',thumbR:'wristR',thumbL:'wristL',eyes:'head',mouth:'head',rotor:'head',dangle:'head',tail:'hips',armR:'clavR',armL:'clavL',elbowR:'armR',elbowL:'armL',legR:'hips',legL:'hips',kneeR:'legR',kneeL:'legL',ankleR:'kneeR',ankleL:'kneeL'}
  const rest={}
- for(const n of names){
+ for(const {name:n} of bones){
    const from=parent[n]?at[parent[n]]:[0,0,0]
    rest[n]=at[n].map((v,i)=>v-from[i]);bone[n].position.set(...rest[n]);if(parent[n])bone[parent[n]].add(bone[n])
  }
@@ -848,6 +851,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    if(top==='Varsity')label(name[0].toUpperCase(),{y:mid+.03*tall,x:.115*W,wide:.13*W,tall:.13*W,ink:c.trim,halo:white})
  }
  return {group,mesh,bone,rest,look,rig:rig&&{...rig,scale:B.head},
+   skirt:skirt?{waist:Array.from({length:panels},(_,k)=>new T.Vector3(...rest['panel'+k])),long:Math.hypot(hip+.05-knee,.14*W),open:Math.atan2(.14*W,hip+.05-knee),thigh:Math.max(.122*W,.112*W*B.arm)+.012}:null,
    height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,chestY:shoulderY,
    // Where a held ball sits against the palm, in the right wrist's space.
    grip:[ballSize+.05*palm-.012,-.045-.05*palm,.012],handSize:palm,

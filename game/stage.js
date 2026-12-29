@@ -3,7 +3,7 @@ import {dressBall,coat} from './glass.js'
 import * as T from 'three'
 import {figure} from './figure.js'
 import {blackLight} from './sculpt.js'
-import {act,soften,heldBall,heldTurn} from './moves.js'
+import {act,soften,posing,heldBall,heldTurn} from './moves.js'
 import {fittingRoom} from './shop.js'
 import {showpiece} from './showpiece.js'
 
@@ -22,14 +22,14 @@ function studio(preserve){
 
 // Pictures. `view` is head or body, and `move` strikes a pose.
 let booth
-const album=new Map(),posing={Disco:.35,Robot:.8,'Air guitar':1.2,Flex:1.6,Spin:1.6,Shuffle:.35}
+const album=new Map()
 export function portrait(look,{view='head',move,width=112,height=112}={}){
  const key=JSON.stringify([look,view,move,width,height])
  if(album.has(key))return album.get(key)
  booth??=studio(true)
  const {renderer,scene,cam}=booth,f=figure(look,{detail:.7})
  scene.add(f.group);f.group.rotation.y=move?0:-.32
- act(f,move??'idle',move?posing[move]:1.2)
+ act(f,move??'idle',move?posing[move]:1.2);soften(f,0)
  renderer.setSize(width,height,false)
  cam.aspect=width/height
  if(view==='head'){
