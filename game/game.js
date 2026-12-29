@@ -42,7 +42,7 @@ import {steady,release} from './throw.js'
 import {modeNamed,summary} from './tour.js'
 import {openTour} from './champions.js'
 import {openLessons,desk,finish as graduate,after as lessonAfter} from './pro.js'
-import {pro as teacher,look as teacherLook,needed,proShot,setPins,stands,points,judge,tell,findLine} from './training.js'
+import {pro as teacher,look as teacherLook,needed,proShot,setPins,stands,points,settled,judge,tell,findLine} from './training.js'
 import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
@@ -674,6 +674,11 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
    ;({snap=0,loft=0,whirl=0}=seen)
  }
  pace=v
+ if(lesson&&!lesson.demo){
+   // Close to her line is on it, and what counts as a straight ball goes straight at the pins.
+   if(!lesson.drill.like){settleOnGold();if(Math.abs(spin.value)<8)spin.value=0}
+   lesson.stance={offset,aim:+aim.value}
+ }
  split=isSplit(pins,full)
  callShot()
  trace.push({x:offset,z:0})
@@ -681,7 +686,6 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
  busy=true;document.body.classList.add('busy')
  if(watched())cv.animate([{opacity:.16},{opacity:1}],{duration:250})
  // In a lesson the ball goes exactly where it is sent, so what the pro says is true.
- if(lesson)lesson.stance={offset,aim:+aim.value}
  wobble=seen?.wobble??(lesson?steady:release())
  if(pro&&!seen&&mine()){
    ;[offset,snap,loft,pace]=[offset,snap,loft,v].map(tidy);v=pace
@@ -1489,12 +1493,12 @@ function getReady(stance){
  const {offset:x,aim:angle}=lesson.drill.like?lesson.want:stance??{offset:0,aim:0}
  offset=x;aim.value=angle
 }
-// Close to the gold line is good enough for a finger.
+// Close to the gold line is good enough, for a finger that lets go and for any throw.
 function settleOnGold(){
  if(!lesson?.path||look.active)return
- const {want}=lesson
- if(offset!==want.offset&&Math.abs(offset-want.offset)<.09){offset=want.offset;sfx('adjust')}
- if(offset===want.offset&&+aim.value!==want.aim&&Math.abs(aim.value-want.aim)<6){aim.value=want.aim;sfx('adjust')}
+ const {offset:x,aim:angle}=settled(posed(),lesson.want)
+ if(x===offset&&angle===+aim.value)return
+ offset=x;aim.value=angle;sfx('adjust')
 }
 // Pins of the bowler's own choice. She tries a few balls in her head first.
 function lookFor(drill){
@@ -1503,9 +1507,9 @@ function lookFor(drill){
    if(lesson?.drill!==drill)return
    const until=performance.now()+(busy?2:9);let step
    while(!(step=search.next()).done)if(performance.now()>until){requestAnimationFrame(think);return}
-   const {n,line}=step.value,all=drill.pins.length
+   const {n,line,hard}=step.value,all=drill.pins.length
    Object.assign(drill,{line,enough:Math.max(1,n)});plotLesson()
-   tutor.say(!line?'I’ve got nothing for this one. Surprise me.':n===all?all===1?'Easy. Follow the gold line.':'Found it. Follow the gold line and all '+all+' go down.':'That’s a tough one. Follow the gold line and you’re sure of '+n+' of them.')
+   tutor.say(!line?'I’ve got nothing for this one. Surprise me.':n===all?all===1?'Easy. Follow the gold line.':'Found it. Follow the gold line'+(hard?', throw hard,':'')+' and all '+all+' go down.':'That’s a tough one. Follow the gold line and you’re sure of '+n+' of them.')
    update();draw()
  }
  requestAnimationFrame(think)
