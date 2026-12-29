@@ -53,13 +53,13 @@ const moods={
   [2.6,{smile:.1,lid:.24,roll:-.14,brow:.04,tilt:-.24,x:.25}],
  ])
 }
-// Celebrating, each in their own way.
+// Celebrating, each in their own way. Even the fierce and the sleepy light up.
 const joy={
  Happy:list([[1.6,{open:1,smile:1,wide:.2,low:.35,brow:.085,laugh:.6}],[1.5,{open:.45,smile:1,wide:.5,low:.6,lid:.7,brow:.06}],[1.3,{open:.8,smile:1,lid:1.2,brow:.1}]]),
- Cool:list([[1.8,{open:.35,smile:.8,skew:.4,wide:.3,lid:.42,low:.3,brow:.04}],[1.6,{smile:.8,skew:.45,lid:.36,low:.35,arch:.03}]]),
- Fierce:list([[1.5,{open:1.05,smile:.35,wide:.4,lid:.55,roll:.4,low:.4,brow:.014,tilt:.5}],[1.4,{open:.35,smile:.8,wide:.6,lid:.45,roll:.35,low:.35,brow:.016,tilt:.45}]]),
+ Cool:list([[1.8,{open:.55,smile:1,skew:.25,wide:.35,lid:.6,low:.35,brow:.06}],[1.6,{open:.2,smile:1,skew:.4,wide:.3,lid:.5,low:.4,brow:.05,arch:.03}]]),
+ Fierce:list([[1.5,{open:1,smile:1,wide:.35,lid:.95,low:.35,brow:.08,tilt:-.05,laugh:.4}],[1.4,{open:.4,smile:1,wide:.6,lid:.75,low:.5,brow:.06,tilt:.06}]]),
  Goofy:list([[1.3,{open:1.15,smile:1,lid:1.25,brow:.1,arch:.03,laugh:1}],[1.2,{open:.5,smile:1,wide:.7,low:.6,cross:.3,brow:.08}],[1.2,{open:.6,smile:.3,wide:-.8,lid:1.25,brow:.1}]]),
- Sleepy:list([[1.8,{open:.4,smile:.8,lid:.5,brow:.07,tilt:-.15}],[1.6,{smile:.8,lid:.02,low:.4,brow:.05,tilt:-.2}]])
+ Sleepy:list([[1.8,{open:.6,smile:1,lid:.95,low:.2,brow:.09,tilt:-.1}],[1.6,{open:.2,smile:1,lid:.5,low:.45,brow:.06,tilt:-.1}]])
 }
 const calm={
  // Getting ready and throwing: lips together and eyes on the pins.
@@ -89,6 +89,8 @@ export function express(f,t,{seed=0,part='',shout=0}={}){
  // Eyes are never quite still, and they blink.
  const beat=t*.8+seed*1.3,n=Math.floor(beat),x=e.x+(dice(n)-.5)*.16,y=e.y+(dice(n+40)-.5)*.1
  const b=(t+seed*1.7)%3.7,shut=b<.17?1-Math.abs(b-.085)/.085:0,again=b>.32&&b<.46&&dice(Math.floor((t+seed*1.7)/3.7))>.7?1:0,blink=Math.min(1,Math.max(shut,again)*1.4)
+ // The robot's brows are bolted on at an angry angle, so they swing up to look glad or sad.
+ const swing=part==='joy'||part==='miss'&&mood!=='Fierce'?rig.slant??0:0
  for(const side of ['R','L']){
    const s=side==='R'?-1:1,odd=side==='L'?1:-1
    const lid=e.lid+(rig.alert??0)*(1-blink)+(-.62-e.lid)*blink+y*.35,low=Math.min(1,e.low+.35*blink)
@@ -98,7 +100,7 @@ export function express(f,t,{seed=0,part='',shout=0}={}){
    c.y+=((pull-1)*.036+Math.max(0,1-e.open*1.6)*pull*(pull>0?.042:.02))*rig.scale;if(rig.hinge)c.y+=(pull-1)*.03*rig.scale;else c.x+=s*e.wide*(e.wide<0?.06:.03)*rig.scale
    const browUp=Math.min(rig.room,e.brow+odd*e.arch*.5)-.05
    bone['brow'+side].position.y+=browUp*rig.scale;bone['brow'+side].position.z+=(browUp<0?-.35:-.12)*browUp*rig.scale
-   bone['brow'+side].rotation.z=s*e.tilt*1.1
+   bone['brow'+side].rotation.z=s*(e.tilt*1.1-swing)
    const upper=bone['lid'+side],lower=bone['low'+side]
    if(rig.slit){
      // Holes for eyes: the edges themselves close in and slant.

@@ -69,7 +69,7 @@ for(const look of [...cast.map(c=>c.look).filter(l=>l.bottom==='Skirt'),...parts
  }
  const run=(what,time,go,pace=1)=>{let n=0;for(let t=0;t<time;t+=dt*pace){go(t);soften(f,dt*pace);if(n++%5===0&&f.skirt.flare<.1&&Math.abs(f.bone.hips.quaternion.x)<.25)check(what)}}
  for(const [move,part] of routines)run(move+' '+part,span,t=>act(f,move,t,{part}),2)
- for(const move of ['Ready','Sit','Gutter','Clap','Cheer','idle'])run(move,1.6,t=>act(f,move,t))
+ for(const move of ['Ready','Sit','Gutter','Miss','Good','Clap','Cheer','idle'])run(move,1.6,t=>act(f,move,t))
  for(const speed of [1.2,4])run('a walk',1.5,t=>walk(f,{phase:.3+t*speed/cycleOf(f,speed),speed},t))
  for(const granny of [false,true])run('a throw',1.6,t=>approachPose(f,{follow:Math.min(1,t*t*.5),length:2,wind:0,granny,busy:true,hand:1,t}))
  f.dispose()
@@ -121,7 +121,7 @@ for(const look of looks){
      }
    }
    // Every routine gets done by a third of the bowlers.
-   for(const [move,part] of [...routines.filter((_,i)=>(i+Math.floor(i/3)+count)%3===0),...['Ready','Sit','Gutter','Clap','Cheer'].map(move=>[move])])for(let t=-.05;t<(part===undefined?1.6:span);t+=dt){
+   for(const [move,part] of [...routines.filter((_,i)=>(i+Math.floor(i/3)+count)%3===0),...['Ready','Sit','Gutter','Miss','Good','Clap','Cheer'].map(move=>[move])])for(let t=-.05;t<(part===undefined?1.6:span);t+=dt){
      act(f,move,t,{part});tick()
      if(part!==undefined)for(const s of ['R','L'])for(const n of ['knee','ankle','toe','wrist'])assert.ok(at(bone[n+s]).y>-.04,`${look.kind} ${look.build} puts a ${n} through the floor in ${move} ${part}`)
      // Knees face roughly the way the hips do, or a skirt would wrap around the legs.

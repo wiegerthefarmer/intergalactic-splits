@@ -5,7 +5,7 @@ import {knocks} from './errand.js'
 import * as T from 'three'
 import {vinyl} from './sculpt.js'
 import {figure} from './figure.js'
-import {act,deliver,underhand,soften,heldBall,heldTurn,handoff,followTime,pickUp,standOff,paces,walk as strolls} from './moves.js'
+import {act,deliver,underhand,soften,heldBall,heldTurn,handoff,followTime,pickUp,standOff,paces,walk as strolls,reaction} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {impact,freshRack,pinCenter} from './physics.js'
 import {tagFor} from './nametag.js'
@@ -130,7 +130,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
            else deliver(guest,{p,finish,recover:smooth((phase-4.1)/.85),gone:length*done,length,t:time,seed:index,hand})
          }else{
            const down=pins.filter(p=>p.down).length,since=phase-hitTime-.5
-           const mood=live?live.shot?.mark?guest.look.move:live.shot&&!live.shot.n?'Gutter':'idle':down===10?guest.look.move:down<4?'Gutter':'idle'
+           const how=live&&!live.shot?'':reaction({n:live?live.shot.mark?pins.length:live.shot.n:down,up:pins.length,full:10}),mood=how==='Win'?guest.look.move:how||'idle'
            act(guest,since>0?mood:'idle',since>0?since:time,{seed:index,ball:phase<=.6,hand})
          }
        }else{
@@ -303,7 +303,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
    box(cyan,sign*1.043,.268,-9.81,.104,.018,19.42)
  }
  let before=9,house
- function animate({title,bumpers,returnTime,sfx,looking,order,shift,fetched,wide=false}){
+ function animate({title,bumpers,returnTime,sfx,looking,order,shift,fetched,back=false,wide=false}){
    const now=performance.now()/1000
    rails.visible=!title&&bumpers
    hood.visible=extras.visible=distant.visible=!title
@@ -320,7 +320,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
    rack.forEach((b,index)=>{
      const own=index<order.length,id=own?order[index]:others[index-order.length]
      // A house ball turns up once it has been painted.
-     b.visible=own?index!==0||looking:!!small(id,0)
+     b.visible=own?index!==0||looking||back:!!small(id,0)
      if(!b.visible)return
      const shell=b.children[0]
      dressBall(shell,id,own?ball.material(id):coat(id));shell.userData.ball=id
