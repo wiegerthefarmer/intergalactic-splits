@@ -16,6 +16,7 @@ license_text+='\njsQR (Apache-2.0)\n'+Path('node_modules/jsqr/LICENSE').read_tex
 license_text+='\nqrcode-generator: MIT License, Copyright (c) 2009 Kazuhiko Arase'
 license_text+='\nMuseScore General soundfont, played in the jukebox songs\n'+Path('songs/SOUNDFONT.txt').read_text()
 license_text+='\nSVOX Pico: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0, Copyright (C) 2008-2009 SVOX AG'
+license_text+='\nThe neon words use the Hershey Fonts, originally created by Dr. A. V. Hershey while working at the U. S. National Bureau of Standards. The format of the font data was originally created by James Hurt, Cognition, Inc., 900 Technology Park Drive, Billerica, MA 01821 (mit-eddie!ci-dandelion!hurt)'
 build=hashlib.sha256(s.encode()).hexdigest()[:16]
 Path('version.txt').write_text(build+'\n')
 Path('index.html').write_text(s.replace('GAME_BUILD_ID',build)+'\n<!-- Barlow and Barlow Condensed\n'+license_text+'\n-->')

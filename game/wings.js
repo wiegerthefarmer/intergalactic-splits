@@ -4,6 +4,7 @@ import * as T from 'three'
 import {kit,finishes,glowing} from './kit.js'
 import {snackShape} from './snacks.js'
 import {texture} from './paint.js'
+import {neonWord} from './letters.js'
 import {radiant} from './surfaces.js'
 import {figure} from './figure.js'
 import {act,soften} from './moves.js'
@@ -116,8 +117,8 @@ function prints(c){
      c.fillStyle=red;c.textAlign='right';c.fillText(price,x+w-36,y);c.fillStyle='#c9a86a';c.fillRect(x+36,y+36,w-72,3)
    })
  }))
- for(const [at,text,color] of [[area.arcade,'Arcade','#25e6ff'],[area.snack,'Snack Bar','#ff5fa8'],[area.juke,'Hits','#ffb52e']])inside(at,(w,h)=>{
-   c.font=Math.min(180,h*.72)+'px script';c.textAlign='center';c.shadowColor=color;c.fillStyle='#fff';for(const blur of [44,22,9]){c.shadowBlur=blur;c.fillText(text,w/2,h/2+6)}
+ for(const [at,text,color] of [[area.arcade,'Arcade','#12c4ff'],[area.snack,'Snack Bar','#ff2f8c'],[area.juke,'Hits','#ff9d12']])inside(at,(w,h)=>{
+   neonWord(c,text,w/2,h/2,h*.6,color,w-60)
  })
 }
 // Flat pictures cut out of one texture and drawn together.
@@ -314,7 +315,7 @@ function hits(k,flat){
 // `west` and `east` are the groups that follow the side walls.
 export function wings(west,east,middle){
  const mats=finishes(),flicker=texture(cell[0]*frames,cell[1]*games,screens),still=texture(2048,1024,prints),picture=(map,extra)=>new T.MeshBasicMaterial({map,side:T.DoubleSide,...extra})
- const lit=radiant(picture(flicker),{value:.5}),printed=radiant(picture(still),{value:.06}),neon=picture(still,{transparent:true,blending:T.AdditiveBlending,depthWrite:false})
+ const lit=radiant(picture(flicker),{value:.5}),printed=radiant(picture(still),{value:.06}),neon=picture(still,{transparent:true,depthWrite:false})
  const sign=new T.Group();sign.position.set(18.7,4.5,8.4);east.add(sign)
  let built=[]
  // Popcorn jumping in its box, a ball for each skee-ball lane, and the puck.
