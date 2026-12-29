@@ -71,6 +71,26 @@ Every alley has three goals. A goal stays reached and earns two stars for the pr
 
 A stop is an entry in `game/tour.js`: the alley, the champion, what is different about the lane and the goals. `game/champions.js` shows the board. The checks are in `tools/tour-test.mjs`.
 
+## Lessons with a pro
+
+Choose **Lessons with a pro** on the title screen for a training lane with Rollanda, who bowls for a living. She has 21 short lessons:
+
+| Chapter | Lessons |
+| --- | --- |
+| Throws | Straight ball, hook, late hook, curve, backup ball, loft, spinner and granny |
+| Spares | Ten pin, seven pin, the sleeper (2-8), the right rail (3-6-10), the bucket (2-4-5-8) and the washout (1-2-10) |
+| Splits | Baby 3-10, baby 2-7, 5-7, 5-10, 6-7-10, the Big Four (4-6-7-10) and the 7-10 |
+
+Under **Your own pins** you choose which pins stand, and she works out a line for them.
+
+In a lesson the way the ball should go is a gold line on the lane, with a ring where you stand that turns green once you are there. The movement to make is drawn on screen for the way you play: the swipe under your finger, the flick for a mouse, the keys to press or the sticks to push. She follows whatever you use, and the four buttons on her card show the other ways. With a mouse, gold marks on the sliders show the same shot. Left-handed bowlers get every throw mirrored, and the names of the pins stay the same.
+
+**Show me** lets her bowl it first. After every ball she says what happened and what to change, such as that you were three boards too far right. Two good balls finish a lesson. A throw is good when it has the right shape, whatever it hits. A layout is good when all its pins fall, except that two are enough for the 6-7-10 and the Big Four, and one for the 7-10, because this alley hardly ever gives up more.
+
+Throws do not stray from your line in a lesson, so the same movement always makes the same shot. Nothing there counts for the scores, the stats, the daily challenge, the leaderboard or stars, and an unfinished game is still there afterwards. Which lessons you finished is kept on the device.
+
+The lessons, their lines and what she says are in `game/training.js`, and `game/pro.js` shows her card, the board and the movements. `tools/training-test.mjs` bowls every lesson the way she explains it, with either hand, and checks that it works.
+
 ## Coach and pro lanes
 
 New bowlers get a coach. The aim line turns green once it points at the pocket, the gap beside the head pin where strikes come from, and a line of text says what to do next. It leaves after three strikes, or switch it on and off in the [settings](#settings). `game/coach.js` decides what it says.
@@ -356,6 +376,8 @@ node tools/shop-test.mjs
 node tools/swipe-test.mjs
 # The alley tour
 node tools/tour-test.mjs
+# The pro's lessons, bowled the way she explains them
+node tools/training-test.mjs
 # The PA's announcements and their words
 node tools/pa-test.mjs
 # Fur, hair and skin that stay under the clothes

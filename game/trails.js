@@ -35,11 +35,14 @@ export function gesture(canvas){
 }
 
 // A textured ribbon on the wood follows the actual simulation, including banks.
-export function laneTrail(deck,distance){
+const cyan=[[0,'#9822ff00'],[.35,'#8722ff99'],[.44,'#00ecff'],[.49,'white'],[.51,'white'],[.56,'#00ecff'],[.65,'#8722ff99'],[1,'#9822ff00']]
+// The pro's own line in a lesson.
+export const golden=[[0,'#ff9a0000'],[.3,'#ff8a0066'],[.42,'#ffb020'],[.5,'#fff0b8'],[.58,'#ffb020'],[.7,'#ff8a0066'],[1,'#ff9a0000']]
+export function laneTrail(deck,distance,colors=cyan,high=.012){
  const surface=document.createElement('canvas')
  surface.width=128;surface.height=1
  const c=surface.getContext('2d'),g=c.createLinearGradient(0,0,128,0)
- for(const [p,color] of [[0,'#9822ff00'],[.35,'#8722ff99'],[.44,'#00ecff'],[.49,'white'],[.51,'white'],[.56,'#00ecff'],[.65,'#8722ff99'],[1,'#9822ff00']])g.addColorStop(p,color)
+ for(const [p,color] of colors)g.addColorStop(p,color)
  c.fillStyle=g;c.fillRect(0,0,128,1)
  const texture=new T.CanvasTexture(surface)
  texture.colorSpace=T.SRGBColorSpace
@@ -62,8 +65,8 @@ export function laneTrail(deck,distance){
    line.material.blending=cosmic?T.AdditiveBlending:T.NormalBlending
    for(let i=0;i<count;i++){
      const {x,z}=points[i],w=cosmic?.29:.115
-     verts.setXYZ(i*2,x-w,.012,-distance(z))
-     verts.setXYZ(i*2+1,x+w,.012,-distance(z))
+     verts.setXYZ(i*2,x-w,high,-distance(z))
+     verts.setXYZ(i*2+1,x+w,high,-distance(z))
    }
    verts.needsUpdate=true;geo.setDrawRange(0,(count-1)*6)
  }
