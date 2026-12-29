@@ -125,11 +125,30 @@ The device side is in `game/card.js` and `game/progress.js`, and the server side
 
 ## Stats and daily challenges
 
-Choose **Stats & daily challenge** on the title screen. The **Leaderboard** button turns to the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share my scores online** is switched off, which also removes the scores already sent. Games bowled with bumpers count for your stats but stay off the leaderboard. The first board shows one bowler's games, average, personal best and achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
+Choose **Stats, season & daily challenge** on the title screen. The **Season & leaderboard** button turns to the [ranked season](#ranked-seasons) and the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share my scores online** is switched off, which also removes the scores already sent. Games bowled with bumpers count for your stats but stay off the leaderboard. The first board shows one bowler's games, average, personal best and achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
 
 Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
 Records start with games finished on this version. They are saved by bowler name on this browser, and shared between devices linked to the same bowling card, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats.
+
+## Ranked seasons
+
+Every month is a ranked season, starting on the 1st at midnight UTC, the same clock as the daily challenge. Season 1 is January 2027. Everyone starts over each season, and earlier ones can still be looked up with **Previous season**.
+
+There is nothing to sign up for. Every finished Classic game counts, alone, with bots or on separate phones, as long as the bumpers stay down and **Share my scores online** is on. The rating is the average of a bowler's five best games of the month, so another game never lowers it. A rank comes with the fifth game:
+
+| Rank | Rating from |
+| --- | --- |
+| Bronze | 0 |
+| Silver | 120 |
+| Gold | 150 |
+| Platinum | 180 |
+| Diamond | 210 |
+| Legend | 240 |
+
+The results screen shows the bowler's rank, rating and place after each game. A game finished without a connection counts for the month it was bowled in if it arrives within two days of the end. Resetting a bowling card, linking a device and switching sharing off treat the seasons like the other scores.
+
+The rules are in `game/season.js`, which the server reads too. The server side is in `server/board.js`, so the seasons appear once the updated Worker is deployed. The checks are in `tools/season-test.mjs`.
 
 ## Phone as controller
 
@@ -266,6 +285,8 @@ node tools/propeller-test.mjs
 node tools/closet-test.mjs
 # Resetting a bowling card, against the server code
 node --experimental-sqlite tools/reset-test.mjs
+# Ranked seasons, against the server code
+node --experimental-sqlite tools/season-test.mjs
 # Team league rooms
 node tools/league-test.mjs
 # Bots, the coach's green line and the name filter
