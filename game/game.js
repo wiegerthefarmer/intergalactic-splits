@@ -1999,8 +1999,8 @@ function sample(e,render=true){
  shotLine()
 }
 // Turn a swipe into a throw, on top of whatever was already set up.
-function shape(points,power,{spin:start,kind}){
- const read=readSwipe(points)
+function shape(points,power,{spin:start,kind,touch}){
+ const read=readSwipe(points,touch?players[current].hand:0)
  spin.value=start+read.spin
  snap=read.snap||(read.spin?0:kind.snap);whirl=read.whirl||kind.whirl
  pace=slowest+power*(fastest-slowest)
@@ -2012,7 +2012,7 @@ cv.onpointerdown=e=>{
  ink.clear()
  cv.setPointerCapture(e.pointerId)
  const onLane=view?!view.atBall(e.clientY):e.clientY<Y+(B-Y)*.42
- drag={onLane,yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,kind:{snap,loft,whirl,pace},pull:0,low:0,points:[{x:0,y:0}]}
+ drag={touch:e.pointerType==='touch',onLane,yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,kind:{snap,loft,whirl,pace},pull:0,low:0,points:[{x:0,y:0}]}
 }
 cv.onpointermove=e=>{
  // Preserve bends between display frames without redrawing the scene per sample.
@@ -2031,7 +2031,9 @@ cv.onpointerup=e=>{
  }
  if(e.pointerType==='mouse'&&!drag.mode){pickUp(e);return}
  ink.release()
- const release=drag.swing&&drag.y-e.clientY>44,drawn=!drag.spin
+ // A thumb's swing that counts as straight takes the finger out of the throw, so on
+ // Pro lanes it strays like one from a button. See oil.js.
+ const release=drag.swing&&drag.y-e.clientY>44,drawn=!drag.spin&&!(drag.touch&&!+spin.value&&!whirl)
  if(!release){spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind)}
  drag=null
  document.body.classList.remove('swinging','pulling')

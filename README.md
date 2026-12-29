@@ -19,13 +19,16 @@ The name of the shot shows while you drag:
 | Shot | Drag |
 | --- | --- |
 | Straight ball | Straight up |
-| Hook, backup ball | Bend left or right |
+| Hook | Bend toward your other hand |
+| Backup ball | Bend far toward your throwing hand |
 | Late hook | Straight, then flick sideways at the end |
 | Curve | Bend early, then finish straight |
 | Loft | Pull the ball well back first, then swipe up |
 | Spinner | Swipe an S |
 
 Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes the paths.
+
+A thumb turns around the corner of the phone, so a swipe that feels straight bends toward the throwing hand. On a touch screen a bend of that size counts as a straight ball. `tools/swipe-test.mjs` checks it.
 
 You choose what you see of your own bowler. The button next to **Look around**, **V**, or a press on the right stick of a controller switches the view, and the choice is kept on the device:
 
@@ -341,6 +344,8 @@ node tools/claw-test.mjs
 node tools/arcade-test.mjs
 # What is free in the pro shop, and what has to be earned
 node tools/shop-test.mjs
+# How swipes are read
+node tools/swipe-test.mjs
 # The alley tour
 node tools/tour-test.mjs
 # The PA's announcements and their words
