@@ -313,7 +313,7 @@ Eight of the characters have a trick of their own:
 | Gumbo, a gumball machine | Its gumballs rattle around in the globe with every throw |
 | Ember, a dragon | Breathes fire at a strike and puffs smoke at a gutter ball |
 | Finley, a fish in a fishbowl | The water sloshes, and the fish swims laps when it goes well |
-| Boolinda, a ghost under a sheet | Drifts above the floor, with no feet under the sheet, and twirls where others do a backflip. Never touches the ball: it floats around the ghost and down the lane |
+| Boolinda, a ghost under a sheet | Drifts above the floor, with no feet under the sheet, and twirls where others do a backflip. Never touches the ball: it floats around the ghost and down the lane, also in first person, where the hands under the sheet only point |
 
 Their heads, hands, tails and tricks are in `game/creatures.js`. `game/mind.js` moves the ghost's ball and snacks, `game/sheet.js` drapes its sheet, `game/cords.js` swings tails, tentacles and loose wrappings, and `game/breath.js` has the fire and smoke. Their roars, croaks and rattles are made in `game/cries.js` when they are first needed.
 

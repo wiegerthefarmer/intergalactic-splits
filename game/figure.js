@@ -948,7 +948,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
 // the two-handed roll, and "free" has let go. The palm faces the ball from +z with
 // the fingers pointing up. Every pose has the same vertices, so they can blend.
 const ballSize=.185
-export const wristAt=new T.Vector3(.015,-.19,.215)
+const wristAt=new T.Vector3(.015,-.19,.215)
 function gloved(pose,{own,n,glove,tips,under}){
  const s=sculptor(26),free=pose==='free',grip=pose==='grip'
  // A point above the ball, seen from the palm's side. Negative heights sink in.
@@ -1020,13 +1020,13 @@ export function snackHand(look,kind,mat){
 }
 const claw=(s,mid,tip,size)=>{const l=Math.hypot(...tip.map((v,i)=>v-mid[i]));s.tube([tip,tip.map((v,i)=>v+(v-mid[i])/l*.05)],[size,.003],{color:'#f6ecd2',gloss:.5,hard:true},{segs:8,steps:3})}
 // The forearm starts at the wrist and points along `axis`, so it turns by itself.
-function forearmOf(look){
+function forearmOf(look,slim){
  look=dressed(look)
  const s=sculptor(26),c=colors(look),own=odd[look.kind],k=own?.arm?own.arm:look.kind==='Skeleton'?.62:look.kind==='Yeti'?1.22:look.kind==='Woman'?.86:builds[look.build].arm>1.3?1.16:look.kind==='Alien'?.82:1
  const wrist=new T.Vector3(.155,-.132,.075),elbow=new T.Vector3(.316,-.54,.59)
  const along=(t,out=0)=>{const p=wrist.clone().lerp(elbow,t);p.x+=out;return p.toArray()}
  if(own?.draped){
-   const sleeve=own.sleeve({s,look,c,along});sleeve.translate(-wrist.x,-wrist.y,-wrist.z)
+   const sleeve=own.sleeve({s,look,c,along,slim});sleeve.translate(-wrist.x,-wrist.y,-wrist.z)
    const paint=linen(look,c);return {sleeve,axis:elbow.clone().sub(wrist).normalize(),own,k:1,n:1,glove:paint,tips:paint,under:paint,light:ghostly(c)}
  }
  const tin=hosed(look.kind),metal=tin&&look.top==='Space suit',suit=look.top==='Space suit'&&!tin,long=longSleeves.includes(look.top)&&!tin
@@ -1055,7 +1055,7 @@ function forearmOf(look){
  return {sleeve,axis:elbow.clone().sub(wrist).normalize(),own:mine,k,n,glove,tips,under}
 }
 export function forearm(look,mat){
- const {sleeve,axis,...has}=forearmOf(look)
+ const {sleeve,axis,...has}=forearmOf(look,true)
  const poses=Object.fromEntries(['grip','cup','free'].map(name=>[name,gloved(name,has)]))
  const hand=new T.Mesh(poses.free.clone(),mat);hand.frustumCulled=false
  // What nobody touches glows instead.
@@ -1072,7 +1072,7 @@ export function forearm(look,mat){
      out.needsUpdate=true
    }
  }
- return {hand,sleeve:new T.Mesh(sleeve,mat),axis,hold}
+ return {hand,sleeve:new T.Mesh(sleeve,mat),axis,hold,light,wrist:light?new T.Vector3(.006,-.26,.35):wristAt}
 }
 // The knee that comes into view in a two-handed roll. Under a sheet there is none.
 export function kneecap(look,mat){

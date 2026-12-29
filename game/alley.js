@@ -5,9 +5,10 @@ import {pinCenter,freshRack,rackShape} from './physics.js'
 import {laneTrail,golden} from './trails.js'
 import {skins,holes,small,sharpen,warm} from './skins.js'
 import {populate} from './neighbors.js'
-import {figure,forearm,kneecap,seeThrough,wristAt} from './figure.js'
+import {figure,forearm,kneecap,seeThrough} from './figure.js'
 import {blackLight} from './sculpt.js'
 import {errand,errandBall,lingers,knocks} from './errand.js'
+import {throughEyes} from './mind.js'
 import {act,walk,cycleOf,deliver,soften,approachPose,heldBall,heldTurn,handoff,letGo,covered,feelingOf} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {themes} from './themes.js'
@@ -140,7 +141,9 @@ export function alley(canvas,context){
    // Both hands on the sides, to pick a ball up and for the roll between the legs.
    // With two hands the other one comes along, over the front of the ball.
    along:[[.72,.42,-.55],[-.3,-.35,-.9]],
-   lift:[[.9,-.3,.3],[-.1,-.5,-.86]],low:[[.88,-.4,.25],[-.05,-.75,-.65]]
+   lift:[[.9,-.3,.3],[-.1,-.5,-.86]],low:[[.88,-.4,.25],[-.05,-.75,-.65]],
+   // Held up below a ball that floats by itself.
+   conduct:[[.12,-.5,.85],[-.16,.82,-.5]]
  }
  const out=v(),up=v(),turned=new T.Matrix4()
  function sit(name){
@@ -528,19 +531,23 @@ export function alley(canvas,context){
    // Rest on the approach while aiming. Then an arm lifts it, swings and lets go at the line.
    const rest=v(offset,.185,granny?.74:.64),ahead=Math.max(1.14,.72/aspect),wide=Math.min(.33,aspect*.38)
    ball.position.copy(rest);palms.copy(rest)
+   // A ghost never touches the ball. It floats once around them, and the hands only point.
+   const mind=first&&!!arms[0].light,trip=mind&&throughEyes(stroke,granny,aspect)
    if(q>=1)ball.position.copy(pos)
    else if(first&&!look.active){
      // In both hands in front of the chest, out ahead, down past the hip and through.
      const at=(x,y,z)=>cam.localToWorld(v(granny?0:hand*x,y,z)),tall=aspect<.85,side=tall?wide:.3
-     const waits=at(tall?.13:.42,tall?-.56:-.42,-1.6)
+     const waits=mind?at(...trip.ball):at(tall?.13:.42,tall?-.56:-.42,-1.6)
      if(fetch!==undefined){
        const lifted=smooth((fetch-1.05)/.75)
        ball.position.set(laneSpacing/2,resting+.14*Math.sin(lifted*Math.PI),hoodZ+rollIn(fetch+.1)).lerp(waits,lifted)
      }else{
        ball.position.copy(waits)
-       ball.position.lerp(at(side,-.46,-1.95),smooth(stroke/.28))
-       // With two hands it only goes as far back as the hip.
-       ball.position.lerp(two?at(side+.2,-1.02,-1.02):at(side+.12,-1.5,-.95),smooth((stroke-.2)/.3))
+       if(!mind){
+         ball.position.lerp(at(side,-.46,-1.95),smooth(stroke/.28))
+         // With two hands it only goes as far back as the hip.
+         ball.position.lerp(two?at(side+.2,-1.02,-1.02):at(side+.12,-1.5,-.95),smooth((stroke-.2)/.3))
+       }
        const land=Math.max(0,(stroke-.72)/.28)
        ball.position.lerp(pos,land*land*(3-2*land))
      }
@@ -570,7 +577,8 @@ export function alley(canvas,context){
    const palmOn=(sign,rise=0)=>granny?sit(first?'lift':'low').slerp(sit('low'),swung):sign===hand?sit('lift').slerp(sit('stance'),taken).slerp(sit('swing'),swung).slerp(sit('finish'),rise):sit('lift').slerp(sit('help'),taken).slerp(sit('along'),two?swung:0)
    if(showHands&&!look.active&&(q>0||first)&&q<1){
      const turn=palmOn(hand)
-     if(granny)turn.setFromAxisAngle(v(1,0,0),-.3)
+     if(mind)turn.setFromEuler(new T.Euler(.4*Math.sin(now*.0007),now*.0008+stroke*7,.3*Math.sin(now*.0009)))
+     else if(granny)turn.setFromAxisAngle(v(1,0,0),-.3)
      else if(hand<0)turn.set(turn.x,-turn.y,-turn.z,turn.w)
      ball.quaternion.slerp(turn,(first?taken*eyes:smooth((stroke-.06)/.2))*(1-smooth((stroke-.89)/.11)))
    }
@@ -591,9 +599,9 @@ export function alley(canvas,context){
    }
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
    ballShadow.visible=ball.visible&&!moment&&(q===0&&!first||q>.9||first&&ball.position.y<1);ballShadow.scale.setScalar(Math.max(.3,1-(first&&q<1?ball.position.y-.185:height)))
-   for(const {g,knee,sign,hand:palm,sleeve,axis,hold} of arms){
+   for(const {g,knee,sign,hand:palm,sleeve,axis,hold,light,wrist} of arms){
      // The other hand helps to hold the ball until the swing, or all the way with two hands.
-     const helps=first&&!granny&&sign!==hand,off=!helps?0:two?smooth((stroke-.9)/.1):smooth((stroke-.1)/.22)
+     const helps=first&&!granny&&sign!==hand,off=!helps?0:mind&&!two?1:two?smooth((stroke-.9)/.1):smooth((stroke-.1)/.22)
      g.visible=!look.active&&showHands>0&&(granny||sign===hand||helps&&off<1)
      knee.visible=g.visible&&granny&&fetch===undefined
      if(!g.visible)continue
@@ -602,22 +610,30 @@ export function alley(canvas,context){
      // stretch the arm across the screen.
      const rise=1-(1-freed)**2,reach=cam.position.z-1.3
      g.position.copy(first&&q<1?palms:ball.position)
+     // Turn the palm inward as it rises, like the end of a handshake.
+     palm.quaternion.copy(mind?sit('conduct'):palmOn(sign,smooth(rise)))
+     if(mind){
+       const [x,y,z]=trip.hand(sign*hand)
+       g.position.copy(cam.localToWorld(v(hand*x,y+.012*Math.sin(now*.002+sign),z)))
+       const from=v(.008,-.13,.36).applyQuaternion(palm.quaternion);from.x*=sign;g.position.sub(from)
+     }
      if(freed>0){
-       g.position.z=Math.max(reach,g.position.z)
+       if(!mind)g.position.z=Math.max(reach,g.position.z)
        g.position.lerp(v(offset+sign*(.2+(granny?.22:.2)*rise)*Math.min(1,aspect/.8),.2+(granny?.6:.78)*rise,reach+.1*rise),smooth(freed/.3))
      }
      // Hands reach for a ball and drop out of view after it. The helping one leaves early.
      const apart=!first?0:Math.max(off,1.6*(1-eyes),fetch===undefined?0:1.6*(1-smooth((fetch-.65)/.45)))
      if(apart)g.position.add(v(sign*.3,-.75,.35).multiplyScalar(apart).applyQuaternion(cam.quaternion))
-     // Turn the palm inward as it rises, like the end of a handshake.
-     palm.quaternion.copy(palmOn(sign,smooth(rise)))
      const firm=(first?fetch===undefined?1:taken:smooth((stroke-.26)/.12))*(1-smooth(freed/.3))
-     hold(granny||helps?'cup':'grip',firm)
+     hold(granny||helps?'cup':'grip',mind?firm*eyes:firm)
      // A ball that nobody touches has one glow around it, not one for each hand.
-     for(const light of palm.children)light.visible=sign===hand&&firm>.01
+     if(light){
+       light.visible=sign===hand&&firm*eyes>.01;light.position.copy(ball.position).sub(g.position);light.position.x*=sign
+       light.position.applyQuaternion(palm.quaternion.clone().invert())
+     }
      // The forearm runs from the wrist to an elbow just out of view. The
      // group is mirrored for the left arm, so its x is too.
-     sleeve.position.copy(wristAt).applyQuaternion(palm.quaternion)
+     sleeve.position.copy(wrist).applyQuaternion(palm.quaternion)
      const elbow=cam.localToWorld(v(sign*Math.min(.45,aspect*.59),first?-1-.6*swung*(1-smooth((stroke-.72)/.2)):-.67,-.44)).sub(g.position)
      elbow.x*=sign
      sleeve.quaternion.setFromUnitVectors(axis,elbow.sub(sleeve.position).normalize())

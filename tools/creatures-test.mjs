@@ -6,6 +6,7 @@ import {figure,forearm,snackHand} from '../game/figure.js'
 import {characters,parts,shows} from '../game/looks.js'
 import {act,approachPose,heldBall,pickUp,soften,standOff,walk} from '../game/moves.js'
 import {odd} from '../game/creatures.js'
+import {throughEyes} from '../game/mind.js'
 import {styles} from '../game/shots.js'
 import {dances} from '../game/dances.js'
 import {cries,noises} from '../game/cries.js'
@@ -47,6 +48,16 @@ for(const hand of [1,-1])for(const {name:build} of parts.build.list){
  lift();go(f,.5,t=>act(f,'idle',t,{ball:true,hand}),watch(.1));go(f,.5,t=>walk(f,{phase:t,speed:1.2},t,{ball:true,hand}),watch(.1))
  for(const {granny,two} of styles){lift();first=true;go(f,.3,t=>act(f,'idle',t,{ball:true,hand}),watch());go(f,1.75,t=>approachPose(f,{follow:(t/1.75)**2*.52,length:2,wind:0,granny,two,busy:true,hand,t}),watch())}
  assert.ok(near>-.02,`a ${build} ghost touches the ball by ${-near}`);f.dispose()
+}
+// Nor in first person, on a tall phone or a wide screen. There the hands stay clear of the
+// glow too, until the ball swoops down to the lane for the last eighth of the way.
+for(const aspect of [.45,.6,1,2])for(const {name,granny,two} of styles){
+ let was
+ for(let p=0;p<=1;p+=.01){
+   const {ball,hand}=throughEyes(p,granny,aspect),b=new Vector3(...ball)
+   if(p<.88)for(const side of granny||two?[1,-1]:[1]){const gap=b.distanceTo(new Vector3(...hand(side)))-.185*1.2-.1;assert.ok(gap>0,`the ghost's hand is ${-gap} into the glow at ${p.toFixed(2)} in ${name}, ${aspect}`)}
+   if(was)assert.ok(b.distanceTo(was)<.2,`the floating ball jumps ${b.distanceTo(was)} in ${name}`);was=b
+ }
 }
 // It has no feet, and the sheet neither tears nor lets go of the head, whatever the ghost does.
 for(const detail of [.55,1]){
