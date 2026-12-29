@@ -219,30 +219,34 @@ function bigCrash({count,total}){
  lastCrash=audio.currentTime
  play('strike',.8,{offset:.05,pan:Math.random()*.8-.4})
 }
-// One of the PA's calls for a special shot, never the same one twice running.
+// One of the PA's calls for a shot, never the same one twice running. The live
+// event on the menu goes without, as it does without names.
 const lastCall={}
+let callsEnd=0
 function shout(kind,level,delay){
+ if(document.body.matches('.live'))return
  const count=calls[kind].length,last=lastCall[kind]
  const pick=last===undefined?Math.floor(Math.random()*count):(last+1+Math.floor(Math.random()*(count-1)))%count
  lastCall[kind]=pick
  const key='say-'+kind+pick
  play(key,level,{delay})
- hold(delay+(recorded[key]?.duration??0),delay)
+ const seconds=delay+(recorded[key]?.duration??0)
+ callsEnd=audio.currentTime+seconds
+ hold(seconds,delay)
 }
 // Keeps announcements out of the way of a call to the bowlers.
 function hold(seconds,wait=0){
  background?.hush();duck(seconds-wait,wait)
  quietUntil=audio.currentTime+seconds+.5
 }
-// Each strike in a row lifts the fanfare a whole tone, up to three times. The
-// PA speaks only for special shots.
-export function celebrate(kind,streak=1,special=false){
+// Each strike in a row lifts the fanfare a whole tone, up to three times.
+export function celebrate(kind,streak=1,split=false){
  if(!audio||muted||document.hidden)return
  if(kind==='strike'){
    play('fanfare',.62,{pitch:2**(Math.min(3,streak-1)/6)})
-   if(special)shout(['strike','double','turkey'][streak-1]??'fire',.95,.3)
+   shout(['strike','double','turkey'][streak-1]??'fire',.95,.3)
  }else if(kind==='spare'){
-   play('lift',.55);if(special)shout('spare',.95,.16)
+   play('lift',.55);shout(split?'split':'spare',.95,.16)
  }else if(kind==='good'){
    play('good',.45)
  }else{
@@ -258,8 +262,10 @@ export async function callUp(name){
    recorded[key]=audio.createBuffer(1,data.length,callRate)
    recorded[key].getChannelData(0).set(data)
  }
- hold(recorded[key].duration)
- play(key,.8)
+ // Let the call for the last shot finish.
+ const delay=Math.max(0,callsEnd-audio.currentTime)
+ hold(delay+recorded[key].duration,delay)
+ play(key,.8,{delay})
 }
 // The same crash at half speed for the replay. Returns a way to cut it short.
 export function slowCrash(){
