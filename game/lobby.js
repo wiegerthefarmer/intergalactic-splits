@@ -117,12 +117,13 @@ export function lobby({pinGeo,mats,skin,reflect}){
  // The till and a bell.
  box(black,sx-1.2,1.22,sz,.42,.3,.36);box(glowA,sx-1.2,1.27,sz-.19,.26,.1,.01);mesh(round,paint(0xffc53d,{shininess:140}),sx+.7,1.1,sz-.05).scale.set(.08,.06,.08)
  const ballRack=new T.Group();ballRack.position.set(ballsAt[0],0,ballsAt[1]);ballRack.rotation.y=-pi/2;east.add(ballRack)
- for(const [y,x] of [[.38,-.12],[.8,-.04],[1.22,.04],[1.64,.12]]){box(chrome,x-.16,y,0,.05,.05,1.75,ballRack);box(chrome,x+.14,y,0,.05,.05,1.75,ballRack)}
- for(const z of [-.88,.88])box(darkOak,0,.85,z,.62,1.7,.07,ballRack)
+ for(let k=0;k<5;k++)for(const x of [-.16,.14])box(chrome,x-.16+.08*k,.23+.37*k,0,.05,.05,2,ballRack)
+ for(const z of [-1,1])box(darkOak,0,.93,z,.7,1.86,.07,ballRack)
  skins.forEach((s,i)=>{
-   const m=mesh(round,skin(i),-.12+.08*Math.floor(i/5),.57+Math.floor(i/5)*.42,-.72+i%5*.36,ballRack)
+   const row=Math.floor(i/6),m=mesh(round,skin(i),-.16+.08*row,.42+row*.37,-.825+i%6*.33,ballRack)
    dressBall(m,i,m.material)
-   m.scale.setScalar(.16);m.rotation.set(.3,i,0)
+   // Faces look into the room.
+   m.scale.setScalar(.16);m.rotation.set(.3,i,0);if(s.plain)m.rotation.set(0,-pi/2+.25*Math.sin(i*5),0)
  })
  for(const g of [middle,east]){fuse(g,Object.values(mats));pack(g)}
  const rooms=wings(west,east,middle)

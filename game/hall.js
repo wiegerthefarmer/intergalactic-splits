@@ -6,7 +6,8 @@ import {snacks,snack,raise,helpings,drinks,inCup} from './snacks.js'
 import {act,walk,soften,cycleOf} from './moves.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
-import {skins,paintSkin} from './skins.js'
+import {coat} from './glass.js'
+import {spares} from './house.js'
 import {prizes} from './claw.js'
 import {pinShape} from './alley.js'
 import {lobby,clawAt,shopAt,ballsAt,mirrorAt} from './lobby.js'
@@ -60,14 +61,15 @@ function makeHall(){
  lanes.add(rack,extras,distant)
  const works=machines(lanes,{pinGeo:low,pinMat:porcelain,spread})
  const ground=new T.CircleGeometry(.5,16),dim=new T.MeshBasicMaterial({color:0x120a21,transparent:true,opacity:.4})
- const bowlers=populate({scene:lanes,works,stroll:true,extras,distant,navy,cyan:mats.cyan,contact:size=>{const m=mesh(ground,dim,0,0,0,lanes);m.rotation.x=-Math.PI/2;m.scale.setScalar(size);return m}})
+ const extra=spares(lanes,[.5,...returnLines])
+ const bowlers=populate({scene:lanes,works,spares:extra,stroll:true,extras,distant,navy,cyan:mats.cyan,contact:size=>{const m=mesh(ground,dim,0,0,0,lanes);m.rotation.x=-Math.PI/2;m.scale.setScalar(size);return m}})
 
- const {group,claw,hang:letter,animate,serve,looking,mats:shiny,dress:decorate,clear}=lobby({pinGeo,mats,reflect:true,skin:i=>new T.MeshPhongMaterial({map:texture(256,128,(c,w,h)=>paintSkin(c,w,h,skins[i])),shininess:skins[i].shine,specular:skins[i].gloss??0xb2a4ce})})
+ const {group,claw,hang:letter,animate,serve,looking,mats:shiny,dress:decorate,clear}=lobby({pinGeo,mats,reflect:true,skin:coat})
  scene.add(group)
  const bustle=visitors(scene,claw)
  let elapsed=0,quiet=Infinity
  // Things that stop a walker: x, z, half width, half depth.
- const solids=[...settees.map(x=>[x,settleZ+.05,1.78,.6]),[shopAt[0],shopAt[1]+.7,1.8,1.1],[ballsAt[0],ballsAt[1],1,.5],[mirrorAt[0],deep-.2,.85,.25],[clawAt[0],clawAt[1],.9,.95],...planters.map(([x,z])=>[x,z,.4,.4]),
+ const solids=[...settees.map(x=>[x,settleZ+.05,1.78,.6]),[shopAt[0],shopAt[1]+.7,1.8,1.1],[ballsAt[0],ballsAt[1],1.12,.5],[mirrorAt[0],deep-.2,.85,.25],[clawAt[0],clawAt[1],.9,.95],...planters.map(([x,z])=>[x,z,.4,.4]),
   ...wingSolids,...[.5,...returnLines].map(line=>[line*laneSpacing,4.15-offset,.38,1.8])]
  // The camera keeps out of the tall things along the back wall: from x to x,
  // and how far back it may go.
@@ -79,7 +81,7 @@ function makeHall(){
   {name:'Friends',say:'Open the friends board',at:[boards.friends[0],deep-2.4],face:[boards.friends[0],deep],hit:[boards.friends[0],2.5,deep,2.3,2.8,.6],use:'friends'},
   {name:'Pro shop',say:'Change shoes and outfit',beside:1.05,at:[shopAt[0],shopAt[1]-1.35],face:[shopAt[0],deep],hit:[shopAt[0],2,deep-1,3.8,4,2.2],use:'shop'},
   {name:'Mirror',say:'Change shoes and outfit',beside:.75,at:[mirrorAt[0],deep-1.9],face:mirrorAt,hit:[mirrorAt[0],1.5,deep-.1,1.6,2.8,.5],use:'shop',extra:true},
-  {name:'Balls',say:'Pick a ball',beside:-1,at:[ballsAt[0],ballsAt[1]-1.45],face:ballsAt,hit:[ballsAt[0],1,ballsAt[1],2,2,1],use:'balls'},
+  {name:'Balls',say:'Pick a ball',beside:-1,at:[ballsAt[0],ballsAt[1]-1.7],face:ballsAt,hit:[ballsAt[0],1,ballsAt[1],2,2,1],use:'balls'},
   {name:'Jukebox',say:'Pick a song',beside:-.9,at:[jukebox[0],deep-1.75],face:[jukebox[0],deep],hit:[jukebox[0],1.3,deep-.3,2,2.8,.9],use:'jukebox'},
   {name:'Claw machine',say:'Play the claw machine',beside:1,at:[clawAt[0],clawAt[1]-1.8],face:clawAt,hit:[clawAt[0],1.6,clawAt[1],1.8,3.2,1.5],use:'claw'},
   {name:'Arcade',say:'See all the games',at:[-18.4,11.7],face:[-21.4,deep-.4],hit:[-21,4,deep,5.4,1.2,.4],look:1.75,use:'arcade'},
@@ -421,6 +423,7 @@ function makeHall(){
  $('#clawDrop').onclick=()=>use()
  function open(options){
    if(!elapsed)bowlers.fill([options.player.look])
+   extra.deal()
    call=options;player=options.player;x=2.3;z=5.6;heading=yaw=Math.PI;pitch=tilt=0;goal=null;near=null;pace=0;view=0;arrived=false;showView()
    redecorate(options.theme)
    works.work({phase:-1,deep:0,crowd:0,spots:[]})

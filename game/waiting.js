@@ -232,7 +232,7 @@ function pairs(){
  open(game.name)
  const flat=document.body.classList.contains('flat')
  const mix=list=>list.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1])
- const faces=flat?mix(skins.map((s,i)=>({name:s.name,url:picture(i,140).toDataURL()}))).slice(0,6):mix(cast).slice(0,6).map(b=>({name:b.name,url:portrait(b.look,{width:112,height:112})}))
+ const faces=flat?mix([...skins.keys()]).slice(0,6).map(i=>({name:skins[i].name,url:picture(i,140).toDataURL()})):mix(cast).slice(0,6).map(b=>({name:b.name,url:portrait(b.look,{width:112,height:112})}))
  const grid=el('div','pairs');let shown=[],turns=0,found=0
  line.textContent='Turns 0'
  grid.append(...mix([...faces,...faces]).map((f,i)=>{

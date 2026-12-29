@@ -2,12 +2,16 @@
 // return, or heads back to the bench when their turn is over.
 import {Vector3} from 'three'
 import {act,walk,paces,pickUp,standOff,heldBall} from './moves.js'
+import {contact,rollIn,places,resting,hoodZ} from './house.js'
 
 export const errandTime=3.3
+// When the ball comes out of the hood, and when it knocks into the others.
+const rolls=.2
+export const knocks=rolls+contact
 const smooth=(t,a,b)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t
 // Where the ball waits.
-const rest=[1.43,.63,4.29],waiting=new Vector3(...rest),point=new Vector3()
+const rest=[1.43,resting,hoodZ+places[0]],waiting=new Vector3(...rest),point=new Vector3()
 // `kind` is Fetch after a shot, Arrive from the bench for a new turn, or Leave.
 export function errand(f,kind,t,{x:from=0,seed,hand}){
  const {group}=f,stand=[rest[0]-standOff(f),rest[2]]
@@ -39,7 +43,7 @@ export function errand(f,kind,t,{x:from=0,seed,hand}){
 // The ball rolls up out of the return, then goes where the hands go.
 export function errandBall(f,kind,t,hand,out){
  const arrive=kind==='Arrive'?1:1.35
- if(t<arrive)return out.set(rest[0],rest[1],mix(3.5,rest[2],smooth(t,.2,1)))
+ if(t<arrive)return out.set(rest[0],rest[1],hoodZ+rollIn(t-rolls))
  heldBall(f,hand,false,out)
  return f.lifting?out.lerp(point.copy(f.lifting),1-smooth((t-arrive)/1.05,.85,1)):out
 }

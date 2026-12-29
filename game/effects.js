@@ -163,6 +163,8 @@ function rush(seconds,width,band,loud){
 }
 const recipes={
  ...cues(rate),
+ // Hard, heavy and hollow: a dull knock with a short click on top.
+ clunk(){const out=empty(.3);strike(out,0,[[168,1,.034],[342,.7,.022],[735,.42,.011],[1480,.26,.005],[2650,.12,.003]],.62);return out},
  // A bite is a handful of small cracks that come quickly and die away.
  bite(){
    const cracks=Array.from({length:9},(_,i)=>[(i*.09+rand(0,.05)),rand(.5,1)*(1-i*.085)])
@@ -350,6 +352,9 @@ export function sfx(type,arg=0){
    // Fallen pins knock together: the loose end of the strike recording.
    case 'sweep':play('strike',1.1,{offset:.7,to:'ball'});break
    case 'botRoll':play('roll',.2*far,{pan,cut:900,to:'room'});break
+   // Two bowling balls meet on the ball return.
+   case 'clunk':play('clunk',.75,{to:'ball'});play('clunk',.2,{delay:.055,pitch:1.12,to:'ball'});break
+   case 'botClunk':play('clunk',.16*far,{pan,cut:1800,to:'room'});break
    case 'botHit':play('strike',.12*far,{pan,cut:2400,to:'room'});break
    case 'bite':play('bite',.5,{pitch:rand(.9,1.1)});break
    case 'slurp':play('slurp',.45,{pitch:rand(.92,1.06)});break

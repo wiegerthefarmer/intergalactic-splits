@@ -5,7 +5,7 @@ import {watchBuild} from './updates.js'
 import {sharing} from './leaderboard.js'
 import {record,observe,specials,showResults,openProgress} from './progress.js'
 import {gesture} from './trails.js'
-import {skins,picture} from './skins.js'
+import {skins,picture,warm} from './skins.js'
 import {sfx,celebrate,callUp,slowCrash,unlock,tryEntrance,theme as song} from './effects.js'
 import {call} from './caller.js'
 import {flair} from './flair.js'
@@ -724,7 +724,8 @@ function settle(start){
      else if(fresh)rack(next?following().frame:frames.length)
      else pins=standing
    }
-   if(prev<.82&&resetPhase>=.82&&!ended)sfx('rack')
+   // Out of sight, the ball can still be heard coming home.
+   if(prev<.82&&resetPhase>=.82&&!ended&&view&&!errand)sfx('clunk')
    draw()
    if(resetPhase<1){soon(reset);return}
    resetPhase=-1;moment=null
@@ -997,12 +998,14 @@ function modal(title,text,label,action){
  $('dialog h2').textContent=title;$('dialog p').textContent=text;$('#ok').textContent=label;$('#cancel').hidden=ended||!action;$('#cancel').style.display=ended||!action?'none':'';$('#cancel').textContent='Cancel'
  $('#ok').onclick=()=>{dlg.close();document.activeElement?.blur();action?.()};if(!dlg.open)dlg.showModal()
 }
-// The return holds only the balls picked at the start: this player's first,
-// then the others in the order they bowl.
+// The balls picked at the start wait on the return: this player's first, then the
+// others in the order they bowl. House balls take the places that are left.
 function stockRack(){
  order=players.map((_,i)=>players[(current+i)%players.length].skin)
 }
 const checkBuild=watchBuild($('#intro'))
+// Paint the balls while the title screen is up, for the rack and the returns.
+setTimeout(warm,1500)
 let opening=true
 // Keep the same trio when returning from help or rotating the screen.
 let featured

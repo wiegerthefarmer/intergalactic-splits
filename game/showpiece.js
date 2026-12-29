@@ -1,7 +1,8 @@
 // One bowling ball on a stand, close enough to see the drilling. The ball picker
 // shows it on the stage from stage.js.
 import * as T from 'three'
-import {skins,holes,paintSkin,skinRows} from './skins.js'
+import {skins,holes,small,skinRows} from './skins.js'
+import {insides,sculpture,storm,lining,clock} from './glass.js'
 
 const v=(...a)=>new T.Vector3(...a),R=.185,wide=1536,white=new T.Color(1,1,1)
 const smooth=t=>t*t*(3-2*t)
@@ -50,6 +51,9 @@ export function showpiece(renderer){
  const round=new T.SphereGeometry(1,96,64),skinned=new T.Mesh(round,surface),shell=new T.Mesh(round,resin)
  shell.renderOrder=2;ball.add(skinned,shell)
  const heart=new T.MeshPhysicalMaterial({roughness:.4,clearcoat:.6,clearcoatRoughness:.1})
+ // Shapes cast in the resin, and the ones that shine by themselves.
+ const cast=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.55,clearcoat:.25,clearcoatRoughness:.3}),bare=cast.clone(),bright=new T.MeshBasicMaterial(),wall=new T.Mesh(round,bright),storms=new Map()
+ wall.scale.setScalar(.985);ball.add(wall)
  // A bore is a bevelled edge in the ball's own colors, then a dark tube.
  const edge=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.3,clearcoat:.7,clearcoatRoughness:.1}),pit=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  let bores=new T.Group();ball.add(bores)
@@ -77,14 +81,17 @@ export function showpiece(renderer){
  }
  // Balls start with a small picture and get sharper ones a few rows at a time, so
  // the ball keeps turning. The last few stay ready.
- const small=[],sharp=new Map();let work=null,shown=-1
+ const soft=[],sharp=new Map(),shapes=new Map();let work=null,carving=null,shown=-1
  function texture(canvas){const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=renderer.capabilities.getMaxAnisotropy();return map}
  function plain(w){const c=document.createElement('canvas');c.width=w;c.height=w/2;return c}
- function wear(map){for(const m of [finish,edge,heart]){const first=!m.map;m.map=map;if(first)m.needsUpdate=true}}
+ function wear(map){for(const m of [finish,edge,heart,cast,bright]){const first=!m.map;m.map=map;if(first)m.needsUpdate=true}}
  const task=(id,w)=>({id,row:0,w,h:w/2,data:new Uint8ClampedArray(w*w*2)})
  function paint(){
-   if(!work)return
    const until=performance.now()+7
+   if(!work){
+     if(carving?.carve(until)){shapes.set(carving.id,carving.g);skinned.geometry=carving.g;carving=null}
+     return
+   }
    while(work.row<work.h&&performance.now()<until){skinRows(work.data,work.w,work.h,skins[work.id],work.row,work.row+4);work.row+=4}
    if(work.row<work.h)return
    const canvas=plain(work.w);canvas.getContext('2d').putImageData(new ImageData(work.data,work.w,work.h),0,0)
@@ -99,22 +106,27 @@ export function showpiece(renderer){
    set(id,hand=1){
      if(id===shown)return
      shown=id;const s=skins[id]
-     if(!small[id]&&!sharp.has(id)){const c=plain(256);paintSkin(c.getContext('2d'),256,128,s);small[id]=texture(c)}
-     wear(sharp.get(id)??small[id])
+     if(!soft[id]&&!sharp.has(id))soft[id]=texture(small(id))
+     wear(sharp.get(id)??soft[id])
      work=sharp.get(id)?.image.width===wide?null:task(id,wide/2)
      finish.metalness=edge.metalness=s.metal??0;finish.roughness=s.metal?.24:.42
      finish.clearcoatRoughness=Math.max(.02,.2-s.shine*.0009);finish.clearcoat=Math.min(1,.35+s.shine/200)
      shell.visible=!!s.glass;if(s.glass)resin.color.set(s.glass)
      // Inside resin the painted part is smaller and has no holes of its own.
-     skinned.scale.setScalar(s.glass?s.core??.69:1);skinned.material=s.glass?heart:surface
-     bore(hand<0?-1:1,s.name==='Mike',s.glass?.26:.38);pit.color.set(s.color).lerp(white,.35)
+     skinned.scale.setScalar(s.glass&&!s.solid?s.core??.69:1);skinned.material=s.glow?bright:s.gaps?bare:s.solid?cast:s.glass?heart:surface
+     skinned.geometry=s.solid?shapes.get(id)??insides(s):round
+     carving=s.solid&&!s.glow&&!shapes.has(id)?{id,...sculpture(s,s.gaps?100:72)}:null
+     wall.visible=!!s.back;if(s.back)wall.material=lining(s)
+     if(s.bolts&&!storms.has(id)){storms.set(id,storm(s));ball.add(storms.get(id))}
+     for(const [other,mesh] of storms)mesh.visible=other===id
+     bore(hand<0?-1:1,s.plain,s.glass?.26:.38);pit.color.set(s.color).lerp(white,.35)
      ball.quaternion.copy(face);spin.set(0,0);age=0;rest=.8
    },
    // Radians around the upright axis, then the sideways one.
    twist(x,y){roll(x,y);rest=2.2},
    fling(x,y){spin.set(x,y).clampLength(0,9)},
    draw(w,h,dt,still){
-     paint();age+=dt;rest-=dt
+     paint();age+=dt;rest-=dt;if(!still)clock.value+=dt
      if(spin.lengthSq()>.0004){roll(spin.x*dt,spin.y*dt);spin.multiplyScalar(Math.exp(-2.2*dt))}
      else if(!still&&rest<0)roll(.42*Math.min(1,-rest)*dt,0)
      const pop=still?1:smooth(Math.min(1,age/.28));ball.scale.setScalar(.8+.2*pop)

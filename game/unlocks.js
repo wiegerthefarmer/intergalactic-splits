@@ -13,7 +13,7 @@ const cost=new Map(Object.entries({
  pattern:'Panels 2, Plaid 3, Aloha 3, Checks 3, Stars 3, Leopard 4, Flames 4',
  glasses:'Visor 3, Eyepatch 4, Stars 4',
  hat:'Beanie 3, Headband 3, Headphones 4, Cowboy 5, Propeller 5, Crown 7',
- skin:'Candy 4, Melon 4, Smiley 4, Gold 5, 8 Ball 5, Tiger 5, Disco 6, Eyeball 6',
+ skin:'Candy 4, Melon 4, Smiley 4, Gold 5, 8 Ball 5, Tiger 5, Disco 6, Eyeball 6, Suds 4, Zombie 5, Ghoul 5, Captain 5, Skull 6, Plasma 6',
  move:'Robot 5, Spin 5, Flex 6, Air guitar 7',
  top:'Hoodie 5, Tank top 5, Varsity 6, Sweater 6, Overalls 6, Tracksuit 7, Tuxedo 8, Space suit 9'
 }).flatMap(([part,text])=>list(text).map(item=>{const at=item.lastIndexOf(' ');return [part+':'+item.slice(0,at),+item.slice(at+1)]})))

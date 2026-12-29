@@ -1,8 +1,9 @@
 import {fluff} from './pelt.js'
-import {dressBall} from './glass.js'
+import {dressBall,coat} from './glass.js'
+import {spares} from './house.js'
 import {pinCenter,freshRack,rackShape} from './physics.js'
 import {laneTrail} from './trails.js'
-import {skins,holes,paintSkin} from './skins.js'
+import {skins,holes,small,sharpen,warm} from './skins.js'
 import {populate} from './neighbors.js'
 import {figure,forearm,kneecap,seeThrough,wristAt} from './figure.js'
 import {blackLight} from './sculpt.js'
@@ -17,7 +18,7 @@ import {machines} from './machines.js'
 import {glowing,spreadOf} from './kit.js'
 import {bloom} from './glow.js'
 import {flooring,backdrop,laneSigns} from './surfaces.js'
-import {laneSpacing,sides,near,offset} from './plan.js'
+import {laneSpacing,sides,near,offset,returnLines} from './plan.js'
 import * as T from 'three'
 
 const mix=T.MathUtils.lerp, smooth=x=>T.MathUtils.smoothstep(x,0,1)
@@ -95,7 +96,7 @@ export function alley(canvas,context){
  // A ring on the lane marks where the line meets the pins.
  const target=mesh(new T.RingGeometry(.13,.185,32),new T.MeshBasicMaterial({color:0x56ffff,transparent:true,opacity:.95,depthWrite:false}),0,.016,0,deck)
  target.rotation.x=-Math.PI/2
- const ball=new T.Group();scene.add(ball)
+ const ball=new T.Group();ball.name='ball';scene.add(ball)
  mesh(new T.SphereGeometry(.185,56,36),porcelain,0,0,0,ball)
  // Left-handers get a mirrored drilling.
  const drilled=new T.Group();ball.add(drilled)
@@ -106,7 +107,15 @@ export function alley(canvas,context){
  }
  // Skins are painted the first time a ball needs them.
  const painted=[]
- const material=id=>painted[id]??=enamel(0xffffff,{map:texture(512,256,(c,w,h)=>paintSkin(c,w,h,skins[id])),specular:skins[id].gloss??0xb2a4ce,shininess:skins[id].shine})
+ const material=id=>{
+   if(!painted[id]){
+     const map=new T.CanvasTexture(small(id));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+     painted[id]=enamel(0xffffff,{map,specular:skins[id].gloss??0xb2a4ce,shininess:skins[id].shine})
+     // A sharper picture follows without holding up the game.
+     sharpen(id,512,canvas=>{map.dispose();map.image=canvas;map.needsUpdate=true})
+   }
+   return painted[id]
+ }
  const loose=handoff(),ballShadow=contact(.6)
  // The bowler's own arms, and knees for the two-handed roll. They fade out
  // after the throw without affecting the scenery.
@@ -143,7 +152,8 @@ export function alley(canvas,context){
  async function furnish(){
    await Promise.all(['600 40px sign','40px script'].map(f=>document.fonts.load(f)))
    await new Promise(done=>setTimeout(done,400))
-   lounge=lobby({pinGeo:pinShape(16),mats:{plaster,oak,darkOak,cyan,pink},skin:material})
+   await warm();extra.deal()
+   lounge=lobby({pinGeo:pinShape(16),mats:{plaster,oak,darkOak,cyan,pink},skin:coat})
    lounge.group.position.z=offset;lounge.widen(shift);if(theme)lounge.dress(theme,toneOf(theme));scene.add(lounge.group)
    // Get everything ready for the graphics chip now, not in the middle of a throw.
    renderer.compile(scene,cam)
@@ -197,7 +207,8 @@ export function alley(canvas,context){
      shade.position.set(f.group.position.x,.007,f.group.position.z)
    })
  }
- const {animate,pick,rails,fill,host,throwFor,laneOf}=populate({scene,extras,distant,works,contact,navy,cyan,ball:{mesh:ball,material}})
+ const extra=spares(scene,returnLines)
+ const {animate,pick,rails,fill,host,throwFor,laneOf}=populate({scene,extras,distant,works,contact,navy,cyan,ball:{mesh:ball,material},spares:extra})
  // The bumper rails move out when the lane widens.
  const moving=rails.children.map(o=>({o,x:o.position.x}))
  let shift=-1,widenAt=0
@@ -206,7 +217,7 @@ export function alley(canvas,context){
    shift=spread.value=next
    for(const {o,x} of moving)o.position.x=x+Math.sign(x)*shift
    for(const [o,x] of marks)o.position.x=x*(1+shift)
-   works.widen(shift);floors.widen(shift);lounge?.widen(shift)
+   works.widen(shift);floors.widen(shift);extra.widen(shift);lounge?.widen(shift)
  }
  // The full rack for a lane of this width.
  const racks=new Map()
@@ -317,7 +328,7 @@ export function alley(canvas,context){
    widenAt=now
    widen(shift<0||!busy||Math.abs(left)<=pace?half-1:shift+Math.sign(left)*pace)
    ribbon(trace,replay?0:opacity,theme.cosmic);scatter()
-   animate({title,bumpers,returnTime,sfx,order,shift,looking:look.active,wide:tier<2&&(look.active||!!shot&&!shot.inset)})
+   animate({title,bumpers,returnTime,sfx,order,shift,fetched:moment?.errand&&moment.errand!=='Leave'&&!look.active?moment.t:undefined,looking:look.active,wide:tier<2&&(look.active||!!shot&&!shot.inset)})
    const q=replay?1:Math.min(1,follow/.52),stroke=Math.sqrt(q),step=smooth(stroke),open=Math.max(0,(follow-.52)/.48)
    const skinId=replay?.skin??order[0]
    dressBall(ball.children[0],skinId,material(skinId))
@@ -331,7 +342,7 @@ export function alley(canvas,context){
    const phase=resetPhase
    const above=replay?.camera===2||filming?.shot==='above',time=now/1000
    const machine=works.work({phase,fresh,deep:13.45-gate,crowd,spots:gate<13.45?rackFor(half):regular,hidden:title||above})
-   hall.front.visible=!above;works.show(!title,above);signs.show(!title,above)
+   hall.front.visible=!above;works.show(!title,above);extra.show(!title);signs.show(!title,above)
    works.turn(still?0:time,time,fresh&&phase>.3&&phase<.87&&crowd===0?(phase-.3)/.26:-1,regular);hall.step(time,still)
    const party=replay||title?0:showStanding(state,time)
    floors.light(time,still?0:party)

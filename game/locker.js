@@ -1,7 +1,7 @@
 // The pro shop: change every part of a bowler on a live 3D stage, or pick a ball.
 import {parts,tabs,people,characters,randomLook,sameLook} from './looks.js'
 import {stage,portrait} from './stage.js'
-import {skins,picture,pictureUrl} from './skins.js'
+import {skins,picture,pictureUrl,pictureReady} from './skins.js'
 import {progressOf,buy} from './progress.js'
 import {unlocked,balance,onSale,priceOf,tag,tagged,offer,affordable,title as nameOf,starRules} from './unlocks.js'
 
@@ -47,7 +47,12 @@ function price(b,id,name){
 export function openBalls(player,{title,name,done,sfx,models=true}){
  const box=$('#locker'),shelf=$('#wardrobe'),host=$('#stage'),label=$('#ballName'),show=models&&stage()
  const {tally,may}=till(name,'Tap a ball with a price to see it up close.',false,(_,item)=>{sfx?.('gleam');keep(skins.findIndex(s=>s.name===item))})
- let seen
+ let seen,queue=[],timer
+ // Pictures that are not ready are drawn one at a time so that the stand keeps turning.
+ function fill(){
+   const next=queue.shift();if(!next)return
+   next[0].style.backgroundImage=pictureUrl(next[1]);timer=setTimeout(fill,12)
+ }
  // Without 3D a large picture takes its place.
  function view(id){
    seen=id;label.firstChild.textContent=skins[id].name
@@ -61,15 +66,16 @@ export function openBalls(player,{title,name,done,sfx,models=true}){
  function keep(id){player.skin=id;tally();draw();view(id)}
  function draw(){
    const at=[...shelf.querySelectorAll('button')].indexOf(document.activeElement),grid=document.createElement('div')
-   grid.className='wear orbs'
+   grid.className='wear orbs';queue=[];clearTimeout(timer)
    grid.append(...skins.map((s,id)=>{
      const item='skin:'+s.name,locked=id!==player.skin&&!may(item)
      const b=button(s.name,()=>{if(id===seen&&id===player.skin)return;sfx?.('click');if(locked){tally(item);view(id)}else keep(id)},id===player.skin),face=document.createElement('i')
-     face.style.backgroundImage=pictureUrl(id);b.prepend(face)
+     if(pictureReady(id))face.style.backgroundImage=pictureUrl(id);else queue.push([face,id])
+     b.prepend(face)
      if(locked)price(b,item,s.name+' ball')
      return b
    }))
-   const place=shelf.scrollTop;shelf.replaceChildren(grid);shelf.scrollTop=place
+   const place=shelf.scrollTop;shelf.replaceChildren(grid);shelf.scrollTop=place;timer=setTimeout(fill,12)
    if(at>=0)grid.children[at].focus({preventScroll:true})
  }
  const keys=e=>{
@@ -83,7 +89,7 @@ export function openBalls(player,{title,name,done,sfx,models=true}){
  box.twist=(x,y)=>show&&show.twist(x,y)
  $('#dressed').onclick=()=>box.close()
  box.onclose=()=>{
-   box.classList.remove('balls');$('#tabs').hidden=false;label.hidden=true;box.twist=null;shelf.replaceChildren()
+   clearTimeout(timer);box.classList.remove('balls');$('#tabs').hidden=false;label.hidden=true;box.twist=null;shelf.replaceChildren()
    if(show){show.canvas.removeEventListener('keydown',keys);show.canvas.removeAttribute('tabindex');show.canvas.removeAttribute('role');show.canvas.removeAttribute('aria-label');show.close()}
    else host.querySelector('canvas')?.remove()
    done()
