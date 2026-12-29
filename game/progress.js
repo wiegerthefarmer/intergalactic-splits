@@ -100,6 +100,8 @@ export function progressOf(name,data=read()){
  }
  return all
 }
+// Everyone with a record on this device.
+export const bowlers=()=>read().profiles.map(({name,generation})=>({name,generation}))
 // This device's share of a bowler, to send to the others.
 export function shareOf(name){
  const p=find(read(),name)
