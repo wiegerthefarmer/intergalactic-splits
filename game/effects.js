@@ -1,6 +1,6 @@
 // The throw and pins are recordings from clips.js.
 import {clips,clipRate} from './clips.js'
-import {voices,voiceRate} from './voices.js'
+import {calls} from './calls.js'
 import {cues} from './music.js'
 import {soundtrack} from './soundtrack.js'
 import {call,rate as callRate} from './caller.js'
@@ -25,13 +25,15 @@ export function unlock(){
    limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20
    limiter.attack.value=.002;limiter.release.value=.08
    master.connect(limiter).connect(audio.destination)
-   for(const [set,setRate,prefix] of [[clips,clipRate,''],[voices,voiceRate,'say-']])for(const name in set){
-     const bytes=atob(set[name]),buffer=audio.createBuffer(1,bytes.length/2,setRate)
+   for(const name in clips){
+     const bytes=atob(clips[name]),buffer=audio.createBuffer(1,bytes.length/2,clipRate)
      const out=buffer.getChannelData(0)
      for(let i=0;i<out.length;i++)
        out[i]=((bytes.charCodeAt(2*i)|bytes.charCodeAt(2*i+1)<<8)<<16>>16)/32768
-     recorded[prefix+name]=buffer
+     recorded[name]=buffer
    }
+   for(const kind in calls)calls[kind].forEach((data,i)=>
+     audio.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer).then(buffer=>{recorded['say-'+kind+i]=buffer}).catch(()=>{}))
    audio.onstatechange=()=>{
      if(audio.state!=='running')return
      clock=-1
@@ -41,7 +43,7 @@ export function unlock(){
    }
    background=soundtrack(audio,master,()=>!muted&&!document.hidden&&audio.state==='running'&&
      !document.body.matches('.busy,.acting,.replaying')&&audio.currentTime>=quietUntil)
-   background(tuneOn)
+   background.scene(tuneOn)
  }
  if(audio.state!=='running'){audio.resume().catch(()=>{});return}
  // Safari can also report "running" with a stopped clock. Restart it.
@@ -58,7 +60,7 @@ let tuneOn=false,background,quietUntil=0
 export function theme(on){
  if(on===tuneOn)return
  tuneOn=on
- background?.(on)
+ background?.scene(on)
 }
 export function mute(value){
  muted=value
@@ -179,20 +181,35 @@ function bigCrash({count,total}){
  lastCrash=audio.currentTime
  play('strike',.8,{offset:.05,pan:Math.random()*.8-.4})
 }
+// One of the PA's calls for a special shot, never the same one twice running.
+const lastCall={}
+function shout(kind,level,delay){
+ const count=calls[kind].length,last=lastCall[kind]
+ const pick=last===undefined?Math.floor(Math.random()*count):(last+1+Math.floor(Math.random()*(count-1)))%count
+ lastCall[kind]=pick
+ const key='say-'+kind+pick
+ play(key,level,{delay})
+ hold(delay+(recorded[key]?.duration??0))
+}
+// Keeps announcements out of the way of a call to the bowlers.
+function hold(seconds){
+ background?.hush()
+ quietUntil=audio.currentTime+seconds+.5
+}
 // Each strike in a row lifts the fanfare a whole tone, up to three times. The
-// announcer speaks only for special shots.
+// PA speaks only for special shots.
 export function celebrate(kind,streak=1,special=false){
  if(!audio||muted||document.hidden)return
  if(kind==='strike'){
    play('fanfare',.62,{pitch:2**(Math.min(3,streak-1)/6)})
-   if(special)play('say-'+(['strike','double','turkey'][streak-1]??'fire'),.95,{delay:.3})
+   if(special)shout(['strike','double','turkey'][streak-1]??'fire',.95,.3)
  }else if(kind==='spare'){
-   play('lift',.55);if(special)play('say-spare',.95,{delay:.16})
+   play('lift',.55);if(special)shout('spare',.95,.16)
  }else if(kind==='good'){
    play('good',.45)
  }else{
    play('finale',.6)
-   if(kind==='perfect')play('say-perfect',1,{delay:1.05})
+   if(kind==='perfect')shout('perfect',1,1.05)
  }
 }
 // Calls a player up by name.
@@ -203,8 +220,8 @@ export async function callUp(name){
    recorded[key]=audio.createBuffer(1,data.length,callRate)
    recorded[key].getChannelData(0).set(data)
  }
- quietUntil=audio.currentTime+recorded[key].duration+.5
- play(key,.95)
+ hold(recorded[key].duration)
+ play(key,.8)
 }
 // The same crash at half speed for the replay. Returns a way to cut it short.
 export function slowCrash(){

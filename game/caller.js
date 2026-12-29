@@ -1,9 +1,7 @@
-// Speaks player names in the announcer's voice. The recorded calls come from
-// tools/announcer.py; this is the same speech engine and the same treatment,
-// run on the device because names are not known ahead of time.
+// Speaks player names over the PA. The other calls are recordings, but names are
+// not known ahead of time, so a small speech engine on the device reads them.
 import {engine,words,sound} from './speech.js'
-export const rate=22050
-const chord=[130.81,196,261.63,329.63,392]
+export const rate=16000
 
 const unpack=async text=>new Response(new Blob([Uint8Array.from(atob(text),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 let loading
@@ -19,21 +17,16 @@ function load(){
    return exports
  })()
 }
-// 16 kHz speech, trimmed and stretched to the output rate.
+// Speech, trimmed.
 function speak(pico,line){
  const text=new TextEncoder().encode(`<pitch level="112"><speed level="88">${line}</speed></pitch>\0`)
  new Uint8Array(pico.memory.buffer).set(text,pico.text())
  const n=pico.speak(),x=Float32Array.from(new Int16Array(pico.memory.buffer,pico.samples(),n),v=>v/32768)
  const loud=v=>Math.abs(v)>.012
- const from=Math.max(0,x.findIndex(loud)-80),to=Math.min(n,x.findLastIndex(loud)+400),step=16000/rate
- return Float32Array.from({length:Math.max(0,Math.ceil((to-from)/step))},(_,i)=>{
-   const at=from+i*step,k=Math.floor(at),a=x[Math.min(k,to-1)],b=x[Math.min(k+1,to-1)]
-   return a+(b-a)*(at-k)
- })
+ return x.slice(Math.max(0,x.findIndex(loud)-80),x.findLastIndex(loud)+400)
 }
-const size=512,hop=64,half=size/2+1
-const hanning=n=>Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1)))
-const window=hanning(size),smooth=hanning(9).map(v=>v/4)
+const size=512,hop=128
+const window=Float64Array.from({length:size},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/size))
 // In-place Fourier transform. Running it backwards leaves out the 1/size.
 function transform(re,im,back){
  for(let i=1,j=0;i<size;i++){
@@ -53,52 +46,39 @@ function transform(re,im,back){
    }
  }
 }
-function levels(re,im){
- const out=new Float64Array(half)
- for(let i=0;i<half;i++)for(let k=-4;k<=4;k++){const j=i+k;if(j>=0&&j<half)out[i]+=Math.hypot(re[j],im[j])*smooth[k+4]}
- return out
-}
-// Works in short stretches so that the picture keeps moving.
-let began=0
-async function breathe(){
- if(performance.now()-began<6)return
- await new Promise(done=>setTimeout(done))
- began=performance.now()
-}
-// Sings the speech on the fanfare's chord.
-async function vocode(x){
- const n=x.length+size,carrier=new Float64Array(n),out=new Float64Array(n)
- for(let i=0;i<n;i++){
-   if(i%2048===0)await breathe()
-   for(const f of chord)for(const [d,p] of [[.996,.1],[1.004,.6]])carrier[i]+=2*((f*d*i/rate+p)%1)-1
-   carrier[i]+=.6*Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())
+// The engine sounds muffled. This brings it to the tone of the recorded
+// announcements, where the consonants stand out: [frequency, decibels].
+const tone=[[0,-46],[120,-28],[220,-10],[450,0],[900,9],[1800,14],[3000,15],[4300,16],[6000,9],[8000,2]]
+const gains=Float64Array.from({length:size/2+1},(_,k)=>{
+ const f=k*rate/size,i=Math.max(1,tone.findIndex(([at])=>at>=f)),[a,x]=tone[i-1],[b,y]=tone[i]
+ return 10**((x+(y-x)*(f-a)/(b-a))/20)
+})
+// A little of the hall, as [seconds, level].
+const echoes=[[.023,.1],[.037,.08],[.061,.06],[.089,.04]]
+function treat(dry){
+ const out=new Float32Array(dry.length+size+Math.floor(.1*rate))
+ for(let at=hop-size;at<dry.length;at+=hop){
+   const re=window.map((w,i)=>w*(dry[at+i]??0)),im=new Float64Array(size)
+   transform(re,im)
+   for(let i=0;i<size;i++){const g=gains[Math.min(i,size-i)];re[i]*=g;im[i]*=g}
+   transform(re,im,true)
+   for(let i=0;i<size;i++)if(at+i>=0)out[at+i]+=re[i]/size/2
  }
- for(let at=0;at<x.length;at+=hop){
-   await breathe()
-   const re=window.map((w,i)=>w*(x[at+i]??0)),im=new Float64Array(size)
-   transform(re,im);const voice=levels(re,im)
-   const tone=window.map((w,i)=>w*carrier[at+i]),toneIm=new Float64Array(size)
-   transform(tone,toneIm);const level=levels(tone,toneIm)
-   for(let i=0;i<size;i++){const k=Math.min(i,size-i),g=voice[k]/(level[k]+1e-3);tone[i]*=g;toneIm[i]*=g}
-   transform(tone,toneIm,true)
-   for(let i=0;i<size;i++)out[at+i]+=tone[i]/size*window[i]
- }
- return out
-}
-const loudness=x=>Math.sqrt(x.reduce((s,v)=>s+v*v,0)/x.length)
-async function treat(dry){
- const sung=await vocode(dry),a=.85/loudness(dry),b=.42/loudness(sung)
- const mix=new Float32Array(sung.length+Math.floor(.3*rate))
- sung.forEach((v,i)=>mix[i]=b*v+a*(dry[i]??0))
- const body=mix.slice()
- for(const [delay,level] of [[.11,.22],[.22,.1]]){const d=Math.floor(delay*rate);for(let i=d;i<mix.length;i++)mix[i]+=level*body[i-d]}
- const fade=Math.floor(.08*rate)
+ const loudness=Math.sqrt(out.reduce((s,v)=>s+v*v,0)/dry.length),body=out.slice()
+ for(const [delay,level] of echoes){const d=Math.floor(delay*rate);for(let i=d;i<out.length;i++)out[i]+=level*body[i-d]}
+ // Soft clipping evens out the syllables so the call cuts through the pins.
  let peak=0
- for(let i=0;i<mix.length;i++){mix[i]=Math.tanh(mix[i]*.55)*Math.min(1,(mix.length-1-i)/(fade-1));peak=Math.max(peak,Math.abs(mix[i]))}
- return mix.map(v=>v/peak*.9155)
+ for(let i=0;i<out.length;i++){out[i]=Math.tanh(out[i]/loudness*.4);peak=Math.max(peak,Math.abs(out[i]))}
+ return out.map(v=>v/peak*.9155)
 }
 // Letters and digits in any script stay. The rest could confuse the engine.
-const spoken=name=>name.replace(/&/g,' and ').replace(/[^\p{L}\p{M}\p{N}'’. -]/gu,' ').trim()
+// Usernames are split into words: xX_BowlKing42_Xx is "Bowl King 42".
+export const spoken=who=>{
+ const name=who.replace(/^x{2,}_+(?=.)|_+x{2,}$/gi,'').replace(/&/g,' and ')
+ return name.replace(/\p{Ll}(?=\p{Lu})/gu,(c,at)=>/\bMa?c$/.test(name.slice(0,at+1))?c:c+' ')
+ .replace(/\p{L}(?=\p{N})|\p{N}(?=\p{Lu})/gu,'$& ')
+ .replace(/[^\p{L}\p{M}\p{N}'’. -]/gu,' ').replace(/ +/g,' ').trim()
+}
 const lines=new Map()
 let last=Promise.resolve()
 // Resolves to samples, or to nothing on a browser that cannot run the engine.
