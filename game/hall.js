@@ -6,7 +6,7 @@ import {snacks,snack,raise} from './snacks.js'
 import {act,walk,soften,cycleOf} from './moves.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
-import {skins,paintSkin,picture} from './skins.js'
+import {skins,paintSkin} from './skins.js'
 import {prizes} from './claw.js'
 import {pinShape} from './alley.js'
 import {lobby,clawAt,shopAt,ballsAt,mirrorAt} from './lobby.js'
@@ -26,7 +26,6 @@ import {openArcade,openMachine} from './arcade.js'
 import {minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {prizesOf,addPrize,payClaw,progressOf} from './progress.js'
 import {balance,clawCost} from './unlocks.js'
-import {ballButtons} from './setup.js'
 import {freshRack,pinCenter} from './physics.js'
 import {glowing} from './kit.js'
 
@@ -131,10 +130,10 @@ function makeHall(){
      if(!payClaw(known())){say('Bowl a game to earn a star');return}
      claw.drop();call.sfx('click');count();return
    }
-   if(!spot||!$('#ballRack').hidden)return
+   if(!spot)return
    goal=null;call.sfx('click')
    if(spot.use==='claw')play(true)
-   else if(spot.use==='balls')choose(true)
+   else if(spot.use==='balls')call.balls(player,()=>call.keep(player))
    else if(spot.use==='shop')call.shop(player,()=>{dress();call.keep(player)})
    else if(spot.use==='friends')call.friends()
    else if(spot.use==='arcade'){keys.clear();openArcade({name:'Mini games',about:'Pin Pop, Gutter Run and Bowler Pairs',open:arcade},known())}
@@ -163,10 +162,6 @@ function makeHall(){
    const i=menu++%snacks.length
    treat=snack(i,shiny);treat.kind=i;treat.traverse(o=>o.layers.set(own));scene.add(treat);lift();serve(performance.now()/1000);say(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
  }
- function choose(on){
-   $('#ballRack').hidden=!on;if(on)stock();if(on)$('#ballRack .picked')?.focus()
-   modal.classList.toggle('busy',on||playing)
- }
  function look(through){
    first=through;looked=true;try{localStorage.setItem(viewKey,first?'first':'third')}catch{}
    tilt=0;arrived=false;showView()
@@ -192,11 +187,11 @@ function makeHall(){
  }
  function say(text){$('#hallSay').textContent=text}
  function close(){
-   if(playing)play(false);choose(false);if(waitingOpen())leaveArcade()
+   if(playing)play(false);if(waitingOpen())leaveArcade()
    putAway()
    running=false;keys.clear();goal=null;modal.close()
  }
- function back(){if(waitingOpen())leaveArcade();else if(!$('#ballRack').hidden)choose(false);else if(playing)play(false);else{close();call.done()}}
+ function back(){if(waitingOpen())leaveArcade();else if(playing)play(false);else{close();call.done()}}
  function move(dt){
    let ax=held('right')-held('left'),ay=held('down')-held('up')
    // Through the bowler's own eyes the left and right arrows turn, and A and D step sideways.
@@ -351,7 +346,7 @@ function makeHall(){
  // A TV remote has arrows without a place.
  const keyId=e=>walkKeys[e.code]?e.code:e.key
  addEventListener('keydown',e=>{
-   if(!running||covered()||e.target.closest?.('#ballRack,input,textarea'))return
+   if(!running||covered()||e.target.closest?.('input,textarea'))return
    if(walkKeys[keyId(e)]){if(e.metaKey||e.ctrlKey||e.altKey)return;keys.add(keyId(e));e.preventDefault()}
    else if(e.key.toLowerCase()==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){if(!playing)look(!first)}
    else if((e.key===' '||e.key==='Enter')&&!e.target.closest?.('button')){e.preventDefault();if(!e.repeat)use()}
@@ -373,13 +368,6 @@ function makeHall(){
    b.onkeyup=b.onblur=()=>set(false);b.oncontextmenu=e=>e.preventDefault()
  }
  $('#clawDrop').onclick=()=>use()
- $('#ballDone').onclick=()=>choose(false)
- function stock(){
-   $('#ballPurse').textContent='★ '+balance(progressOf(known()))+' to spend'
-   const list=ballButtons({who:known(),skin:player.skin,face:i=>picture(i,96),pick(i){player.skin=i;call.keep(player);call.sfx('click');stock();$('#ballList').children[i].focus()}})
-   list[player.skin]?.classList.add('picked')
-   $('#ballList').replaceChildren(...list)
- }
  function open(options){
    if(!elapsed)bowlers.fill([options.player.look])
    call=options;player=options.player;x=2.3;z=5.6;heading=yaw=Math.PI;pitch=tilt=0;goal=null;near=null;pace=0;view=0;arrived=false;showView()
@@ -391,10 +379,10 @@ function makeHall(){
    mats.plaster.color.set(theme.plaster);navy.color.set(theme.body);mats.cyan.color.set(theme.glowA);mats.pink.color.set(theme.glowB);scene.background=new T.Color(theme.background)
    sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]
    lamps.forEach((l,i)=>{l.color.set(theme.lamps[i][0]);l.intensity=theme.lamps[i][1]})
-   dress();stock();hang();say('');quiet=Infinity;$('#hallUse').hidden=true;$('#ballRack').hidden=$('#clawPad').hidden=true;modal.classList.remove('busy')
+   dress();hang();say('');quiet=Infinity;$('#hallUse').hidden=true;$('#clawPad').hidden=true;modal.classList.remove('busy')
    modal.showModal();canvas.focus({preventScroll:true});resize();shoot(0,true);running=true;last=0;requestAnimationFrame(frame)
  }
- return Object.assign(open,{back,use,close,steer(a,b,c,d=0){pad[0]=a;pad[1]=b;pad[2]=c;pad[3]=d},flip(){if(!playing)look(!first)},walking:()=>$('#ballRack').hidden,
+ return Object.assign(open,{back,use,close,steer(a,b,c,d=0){pad[0]=a;pad[1]=b;pad[2]=c;pad[3]=d},flip(){if(!playing)look(!first)},
    // For tests: jump somewhere and run the clock without waiting for frames.
    peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,first,yaw,tilt,heading,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},from(...a){cam.position.set(...a.slice(0,3));cam.lookAt(...a.slice(3));renderer.info.reset();render()},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
 }

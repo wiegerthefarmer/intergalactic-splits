@@ -137,11 +137,11 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #tabs button{flex:1 0 auto;height:36px;padding:0 12px;border-radius:18px}
 #locker [aria-pressed=true]{background:var(--aqua);color:#101027}
 #starRow{flex:none;display:flex;flex-wrap:wrap;gap:0 12px;align-items:center;margin-top:3px;font-size:13px;color:var(--gold)}#locker #starWhy{height:28px;min-width:0;padding:0;border:0;background:none;color:#fff;font-size:13px;font-weight:600;text-decoration:underline}#starRules{flex:none;margin:4px 0 0;padding:9px 12px;border-radius:10px;background:#ffd36b1c;font-size:13px;line-height:1.4}#starRules[hidden]{display:none}
-.locked{position:relative}.wear .locked>i,.skins .locked i,#ballList .locked canvas{opacity:.42;filter:saturate(.35)}
+.locked{position:relative}.wear .locked>i{opacity:.42;filter:saturate(.35)}
 #wardrobe .locked::after{content:attr(data-stars);position:absolute;top:5px;right:5px;padding:1px 6px;border-radius:9px;background:#100c25e8;color:#ffd36b;font:12px/17px bar}
 #wardrobe .swatches .locked{opacity:.9}#wardrobe .swatches .locked::after{inset:0;display:grid;place-items:center;border-radius:50%;padding:0;font-size:11px;letter-spacing:-.3px;background:#100c25a8}
-.skins .locked,#hall #ballList .locked{color:#ffd36b}#wardrobe .sale::after,.skins .sale span,#ballList .sale span{background:#d61f33!important;color:#fff!important}.skins .sale span,#ballList .sale span{padding:0 6px;border-radius:9px}.skins .asking,#hall #ballList .asking{background:#ffb52e;color:#2a1500;opacity:1}.asking.locked i,#ballList .asking.locked canvas{opacity:1;filter:none}.skins .asking span,#ballList .asking span{background:none!important;color:inherit!important;padding:0!important}
-#buy[hidden],#shuffle[hidden]{display:none}#locker #buy{background:#ffd36b;border-color:#ffd36b;color:#2a1500}#locker #buy[aria-disabled=true]{background:none;color:#ffd36b;cursor:default}#unlockNote s{opacity:.65}#ballPurse{margin:-6px 0 10px;text-align:center;color:#ffe3a1;font:600 17px sign}
+#wardrobe .sale::after{background:#d61f33;color:#fff}
+#buy[hidden],#shuffle[hidden]{display:none}#locker #buy{background:#ffd36b;border-color:#ffd36b;color:#2a1500}#locker #buy[aria-disabled=true]{background:none;color:#ffd36b;cursor:default}#unlockNote s{opacity:.65}
 #wardrobe{flex:1;min-height:0;overflow-y:auto;padding:2px 3px 14px;overscroll-behavior:contain}
 #wardrobe .pickHead{margin:12px 0 7px}#wardrobe .pickHead:first-child{margin-top:4px}
 .wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:7px}
@@ -151,6 +151,11 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #locker .swatches button{width:38px;height:38px;min-width:0;padding:0;border-radius:50%;background:var(--dye);border:2px solid #ffffff40}
 #locker .swatches [aria-pressed=true]{box-shadow:0 0 0 3px #101027,0 0 0 6px var(--aqua)}
 #locker nav{margin:0;padding:12px 0 16px;flex:none}
+#stage{position:relative}#tabs[hidden],#ballName[hidden]{display:none}
+.balls #stage{flex-basis:50%;background:radial-gradient(circle at 50% 42%,#4a2f8e,#140d30)}.balls #stage canvas{touch-action:none}#stage canvas:focus-visible{outline:2px solid white;outline-offset:-4px}
+#ballName{position:absolute;inset:14px 16px auto;display:flex;justify-content:space-between;margin:0;line-height:1.1;pointer-events:none}#ballName b{font:34px/1 race;color:var(--gold)}#ballName span{font-size:12px;color:#ffffffb0}
+#stage .flatBall{width:auto!important;height:82%!important;aspect-ratio:1;max-width:82%;object-fit:contain;margin:7% auto 0;cursor:default}
+.orbs{grid-template-columns:repeat(4,1fr);padding-top:12px}.orbs i{height:62px}.wear.orbs .locked>i{opacity:.75;filter:saturate(.8)}.seen{border-color:var(--gold)!important;box-shadow:0 0 0 2px var(--gold)}.wear.orbs .seen>i{opacity:1;filter:none}
 @media(max-width:360px){.playerRow{gap:8px;padding:8px}.playerRow .avatar{width:68px}.avatar span{font-size:11px}.card{grid-template-columns:36px minmax(0,1fr)}.gear{gap:4px}.playerRow select,.playerRow .gear button{font-size:11px}}
 #setup.guest>.pickHead,#setup.guest .picks,#setup.guest #about{display:none}
 #invite{display:flex;gap:8px;height:44px;border-radius:14px;color:var(--aqua);border-color:var(--aqua)}#invite[hidden]{display:none}
@@ -211,12 +216,8 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #hush,#tunes{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:1;background:#0f0c28c0}#tunes{right:72px}
 @media(max-height:480px){#sheet{height:92%;padding-top:8px}}
 .acting #result{top:auto;bottom:5%}
-@media(max-width:700px),(orientation:portrait){#locker{height:min(94dvh,860px)}#locker[open]{flex-direction:column}#stage{flex:0 0 36%}#closet{padding:12px 14px 0}#locker h2{font-size:24px}#locker nav{padding:9px 0 12px}#tabs{margin:0 -14px;padding:8px 10px;gap:4px}#tabs button{padding:0 9px;font-size:13px}.wear{grid-template-columns:repeat(4,1fr)}.wear .body{height:92px}}
+@media(max-width:700px),(orientation:portrait){#locker{height:min(94dvh,860px)}#locker[open]{flex-direction:column}#stage{flex:0 0 36%}#closet{padding:12px 14px 0}#locker h2{font-size:24px}#locker nav{padding:9px 0 12px}#tabs{margin:0 -14px;padding:8px 10px;gap:4px}#tabs button{padding:0 9px;font-size:13px}.wear{grid-template-columns:repeat(4,1fr)}.wear .body{height:92px}.balls #stage{flex-basis:46%}.orbs{grid-template-columns:repeat(5,1fr);gap:6px}.orbs i{height:50px}.orbs .locked::after{top:3px!important;right:3px!important;padding:0 4px!important}}
 @media(max-height:570px) and (orientation:landscape){#locker{height:96vh}#locker[open]{flex-direction:row}#closet{padding:10px 14px 0}#locker h2{display:none}#locker nav{padding:6px 0 8px}#locker .primary{height:40px}#podium{height:130px}}
-.skins{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px 4px;border-radius:14px;background:#ffffff0d}
-.skins button{display:block;height:auto;min-width:0;padding:5px 0 4px;border:none;background:none;font-size:11px;border-radius:10px}
-.skins i{display:block;width:40px;height:40px;margin:0 auto 3px;background:center/contain no-repeat}
-.skins [aria-pressed=true]{background:#ffffff26;color:var(--aqua)}
 #themes button:first-child{grid-column:1/-1}#themes button:first-child:before{background:conic-gradient(#ff50ae,#ffc64f,#5be8d0,#7fb4ff,#a678ff,#ff50ae)}
 .pickHead{color:#c4beda;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:-4px}
 .picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -426,15 +427,8 @@ dialog:has(#setup:not([hidden])) nav{position:sticky;bottom:-28px;background:#10
 @media(max-width:520px){#jukebox{border-radius:34vw 34vw 20px 20px}#jukeCase{margin:9px;max-height:calc(min(96dvh,860px) - 18px);border-radius:calc(34vw - 9px) calc(34vw - 9px) 11px 11px;padding:8px 8px 10px}#jukeNow{margin:0 6px 10px}#jukeList{grid-template-columns:1fr;gap:7px}#jukebox #jukeList button{height:50px}#jukebox #jukeSound{margin:8px 8px 0}}
 @media(max-height:520px){#jukebox,#jukeCase{border-radius:20px}#jukeTitle{font-size:30px;margin:0}#jukeNow{margin-bottom:8px;padding:5px 12px 7px}#jukebox #jukeSound{margin-top:4px}#jukebox #jukeVolume{height:28px}#jukebox nav{margin-top:4px}#jukebox nav button{height:38px}}
 @media(prefers-reduced-motion:reduce){#jukebox.on::before,#jukebox.on #jukeList .playing s{animation:none}}
-#ballRack{position:absolute;inset:auto 0 0;margin:auto;max-width:560px;max-height:78dvh;overflow:auto;padding:16px 14px max(16px,env(safe-area-inset-bottom));background:linear-gradient(#a8693a,#6e3c22);border-top:4px solid #e9b36e;box-shadow:0 -10px 34px #000b}
-#ballRack h2{font:40px/1 script;color:#fff3d2;text-align:center;margin:2px 0 12px;text-shadow:0 2px 5px #0009}
-#ballList{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-#hall #ballList button{display:flex;flex-direction:column;align-items:center;gap:4px;height:auto;padding:7px 2px;font-size:14px;background:#2b1210b0;box-shadow:none}
-#ballList canvas{position:static;width:58px;height:58px;cursor:inherit}
-#hall #ballList .picked{border-color:#ffd778;background:#7c1420;box-shadow:0 0 14px #ffc04c}
-#hall #ballDone{width:100%;color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47)}
 #doors #stroll{height:42px;color:#ff8fd0;border-color:#ff5bb5}body.flat #stroll{display:none}
-@media(max-height:520px){#hallTip{display:none}#hallSay{top:10px;font-size:32px}#hall #hallSpots button{height:34px;font-size:14px;padding:0 9px}#clawPad{position:absolute;right:14px;bottom:4px}#clawCount{position:absolute;left:14px;bottom:8px}#ballList{grid-template-columns:repeat(6,1fr)}}
+@media(max-height:520px){#hallTip{display:none}#hallSay{top:10px;font-size:32px}#hall #hallSpots button{height:34px;font-size:14px;padding:0 9px}#clawPad{position:absolute;right:14px;bottom:4px}#clawCount{position:absolute;left:14px;bottom:8px}}
 #shareNote{font-size:12px;color:#c6c3de}
 #highlights{text-align:center;color:var(--aqua);overflow-wrap:anywhere}
 #highlights button{margin:8px auto}
@@ -619,7 +613,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <button id=hallClose><span>Main menu</span></button><div id=hallEyes role=group aria-label="View"><button value=first aria-pressed=true title="See through your bowler’s eyes (V)">1st person</button><button value=third aria-pressed=false title="See your bowler from behind (V)">3rd person</button></div><div id=hallSay role=status></div>
 <div id=hallFoot><button id=hallUse hidden></button><div id=hallTip>Tap to walk · Drag to look around</div><div id=hallSpots role=group aria-label="Walk to"></div>
 <div id=clawPad hidden><button data-x=0 data-y=-1 aria-label="Claw back">▲</button><button data-x=-1 data-y=0 aria-label="Claw left">◀</button><button data-x=1 data-y=0 aria-label="Claw right">▶</button><button data-x=0 data-y=1 aria-label="Claw forward">▼</button><button id=clawDrop>Drop</button></div><div id=clawCount></div></div>
-<div id=ballRack hidden><h2>Pick your ball</h2><p id=ballPurse></p><div id=ballList></div><button id=ballDone>Done</button></div></dialog>
+</dialog>
 <dialog id=arcade aria-labelledby=machineName><div id=cabinet><div id=marqueeBox><h2 id=machineName></h2></div><div id=crtBox><canvas id=crt tabindex=0></canvas><div id=highs role=region aria-labelledby=highsName hidden><h3 id=highsName></h3><ol id=highsList></ol><p id=highsNote role=status></p><label>Playing as <select id=highsWho></select></label></div></div><div id=cabinetSay role=status></div><div id=deck></div><div id=cabinetTip></div><nav><button id=leaveCabinet>Step back</button><button id=showHighs aria-expanded=false aria-controls=highs>Scores</button><button id=startGame>Start</button></nav></div>
 <div id=arcadeList><h2>Arcade</h2><div id=machines role=group aria-label="Machines"></div><button id=leaveArcade>Step back</button></div></dialog>
 <dialog id=jukebox aria-labelledby=jukeTitle><div id=jukeCase><h2 id=jukeTitle>Hits</h2><div id=jukeNow><b id=jukeSong role=status></b><span id=jukeTime></span><i><u id=jukeBar></u></i></div><div id=jukeList role=group aria-label="Songs"></div><label id=jukeSound><span>Volume</span><input type=range id=jukeVolume min=0 max=10 step=1><b id=jukeLevel></b></label><nav><button id=jukePlay>Play</button><button id=jukeNext>Next</button><button id=jukeDone>Done</button></nav></div></dialog>
@@ -642,7 +636,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div></div></div>
 <h3 id=throwTitle>All throws</h3><div id=preface><p>Watch the controls on the left and the ball on the right. Real throws stray a little, so your pins will not always fall the same way.</p><div id=hands role=group aria-label="Throwing hand"><button>Left hand</button><button>Right hand</button></div><button id=still>Pause demos</button></div><div id=lessons></div></dialog>
 <dialog id=lobby aria-labelledby=lobbyTitle><h2 id=lobbyTitle>Invite friends</h2><div id=ticketCode></div><div id=ticket><canvas id=qr role=img aria-label="QR code for the invite link"></canvas><div><span>Scan with a phone camera, or send the link.</span><div class=send><button id=share>Share link</button><button id=copy>Copy link</button></div></div></div><div id=address></div><div class=pickHead id=guestsHead>Who’s here</div><div id=guests></div><div id=teams hidden></div><div id=lobbyGame></div><p id=lobbyNote role=status></p><nav><button id=leave>Leave</button><button id=change></button><button class=primary id=begin></button></nav></dialog>
-<dialog id=locker aria-labelledby=dresser><div id=stage></div><div id=closet><h2 id=dresser></h2><div id=starRow><span id=unlockNote role=status></span><button type=button id=starWhy aria-controls=starRules>How stars work</button></div><p id=starRules hidden></p><div id=tabs></div><div id=wardrobe></div><nav><button id=shuffle>Surprise me</button><button id=buy hidden></button><button class=primary id=dressed>Done</button></nav></div></dialog>
+<dialog id=locker aria-labelledby=dresser><div id=stage><p id=ballName hidden><b></b><span>Drag to turn it</span></p></div><div id=closet><h2 id=dresser></h2><div id=starRow><span id=unlockNote role=status></span><button type=button id=starWhy aria-controls=starRules>How stars work</button></div><p id=starRules hidden></p><div id=tabs></div><div id=wardrobe></div><nav><button id=shuffle>Surprise me</button><button id=buy hidden></button><button class=primary id=dressed>Done</button></nav></div></dialog>
 <dialog id=joinGame aria-labelledby=joinTitle>
 <h2 id=joinTitle>Join game</h2><p id=joinInfo></p>
 <video id=finder muted playsinline hidden></video>

@@ -46,11 +46,11 @@ export const skins=[
    const n=y*5+2.6*cloud(x*2+2,y*2,z*2)*3,wave=.5+.5*Math.sin(n*2.2),foam=Math.pow(.5+.5*Math.sin(n*2.2+.7),14)
    return mix(mix([6,62,134],[28,196,214],wave),white,foam*.85)
  }},
- {name:'Gold',color:'#ffc53d',shine:220,gloss:0xfff0b0,paint(x,y,z){
+ {name:'Gold',color:'#ffc53d',shine:220,metal:.6,gloss:0xfff0b0,paint(x,y,z){
    const n=noise(x*3+4,y*46,z*3)
    return mix([196,128,22],[255,206,84],.35+.5*n+.2*y)
  }},
- {name:'Disco',color:'#c9d6ee',shine:200,gloss:0xffffff,paint(x,y,z){
+ {name:'Disco',color:'#c9d6ee',shine:200,metal:.6,gloss:0xffffff,paint(x,y,z){
    const row=Math.asin(y)/Math.PI*18+9,ring=Math.max(4,Math.round(36*Math.sqrt(1-y*y))),col=(Math.atan2(x,z)/tau+.5)*ring
    const a=row%1,b=col%1
    if(a<.09||b<.09)return [52,56,78]
@@ -151,13 +151,16 @@ export const skins=[
 // Finger holes as x and y offsets and a radius, on a ball of radius .185.
 export const holes=[[-.04,.058,.017],[.024,.066,.017],[.013,-.022,.023]]
 
-// Equirectangular texture for the 3D ball.
-export function paintSkin(c,w,h,{paint}){
- const img=c.createImageData(w,h)
- for(let i=0;i<w*h;i++){
+// Equirectangular texture for the 3D ball. Fills some of the rows of `data`.
+export function skinRows(data,w,h,{paint},from,to){
+ for(let i=from*w;i<Math.min(h,to)*w;i++){
    const a=(i%w+.5)/w*tau,b=(Math.floor(i/w)+.5)/h*Math.PI
-   img.data.set([...paint(-Math.cos(a)*Math.sin(b),Math.cos(b),Math.sin(a)*Math.sin(b)),255],i*4)
+   data.set([...paint(-Math.cos(a)*Math.sin(b),Math.cos(b),Math.sin(a)*Math.sin(b)),255],i*4)
  }
+}
+export function paintSkin(c,w,h,skin){
+ const img=c.createImageData(w,h)
+ skinRows(img.data,w,h,skin,0,h)
  c.putImageData(img,0,0)
 }
 // A shaded picture of the ball as the bowler sees it.
@@ -185,3 +188,5 @@ export function picture(i,size=96){
  pictures.set(key,canvas)
  return canvas
 }
+const urls=[]
+export const pictureUrl=i=>'url('+(urls[i]??=picture(i,144).toDataURL())+')'
