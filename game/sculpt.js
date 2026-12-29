@@ -1,11 +1,25 @@
 // Builds a character as one mesh: every shape goes into shared buffers with its
 // own colors, finish and joints, so a whole bowler costs a single draw call.
 import * as T from 'three'
+import {fiberGlsl,fiberLight,fiberUniforms} from './pelt.js'
 
 const tau=Math.PI*2
 const power=(v,p)=>Math.sign(v)*Math.abs(v)**(2/p)
+// Which way the strands run at every point, folded into two numbers. The second
+// number of the weave runs along them.
+function along(points,faces,weaves){
+ const sum=points.map(()=>[0,0,0])
+ for(let f=0;f<faces.length;f+=3){
+   const [a,b,c]=[faces[f],faces[f+1],faces[f+2]],u1=weaves[b][0]-weaves[a][0],u2=weaves[c][0]-weaves[a][0],way=Math.sign(u1*(weaves[c][1]-weaves[a][1])-u2*(weaves[b][1]-weaves[a][1]))
+   for(let k=0;k<3;k++){const d=((points[c][k]-points[a][k])*u1-(points[b][k]-points[a][k])*u2)*way;sum[a][k]+=d;sum[b][k]+=d;sum[c][k]+=d}
+ }
+ return sum.map(([x,y,z])=>{
+   const l=Math.abs(x)+Math.abs(y)+Math.abs(z)||1;x/=l;y/=l
+   return z<0?[(1-Math.abs(y))*(x<0?-1:1),(1-Math.abs(x))*(y<0?-1:1)]:[x,y]
+ })
+}
 // Rings are [y, half width, half depth, z offset, squareness].
-function ringAt(rings,y){
+export function ringAt(rings,y){
  let i=1
  while(i<rings.length-1&&rings[i][0]<y)i++
  const a=rings[i-1],b=rings[i],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1)
@@ -47,12 +61,13 @@ export function sculptor(segments=24,detail=1){
  // Everything is cloth and foam unless it is `hard`, like eyes and glasses.
  function add(points,normals,faces,weaves,paint){
    const base=position.length/3,c=linear(paint.color),t=linear(paint.tone??paint.color)
+   const lies=Math.round(paint.pattern)===patterns.strands&&along(points,faces,weaves)
    turn.getNormalMatrix(place)
    points.forEach((at,i)=>{
      p.set(...at);const local=[p.x,p.y,p.z];p.applyMatrix4(place)
      n.set(...normals[i]).applyMatrix3(turn).normalize()
      position.push(p.x,p.y,p.z);normal.push(n.x,n.y,n.z)
-     const own=paint.each?.(i);color.push(...own??c);tone.push(...own??t);finish.push(paint.hard?paint.gloss??.5:Math.min(.1,(paint.gloss??.18)*.1),paint.glow??0,paint.pattern??0)
+     const own=paint.each?.(i);color.push(...own??c);if(lies)tone.push(paint.fray?.(i)??0,...lies[i]);else tone.push(...own??t);finish.push(paint.hard?paint.gloss??.5:Math.min(.1,(paint.gloss??.18)*.1),paint.glow??0,paint.pattern??0)
      weave.push(...weaves[i])
      const held=joints(p.x,p.y,p.z,local)
      for(let k=0;k<4;k++){skinIndex.push(held[k]?.[0]??0);skinWeight.push(held[k]?.[1]??0)}
@@ -149,6 +164,18 @@ export function sculptor(segments=24,detail=1){
      return centers[i].clone().addScaledVector(s,Math.cos(a)*r[i]).addScaledVector(b,Math.sin(a)*r[i]*flat).toArray()
    },paint,{wrap:true,weave:(t,u)=>[(u-.5)*tau*wide,size*(1-along[Math.round(t*(along.length-1))])]})
  }
+ // A lock of hair along a path. It is `wide(t)` across, `deep` times that thick, and
+ // its flat side faces away from the head.
+ function lock(path,wide,deep,paint,{steps=8,segs=7,offset=0}={}){
+   segs=cut(segs,4);steps=cut(steps,4)
+   const curve=new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v)),false,'centripetal'),long=curve.getLength(),frames=[]
+   for(let i=0;i<=steps;i++){
+     const t=i/steps,at=curve.getPointAt(t),d=curve.getTangentAt(t),out=new T.Vector3(at.x,Math.max(0,at.y-.05),at.z)
+     out.addScaledVector(d,-out.dot(d)).normalize();frames.push([at,new T.Vector3().crossVectors(d,out),out,wide(t)/2])
+   }
+   const across=wide(.5),worn={...paint,fray:i=>paint.ends?Math.max(0,(Math.floor(i/(segs+1))/steps-1+paint.ends)/paint.ends)*.95:0}
+   sheet(steps,segs,(_,u,i)=>{const [at,side,out,w]=frames[i],a=u*tau;return at.clone().addScaledVector(side,Math.cos(a)*w).addScaledVector(out,Math.sin(a)*w*deep).toArray()},worn,{wrap:true,weave:(t,u)=>[Math.abs(u-.5)*2*across*1.2+offset,offset+long*(1-t)]})
+ }
  // A thin shape laid on the front (or back) of a loft, between two curves.
  function patch(rings,x0,x1,low,high,paint,{lift=.006,cols=10,rows=4,back=false,depth}={}){
    const side=back?-1:1
@@ -171,11 +198,11 @@ export function sculptor(segments=24,detail=1){
    const flip=size[0]*size[1]*size[2]<0,list=points.map((p,j)=>{const up=swell?.(Math.atan2(p[0],p[2]),p[1])??0;return p.map((v,i)=>(v+normals[j][i]*up)*size[i]+at[i])})
    add(list,normals.map(n=>n.map((v,i)=>v/size[i])),flip?faces.toReversed():faces,list.map(p=>[p[0]+p[2],p[1]]),paint)
  }
- return {loft,orb,tube,patch,sheet,clay,build,
+ return {detail,lock,loft,orb,tube,patch,sheet,clay,build,
    joint(...list){joints=typeof list[0]==='function'?list[0]:()=>[[list[0],1]]},
    move(x=0,y=0,z=0,scale=1,wide=1){place.makeScale(scale*wide,scale,scale).setPosition(x,y,z)}}
 }
-export const patterns={Solid:0,Panels:1,Stripes:2,Aloha:3,Plaid:4,Flames:5,Leopard:6,Stars:7,Checks:8,strands:9,fur:10,ribs:11,denim:12,felt:13,brushed:14}
+export const patterns={Solid:0,Panels:1,Stripes:2,Aloha:3,Plaid:4,Flames:5,Leopard:6,Stars:7,Checks:8,strands:9,fur:10,ribs:11,denim:12,felt:13,brushed:14,plush:15,smooth:16}
 const cloth=`
 varying vec3 vTone,vFinish;varying vec2 vWeave;
 float dice(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -225,17 +252,10 @@ vec3 wear(vec3 a,vec3 b,int kind,vec2 p){
    return mix(a,b,IN(-star(f,.045,.45)));
  }
  if(kind==8){vec2 m=step(.075,mod(p,.15));return mix(a,b,abs(m.x-m.y));}
- // Yarn: twisted strands side by side.
- if(kind==9){
-   float x=p.x/.03,f=fract(x)*2.-1.,round=sqrt(max(0.,1.-f*f)),far=smoothstep(.25,.6,fwidth(x));
-   float strand=.5+.55*round+.09*sin(p.y*210.+f*2.6+floor(x)*2.);
-   return a*mix(strand,.93,far)*(.93+.14*dice(vec2(floor(x),3.)));
- }
- // Fleece: soft tufts.
- if(kind==10)return a*(.68+.3*fuzz(p*95.)+.26*fuzz(p*38.+9.));
  if(kind==11)return a*(.8+.2*IN(.0085-abs(mod(p.x,.024)-.012)));
  if(kind==12)return a*(.92+.13*fuzz(p*170.));
- if(kind==13)return a*(.8+.2*fuzz(p*230.)+.16*fuzz(p*90.+40.));
+ // Bone and lacquer, only a little worn.
+ if(kind==16)return a*(.8+.2*fuzz(p*230.)+.16*fuzz(p*90.+40.));
  // Steel, brushed from side to side.
  if(kind==14){float far=length(fwidth(p));return a*(.9+.15*fuzz(vec2(p.x*2.5+3.,p.y*60.))+(.2*fuzz(vec2(p.x*9.,p.y*520.))-.1)*(1.-smoothstep(.0014,.0032,far))+(.14*fuzz(vec2(p.x*4.+7.,p.y*170.))-.07)*(1.-smoothstep(.0045,.0095,far)));}
  return a;
@@ -246,14 +266,29 @@ export const blackLight={value:0}
 export function vinyl(options={}){
  const mat=new T.MeshPhongMaterial({color:0xffffff,vertexColors:true,shininess:58,specular:0xffffff,side:T.DoubleSide,...options})
  mat.onBeforeCompile=s=>{
-   s.uniforms.blackLight=blackLight
-   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 tone,finish;attribute vec2 weave;varying vec3 vTone,vFinish;varying vec2 vWeave;')
-     .replace('#include <begin_vertex>','#include <begin_vertex>\nvTone=tone;vFinish=finish;vWeave=weave;')
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float blackLight;\n'+cloth)
-     .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=wear(diffuseColor.rgb,vTone,int(vFinish.z+.5),vWeave);if(vFinish.x<.2&&vFinish.y<.01)diffuseColor.rgb*=.88+.24*fuzz(vWeave*190.);')
+   s.uniforms.blackLight=blackLight;fiberUniforms(s)
+   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 tone,finish;attribute vec2 weave;varying vec3 vTone,vFinish,vRest,vUp,vLie;varying vec2 vWeave;\nvec3 strand(vec2 f){vec3 way=vec3(f,1.-abs(f.x)-abs(f.y));if(way.z<0.)way.xy=(1.-abs(way.yx))*vec2(way.x<0.?-1.:1.,way.y<0.?-1.:1.);return normalize(way);}')
+     .replace('#include <begin_vertex>',`#include <begin_vertex>
+       vTone=tone;vFinish=finish;
+       if(finish.z>8.5&&finish.z<9.5){vec3 way=strand(tone.yz);
+         #ifdef USE_SKINNING
+         way=(bindMatrixInverse*skinMatrix*bindMatrix*vec4(way,0.)).xyz;
+         #endif
+         vLie=normalMatrix*normalize(way);}
+       vWeave=weave;vRest=position;vUp=normal;`)
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float blackLight;\n'+cloth+fiberGlsl)
+     .replace('#include <lights_phong_pars_fragment>',fiberLight)
+     .replace('#include <color_fragment>',`#include <color_fragment>
+       int kind=int(vFinish.z+.5);vec3 restX=dFdx(vRest),restY=dFdy(vRest);vec2 weaveX=dFdx(vWeave),weaveY=dFdy(vWeave);
+       if(kind==9)diffuseColor.rgb=tress(diffuseColor.rgb,vWeave,weaveX,weaveY,vTone.x);
+       else if(kind==10||kind==13||kind==15)diffuseColor.rgb=nap(diffuseColor.rgb,restX,restY,kind==10?1.:kind==15?.6:0.);
+       else{diffuseColor.rgb=wear(diffuseColor.rgb,vTone,kind,vWeave);if(vFinish.x<.2&&vFinish.y<.01)diffuseColor.rgb*=.88+.24*fuzz(vWeave*190.);}`)
      .replace('#include <specularmap_fragment>','float specularStrength=vFinish.x;')
+     .replace('#include <normal_fragment_maps>',`vec3 seenX=dFdx(-vViewPosition),seenY=dFdy(-vViewPosition);
+       if(sleek>.5)lie=normalize(vLie-normal*dot(vLie,normal)+vec3(0.,1e-6,0.));
+       if(soft>0.)normal=dent(normal,seenX,seenY,rise,faceDirection);`)
      .replace('#include <emissivemap_fragment>',`float edge=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),3.);
-       totalEmissiveRadiance+=diffuseColor.rgb*vFinish.y+(diffuseColor.rgb*.5+.06)*edge*.55;diffuseColor.rgb*=1.-vFinish.y*.8;
+       totalEmissiveRadiance+=diffuseColor.rgb*vFinish.y+(diffuseColor.rgb*.5+.06)*edge*.55*(1.-sleek*.75);diffuseColor.rgb*=1.-vFinish.y*.8;
        float brightest=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
        totalEmissiveRadiance+=blackLight*(diffuseColor.rgb*vec3(.75,.75,1.)+.12*brightest)*smoothstep(.25,.9,brightest)*.55;`)
  }
