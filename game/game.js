@@ -39,6 +39,8 @@ import {modes,scores,perfect,last} from './modes.js'
 import {steady,release} from './throw.js'
 import {modeNamed,summary} from './tour.js'
 import {openTour} from './champions.js'
+import {openLessons,desk,finish as graduate,after as lessonAfter} from './pro.js'
+import {pro as teacher,look as teacherLook,needed,proShot,setPins,stands,points,judge,tell,findLine} from './training.js'
 import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
@@ -147,6 +149,11 @@ function rack(frame=frames.length){
  half=rackShape(full).half
  boundary=half-.19
  gate=full>10?entry(pins):13.45
+ if(!lesson?.drill)return
+ // What is missing from the layout counts as a first ball, so a clean lane is a spare.
+ pins=setPins(lesson.drill,players[0].hand)
+ frames=[pins.length<full?[full-pins.length]:[]]
+ for(const p of players)p.frames=frames
 }
 // Screen size of the drawn lane, and of one unit on it. The flat view keeps the
 // lane fixed and shrinks everything on it instead.
@@ -170,8 +177,14 @@ let show=null
 const displayOnly=()=>!!show||room?.role==='screen'
 // A bot is up. Their turns are filmed like the ones on the TV.
 const rival=()=>!gameId&&!show&&!!players[current].bot
+// Lessons with the pro. `drill` is the lesson, `want` how she would throw it, `count` the
+// good balls so far, and `demo` is there while she throws one herself. See training.js.
+let lesson=null
+const training={name:'Lessons',about:'',pins:()=>10}
+// Nothing on the tour or in a lesson counts for the records or shows on other lanes.
+const apart=()=>!!mode.stop||!!lesson
 const filmed=()=>displayOnly()||rival()&&!ended&&!roaming()
-const mine=()=>!displayOnly()&&!rival()&&(!gameId||players[current].driver===room?.you)
+const mine=()=>!displayOnly()&&!rival()&&!lesson?.demo&&(!gameId||players[current].driver===room?.you)
 const own=()=>show?[]:gameId?players.filter(p=>p.owner===room.you):players.filter(p=>!p.bot)
 // In a league the room holds other teams too, each on its own lane. A team that
 // is done first rests, and can look around until the last lane has finished.
@@ -260,7 +273,7 @@ function chooseStyle(twoHanded){
  if(busy||drag||dlg.open||!mine())return
  if(document.activeElement.closest('.styles'))document.activeElement.blur()
  setStyle(twoHanded)
- if(own().length)remember(own())
+ if(own().length&&!lesson)remember(own())
 }
 function setStyle(twoHanded){
  granny=players[current].granny=twoHanded
@@ -333,7 +346,7 @@ if(!view)document.body.classList.add('flat')
 function toggleRails(){
  if(busy||drag||look.active||dlg.open||!mine())return
  players[current].bumpers=!bumpers
- if(own().length)remember(own())
+ if(own().length&&!lesson)remember(own())
  applyRails()
  draw()
 }
@@ -383,12 +396,12 @@ function clearly(){
 }
 const strikeLine=()=>full===10&&pins.length===10&&inPocket(path(13.7),{spin:+spin.value,whirl})
 // Someone here is about to throw, with the coach at their side.
-const advised=()=>mine()&&!ended&&!busy&&!look.active&&full===10&&!pro
+const advised=()=>mine()&&!ended&&!busy&&!look.active&&full===10&&!pro&&!lesson
 function showAdvice(){
  const ways=document.body.classList.contains('pad')?words.pad:document.body.classList.contains('keyboard')?words.keys:clicks?words.mouse:words.touch
- const text=houseRule()||(advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):laneNotes()),el=$('#coach')
+ const text=lesson?mine()&&!busy&&!look.active?tutor.next(posed()):'':houseRule()||(advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):laneNotes()),el=$('#coach')
  if(el.innerHTML!==text)el.innerHTML=text
- el.classList.toggle('oil',pro)
+ el.classList.toggle('oil',pro||!!lesson)
  el.hidden=!text;document.body.classList.toggle('coached',!!text)
 }
 // How far this throw strays from the chosen line. Zero while aiming.
@@ -460,7 +473,8 @@ function react(){
 }
 // In third person the bowler shows from the moment they set off with the ball, and
 // steers it from the corner picture once the camera has gone after it.
-const watched=()=>person===1&&!!view&&busy&&mine()&&!ended&&!look.active&&!moment&&!replay&&resetPhase<0&&!$('#intro').open
+const eyes=()=>lesson?.demo?1:mine()?person:-1
+const watched=()=>eyes()===1&&!!view&&busy&&!ended&&!look.active&&!moment&&!replay&&resetPhase<0&&!$('#intro').open
 function onAir(){
  const around=roaming()&&!ended
  if(busy&&!moment&&resetPhase<0&&!replay)feel(gutter?'Gutter':cheered?'Win':calmed?reactionTo({n:pins.filter(p=>p.down).length,up:pins.length,full}):'')
@@ -490,9 +504,10 @@ const sinceCut=()=>(resetPhase-cutAway)*fetchTime()
 function draw(){
  const tv=onAir()
  // On Pro lanes the line of the last ball stays while its bowler sets up the next one.
- const last=pro&&!busy&&!ended&&mine()&&!trace.length&&players[current].line,trail=last||trace
+ const last=(pro||lesson)&&!busy&&!ended&&mine()&&!trace.length&&players[current].line,trail=last||trace
  const opacity=last?.4:resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,person:mine()?person:-1,fetch:fetching&&resetPhase>=cutAway?sinceCut():undefined,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,clear:clearly(),gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
+ if(lesson?.drill)guideLesson()
+ if(view)return view.draw({title:$('#intro').open,lesson:lesson?.path&&{line:lesson.path,ring:lesson.want.offset,stood:stands(posed(),lesson.want),faint:busy},person:eyes(),fetch:fetching&&resetPhase>=cutAway?sinceCut():undefined,pocket:lesson?onGold():coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,clear:clearly(),gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -532,8 +547,12 @@ function draw(){
  if(bumpers){
    for(const sign of [-1,1])stroke('#3affeb',6,sign*F,Y,sign*L-pan(B),B)
  }
+ if(lesson?.path){
+   c.save();c.globalAlpha=busy?.45:.9;glow('#ff9a00')
+   stroke('#ffb83d',3,...lesson.path.flatMap(p=>[p.x*scale(p.z)-pan(yAt(p.z)),yAt(p.z)]));glow('',0);c.restore()
+ }
  if(!busy&&!show){
- const line=coaching()&&advised()&&strikeLine()?'#35ff6b':'#fff'
+ const line=(lesson?onGold():coaching()&&advised()&&strikeLine())?'#35ff6b':'#fff'
  for(let t=.5;t<(pro?5.4:13);t+=.16+t*.041)oval(path(t)*scale(t)-pan(yAt(t)),yAt(t),scale(t)*.012,scale(t)*.008,line)
  let x=path(13)*scale(13)-pan(yAt(13)),y=yAt(13);if(!pro)poly(line,x,y-9,x-8,y+5,x,y+2,x+8,y+5)
  }
@@ -570,7 +589,7 @@ function mark(f,j,frame=frames.length){
 function takeLane(){
  const p=mine()?players[current]:own()[0]
  // Only the teams share the alley in a league.
- tellAlley(p&&!mode.stop&&!room?.game?.league&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p)}:null)
+ tellAlley(p&&!apart()&&!room?.game?.league&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p)}:null)
 }
 // Look over at a lane beside this one, and back again.
 let facing=null
@@ -592,7 +611,7 @@ function update(){
  takeLane();standings()
  const roster=$('#roster')
  roster.replaceChildren()
- if(players.length>1)players.forEach((p,i)=>{
+ if(players.length>1&&!lesson)players.forEach((p,i)=>{
    const row=document.createElement('div'),name=document.createElement('span'),score=document.createElement('b')
    if(current===i)row.className='turn';else if(p.quit!==undefined)row.className='out'
    name.textContent=p.name;score.textContent=tally(p)
@@ -607,6 +626,7 @@ function update(){
  $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+tally(players[current])+'</div>'
  $('#board').classList.toggle('dense',mode.pins(10)>10)
  $('.stats').innerHTML='FRAME <b>'+frames.length+' / '+last(mode)+'</b><i></i>'+(!mode.single?'ROLL <b>'+Math.min(frames.at(-1).length+1,frames.length===last(mode)?3:2):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!document.body.classList.contains('keyboard')&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
+ if(lesson?.drill)$('.stats').innerHTML=lesson.drill.name.toUpperCase()+' <b>'+Math.min(lesson.count,needed)+' / '+needed+'</b>'
  $('#skin').textContent=skins[order[0]].name
  $('#skin').style.setProperty('--ball',skins[order[0]].color)
  if(!busy&&(aiming||+spin.value||snap||loft||whirl||pace!==plain.pace))shotLine()
@@ -656,7 +676,9 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
  if(!seen&&bumpers)players[current].railed=true
  busy=true;document.body.classList.add('busy')
  if(watched())cv.animate([{opacity:.16},{opacity:1}],{duration:250})
- wobble=seen?.wobble??release()
+ // In a lesson the ball goes exactly where it is sent, so what the pro says is true.
+ if(lesson)lesson.stance={offset,aim:+aim.value}
+ wobble=seen?.wobble??(lesson?steady:release())
  if(pro&&!seen&&mine()){
    ;[offset,snap,loft,pace]=[offset,snap,loft,v].map(tidy);v=pace
    const p=players[current],goal=meant()
@@ -673,7 +695,7 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
  const heft=1+(rackShape(full).rows-4)*.12
  const startWind=wind,
   // Seen from outside, the bowler takes four whole steps. The ball on its own is off much sooner.
-  duration=!view||!mine()?granny?1.035:filmed()||roaming()?1.75:.915:[1.6,granny?1.035:1.75][person]
+  duration=!view||eyes()<0?granny?1.035:filmed()||roaming()?1.75:.915:[1.6,granny?1.035:1.75][eyes()]
  sfx('cry',{kind:players[current].look?.kind,how:'throw',delay:Math.max(0,duration-1)})
  v*=.895
  if(granny)v*=.78
@@ -775,7 +797,7 @@ const newMatch=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(
 let match=newMatch()
 const playerKey=i=>(gameId?room.code+'-'+gameId:match)+'-'+i
 function saveResult(p){
- if(mode.stop||!own().includes(p)||p.frames.length!==10)return
+ if(apart()||!own().includes(p)||p.frames.length!==10)return
  const id=playerKey(players.indexOf(p))
  return record(id,p.name,p.frames,mode,specials(id),!!p.railed,undefined,p.look,ranks()&&{oil:oil.name,throws:p.proof})
 }
@@ -803,20 +825,21 @@ function settle(start){
    room?.send({type:'result',...turn(),...roll})
  }else rolls[played]={n,standing:standing.map(({x,z})=>[x,z]),...thrown&&{thrown},...mode.stop&&{spin:+spin.value}}
  if(mode.stop)(players[current].spins??=[]).push(+spin.value)
+ if(lesson)players[current].line=[...trace]
  if(pro&&mine()){players[current].line=[...trace];(players[current].proof??=[]).push(thrown)}
  thrown=undefined
- if(mine()&&full===10&&pins.length===10&&!gutter&&!mode.stop)coached({strike:n===10,x:path(13.7)})
+ if(mine()&&full===10&&pins.length===10&&!gutter&&!apart())coached({strike:n===10,x:path(13.7)})
  feel(reactionTo({n,up:pins.length,full,gutter}))
  played++
  f.push(n)
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
  const clip={play:film.clip(),gate,half,skin:order[0],camera:played%3,rank:st?3:sp?2:n/full,
    caption:players[current].name+'  ·  F'+frames.length+'  ·  '+(st?'Strike':sp?'Spare':n+' pins')}
- if(clip.play&&!quiet()&&!rival()){
+ if(clip.play&&!quiet()&&!rival()&&!lesson){
    reel.unshift(clip);reel.sort((a,b)=>b.rank-a.rank)
    if(reel.length>3)reel.pop()
  }
- if(!mode.single&&!mode.stop&&own().includes(players[current])){
+ if(!mode.single&&!apart()&&own().includes(players[current])){
    // freshRack starts with the four back pins in left-to-right order.
    const corners=pins.length===10&&n===8&&!pins[0].down&&!pins[3].down
    observe(playerKey(current),played,sp,gutter,corners)
@@ -829,6 +852,7 @@ function settle(start){
    says=verdict({n,strikes:st?mode.single?1:streak():0,spare:sp,split,gutter,open:f.length===2&&f[0]<full})
    if(show)$('#caption span').textContent=says;else watch()
  }
+ if(lesson)review(n)
  update()
  const {nextFrame,finished}=turnOver(n),next=nextFrame||finished
  if(finished)saveResult(players[current])
@@ -838,17 +862,17 @@ function settle(start){
  const fresh=clearing=finished||nextFrame||!standing.length
  if(!shot&&!show&&!bot&&!displayOnly()){
    const seen=describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''})
-   if(inLeague())room.send({type:'shot',game:gameId,seq:played-1,p:current,shot:seen});else if(!mode.stop)shareShot(seen)
+   if(inLeague())room.send({type:'shot',game:gameId,seq:played-1,p:current,shot:seen});else if(!apart())shareShot(seen)
  }
  const tv=displayOnly()||bot||roaming(),bowler=players[current]
  // The TV celebrates in the corner picture. Then the bowler fetches the ball
  // or makes way for the next player.
  const again=!next||!ended&&following()?.i===current
- const replayed=cheered&&view&&clip.play&&!quiet()&&!roaming()&&!bot
+ const replayed=cheered&&view&&clip.play&&!quiet()&&!roaming()&&!bot&&!lesson
  // Whoever is up again on this device fetches the ball as the pins are set. In third
  // person you see them do it. In first person you do it yourself. Someone on another phone
  // is seen after a replay.
- const goes=!!view&&!shot&&!tv&&again&&!ended&&!quiet()&&!look.active
+ const goes=!!view&&!shot&&!tv&&again&&!ended&&!quiet()&&!look.active&&!lesson
  fetching=goes&&person===0
  const errand=!view?undefined:tv?again?'Fetch':'Leave':(goes||replayed)&&again&&!ended&&!fetching?'Fetch':undefined
  const caption=bowler.name+'  ·  '+$('#result').textContent
@@ -858,7 +882,7 @@ function settle(start){
    // may still have been presenting the pin impact when the result arrived.
    if(tv&&prev<0)start=now
    const whole=530+(goes?fetchTime()*1000:2140)
-   if(goes&&prev<0)hasten=()=>{hasten=null;start=performance.now()-whole}
+   if((goes||lesson)&&prev<0)hasten=()=>{hasten=null;start=performance.now()-whole}
    resetPhase=Math.max(0,1-(whole-now+start)/(whole-530))
    // Nothing is heard of what a tap skips.
    const skipped=prev>=0&&resetPhase>prev+.4,cue=(at,...sound)=>{if(prev<at&&resetPhase>=at&&!skipped)sfx(...sound)}
@@ -889,13 +913,14 @@ function settle(start){
    }
    if(ended){finish();return}
    clearShot()
+   if(lesson)getReady(lesson.stance)
    applyRails()
    setStyle(players[current].granny??false)
    if(!away())leaveLook()
    if(view&&!look.active)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    update()
    if(caughtUp()){handOver();return}
-   if(next&&players.filter(p=>!out(p)).length>1)greet()
+   if(next&&!lesson&&players.filter(p=>!out(p)).length>1)greet()
    catchUp()
  }
  if(!replayed){soon(reset);return}
@@ -906,6 +931,7 @@ function settle(start){
 }
 // What the roll just added to the current frames leads to.
 function turnOver(n){
+ if(lesson)return {nextFrame:true,finished:false}
  const f=frames.at(-1)
  return {nextFrame:frames.length<last(mode)&&(mode.single||f.length===2||n===full),finished:frames.length===last(mode)&&(mode.single||f.length===3||f.length===2&&f[0]+f[1]<full)}
 }
@@ -921,6 +947,8 @@ function following(){
 const lastTurn=()=>{const next=following();return !next||next.frame>last(mode)}
 // Hand over to the next player. Returns false when that ends the game.
 function passTurn(){
+ // After the pro has shown it, it is the bowler's turn again.
+ if(lesson){lesson.demo=null;current=0;return true}
  if(lastTurn()){ended=true;pins=[];return false}
  const {i,wraps,frame}=following()
  if(wraps)for(const p of players)if(!out(p))p.frames.push([])
@@ -952,7 +980,7 @@ function finish(){
 // A game on this device can be picked up again after the page was closed.
 const saved='neon-lanes.game'
 function keepGame(){
- if(gameId||room||show)return
+ if(gameId||room||show||lesson)return
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
    else localStorage.setItem(saved,JSON.stringify({match,pro,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
@@ -1034,14 +1062,14 @@ const pose=()=>({offset,aim:+aim.value,spin:+spin.value,wind,granny,bumpers,snap
 // Bring the next bowler on screen for a moment. A tap skips it.
 let greeting=null
 // What a tap can skip now, if anything.
-const skippable=()=>roaming()?null:greeting??(resetPhase<0?null:hasten)
+const skippable=()=>roaming()?null:lesson?.demo?stopDemo:greeting??(resetPhase<0?null:hasten)
 // Whoever on this device bowls soonest.
 const nextUp=()=>players.map((_,i)=>players[(current+i)%players.length]).find(p=>own().includes(p))
 function greet(){
  if(show||rival())caption()
  watch()
  // They come for their ball. Anyone looking around sees them get up from the bench.
- const errand=!view?undefined:displayOnly()||mine()?'Arrive':roaming()?'Rise':undefined
+ const errand=!view||lesson?undefined:displayOnly()||mine()?'Arrive':roaming()?'Rise':undefined
  const bowler=players[current],text=players.length>1&&own().length===1&&own()[0]===bowler?'YOUR TURN':bowler.name
  if((!view&&!displayOnly())||quiet()){flash(text);return}
  busy=true;document.body.classList.add('busy','acting')
@@ -1400,6 +1428,139 @@ function tour(match){
  }})
 }
 $('#touring').onclick=()=>{closeIntro();tour()}
+// Lessons with the pro. The board opens from the title screen and from the lane.
+function lessons(){
+ if(drag)return
+ const hand=lesson?players[0].hand:lastLineup()[0]?.hand??1
+ openLessons({hand,models:!!view,sfx,start:beginLesson,leave(){if(!lesson)intro()}})
+}
+$('#lessonDoor').onclick=()=>{closeIntro();lessons()}
+const tutor=desk({models:!!view,still:()=>quiet(),ask:{show:demonstrate,list:lessons,next(){const next=lessonAfter(lesson.drill);if(next)beginLesson(next)},changed(){showAdvice();draw()}}})
+// The way somebody plays right now, unless they looked up another one.
+const teachFor=way=>{if(lesson&&tutor.use(way))showAdvice()}
+const posed=()=>({offset,aim:+aim.value,spin:+spin.value,snap,loft,whirl,granny,aiming})
+const onGold=()=>!!lesson.path&&stands(posed(),lesson.want)&&points(posed(),lesson.want)
+function beginLesson(drill){
+ const first=!lesson
+ if(first){
+   const {called,seat,...me}=regulars()[0]??{name:'',hand:1,bumpers:false,look:dealLook([])}
+   if($('#intro').open)closeIntro()
+   lesson={};mode=training;pro=opening=toured=false
+   restart([{...me,name:called??nameOf(me),granny:false},{name:teacher,hand:me.hand,granny:false,bumpers:false,look:teacherLook,skin:Math.max(0,skins.findIndex(s=>s.name==='Gold'))}])
+   document.body.classList.add('lesson')
+   tutor.use(document.body.classList.contains('pad')?'pad':document.body.classList.contains('keyboard')?'keys':clicks?'mouse':'touch')
+ }else halt()
+ lesson={drill,count:0,missed:0};plotLesson()
+ rack();clearShot();getReady();setStyle(false)
+ tutor.open(drill,players[0].hand);tutor.count(0)
+ update();draw()
+ if(drill.own&&!drill.line)lookFor(drill)
+ // She says hello before the first one.
+ if(first){
+   current=1;greet();const end=greeting,back=()=>{current=0;update();draw()}
+   if(end)greeting=()=>{end();back()};else back()
+ }
+}
+// Her line on the lane, and marks on the sliders for whoever uses those.
+function plotLesson(){
+ const {drill}=lesson,want=lesson.want=proShot(drill,players[0].hand),known=!drill.own||drill.line
+ lesson.path=known?Array.from({length:92},(_,i)=>({x:curve(i*.15,want),z:i*.15})):null
+ for(const [input,value] of [[place,want.offset/reachable()*100],[aim,want.aim],[spin,want.spin]]){input.parentNode.style.setProperty('--goal',(value+100)/200);input.parentNode.classList.toggle('marked',!!known)}
+}
+// For a throw the bowler is on the right spot already. With pins they line up by
+// themselves, and stay where they were after a miss.
+function getReady(stance){
+ if(!lesson?.drill)return
+ const {offset:x,aim:angle}=lesson.drill.like?lesson.want:stance??{offset:0,aim:0}
+ offset=x;aim.value=angle
+}
+// Close to the gold line is good enough for a finger.
+function settleOnGold(){
+ if(!lesson?.path||look.active)return
+ const {want}=lesson
+ if(offset!==want.offset&&Math.abs(offset-want.offset)<.09){offset=want.offset;sfx('adjust')}
+ if(offset===want.offset&&+aim.value!==want.aim&&Math.abs(aim.value-want.aim)<6){aim.value=want.aim;sfx('adjust')}
+}
+// Pins of the bowler's own choice. She tries a few balls in her head first.
+function lookFor(drill){
+ const search=findLine(drill.pins)
+ function think(){
+   if(lesson?.drill!==drill)return
+   const until=performance.now()+(busy?2:9);let step
+   while(!(step=search.next()).done)if(performance.now()>until){requestAnimationFrame(think);return}
+   const {n,line}=step.value,all=drill.pins.length
+   Object.assign(drill,{line,enough:Math.max(1,n)});plotLesson()
+   tutor.say(!line?'I’ve got nothing for this one. Surprise me.':n===all?all===1?'Easy. Follow the gold line.':'Found it. Follow the gold line and all '+all+' go down.':'That’s a tough one. Follow the gold line and you’re sure of '+n+' of them.')
+   update();draw()
+ }
+ requestAnimationFrame(think)
+}
+// Drop whatever is going on, and stand at the line again.
+function halt(){
+ dropReplay?.();era++;greeting=moment=replay=hasten=null;resetPhase=-1;fetching=false
+ document.body.classList.remove('acting','replaying','waiting','demo');$('#result').textContent='';$('#call').className=''
+ if(lesson)lesson.demo=null
+ current=0;clearShot()
+}
+function stopDemo(){
+ const {stance}=lesson.demo
+ halt();rack();stockRack();getReady(stance);applyRails();setStyle(players[0].granny);tutor.say('Your turn.');update();draw()
+}
+// She lines up, makes the movement for the way they play, and throws it.
+function demonstrate(){
+ if(!lesson?.path||busy||drag||dlg.open||look.active||lesson.demo)return
+ const {want,drill}=lesson,way=tutor.way(),listed=way==='keys'
+ const self={stance:{offset,aim:+aim.value}}
+ clearShot();lesson.demo=self;current=1;stockRack();applyRails();setStyle(want.granny)
+ document.body.classList.add('demo');tutor.hint(false);tutor.say('Watch this.')
+ // What happens when: on her spot, the angle, the extras on a keyboard, then the throw.
+ const parts=[],add=(stage,length)=>parts.push({stage,from:parts.at(-1)?.to??500,to:(parts.at(-1)?.to??500)+length})
+ if(!drill.like)add('place',1100)
+ if(want.aim)add('angle',1100)
+ if(listed&&Math.abs(want.spin)>=8)add('hook',1200)
+ if(listed)for(const stage of ['snap','loft','whirl'])if(want[stage])add(stage,700)
+ add('throw',listed?600:2200)
+ let start
+ function step(now){
+   if(lesson?.demo!==self)return
+   if(document.querySelector('dialog[open]')){start=undefined;requestAnimationFrame(step);return}
+   start??=now;const t=now-start,at=stage=>{const p=parts.find(p=>p.stage===stage);return p?limit((t-p.from)/(p.to-p.from),1):null},ease=q=>q===null?1:q<0?0:q*q*(3-2*q)
+   const on=parts.find(p=>t<p.to)
+   offset=want.offset*(drill.like?1:ease(at('place')));aim.value=want.aim*ease(at('angle'));setAim(listed&&on?.stage==='angle')
+   if(listed){spin.value=want.spin*ease(at('hook'));for(const [stage,set] of [['snap',v=>snap=v],['loft',v=>loft=v],['whirl',v=>whirl=v]])set(at(stage)>=1?want[stage]:0)}
+   Object.assign(self,{stage:t<500?'':on?.stage??'throw',q:Math.max(0,at('throw')??0)});wind=way==='touch'||way==='mouse'?0:Math.max(0,at('throw'))*.5
+   readouts();if(!view)draw()
+   if(on){requestAnimationFrame(step);return}
+   self.stage='';setAim(false);spin.value=want.spin;({snap,loft,whirl}=want)
+   roll(want.pace,null,true)
+ }
+ requestAnimationFrame(step)
+}
+// What she says about the ball that has just been thrown.
+function review(n){
+ const hand=players[0].hand,{drill}=lesson
+ if(lesson.demo){document.body.classList.remove('demo');lesson.stance=lesson.demo.stance;tutor.say(tell(drill.after,hand)+' Your turn.');return}
+ const down=pins.filter(p=>p.down).map(p=>p.n),far=+aim.value*.011+offset
+ const said=judge(drill,{...posed(),x:path(13.7),end:gutter?ditch:far},{down,gutter},tutor.way(),hand)
+ if(!said.good){lesson.missed++;tutor.say(said.say);tutor.hint(lesson.missed>1);return}
+ lesson.missed=0;lesson.count++;tutor.hint(false);sfx('gleam',.4)
+ const learned=lesson.count===needed;if(learned&&!drill.own)graduate(drill.id)
+ const next=lesson.count>=needed&&!drill.own?lessonAfter(drill):null
+ tutor.count(lesson.count,next)
+ tutor.say(said.say+(learned?drill.own?' You’ve got this one.':next?' You’ve got this one. On to the next.':' And that was the last lesson. Class dismissed!':lesson.count===1?' Once more.':''))
+}
+// Where the drawing of the movement goes, for this picture.
+function guideLesson(){
+ const spot=x=>view?view.onScreen(x,.185,.74):flatAt(x,0),free=!dlg.open&&!look.active&&!greeting&&resetPhase<0
+ const {demo}=lesson,tracing=drag&&drag.mode==='throw'&&(drag.swing||drag.held)?[drag.x+(drag.origin??0),drag.y]:null
+ tutor.follow({now:posed(),ball:spot(offset),ring:spot(lesson.want.offset),lane:view?view.at(path(4),4):flatAt(path(4),4),wide:L,idle:free&&!busy&&!drag&&!demo,tracing:free&&!busy&&!demo&&tracing,demo:free&&!busy?demo:null})
+}
+const flatAt=(x,t)=>[W/2+x*scale(t)-offset/half*L*(yAt(t)-Y)/(B-Y),yAt(t)-(t?0:scale(t)*.185)]
+function endLessons(){
+ halt();lesson=null;tutor.close();document.body.classList.remove('lesson')
+ for(const input of [place,aim,spin])input.parentNode.classList.remove('marked')
+ mode=modes[0];players=[players[0]];current=0;frames=players[0].frames=[[]];rolls=[];played=0;rack()
+}
 $('#resume').onclick=resume
 $('#friends').onclick=()=>leaveIntro(true)
 const openJoin=joinPicker(({code,role})=>{
@@ -1434,7 +1595,7 @@ function restart(settings=players){
  current=0;frames=players[0].frames;stockRack()
  view?.gather(players);view?.wear(players[0].look)
  clearShot();applyRails();setLook(false);ended=false;setStyle(players[0].granny??false);rack();update();watch();keepGame()
- if(players.length>1||view&&!quiet())greet()
+ if(!lesson&&(players.length>1||view&&!quiet()))greet()
 }
 let refreshSetup
 // Says who else gets to see these names, for as long as anyone does.
@@ -1525,6 +1686,7 @@ function leaveRoom(menu){
 // Stop playing. A game on this device stays saved, so it can be resumed.
 function mainMenu(){
  if(room){leaveRoom(true);return}
+ if(lesson)endLessons()
  greeting?.()
  if(busy){location.assign(location.pathname);return}
  if(look.active)leaveLook()
@@ -1733,7 +1895,7 @@ function skipOn(){
  keepGame();greet()
  if(!busy)catchUp()
 }
-$('#players').onclick=()=>{if(displayOnly()||drag||busy&&!gameId)return;if(gameId)lobby();else setup()}
+$('#players').onclick=()=>{if(lesson){if(!drag)lessons();return}if(displayOnly()||drag||busy&&!gameId)return;if(gameId)lobby();else setup()}
 dlg.oncancel=e=>{
  if(!ended)return
  e.preventDefault()
@@ -1755,7 +1917,7 @@ $('#reset').onclick=()=>{
  if(drag||dlg.open)return
  const inGame=gameId&&own().some(p=>p.quit===undefined),others=players.some(p=>p.owner!==room?.you)
  const text=room?.slow?'Your frames are saved. Carry on from Friends whenever you like.':gameId?inGame?'You will be out of this game for good.'+(others?' The others can carry on without you.':''):'You will leave the room.'
-   :rolls.length?'You can pick this game up again with Resume last game.':'This game has not started yet.'
+   :lesson?'The lessons you finished stay finished.':rolls.length?'You can pick this game up again with Resume last game.':'This game has not started yet.'
  modal('Quit to main menu?',text,'Quit',mainMenu)
 }
 // The techniques page. The title crew rests while it covers them.
@@ -1837,12 +1999,12 @@ window.onkeydown=e=>{
  if(!mine()||ended)return
  if(!arrow&&!['Enter','Escape',' ','a','d','q','e','w','s','f','x','b','g','v'].includes(k))return
  e.preventDefault()
- document.body.classList.add('keyboard')
+ document.body.classList.add('keyboard');teachFor('keys')
  if(k==='b'){toggleRails();return}
  if(k==='v'){changePerson();return}
  if(k==='g'){chooseStyle(!granny);return}
  if(k===' '){roll();return}
- if(k==='Escape'){clearShot();update();return}
+ if(k==='Escape'){clearShot();if(lesson)getReady();update();return}
  if(k==='Enter'){setAim(!aiming);adjust();update();return}
  tune(()=>{
    if(k==='ArrowLeft'||k==='ArrowRight'){
@@ -1913,7 +2075,7 @@ function putDown(undo){
  const {spin:hook,kind,still}=drag
  spin.value=hook;({snap,loft,whirl,pace}=kind)
  if(undo){offset=still.offset;aim.value=still.aim}
- endHold();ink.clear();wind=0;update()
+ endHold();ink.clear();wind=0;settleOnGold();update()
 }
 addEventListener('pointermove',e=>{
  if(!drag?.held||e.pointerId!==drag.id)return
@@ -2011,6 +2173,7 @@ cv.onpointerdown=e=>{
  if(busy&&!roaming()||drag||dlg.open||e.button!==0||!look.active&&!mine())return
  ink.clear()
  cv.setPointerCapture(e.pointerId)
+ teachFor(e.pointerType==='mouse'?'mouse':'touch')
  const onLane=view?!view.atBall(e.clientY):e.clientY<Y+(B-Y)*.42
  drag={touch:e.pointerType==='touch',onLane,yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,kind:{snap,loft,whirl,pace},pull:0,low:0,points:[{x:0,y:0}]}
 }
@@ -2038,7 +2201,7 @@ cv.onpointerup=e=>{
  drag=null
  document.body.classList.remove('swinging','pulling')
  if(release)roll(pace,null,false,drawn)
- else{wind=0;update()}
+ else{wind=0;settleOnGold();update()}
 }
 cv.onpointercancel=e=>{
  if(drag?.id!==e.pointerId)return
@@ -2049,17 +2212,17 @@ cv.onpointercancel=e=>{
 }
 // A controller does what the drags do. See pad.js for the buttons.
 controller({
- used:unlock,stirred,
+ used(){unlock();teachFor('pad')},stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#mixer','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#mixer','#training','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
    if($('#mixer').open)return $('#mixer').close()
    if($('#arcade').open)return stepBack()
    for(const id of ['#jukebox','#joinGame'])if($(id).open){$(id).close();return}
-   const menu=['#locker','#clubhouse','#career','#school','dialog','#lobby'].map($).find(d=>d.open)
+   const menu=['#training','#locker','#clubhouse','#career','#school','dialog','#lobby'].map($).find(d=>d.open)
    if(skippable())skippable()()
-   else if(menu)[...menu.querySelectorAll('#clubClose,#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
+   else if(menu)[...menu.querySelectorAll('#trainingBack,#clubClose,#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
    else if($('#hall').open)inHall().back()
    else if(waitingOpen())closeWaiting()
    else if(look.active)faceLane()
