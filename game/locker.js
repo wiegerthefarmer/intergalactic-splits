@@ -118,7 +118,7 @@ export function openLocker(player,{title,name,done,sfx}){
  }
  function shot(look,view,move){
    const i=document.createElement('i');i.className=view
-   i.shot=[look,{view,move,width:view==='head'?116:120,height:view==='head'?116:160}]
+   i.shot=[look,{view,move,width:view==='head'?116:120,height:view==='head'?116:view==='feet'?96:160}]
    queue.push(i)
    return i
  }
@@ -139,7 +139,8 @@ export function openLocker(player,{title,name,done,sfx}){
    }else options.replaceChildren(...tabs[tab].keys.flatMap(key=>{
      const {label,list}=parts[key],head=document.createElement('div'),grid=document.createElement('div'),swatch=list[0].color
      head.className='pickHead';head.textContent=label;head.id='wear-'+key
-     grid.className=swatch?'swatches':heads.includes(key)?'wear':'wear bodies'
+     const view=heads.includes(key)?'head':key==='shoes'?'feet':'body'
+     grid.className=swatch?'swatches':view==='body'?'wear bodies':'wear'
      grid.setAttribute('role','group');grid.setAttribute('aria-labelledby',head.id)
      grid.append(...list.map(o=>{
        const id=key+':'+o.name,locked=player.look[key]!==o.name&&!may(id)
@@ -155,7 +156,7 @@ export function openLocker(player,{title,name,done,sfx}){
        },player.look[key]===o.name)
        if(swatch){b.style.setProperty('--dye',o.color);b.setAttribute('aria-label',o.name);b.title=o.name}
        if(locked)price(b,id,o.label??o.name)
-       if(!swatch)b.prepend(shot({...player.look,[key]:o.name},heads.includes(key)?'head':'body',key==='move'?o.name:undefined))
+       if(!swatch)b.prepend(shot({...player.look,[key]:o.name},view,key==='move'?o.name:undefined))
        return b
      }))
      return [head,grid]
@@ -170,7 +171,7 @@ export function openLocker(player,{title,name,done,sfx}){
    if(at>=0)all()[at]?.focus({preventScroll:true})
  }
  function select(i){
-   tab=i;options.scrollTop=0;refresh();tally()
+   tab=i;show.feet(tabs[i].name==='Shoes');options.scrollTop=0;refresh();tally()
    bar.replaceChildren(...tabs.map((t,n)=>{const b=button(t.name,()=>{select(n);bar.children[n].focus()},n===i);return b}))
    bar.children[i].scrollIntoView?.({block:'nearest',inline:'nearest'})
    draw()

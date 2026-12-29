@@ -20,7 +20,7 @@ function studio(preserve){
  return {renderer,scene,cam:new T.PerspectiveCamera(26,1,.1,40)}
 }
 
-// Pictures. `view` is head or body, and `move` strikes a pose.
+// Pictures. `view` is head, body or feet, and `move` strikes a pose.
 let booth
 const album=new Map()
 export function portrait(look,{view='head',move,width=112,height=112}={}){
@@ -36,6 +36,9 @@ export function portrait(look,{view='head',move,width=112,height=112}={}){
    // Leave room below a man's or woman's chin, which sits lower in the picture.
    const k=f.headSize,low=k<.8?.1:0
    cam.fov=13.8*k*(1+low);cam.position.set(0,f.headY+(.16-low)*k,5.6);cam.lookAt(0,f.headY+(.05-low)*k,0)
+ }
+ else if(view==='feet'){
+   f.group.rotation.y=-.75;cam.fov=8.6;cam.position.set(0,1.25,3.6);cam.lookAt(.02,.1,.04)
  }
  else{
    const top=f.height+(look.hat==='Cowboy'||look.hair==='Mohawk'||look.hair==='Afro'?.25:.12),span=Math.max(top+.12,(move?2.2:1.35)/cam.aspect)
@@ -61,7 +64,7 @@ function makeStage(){
  const dark=new T.MeshPhongMaterial({color:0x1d1738,shininess:90,specular:0x8877cc})
  // Bowlers get changed in the pro shop, in front of the mirror.
  let shop,piece
- let people=[],plinths=[],turn=0,spin=0,running=false,last=0,mode='solo',since=0,dancing=null,party=false
+ let people=[],plinths=[],turn=0,spin=0,running=false,last=0,mode='solo',since=0,dancing=null,party=false,low=false,stoop=0
  function clear(){
    for(const p of people){scene.remove(p.f.group);p.f.dispose()}
    for(const m of plinths){floor.remove(m);m.geometry.dispose();if(m.material!==dark)m.material.dispose()}
@@ -110,6 +113,7 @@ function makeStage(){
      f.group.position.set(x,0,z);f.group.rotation.y=-x*.22;scene.add(f.group);people.push({f,hand})
    })
  }
+ const at=new T.Vector3(),aim=new T.Vector3(),mix=(a,b,k)=>a+(b-a)*k
  function dance(move){dancing=move?{move,start:performance.now()}:null}
  function frame(now){
    if(!running)return
@@ -144,7 +148,11 @@ function makeStage(){
    const need=Math.max(tall+.3,wide/cam.aspect)/2/Math.tan(13*Math.PI/180)+.6
    // A tall, narrow view leans over so the mirror stays in the picture.
    const middle=mode==='podium'?[0,0,-.66,0,.6][people.length]:mode==='solo'&&cam.aspect<.8?.28:0
-   cam.position.set(middle,tall/2+.5,need);cam.lookAt(middle,tall/2-.1,0);cam.updateProjectionMatrix()
+   cam.position.set(middle,tall/2+.5,need);cam.lookAt(middle,tall/2-.1,0)
+   // Step closer and look down at the shoes.
+   stoop+=((mode==='solo'&&low&&!dancing?1:0)-stoop)*(calm.matches||mode!=='solo'?1:Math.min(1,dt*5))
+   if(stoop>.001){at.copy(cam.position).lerp(aim.set(0,.95,2.3).multiplyScalar(Math.max(1,.9/cam.aspect)),stoop);aim.set(middle*(1-stoop),mix(tall/2-.1,.17,stoop),0);cam.position.copy(at);cam.lookAt(aim)}
+   cam.updateProjectionMatrix()
    blackLight.value=0;renderer.render(scene,cam)
  }
  function open(host){
@@ -165,5 +173,5 @@ function makeStage(){
    spin=(next-turn)/Math.max(.008,(e.timeStamp-drag.time)/1000);drag.time=e.timeStamp;turn=next
  })
  for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,e=>{if(drag&&mode==='ball'&&e.timeStamp-drag.time<90)piece.fling(drag.vx,drag.vy);drag=null;spin=Math.max(-9,Math.min(9,spin))})
- return {solo,podium,crew,dance,ball:show,twist:(x,y)=>piece?.twist(x,y),canvas,open,close}
+ return {solo,podium,crew,dance,feet:on=>{low=on},ball:show,twist:(x,y)=>piece?.twist(x,y),canvas,open,close}
 }

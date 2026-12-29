@@ -173,7 +173,7 @@ Every ball return also has a few house balls, different ones each game. On your 
 
 ## Choosing a bowler
 
-Tap a player's picture on the start screen to open the pro shop. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device. A bowler you change stays in the shop under **Made by you**, up to twelve for each player, so you can try somebody else and come back. `game/closet.js` keeps them.
+Tap a player's picture on the start screen to open the pro shop. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors, shoes and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device. A bowler you change stays in the shop under **Made by you**, up to twelve for each player, so you can try somebody else and come back. `game/closet.js` keeps them.
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move, one of twelve with three variations each, while the pins reset, a gutter ball gets a sulk, and the whole team celebrates on the podium at the end. During the game only the player who threw the ball celebrates. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
