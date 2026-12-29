@@ -1,39 +1,102 @@
-// The pro shop's fitting room: change every part of a bowler on a live 3D stage.
+// The pro shop: change every part of a bowler on a live 3D stage, or pick a ball.
 import {parts,tabs,people,characters,randomLook,sameLook} from './looks.js'
 import {stage,portrait} from './stage.js'
+import {skins,picture,pictureUrl} from './skins.js'
 import {progressOf,buy} from './progress.js'
 import {unlocked,balance,onSale,priceOf,tag,tagged,offer,affordable,title as nameOf,starRules} from './unlocks.js'
 
 const $=s=>document.querySelector(s)
 const heads=['kind','mood','glasses','beard','hair','hat']
-export function openLocker(player,{title,name,done,sfx}){
- const who=name??title,note=$('#unlockNote'),till=$('#buy'),surprise=$('#shuffle')
+// The till shows what a bowler can spend. Whatever is being tried on takes the
+// place of Surprise me with its price. `bought` puts it on and says what to do.
+function till(who,hint,surprise,bought){
+ const note=$('#unlockNote'),pay=$('#buy'),why=$('#starWhy'),rules=$('#starRules')
  let record=progressOf(who),wanted
- const may=id=>unlocked(record)(id)
- // Whatever is being tried on takes the place of Surprise me with its price.
  function tally(id){
    const sales=onSale(record).length;wanted=id
    note.replaceChildren('★ '+balance(record)+' to spend'+(id||!sales?'':'  ·  '+sales+' on sale today'))
-   till.hidden=!id;surprise.hidden=!!id
+   pay.hidden=!id;$('#shuffle').hidden=!surprise||!!id
    if(!id)return
    const {full,sale}=priceOf(id)
    note.append('  ·  '+nameOf(id));if(sale){const old=document.createElement('s');old.textContent='★ '+full;note.append(' ',old)}
-   till.textContent=offer(record,id);till.setAttribute('aria-disabled',String(!affordable(record,id)))
+   pay.textContent=offer(record,id);pay.setAttribute('aria-disabled',String(!affordable(record,id)))
  }
- till.onclick=()=>{
+ pay.onclick=()=>{
    const id=wanted
    if(!id||!affordable(record,id))return
    if(!buy(who,id)){record=progressOf(who);tally(id);return}
-   record=progressOf(who)
-   const [part,item]=id.split(':');player.look={...player.look,[part]:item}
-   changed();show.dance(player.look.move);sfx?.('gleam');tally()
+   record=progressOf(who);bought(...id.split(':'));tally()
    note.textContent='Yours: '+nameOf(id)+'  ·  ★ '+balance(record)+' left'
    $('#dressed').focus({preventScroll:true})
  }
- const why=$('#starWhy'),rules=$('#starRules')
  rules.hidden=true;why.setAttribute('aria-expanded','false')
- rules.textContent=starRules+' Tap something with a price to try it on.'
+ rules.textContent=starRules+' '+hint
  why.onclick=()=>{rules.hidden=!rules.hidden;why.setAttribute('aria-expanded',String(!rules.hidden))}
+ return {tally,may:id=>unlocked(record)(id)}
+}
+function button(text,action,pressed){
+ const b=document.createElement('button');b.type='button';b.onclick=action
+ const name=document.createElement('span');name.textContent=text;b.append(name)
+ b.setAttribute('aria-pressed',String(pressed))
+ return b
+}
+function price(b,id,name){
+ b.classList.add('locked');b.classList.toggle('sale',priceOf(id).sale);b.dataset.stars=tag(id);b.setAttribute('aria-label',name+', '+tagged(id))
+}
+// Pick a ball from the shelf with the chosen one turning on a stand.
+export function openBalls(player,{title,name,done,sfx,models=true}){
+ const box=$('#locker'),shelf=$('#wardrobe'),host=$('#stage'),label=$('#ballName'),show=models&&stage()
+ const {tally,may}=till(name,'Tap a ball with a price to see it up close.',false,(_,item)=>{sfx?.('gleam');keep(skins.findIndex(s=>s.name===item))})
+ let seen
+ // Without 3D a large picture takes its place.
+ function view(id){
+   seen=id;label.firstChild.textContent=skins[id].name
+   if(show){show.ball(id,player.hand);show.canvas.setAttribute('aria-label',skins[id].name+' ball. Drag it or use the arrow keys to turn it.')}
+   else host.querySelector('canvas')?.remove(),host.append(flat(id))
+   for(const [i,b] of [...shelf.querySelectorAll('button')].entries())b.classList.toggle('seen',i===id)
+ }
+ function flat(id){
+   const from=picture(id,560),c=document.createElement('canvas');c.width=c.height=560;c.className='flatBall';c.getContext('2d').drawImage(from,0,0);return c
+ }
+ function keep(id){player.skin=id;tally();draw();view(id)}
+ function draw(){
+   const at=[...shelf.querySelectorAll('button')].indexOf(document.activeElement),grid=document.createElement('div')
+   grid.className='wear orbs'
+   grid.append(...skins.map((s,id)=>{
+     const item='skin:'+s.name,locked=id!==player.skin&&!may(item)
+     const b=button(s.name,()=>{if(id===seen&&id===player.skin)return;sfx?.('click');if(locked){tally(item);view(id)}else keep(id)},id===player.skin),face=document.createElement('i')
+     face.style.backgroundImage=pictureUrl(id);b.prepend(face)
+     if(locked)price(b,item,s.name+' ball')
+     return b
+   }))
+   const place=shelf.scrollTop;shelf.replaceChildren(grid);shelf.scrollTop=place
+   if(at>=0)grid.children[at].focus({preventScroll:true})
+ }
+ const keys=e=>{
+   const [x,y]={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]??[]
+   if(x===undefined)return
+   e.preventDefault();show.twist(x*.2,y*.2)
+ }
+ $('#locker h2').textContent=title;$('#tabs').hidden=true;label.hidden=false;label.lastChild.hidden=!show;box.classList.add('balls')
+ shelf.scrollTop=0;tally();draw();view(player.skin)
+ // A controller's right stick turns the ball. See pad.js.
+ box.twist=(x,y)=>show&&show.twist(x,y)
+ $('#dressed').onclick=()=>box.close()
+ box.onclose=()=>{
+   box.classList.remove('balls');$('#tabs').hidden=false;label.hidden=true;box.twist=null;shelf.replaceChildren()
+   if(show){show.canvas.removeEventListener('keydown',keys);show.canvas.removeAttribute('tabindex');show.canvas.removeAttribute('role');show.canvas.removeAttribute('aria-label');show.close()}
+   else host.querySelector('canvas')?.remove()
+   done()
+ }
+ box.showModal()
+ if(show){show.open(host);show.canvas.tabIndex=0;show.canvas.setAttribute('role','img');show.canvas.addEventListener('keydown',keys)}
+ const now=shelf.querySelectorAll('button')[player.skin];now.scrollIntoView({block:'nearest'});now.focus({preventScroll:true})
+}
+export function openLocker(player,{title,name,done,sfx}){
+ const surprise=$('#shuffle')
+ const {tally,may}=till(name??title,'Tap something with a price to try it on.',true,(part,item)=>{
+   player.look={...player.look,[part]:item};changed();show.dance(player.look.move);sfx?.('gleam')
+ })
  const box=$('#locker'),bar=$('#tabs'),options=$('#wardrobe'),show=stage()
  let tab=0,queue=[],timer,open=true
  const refresh=()=>show.solo(player)
@@ -45,7 +108,7 @@ export function openLocker(player,{title,name,done,sfx}){
    if(next.isConnected)next.style.backgroundImage='url('+portrait(...next.shot)+')'
    timer=setTimeout(paint,12)
  }
- function picture(look,view,move){
+ function shot(look,view,move){
    const i=document.createElement('i');i.className=view
    i.shot=[look,{view,move,width:view==='head'?116:120,height:view==='head'?116:160}]
    queue.push(i)
@@ -60,7 +123,7 @@ export function openLocker(player,{title,name,done,sfx}){
      head.className='pickHead';head.textContent=title;grid.className='wear bodies'
      grid.append(...list.map(c=>{
        const b=button(c.name,()=>{tally();player.look={...c.look};changed();show.dance(c.look.move)},sameLook(player.look,c.look))
-       b.prepend(picture(c.look,'body'));return b
+       b.prepend(shot(c.look,'body'));return b
      }))
      return [head,grid]
      }))
@@ -81,22 +144,15 @@ export function openLocker(player,{title,name,done,sfx}){
          player.look={...player.look,[key]:o.name};changed()
          if(key==='move')show.dance(o.name)
        },player.look[key]===o.name)
-       if(locked){b.classList.add('locked');b.classList.toggle('sale',priceOf(id).sale);b.dataset.stars=tag(id)}
        if(swatch){b.style.setProperty('--dye',o.color);b.setAttribute('aria-label',o.name);b.title=o.name}
-       if(locked)b.setAttribute('aria-label',(o.label??o.name)+', '+tagged(id))
-       if(!swatch)b.prepend(picture({...player.look,[key]:o.name},heads.includes(key)?'head':'body',key==='move'?o.name:undefined))
+       if(locked)price(b,id,o.label??o.name)
+       if(!swatch)b.prepend(shot({...player.look,[key]:o.name},heads.includes(key)?'head':'body',key==='move'?o.name:undefined))
        return b
      }))
      return [head,grid]
    }))
    options.scrollTop=place
    timer=setTimeout(paint,60)
- }
- function button(text,action,pressed){
-   const b=document.createElement('button');b.type='button';b.onclick=action
-   const name=document.createElement('span');name.textContent=text;b.append(name)
-   b.setAttribute('aria-pressed',String(pressed))
-   return b
  }
  function changed(){
    // Redrawing replaces the buttons, so give the focus back to the same one.

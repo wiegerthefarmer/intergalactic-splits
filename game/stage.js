@@ -6,6 +6,7 @@ import {blackLight} from './sculpt.js'
 import {act,soften,heldBall,heldTurn} from './moves.js'
 import {skins,paintSkin} from './skins.js'
 import {fittingRoom} from './shop.js'
+import {showpiece} from './showpiece.js'
 
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function lights(scene){
@@ -70,7 +71,7 @@ function makeStage(){
  const ball=new T.Mesh(new T.SphereGeometry(.185,40,26));scene.add(ball)
  const dark=new T.MeshPhongMaterial({color:0x1d1738,shininess:90,specular:0x8877cc})
  // Bowlers get changed in the pro shop, in front of the mirror.
- let shop
+ let shop,piece
  let people=[],plinths=[],turn=0,spin=0,running=false,last=0,mode='solo',since=0,dancing=null,party=false
  function clear(){
    for(const p of people){scene.remove(p.f.group);p.f.dispose()}
@@ -91,6 +92,11 @@ function makeStage(){
    if(fresh){turn=-.35;spin=0}
    const f=figure(look,{name,hand});scene.add(f.group);people=[{f,hand}]
    dressBall(ball,skin,ballMaterial(skin));plinth(0,0,.78,.12,0x38fff2)
+ }
+ // One ball on a stand, for choosing it.
+ function show(id,hand){
+   clear();mode='ball';dancing=null
+   piece??=showpiece(renderer);piece.set(id,hand)
  }
  // Everyone in finishing order. The whole team celebrates: the
  // winner dances throughout, and the others mix their own move with cheering.
@@ -125,6 +131,7 @@ function makeStage(){
    const d=Math.min(devicePixelRatio,2),w=Math.round(box.width),h=Math.round(box.height)
    if(canvas.width!==Math.floor(w*d)||canvas.height!==Math.floor(h*d)){renderer.setPixelRatio(d);renderer.setSize(w,h,false)}
    const t=now/1000,still=calm.matches
+   if(mode==='ball'){blackLight.value=0;piece.draw(w,h,dt,still);return}
    people.forEach(({f,hand,winner},i)=>{
      if(mode==='solo'){
        const age=dancing?(now-dancing.start)/1000:0
@@ -157,12 +164,17 @@ function makeStage(){
  }
  function close(){running=false;canvas.remove();clear()}
  let drag=null
- canvas.addEventListener('pointerdown',e=>{if(mode!=='solo')return;drag={x:e.clientX,turn,time:e.timeStamp};canvas.setPointerCapture(e.pointerId)})
+ canvas.addEventListener('pointerdown',e=>{if(mode!=='solo'&&mode!=='ball')return;drag={x:e.clientX,y:e.clientY,turn,time:e.timeStamp,vx:0,vy:0};if(mode==='ball')piece.fling(0,0);canvas.setPointerCapture(e.pointerId)})
  canvas.addEventListener('pointermove',e=>{
    if(!drag)return
+   if(mode==='ball'){
+     // The surface follows the finger.
+     const size=2/Math.min(canvas.clientHeight*.77,canvas.clientWidth*.89),x=(e.clientX-drag.x)*size,y=(e.clientY-drag.y)*size,time=Math.max(8,e.timeStamp-drag.time)/1000
+     piece.twist(x,y);Object.assign(drag,{x:e.clientX,y:e.clientY,time:e.timeStamp,vx:(drag.vx+x/time)/2,vy:(drag.vy+y/time)/2});return
+   }
    const next=drag.turn+(e.clientX-drag.x)*.012
    spin=(next-turn)/Math.max(.008,(e.timeStamp-drag.time)/1000);drag.time=e.timeStamp;turn=next
  })
- for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,()=>{drag=null;spin=Math.max(-9,Math.min(9,spin))})
- return {solo,podium,crew,dance,open,close}
+ for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,e=>{if(drag&&mode==='ball'&&e.timeStamp-drag.time<90)piece.fling(drag.vx,drag.vy);drag=null;spin=Math.max(-9,Math.min(9,spin))})
+ return {solo,podium,crew,dance,ball:show,twist:(x,y)=>piece?.twist(x,y),canvas,open,close}
 }

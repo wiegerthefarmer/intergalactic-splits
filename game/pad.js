@@ -46,6 +46,7 @@ export function controller(game){
      if(!dx&&!dy)repeat=0
      else if(now>repeat){repeat=now+(repeat?170:380);step(menu,dy?0:dx,dy)}
      if(tap(0)){const el=document.activeElement;if(menu.contains(el)&&el.matches('button'))el.click();else step(menu,0,1)}
+     menu.twist?.(trim(rx)*dt*4,trim(ry)*dt*4)
      if(tap(1))game.back()
    }else{
      if(tap(8))game.look()

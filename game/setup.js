@@ -1,10 +1,10 @@
 // Player setup: who is bowling, plus the bowlers saved on this device.
-import {skins,picture} from './skins.js'
+import {skins,pictureUrl} from './skins.js'
 import {cleanLook,dealLook} from './looks.js'
-import {openLocker} from './locker.js'
+import {openLocker,openBalls} from './locker.js'
 import {portrait} from './stage.js'
-import {progressOf,grant,buy} from './progress.js'
-import {unlocked,worn,balance,priceOf,tag,tagged,offer,affordable} from './unlocks.js'
+import {grant} from './progress.js'
+import {worn} from './unlocks.js'
 const key='neon-lanes.players',limit=12,seats=4
 const $=s=>document.querySelector(s)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
@@ -41,25 +41,6 @@ export function savedBowler(name){
  const {lineup,known}=load()
  return lineup.find((p,i)=>same(p.name||'Player '+(i+1),name))??known.find(p=>same(p.name,name))
 }
-// A button for every ball. One that is not theirs yet shows its price, and takes
-// one tap to ask and another to buy.
-export function ballButtons({who,skin,face,pick}){
- const record=progressOf(who),open=unlocked(record),all=[]
- skins.forEach((s,id)=>{
-  const b=document.createElement('button'),item='skin:'+s.name,locked=id!==skin&&!open(item),label=document.createElement('span')
-  const quiet=()=>{label.textContent=locked?tag(item):s.name;b.classList.remove('asking')}
-  b.type='button';b.append(face(id),label);b.setAttribute('aria-pressed',String(id===skin));quiet()
-  if(locked){b.classList.add('locked');b.classList.toggle('sale',priceOf(item).sale);b.setAttribute('aria-label',s.name+' ball, '+tagged(item)+'. You have '+balance(record))}
-  b.onclick=()=>{
-   if(!locked){pick(id);return}
-   if(b.classList.contains('asking')&&affordable(record,item)){if(buy(who,item))pick(id);return}
-   all.forEach(other=>other.quiet())
-   b.classList.add('asking');label.textContent=offer(record,item);b.setAttribute('aria-label',s.name+' ball. '+offer(record,item)+(affordable(record,item)?'. Tap again to buy':''))
-  }
-  b.quiet=quiet;all.push(b)
- })
- return all
-}
 let noticed=()=>{}
 export const onRemember=action=>{noticed=action}
 // A bowler changed on another device. Keep the change here too.
@@ -92,7 +73,6 @@ function forget(name){
  data.known=data.known.filter(p=>!same(p.name,name))
  save(data)
 }
-const art=id=>'url('+(pictureUrls[id]??=picture(id).toDataURL())+')',pictureUrls=[]
 function button(text,action){
  const b=document.createElement('button')
  b.textContent=text;b.onclick=action
@@ -105,7 +85,7 @@ export function playerSetup(lineup,start,models,room=()=>seats){
   const p=lineup[i]
   return p?{name:isDefault(p.name)?'':p.name,hand:p.hand,bumpers:p.bumpers,granny:p.granny??false,skin:p.skin??null,look:p.look??null}:blank()
  })
- let count=Math.max(1,lineup.length),editing=false,choosing=-1
+ let count=Math.max(1,lineup.length),editing=false
  // Players who have not chosen a ball or a look each get a different one.
  function deal(){
   const seated=rows.slice(0,count)
@@ -118,11 +98,10 @@ export function playerSetup(lineup,start,models,room=()=>seats){
  const seat=name=>rows.slice(0,count).findIndex(p=>same(p.name,name))
  function select(n){
   for(let i=count;i<n;i++)if(rows.slice(0,i).some(p=>p.name&&same(p.name,rows[i].name)))rows[i]=blank()
-  count=n;choosing=-1;render()
+  count=n;render()
  }
  function choose(p){
   const taken=seat(p.name)
-  choosing=-1
   if(taken>=0){
    rows.splice(taken,1);rows.push(blank())
    count=Math.max(1,count-1)
@@ -166,7 +145,7 @@ export function playerSetup(lineup,start,models,room=()=>seats){
  function render(){
   deal()
   renderCounts()
-  names.replaceChildren(...rows.slice(0,count).flatMap((p,i)=>{
+  names.replaceChildren(...rows.slice(0,count).map((p,i)=>{
    const row=document.createElement('div'),input=document.createElement('input'),hand=document.createElement('select')
    row.className='playerRow'
    input.placeholder='Player '+(i+1);input.maxLength=12;input.value=p.name
@@ -178,14 +157,14 @@ export function playerSetup(lineup,start,models,room=()=>seats){
    style.setAttribute('aria-label',input.placeholder+' granny style')
    const rails=button('',()=>{p.bumpers=!p.bumpers;show()})
    rails.setAttribute('aria-label',input.placeholder+' bumpers')
-   const ball=button('',()=>{choosing=choosing===i?-1:i;render();names.querySelectorAll('.ball')[i].focus()})
+   const ball=button('',()=>openBalls(p,{title:'Pick a ball · '+(p.name.trim()||input.placeholder),name:p.name.trim()||input.placeholder,models,done(){render();names.querySelectorAll('.ball')[i]?.focus()}}))
    const avatar=button('',()=>openLocker(p,{title:'Pro Shop · '+(p.name.trim()||input.placeholder),name:p.name.trim()||input.placeholder,done(){render();names.querySelectorAll('.avatar')[i]?.focus()}}))
    avatar.className='avatar'
-   ball.className='ball';ball.setAttribute('aria-expanded',String(choosing===i))
+   ball.className='ball'
    function show(){
     hand.value=String(p.hand)
     if(models)avatar.style.backgroundImage='url('+portrait(p.look,{width:176,height:176})+')'
-    ball.style.backgroundImage=art(p.skin)
+    ball.style.backgroundImage=pictureUrl(p.skin)
     ball.setAttribute('aria-label',input.placeholder+' ball: '+skins[p.skin].name)
     style.textContent=p.granny?'Granny':'Classic'
     style.setAttribute('aria-pressed',String(p.granny))
@@ -214,12 +193,7 @@ export function playerSetup(lineup,start,models,room=()=>seats){
    card.className='card';gear.className='gear'
    gear.append(hand,style,rails);card.append(ball,input,gear)
    row.append(...(models?[avatar]:[]),card)
-   if(choosing!==i)return row
-   const picker=document.createElement('div');picker.className='skins'
-   const who=p.name.trim()||input.placeholder
-   picker.append(...ballButtons({who,skin:p.skin,face:id=>{const f=document.createElement('i');f.style.backgroundImage=art(id);return f},
-    pick(id){p.skin=id;choosing=-1;render();names.querySelectorAll('.ball')[i].focus()}}))
-   return [row,picker]
+   return row
   }))
   renderChips()
  }
