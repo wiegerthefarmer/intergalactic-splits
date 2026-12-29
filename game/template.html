@@ -408,6 +408,26 @@ dialog{--side:28px;--edge:28px}
 #frames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 9px;margin:0;padding:0;list-style:none}@media(min-width:700px){#frames{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #frames .photo{border-width:4px;box-shadow:0 5px 10px #000a,inset 0 0 0 2px #fff6df}#frames .latest .photo{box-shadow:0 0 16px #ffc04c,inset 0 0 0 2px #fff6df}
 #frames b{display:block;width:fit-content;margin:5px auto 2px;padding:1px 6px;border-radius:2px;background:linear-gradient(#f3cf7a,#b98529);color:#2a1605;font:600 12px/15px sign}#frames span:not(.spoken){display:block;font:600 14px/1.2 sign;color:#fff3dc;overflow-wrap:anywhere}
+/* What a game was worth, after the podium. */
+#rewards{width:min(94%,440px);max-height:min(96dvh,760px);padding:20px 18px;text-align:center;line-height:1.35;background:radial-gradient(circle at 50% 18%,#6b2bd0,#1a0c3a 62%)}
+#rewards [hidden]{display:none!important}#rewards h2{font-size:34px;line-height:1.05;overflow-wrap:anywhere}
+#rewardsScore{display:flex;justify-content:center;align-items:baseline;gap:8px;margin-top:2px;color:#d9ccf5;font-size:16px}#rewardsScore b{font:30px race;color:#fff}#rewardsScore.best span{padding:2px 10px;border-radius:20px;background:#ff2f7d;color:#fff}
+#starBox{position:relative;display:grid;place-items:center;width:112px;height:106px;margin:4px auto 0}#starBox svg{position:absolute;inset:0;width:100%;height:100%;fill:#ffc53d;stroke:#fff1b8;stroke-width:.7;filter:drop-shadow(0 0 16px #ffb52f99)}#starBox b{position:relative;margin-top:8px;font:36px race;color:#4a1a00}
+#starBox.full{animation:thump .4s cubic-bezier(.3,1.7,.5,1)}
+#starSum,#rewardsBadges{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#starSum li{padding:3px 11px;border-radius:20px;background:#ffffff1c;font-size:14px;opacity:0;transition:opacity .3s}#starSum b{color:#ffd45a}
+#rewardsBadges{gap:8px 12px;margin-top:12px}#rewardsBadges li{width:84px;opacity:0;font-size:13px;line-height:1.15}
+#rewardsBadges b{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 4px;border-radius:50%;font:600 21px sign;color:#fff6dd;transform:rotate(var(--tilt));background:radial-gradient(circle,#0000 0 23px,#fff3d2 23px 25px,#0000 25px 29px,#fff3d2 29px),repeating-linear-gradient(45deg,#ffffff14 0 1px,#0000 1px 3px),var(--felt);box-shadow:0 4px 8px #000a,inset 0 0 0 2px var(--felt)}
+#rewardsBadges .in{opacity:1;animation:land .42s cubic-bezier(.3,1.5,.5,1)}#starSum .in{opacity:1}
+#rewardsNote{margin:10px 0 0;font-size:15px;color:#7ff5ea}
+#rewards section{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border:1px solid #ffffff30;border-radius:16px;background:#0d0626b8;text-align:left;opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}#rewards section.in{opacity:1;transform:none}
+#rewards section>div{flex:1;min-width:0}#rewards section small{color:#ffcf6b}#rewards section strong{display:block;font-size:18px;line-height:1.2}#rewards section span{display:block;font-size:14px;color:#d3c8ee}
+#offerArt{flex:none;width:74px;height:92px;background:center/contain no-repeat}#offerArt.ball{height:74px}
+#rewardsBuy,#goalPlay{height:38px;margin-top:7px;padding:0 14px;border-radius:12px;font-size:15px;background:linear-gradient(#ffe07a,#ffb52f);color:#2b1204;border:0}#rewardsBuy:disabled{background:#ffffff1f;color:#cfc4ea}#goalPlay{flex:none;margin:0}
+#goalBar{display:block;width:auto;height:7px;margin-top:7px;border-radius:5px;background:#ffffff24;overflow:hidden}#goalBar i{display:block;width:0;height:100%;border-radius:5px;background:#38fff2}
+#rewards nav{position:sticky;bottom:-20px;z-index:1;display:flex;justify-content:center;gap:10px;margin:12px -18px -20px;padding:14px 18px 18px;background:linear-gradient(#1a0c3a00,#1a0c3a 26%)}#rewards nav button{height:50px;margin:0}#rewards nav .primary{width:auto;min-width:170px;padding:0 20px}
+@keyframes land{from{opacity:0;transform:scale(2.4) rotate(-14deg)}}@keyframes thump{40%{transform:scale(1.22)}}
+@media(prefers-reduced-motion:reduce){#rewards *{animation:none!important;transition:none!important}}
 #medal{text-align:center;background:radial-gradient(circle at 50% 36%,#7a35d8,#150a2e 74%)}#medal small{font:44px/1.1 script;color:#fff;text-shadow:0 0 4px #ff5bb5,0 0 16px #ff5bb5,0 0 34px #ff5bb5}#medalArt{height:min(320px,42dvh);background:center/contain no-repeat;margin:6px 0}#medalArt[hidden]{display:none}#medal p{margin:6px 0 0;font-size:16px;line-height:1.4}#medal nav{display:flex;gap:12px;justify-content:center;margin-top:18px}#medal nav button{height:50px;min-width:120px;margin:0}
 #progressNote{max-width:440px;margin-top:20px;text-align:center;font:600 14px/1.35 sign;color:#cbb9bd}
 @media(max-width:350px){.letters{font-size:22px}#marquee{padding:0 34px}#neonSign{font-size:44px}#marquee svg{width:28px;height:28px}#marquee svg+svg{width:22px;height:22px;top:38px}#plate{padding:15px 14px}#career #plate button{font-size:13px;letter-spacing:.2px;white-space:nowrap}#badges b{transform:scale(.92)}}
@@ -707,6 +727,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id=poster class=mine><small>Today’s challenge</small><strong id=goalTitle></strong><div id=goalText></div><div id=goalPins aria-hidden=true></div><div id=goalStatus></div><button id=dailyPlay></button><div id=goalReset>New challenge at midnight UTC</div></div>
 <h3 id=patchHead class=mine>Achievements<span id=earnedCount></span></h3><div id=badges class=mine></div><div id=wall class=high><h3>Wall of fame</h3><ol id=frames></ol></div><div id=progressNote></div>
 </dialog>
+<dialog id=rewards aria-labelledby=rewardsWho><h2 id=rewardsWho></h2><div id=rewardsScore></div><div id=starBox><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.2L12 18l-6.3 3.5L7 14.300 1.800 9.300l7.100-.9z"/></svg><b id=starCount></b><span class=spoken>stars earned</span></div><ul id=starSum></ul><ul id=rewardsBadges></ul><p id=rewardsNote hidden></p>
+<section id=rewardsShop><i id=offerArt aria-hidden=true></i><div><small>In the pro shop</small><strong id=offerName></strong><span id=offerText></span><button type=button id=rewardsBuy></button></div></section>
+<section id=rewardsGoal><div><small>Next up</small><strong id=goalName></strong><span id=goalWhat></span><i id=goalBar aria-hidden=true><i></i></i></div><button type=button id=goalPlay></button></section>
+<nav><button id=rewardsStats>Stats</button><button id=rewardsOn class=primary></button></nav></dialog>
 <dialog id=medal aria-labelledby=medalName aria-describedby=medalText><small>You won!</small><div id=medalArt aria-hidden=true></div><h2 id=medalName></h2><p id=medalText></p><nav><button id=medalWear class=primary>Wear it now</button><button id=medalLater>Later</button></nav></dialog>
 <dialog id=entrance aria-label="Enter Neon Lanes"><article><div class=logo>NEON<span>LANES</span><em>It’s Bowling Night.</em></div><button autofocus>TAP TO ENTER</button></article></dialog>
 <div id=paSign popover=manual aria-hidden=true><svg viewBox="0 0 24 24"><path d="M3 10v4h4l9 5V5l-9 5zM19.5 9q2 3 0 6"/></svg><span></span></div>

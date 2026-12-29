@@ -20,6 +20,7 @@ import {bowlQuietly} from './unseen.js'
 import {botSetup} from './rivals.js'
 import {coaching,learn as coached,advice,words} from './coach.js'
 import {keepsakes} from './keepsakes.js'
+import {openRewards} from './rewards.js'
 import {joinPicker} from './join.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
@@ -972,7 +973,19 @@ function finale(){
  if(league)showRanking(room.lanes,room.game.team,results)
  const bots=players.filter(p=>p.bot),lead=Math.max(...bots.map(total))
  for(const p of bots.length&&mode===modes[0]?stayed.filter(p=>!p.bot):[])if(saveResult(p)&&total(p)>lead)honor(playerKey(players.indexOf(p)),p.name,['rival',...bots.length===3&&bots.every(b=>b.bot==='Hard')?['champ']:[]])
- showResults(stayed.map(saveResult),mode)
+ const rows=stayed.map(saveResult),mineOnly=rows.filter(Boolean)
+ if(league||!mineOnly.length)showResults(rows,mode)
+ else{
+   // The rewards come after the podium. Whoever is in a hurry can go straight on.
+   const again=gameId?'Continue':'Play again',leave=()=>gameId?lobby():setup(),quick=$('#cancel')
+   $('#ok').textContent='See your rewards'
+   $('#ok').onclick=()=>{
+     openRewards(mineOnly,{mode,again,leave,sfx,still:quiet(),models:!!view,who:name=>stayed.find((p,i)=>rows[i]&&p.name===name),keep:keepBowler,
+       play:gameId?undefined:index=>{setup();pickedMode=index;showChoices()}})
+     dlg.close()
+   }
+   quick.hidden=false;quick.style.display='';quick.textContent=again;rushed=leave
+ }
  keepsakes(order.map(p=>({...p,score:total(p),winner:stayed.includes(p)&&total(p)===total(stayed[0]),quit:gaveUp(p),
    marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,theme<0?undefined:themes[theme].name+(cosmic&&!themes[theme].cosmic?' · Black light':''),!!view)
  if(view){
@@ -1131,6 +1144,7 @@ function clearShot(){
  busy=false;document.body.classList.remove('busy')
 }
 function modal(title,text,label,action){
+ rushed=undefined
  $('#keepsakes').hidden=$('#ranking').hidden=true
  $('#highlights').hidden=true
  $('#setup').hidden=$('#podium').hidden=true
@@ -1660,8 +1674,13 @@ dlg.oncancel=e=>{
  if(!$('#cancel').hidden)$('#cancel').click()
 }
 // Browsers can force a dialog closed. Without a game in progress, return to setup.
-dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open&&!$('#intro').open){if(resting())watch();else if(room?.joined)lobby();else setup()}}
-$('#cancel').onclick=()=>{const back=ended&&!room;dlg.close();if(back)intro()}
+dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open&&!$('#intro').open&&!$('#rewards').open){if(resting())watch();else if(room?.joined)lobby();else setup()}}
+// After a game this button goes on without the rewards, and before one it goes back.
+let rushed
+$('#cancel').onclick=()=>{
+ if(rushed){const go=rushed;dlg.close();go();return}
+ const back=ended&&!room;dlg.close();if(back)intro()
+}
 // Closing returns focus to the button that opened the dialog, where Space
 // would press it again instead of rolling.
 dlg.addEventListener('close',()=>{if(!$('#podium').hidden){$('#podium').hidden=true;stage().close()};if(!document.querySelector('dialog[open]'))document.activeElement?.blur()})

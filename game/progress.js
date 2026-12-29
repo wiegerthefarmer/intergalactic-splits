@@ -153,7 +153,7 @@ export function record(id,name,frames,mode,special=[],railed=false,day=today(),l
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
  const index=modes.indexOf(mode),stats=player.stats[index],daily=goal(day)
- const row={id,name,earned:[],railed,ranked:!!lane&&!railed,best:result.score>before.stats[index].best&&before.stats[index].games>0}
+ const row={id,name,earned:[],railed,ranked:!!lane&&!railed,score:result.score,best:result.score>before.stats[index].best&&before.stats[index].games>0}
  stats.games++;stats.sum+=result.score;stats.best=Math.max(result.score,stats.best)
  for(const field of ['racks','strikes','attempts','spares'])stats[field]+=result[field]
  function award(code){
@@ -207,6 +207,22 @@ function node(tag,text,cls){
  if(cls)el.className=cls
  return el
 }
+// Where a bowler stands in the ranked season, in one line.
+export async function seasonOf(name){
+ if(!sharing()||!seasonAt(Date.now()))return ''
+ const {season,mine}=await seasonBoard(),s=mine.find(m=>normalize(m.name)===normalize(name))
+ return s?'Season '+season+'  ·  '+(s.place?tierOf(s.rating).name+', rating '+s.rating+', '+nth(s.place)+' place':toGo(s.games)):''
+}
+// One thing to go for in the next game: today's challenge first, then the easiest
+// achievement that is left, then their own best score.
+export function nextGoal(name){
+ const p=progressOf(name),daily=goal(),reached=p.day===daily.day?Math.min(p.progress,daily.target):0
+ if(reached<daily.target)return {title:'Today’s challenge',text:daily.task,mode:daily.mode,at:reached,target:daily.target}
+ const left=['strike','spare','turkey','rival','two','rescue','champ','split','perfect'].find(code=>!p.earned.includes(code)),award=awards.find(a=>a[0]===left)
+ if(award)return {title:award[2],text:award[3],mode:0}
+ return {title:'Beat your best',text:'Your best Classic game is '+p.stats[0].best+'.',mode:0}
+}
+// The short version, for a league night, where the ranking has the stage.
 export function showResults(rows,mode){
  const box=$('#highlights')
  box.replaceChildren()
@@ -225,13 +241,9 @@ export function showResults(rows,mode){
  button.onclick=()=>openProgress(rows.filter(Boolean).map(r=>r.name),mode)
  box.append(button)
  const ranked=rows.filter(r=>r?.ranked)
- if(ranked.length&&sharing()&&seasonAt(Date.now()))seasonBoard().then(({season,mine})=>{
-   if(!button.isConnected)return
-   for(const r of ranked){
-     const s=mine.find(m=>normalize(m.name)===normalize(r.name))
-     if(s)button.before(node('div',r.name+'  ·  Season '+season+'  ·  '+(s.place?tierOf(s.rating).name+', rating '+s.rating+', '+nth(s.place)+' place':toGo(s.games))))
-   }
-   box.hidden=false
+ for(const r of ranked)seasonOf(r.name).then(text=>{
+   if(!text||!button.isConnected)return
+   button.before(node('div',r.name+'  ·  '+text));box.hidden=false
  }).catch(()=>{})
 }
 const nth=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]??'th')
