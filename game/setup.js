@@ -4,9 +4,9 @@ import {cleanLook,dealLook,cast,sameLook} from './looks.js'
 import {unnamed,nickname} from './names.js'
 import {openLocker,openBalls} from './locker.js'
 import {portrait} from './stage.js'
-import {grant,renameProgress} from './progress.js'
+import {grant,progressOf,renameProgress} from './progress.js'
 import {worn} from './unlocks.js'
-import {renameCloset} from './closet.js'
+import {looksOf,renameCloset} from './closet.js'
 const key='neon-lanes.players',limit=12,seats=4
 const $=s=>document.querySelector(s)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
@@ -54,18 +54,26 @@ function save(data){
  const named=list=>list.map(p=>({...p,skin:skins[p.skin]?.name}))
  try{localStorage.setItem(key,JSON.stringify({known:named(data.known),lineup:named(data.lineup)}))}catch{}
 }
-// Once per device: whoever played before there were unlocks keeps what they wear.
+// Once per device: whoever played before all of this had a price keeps what they wear
+// and what is in the bowlers they made, unless they started over since.
 try{
- if(!localStorage.getItem('neon-lanes.unlocks')){
+ if(localStorage.getItem('neon-lanes.unlocks')!=='2'){
   const {known,lineup}=load()
   for(const [i,p] of [...lineup,...known].entries()){
-   const had=worn(p);if(had.length&&(p.name||i<lineup.length))grant(p.name||'Player '+(i+1),had)
+   const name=p.name||i<lineup.length&&(nicknames()[i]||'Player '+(i+1));if(!name||progressOf(name).generation)continue
+   const had=[p,...looksOf(name).map(look=>({look}))].flatMap(worn);if(had.length)grant(name,had)
   }
-  localStorage.setItem('neon-lanes.unlocks','1')
+  localStorage.setItem('neon-lanes.unlocks','2')
  }
 }catch{}
 try{for(const [i,p] of load().lineup.entries())if(!p.name&&p.look)nameOf(p,i)}catch{}
 export const lastLineup=()=>load().lineup
+// Everyone who can be dressed from the title screen: the last lineup first.
+export function regulars(){
+ const {lineup,known}=load(),all=lineup.map((p,i)=>({...p,seat:i,called:nameOf(p,i)}))
+ for(const p of known)if(!all.some(o=>same(o.called,p.name)))all.push({...p,called:p.name})
+ return all
+}
 export function savedBowler(name){
  const {lineup,known}=load()
  return lineup.find((p,i)=>same(p.name||nameOf(p,i),name))??known.find(p=>same(p.name,name))
@@ -91,9 +99,9 @@ export function remember(players){
  noticed(lineup)
 }
 // The lobby changes one bowler's look or ball without a trip through setup.
-export function keepBowler(p){
+export function keepBowler(p,seat){
  const data=load(),like=o=>p.name?same(o.name,p.name):!o.name
- const at=data.lineup.findIndex(like)
+ const at=seat??data.lineup.findIndex(like)
  if(at>=0)Object.assign(data.lineup[at],{skin:p.skin,look:p.look})
  else if(!data.lineup.length)data.lineup=[p]
  for(const o of data.known)if(p.name&&like(o))Object.assign(o,{skin:p.skin,look:p.look})

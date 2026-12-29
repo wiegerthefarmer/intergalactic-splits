@@ -2,7 +2,7 @@
 // look, this device's share of the progress, the friends and the slow games.
 // Everything is kept here too, so the game never waits for the server.
 import {skins} from './skins.js'
-import {cleanLook,dealLook} from './looks.js'
+import {cleanLook,dealLook,people} from './looks.js'
 import {rude} from './names.js'
 import {savedBowler,storeBowler,onRemember} from './setup.js'
 import {renameCloset} from './closet.js'
@@ -108,7 +108,7 @@ export function resetCard(){
    if(answer.trim()!==expected)return 'Name did not match. Nothing changed.'
    const generation=Math.max(Date.now(),version(shareOf(expected))+1)
    const starter={name:expected,hand:1,granny:false,bumpers:false,skin:skins[0].name,
-     look:cleanLook({kind:'Man',build:'Classic',tone:'Peach',mood:'Happy',glasses:'None',hair:'Crop',beard:'None',dye:'Brown',hat:'None',top:'Bowling shirt',pattern:'Solid',main:'Cobalt',trim:'Cream',bottom:'Jeans',legs:'Denim',shoes:'Match',move:'Disco'})}
+     look:{...people.find(p=>p.name==='James').look}}
    const reply=await post('part',{part:freshShare(generation),resetName:expected,clearBoard:!!canResetBoard})
    if(!reply.me?.claimed||reply.me.name!==expected||reply.error)return 'Reset was not accepted. Check your card and connection.'
    applyReset(expected,generation,starter)

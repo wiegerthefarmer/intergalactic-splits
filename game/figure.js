@@ -53,13 +53,13 @@ const skulls={
 const covering=['Cap','Beanie','Cowboy','Propeller']
 
 function colors(look){
- const skin=colorOf(tones,look.tone),main=colorOf(dyes,look.main),trim=colorOf(dyes,look.trim),legs=colorOf(dyes,look.legs),dye=colorOf(dyes,look.dye)
+ const skin=colorOf(tones,look.tone),main=colorOf(dyes,look.main),trim=colorOf(dyes,look.trim),legs=colorOf(dyes,look.legs),dye=colorOf(dyes,look.dye),hem=look.hem&&look.hem!=='Match'?colorOf(dyes,look.hem):trim
  const hide={color:skin,gloss:0,pattern:look.kind==='Yeti'||look.kind==='Cat'?patterns.plush:look.kind==='Skeleton'||look.kind==='Pin'?patterns.smooth:patterns.felt}
  if(look.kind==='Robot')Object.assign(hide,{gloss:.85,hard:true,pattern:patterns.brushed})
  return {skin,main,trim,legs,dye,hide,
    cloth:{color:main,tone:trim,gloss:.1,pattern:patterns[look.pattern]},
    plain:{color:main,gloss:.1},edge:{color:trim,gloss:.14},
-   pants:{color:legs,gloss:.08,pattern:look.top==='Overalls'||look.bottom==='Jeans'?patterns.denim:0},
+   pants:{color:legs,gloss:.08,pattern:look.bottom==='Overalls'||look.bottom==='Jeans'?patterns.denim:0},seam:{color:hem,gloss:.14},
    hair:{color:dye,gloss:.2,pattern:patterns.strands},fuzz:{color:shade(dye,.05),gloss:.03,pattern:patterns.fur},
    dark:{color:ink,gloss:.5},white:{color:white,gloss:.5},glow:{color:trim,glow:1}}
 }
@@ -611,7 +611,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const rings=(x,from,to,r,n)=>{for(let i=0;i<n;i++){const y=mix(from,to,(i+.5)/n);s.tube(Array.from({length:13},(_,k)=>{const a=k/12*Math.PI*2;return [x+Math.cos(a)*r,y,Math.sin(a)*r]}),[.0135,.0135],c.hide,{segs:5,steps:14,blunt:false})}}
  const box=metal&&[[hip-.075,.16*W,.12*W],[hip-.06,.19*W+b*.4,.145*W+b*.5],[hip-.03,.2*W+b*.6,.155*W+b*.7],[mid,.232*W*mix(1,B.shoulder,.6)+b*.5,.172*W+b*.6],[neck-.12*tall,.25*W*B.shoulder,.175*W+b*.2],[neck-.085*tall,.245*W*B.shoulder,.17*W+b*.15],[neck-.06*tall,.215*W*B.shoulder,.14*W],[neck-.052*tall,.13*W,.11*W]].map(([y,w,d],i)=>[y,w,d,i>1&&i<5?b*.35:0,6])
  s.joint(bend);if(metal)s.loft([[hip-.14,.1*W,.1*W],[hip-.13,.15*W,.125*W],[hip-.06,.172*W,.135*W+b*.4]].map(r=>[...r,0,4]),steel);else s.loft(trunk(.012).filter(r=>r[0]<hip+.08),c.pants)
- const cut=look.bottom,skirt=cut==='Skirt',bareLegs=cut==='Shorts'||skirt||metal&&cut==='Trousers'
+ // On a robot, space pants are its own metal legs.
+ const cut=look.bottom,skirt=cut==='Skirt',bareLegs=cut==='Shorts'||skirt||tin&&cut==='Space pants',straight=!bareLegs&&cut!=='Jeans'&&cut!=='Flares'
  for(const [side,x] of [['R',-1],['L',1]]){
    const lx=x*legX,leg=id['leg'+side],shin=id['knee'+side],k=(thin[look.kind]??1)*Math.min(1.12,B.arm)
    s.joint(kneeBend(shin,side))
@@ -621,17 +622,17 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    }else if(bareLegs){
      s.tube([[lx,hip-.06,0],[lx,knee,.012],[lx,.12,0]],grown?[.105*W*k,.098*k,.078*k,.062*k,.077*k,.062*k,.046*k]:[.1*W*k,.074*k,.062*k],bare,{steps:grown?18:12})
      s.tube([[lx,.3*Math.min(1,hip/.8),0],[lx,.1,0]],[.077*Math.max(.8,k),.073*Math.max(.8,k)],{color:white,gloss:.05,pattern:patterns.ribs},{blunt:false})
-     for(const y of [.255,.215])s.tube([[lx,(y+.018)*Math.min(1,hip/.8),0],[lx,y*Math.min(1,hip/.8),0]],[.08*Math.max(.8,k),.08*Math.max(.8,k)],c.edge,{blunt:false})
+     for(const y of [.255,.215])s.tube([[lx,(y+.018)*Math.min(1,hip/.8),0],[lx,y*Math.min(1,hip/.8),0]],[.08*Math.max(.8,k),.08*Math.max(.8,k)],c.seam,{blunt:false})
    }
    if(cut==='Shorts')s.tube([[lx,hip-.05,0],[lx,knee+.055,0]],[Math.max(.125*W,.112*W*k),Math.max(.122*W,.095*k)],c.pants,{blunt:false,steps:6})
-   if(cut==='Trousers'&&!metal)s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx,.095,-.004]],grown?[.124*W,.12*W,.104*W,.088*W,.093*W,.086*W,.082*W]:[.122*W,.1*W,.09*Math.max(1,W*.95)],c.pants,{blunt:false,steps:grown?20:14})
+   if(straight)s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx,.095,-.004]],grown?[.124*W,.12*W,.104*W,.088*W,.093*W,.086*W,.082*W]:[.122*W,.1*W,.09*Math.max(1,W*.95)],c.pants,{blunt:false,steps:grown?20:14})
    if(cut==='Jeans'){
      s.tube([[lx,hip-.05,0],[lx,knee,.008],[lx,.1,-.004]],grown?[.122*W,.116*W,.1*W,.082*W,.09*W,.082*W,.077*W]:[.121*W,.092*W,.082*Math.max(.94,W*.95)],c.pants,{blunt:false,steps:grown?20:14})
      s.tube([[lx,.15,-.003],[lx,.098,-.004]],[.09*Math.max(.94,W*.95),.09*Math.max(.94,W*.95)],{...c.pants,color:shade(c.legs,.3)},{blunt:false})
    }
    if(cut==='Flares')s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx*1.05,knee*.55,0],[lx*1.1,.055,.012]],[.12*W,.086*W,.115,.175],c.pants,{blunt:false,steps:16})
-   if(cut!=='Shorts'&&!skirt&&(top==='Tracksuit'||top==='Tuxedo'))s.tube([[lx+x*.118*W,hip-.08,0],[lx+x*.1*W,knee,.006],[lx+x*(cut==='Flares'?.165:.092*Math.max(1,W*.95)),.1,0]],[.013,.013],top==='Tracksuit'?c.glow:c.edge,{flat:2.2})
-   if(top==='Space suit'&&!metal&&!bareLegs)for(const y of [knee+.09,knee-.07])s.tube([[lx,y+.022,0],[lx,y-.022,0]],[.118*W,.118*W],c.edge,{blunt:false})
+   if(cut==='Track pants'||cut==='Suit pants'||cut==='Flares')s.tube([[lx+x*.118*W,hip-.08,0],[lx+x*.1*W,knee,.006],[lx+x*(cut==='Flares'?.165:.092*Math.max(1,W*.95)),.1,0]],[.013,.013],cut==='Track pants'?{color:c.seam.color,glow:1}:c.seam,{flat:2.2})
+   if(cut==='Space pants'&&!tin)for(const y of [knee+.09,knee-.07])s.tube([[lx,y+.022,0],[lx,y-.022,0]],[.118*W,.118*W],c.seam,{blunt:false})
    // Rental shoes: a different color on each half.
    s.joint((x,y,z)=>{const t=smooth(z,.075,.145);return [[id['ankle'+side],1-t],[id['toe'+side],t]]})
    const o=lx+x*.012,big=look.kind==='Yeti'?1.2:her?.84:grown?.94:1,foot=(y,grow,z=0)=>[y,(.078+grow)*big,(.148+grow)*big,.052+z,2.7]
@@ -658,7 +659,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    s.joint((x,y,z)=>{const t=smooth(y0-y,0,(y0-y1)*.2),a=(Math.atan2(x/wx,(z-z0)/wz)/(Math.PI*2)+1)%1*panels,k=Math.floor(a)%panels,u=a-Math.floor(a);return [[id.hips,1-t],[id['panel'+k],t*(1-u)],[id['panel'+(k+1)%panels],t*u]]})
    const ring=(a,v,out=0)=>{const fold=1+.07*v*Math.cos(a*12);return [Math.sin(a)*(wx+lean*v+out)*fold,mix(y0,y1,v),z0+Math.cos(a)*(wz+lean*v+out)*fold]}
    s.sheet(10,72,(v,u)=>ring((u-.5)*Math.PI*2,v),c.pants,{wrap:true})
-   s.sheet(1,72,(v,u)=>ring((u-.5)*Math.PI*2,1-.075*(1-v),.004),c.edge,{wrap:true})
+   s.sheet(1,72,(v,u)=>ring((u-.5)*Math.PI*2,1-.075*(1-v),.004),c.seam,{wrap:true})
  }
 
  // Body and clothes.
@@ -695,12 +696,14 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    }
    s.loft(rounded(worn.filter((_,i)=>i%2===0||i===worn.length-1),4),cloth,{segs:112,hem,swell:scoop})
  }else{
-   const cover=top==='Overalls'?{color:c.main,tone:c.trim,gloss:.1,pattern:patterns[look.pattern]}:top==='Space suit'?{...cloth,gloss:.45}:cloth
+   const cover=top==='Space suit'?{...cloth,gloss:.45}:cloth
    s.loft(worn,cover,{segs:40,hem})
    nape()
  }
  s.joint(bend)
- const placket=(paint,buttons)=>{patch(-.017,.017,up(hem+.01),up(neck-.09*tall),paint,{lift:.004,cols:2,rows:14});for(let i=0;i<4;i++){const y=mix(hem+.07,neck-.17*tall,i/3);s.orb(0,y,front(shirt,0,y)+.006,.0135,.0135,.007,buttons,{segs:8})}}
+ // Overalls hide the lower half of a shirt, with its pocket and buttons.
+ const bib=cut==='Overalls'&&!metal,open=bib?mid+.03*tall:hem
+ const placket=(paint,buttons)=>{patch(-.017,.017,up(open+.01),up(neck-.09*tall),paint,{lift:.004,cols:2,rows:14});for(let i=0;i<4;i++){const y=mix(open+.07,neck-.17*tall,i/3);s.orb(0,y,front(shirt,0,y)+.006,.0135,.0135,.007,buttons,{segs:8})}}
  const lapel=(paint,reach,wide,lift=.014)=>{for(const x of [-1,1])patch(x<0?-.13*W:.012,x<0?-.012:.13*W,v=>mix(neck-reach*tall,neck-.055*tall,clamp((Math.abs(v)-.012)/(.12*W),0,1)),v=>Math.min(neck-.045*tall,mix(neck-(reach-wide)*tall,neck-.02*tall,clamp((Math.abs(v)-.012)/(.09*W),0,1))),paint,{lift,cols:8})}
  const vee=(paint,reach,wide,rise=.035)=>patch(-wide,wide,v=>mix(neck-reach*tall,neck-(rise+.015)*tall,Math.abs(v)/wide),up(neck-rise*tall),paint,{lift:.007,cols:14,rows:20})
  const ringed=(y,h,out,paint)=>s.loft([0,.5,1].map(t=>{const r=ringAtHeight(shirt,y+h*t);return [y+h*t,r[1]+out,r[2]+out,r[3],r[4]]}),paint,{open:true})
@@ -711,8 +714,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    s.sheet(3,24,(v,u)=>{const a=(u-.5)*Math.PI*1.66+Math.PI;return over(a,neck+.032-.075*v,.014+.036*v)},c.edge)
  }
  const collar=(paint,open)=>s.sheet(3,24,(v,u)=>{const a=(u-.5)*Math.PI*open+Math.PI;return over(a,neck+.036-.075*v,.009+.04*v)},paint)
- if(top==='T-shirt'||top==='Sweater'||top==='Overalls'){
-   const rib=top==='Sweater'?{...c.edge,pattern:patterns.ribs}:top==='Overalls'?c.plain:c.edge
+ if(top==='T-shirt'||top==='Sweater'){
+   const rib=top==='Sweater'?{...c.edge,pattern:patterns.ribs}:c.edge
    s.tube(Array.from({length:25},(_,i)=>{const a=i/24*Math.PI*2,[x,z]=around(a,.013);return [x,neck+.002-.014*Math.cos(a),z]}),[.021,.021],rib,{segs:8,steps:40})
    if(top==='Sweater')ringed(hem-.008,.05,.006,rib)
  }
@@ -730,15 +733,16 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    trimmed([[neck-.045,.04],[neck-.028,.034],[neck-.01,.026],[neck+.008,.02],[neck+.024,.013]],{...c.edge,pattern:patterns.ribs})
  }
  if(top==='Hoodie'){
-   patch(-.14*W,.14*W,v=>hem+.035,v=>hem+.16*tall-Math.max(0,Math.abs(v)-.08*W)*1.3,{color:shade(c.main,-.18),gloss:.05},{lift:.012})
+   if(!bib)patch(-.14*W,.14*W,v=>hem+.035,v=>hem+.16*tall-Math.max(0,Math.abs(v)-.08*W)*1.3,{color:shade(c.main,-.18),gloss:.05},{lift:.012})
    const hx=nw+.045,wx=Math.max(.18*W,nw+.075),fz=nz+nd;s.tube([[hx,neck-.02,fz],[wx,neck+.005,-.02],[hx,neck+.01,-.17],[0,neck-.02,-.215],[-hx,neck+.01,-.17],[-wx,neck+.005,-.02],[-hx,neck-.02,fz],[0,neck-.05,fz+.055],[hx,neck-.02,fz]],[.058,.066,.082,.09,.082,.066,.058,.05,.058],{color:c.main,gloss:.05},{steps:36})
    s.orb(0,neck-.09,-.2,.15,.15,.08,{color:shade(c.main,-.12),gloss:.05},{turn:[.25,0,0]})
    for(const x of [-1,1]){s.tube([[x*.05,neck-.08,.18*W],[x*.056,neck-.16,front(shirt,.056,neck-.16)+.012],[x*.052,neck-.25*tall,front(shirt,.05,neck-.25*tall)+.012]],[.009,.009],c.edge,{segs:6});s.orb(x*.052,neck-.26*tall,front(shirt,.05,neck-.26*tall)+.012,.014,.02,.014,c.glow)}
    ringed(hem-.01,.05,.004,{...c.edge,pattern:patterns.ribs})
  }
- if(top==='Overalls'){
+ // Overalls go over any shirt.
+ if(bib){
    const denim=c.pants
-   s.loft(shirt.filter(r=>r[0]<hip+.15*tall).map(([y,w,d,z,p])=>[y,w+.01,d+.01,z,p]),denim)
+   s.loft(shirt.filter(r=>r[0]<hip+.15*tall).map(([y,w,d,z,p])=>[y,w+.014,d+.014,z,p]),denim)
    patch(-.135*W,.135*W,up(hip+.1*tall),up(mid+.055*tall),denim,{lift:.017,cols:12,rows:10});patch(-.07*W,.07*W,up(mid-.06*tall),up(mid+.02*tall),{color:shade(c.legs,-.2),pattern:patterns.denim},{lift:.022})
    for(const x of [-1,1]){
      for(const back of [false,true])s.sheet(12,2,(v,u)=>{const y=mix(mid+(back?-.12:.03)*tall,neck-.045*tall,v),px=x*mix(back?.02:.105,.125,back?v:1)*W+(u-.5)*.055,f=front(shirt,px,y),z=ringAtHeight(shirt,y)[3];return [px,y,back?2*z-f-.016:f+.018]},denim)
@@ -748,7 +752,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  if(top==='Tuxedo'){
    vee({color:white,gloss:.3},.36,.105*W,-.024);lapel({color:c.trim,gloss:.9},.4,.16,.012)
    for(let i=0;i<2;i++)s.orb(0,neck-(.2+i*.07)*tall,front(shirt,0,neck-(.2+i*.07)*tall)+.008,.011,.011,.006,c.dark,{segs:8})
-   for(let i=0;i<2;i++)s.orb(.0,hem+.09+i*.08,front(shirt,0,hem+.09+i*.08)+.008,.017,.017,.009,c.edge,{segs:8})
+   if(!bib)for(let i=0;i<2;i++)s.orb(.0,hem+.09+i*.08,front(shirt,0,hem+.09+i*.08)+.008,.017,.017,.009,c.edge,{segs:8})
    const z=front(shirt,0,neck-.09)+.03
    for(const x of [-1,1])s.tube([[x*.012,neck-.052,z],[x*.05,neck-.045,z],[x*.092,neck-.045,z-.018]],[.016,.034,.046],c.edge,{flat:.55});s.orb(0,neck-.052,z+.008,.022,.026,.02,c.edge)
    s.sheet(3,24,(v,u)=>{const a=(u-.5)*Math.PI*1.72+Math.PI;return over(a,neck+.03-.075*v,.013+.03*v)},c.edge)
@@ -771,12 +775,12 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
 
  // Running stitches around the hem and down the trouser seams.
  const sewn=hex=>({color:shade(hex,new T.Color(hex).getHSL({}).l>.6?-.32:.5)})
- if(look.kind!=='Robot'&&top!=='Space suit'&&detail>=.8){
-   if(top!=='Tank top'&&top!=='Tuxedo')for(let i=0;i<26;i++){
+ if(look.kind!=='Robot'&&detail>=.8){
+   if(top!=='Tank top'&&top!=='Tuxedo'&&top!=='Space suit')for(let i=0;i<26;i++){
      const y=hem+.052,[,w,d,z,p]=ringAtHeight(shirt,y),at=q=>{const a=(i+q)/26*Math.PI*2,pow=v=>Math.sign(v)*Math.abs(v)**(2/p);return [(w+.007)*pow(Math.sin(a)),y,(z??0)+(d+.007)*pow(Math.cos(a))]}
      s.tube([at(.2),at(.75)],[.0048,.0048],sewn(c.main),{segs:4,steps:2})
    }
-   if(cut==='Trousers'||cut==='Jeans')for(const [side,x] of [['R',-1],['L',1]]){
+   if(straight&&cut!=='Space pants'||cut==='Jeans')for(const [side,x] of [['R',-1],['L',1]]){
      const wide=grown?[.124,.12,.104,.088,.093,.086,.082]:[.122,.111,.1,.097,.094,.092,.09]
      s.joint(kneeBend(id['knee'+side],side))
      const at=q=>{const t=q*6,i=Math.min(5,Math.floor(t)),r=mix(wide[i],wide[i+1],t-i)*(grown?W:Math.max(W,1));return [x*(legX+r+.002),mix(hip-.05,.12,q),.004]}
@@ -809,7 +813,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
      const end=elbow+.075*tall
      const inset=grown?.03:.014,drop=grown?-.004:.012
      s.tube([[ax-x*inset,shoulderY+drop,0],[ax+x*.006,end,0]],[cap+(grown?.008:.016),cap+(grown?.016:.026)],{...cloth},{blunt:false,steps:6});s.orb(ax-x*inset,shoulderY+drop,0,cap+(grown?.009:.017),cap*.72,cap+(grown?.009:.017),cloth,{segs:18,to:Math.PI/2})
-     s.tube([[ax+x*.005,end+.032,0],[ax+x*.006,end-.004,0]],grown?[cap+.018,cap+.02]:[cap+.029,cap+.031],top==='Overalls'?c.plain:c.edge,{blunt:false})
+     s.tube([[ax+x*.005,end+.032,0],[ax+x*.006,end-.004,0]],grown?[cap+.018,cap+.02]:[cap+.029,cap+.031],c.edge,{blunt:false})
    }else if(look.kind!=='Skeleton'&&!tin){
      // A studded wristband.
      s.tube([[ax,wrist+.09,0],[ax,wrist+.045,0]],[r*1.05,r*1.02],c.dark,{blunt:false});for(let i=0;i<6;i++){const a=i/6*Math.PI*2;s.tube([[ax+Math.cos(a)*r,wrist+.067,Math.sin(a)*r],[ax+Math.cos(a)*(r+.034),wrist+.067,Math.sin(a)*(r+.034)]],[.013,.002],{color:'#dfe5f2',gloss:1.5},{segs:6})}
@@ -845,7 +849,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    const l=badge(text,shirt,options);l.position.set(...at.chest.map(v=>-v));bone.chest.add(l);labels.push(l)
  }
  const light=color=>new T.Color(color).getHSL({}).l>.55
- if(name&&top!=='Overalls'&&top!=='Space suit'&&top!=='Hoodie'){
+ if(name&&cut!=='Overalls'&&top!=='Space suit'&&top!=='Hoodie'){
    const paint=light(c.main)?ink:white
    label(name.toUpperCase(),{y:mid+.035*tall,wide:.35*W,tall:.13*tall,back:true,ink:top==='Varsity'||top==='Tracksuit'?c.trim:paint,halo:light(top==='Varsity'||top==='Tracksuit'?c.trim:paint)?'#1a0f28':'#fff6e4'})
    if(top==='Varsity')label(name[0].toUpperCase(),{y:mid+.03*tall,x:.115*W,wide:.13*W,tall:.13*W,ink:c.trim,halo:white})
@@ -949,7 +953,7 @@ function forearmOf(look){
    if(suit)for(const t of [.7,1])s.tube([along(t),along(t+.07)],[.137,.139],c.edge,{blunt:false})
    if(look.top==='Tracksuit')s.tube([along(.46,.1),along(1,.112),along(1.95,.125)],[.014,.014],c.glow)
  }else if(look.top!=='Tank top'&&!metal){
-   s.tube([along(1.02),along(1.95)],[.135,.15],c.cloth,{blunt:false});s.tube([along(1),along(1.07)],[.14,.141],look.top==='Overalls'?c.plain:c.edge,{blunt:false})
+   s.tube([along(1.02),along(1.95)],[.135,.15],c.cloth,{blunt:false});s.tube([along(1),along(1.07)],[.14,.141],c.edge,{blunt:false})
  }else if(!tin)for(let i=0;i<8;i++){
    const band=new T.Vector3(...along(.52)),axis=elbow.clone().sub(wrist).normalize(),u=new T.Vector3(1,0,0).cross(axis).normalize(),v=axis.clone().cross(u),a=i/8*Math.PI*2
    if(!i)s.tube([along(.42),along(.62)],[.08*Math.max(k,.9),.083*Math.max(k,.9)],c.dark,{blunt:false})

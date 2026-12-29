@@ -10,6 +10,7 @@ import {portrait} from './stage.js'
 import {modes} from './modes.js'
 import {themes,alleyName} from './themes.js'
 import {pals,onNearby} from './live.js'
+import {cleanLook,sameLook} from './looks.js'
 
 document.head.append(Object.assign(document.createElement('style'),{textContent:css}))
 document.body.insertAdjacentHTML('beforeend',page)
@@ -69,7 +70,7 @@ function slip(g){
    li.append(img,el('span',i===g.you?p.name+' (you)':p.name),el('b',p.score));list.append(li)
  })
  const again=()=>{
-   const ids=others.map(p=>club.friends.find(f=>f.name===p.name&&JSON.stringify(f.look)===JSON.stringify(p.look))?.id)
+   const ids=others.map(p=>club.friends.find(f=>f.name===p.name&&sameLook(cleanLook(f.look),cleanLook(p.look)))?.id)
    if(ids.every(Boolean)){const b=el('button','Rematch',()=>start(ids,g.mode,b),'go');foot.append(b)}
  }
  if(me.out)foot.append(el('p','You left this game.'))
@@ -145,7 +146,7 @@ function render(){
    }))
  }
  const me=cardBowler(),p=progressOf(me.name),games=p.stats.reduce((n,s)=>n+s.games,0)
- $('#resetCard').hidden=!club.claimed
+ $('#cardMore').hidden=!club.claimed
  $('#memberFace').style.backgroundImage='url('+face(me.look)+')'
  $('#memberName').textContent=me.name
  $('#memberClaim').textContent=club.claimed?'This name is yours.':'Someone else has this name. Change yours below.'
@@ -170,12 +171,12 @@ export async function openFriends(actions,code){
  claiming=editing=false;drawn='';draft=null
  if(!club.card){draft=bowlerFor(lastLineup().find(p=>p.name)?.name??'');$('#signName').value=draft.name}
  note('')
- if(!box.open){box.showModal();box.focus();box.scrollTop=0}
+ if(!box.open){$('#cardMore').open=false;box.showModal();box.focus();box.scrollTop=0}
  if(code&&code!==club.code){
    invite={code};render()
    ask('peek',{code}).then(found=>{
      if(found.error){invite=null;note(found.error==='code'?'This invite no longer works. Ask your friend for a new one.':why[found.error])}
-     else if(club.friends.some(f=>f.name===found.name&&JSON.stringify(f.look)===JSON.stringify(found.look)))invite=null
+     else if(club.friends.some(f=>f.name===found.name&&sameLook(cleanLook(f.look),cleanLook(found.look))))invite=null
      else invite={code,name:found.name}
      render()
    })
