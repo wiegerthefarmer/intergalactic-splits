@@ -1,6 +1,7 @@
 // The bedsheet over a ghost. Threads run from the crown to the hem. Each one is
 // pulled tight over whatever holds it up, which is the head, the shoulders, raised
-// arms or a knee, and hangs straight down from the last of them.
+// arms or the knees of somebody who sits, and hangs straight down from the last of
+// them. It ends in waves above the floor, because there are no feet to hide.
 import * as T from 'three'
 import {sculptor,vinyl} from './sculpt.js'
 import {placeOf,sides} from './limbs.js'
@@ -12,10 +13,15 @@ const at=V(),turn=new T.Quaternion(),p=V(),q=V(),face=V(),limb=V(),limbTurn=new 
 // head bone's own space. `hem` is how high the sheet ends.
 export function sheet(f,{rings,paint,hem,fine}){
  const around=fine?72:32,top=rings.length-1,down=fine?22:12,rows=top+down,wide=around+1
- const s=sculptor(24);s.sheet(rows,around,(v,u,i)=>[sin((u-.5)*2*PI)*(.1+v),-v*2,cos((u-.5)*2*PI)*(.1+v)],paint,{wrap:true,weave:(v,u)=>[(u-.5)*2.6,2.1*(1-v)]})
+ // How far down the cloth a row is, so that the weave is as fine on the head as below it.
+ const over=rings.map((_,i)=>rings.slice(1,i+1).reduce((sum,r,k)=>sum+hypot(r[1]-rings[k][1],r[0]-rings[k][0]),0)),sewn=i=>i<=top?over[i]:over[top]+(i-top)/down*1.6
+ const s=sculptor(24);s.sheet(rows,around,(v,u,i)=>[sin((u-.5)*2*PI)*(.1+v),-v*2,cos((u-.5)*2*PI)*(.1+v)],paint,{wrap:true,weave:(v,u)=>[(u-.5)*2.6,-sewn(Math.round(v*rows))]})
  // The rows run down, so the front is on the other side.
  const g=s.build();g.index.array.reverse();const mesh=new T.Mesh(g,cloth);g.boundingSphere=new T.Sphere(new T.Vector3(0,1.1,0),2.4)
  const {position,normal}=g.attributes,pos=position.array,nor=normal.array,goal=new Float32Array(down*around*3),speed=new Float32Array(down*around*3),long=new Float32Array(around)
+ const reach=new Float32Array(down*around),high=new Float32Array(down*around),pleat=new Float32Array(around),ways=new Float32Array(around*2),was=new Float32Array(around),wasHigh=new Float32Array(around)
+ // How many threads apart the cloth is pulled straight, from a sixth of the way around down to neighbors.
+ const spans=[6,8,12,16,18,32,36,72].map(n=>around/n).filter(Number.isInteger)
  const head=Array.from({length:around},V),props=Array.from({length:14},()=>({p:V(),r:0}))
  // What the sheet lies on.
  function hold(){
@@ -24,7 +30,7 @@ export function sheet(f,{rings,paint,hem,fine}){
      placeOf(f,f.bone['arm'+side],limb,limbTurn);put(.1)
      const elbow=f.rest['elbow'+side][1],wrist=f.rest['wrist'+side][1];put(.085,0,elbow*.55)
      placeOf(f,f.bone['elbow'+side],limb,limbTurn);put(.08);put(.075,0,wrist*.6);put(.075,0,wrist-.07)
-     placeOf(f,f.bone['knee'+side],limb,limbTurn);put(.13)
+     if(f.mode==='Sit'){placeOf(f,f.bone['knee'+side],limb,limbTurn);put(.13)}
    }
    placeOf(f,f.bone.chest,limb,limbTurn);put(f.waist*.86,0,.08)
    placeOf(f,f.bone.hips,limb,limbTurn);put(f.waist+.03)
@@ -46,7 +52,7 @@ export function sheet(f,{rings,paint,hem,fine}){
    }
    return n
  }
- let ready=false
+ let ready=false,facing=null,swung=0
  function shape(){
    placeOf(f,f.bone.head,at,turn);neck.set(0,rings[0][0],0).applyQuaternion(turn).add(at)
    rings.forEach(([y,w,d,z,k],i)=>{
@@ -58,10 +64,15 @@ export function sheet(f,{rings,paint,hem,fine}){
    // The sheet hangs from the middle of the head.
    neck.set(0,0,0);for(const h of head)neck.addScaledVector(h,1/around)
    hold()
+   // Which way the head faces, also while it nods. The threads spread out evenly from there.
+   face.set(0,.4,1).applyQuaternion(turn);const now=Math.atan2(face.x,face.z)
+   swung=facing===null?0:Math.atan2(sin(now-facing),cos(now-facing));facing=now
    for(let j=0;j<around;j++){
-     const h=head[j],a=Math.atan2(h.x-neck.x,h.z-neck.z),n=pull(a,hypot(h.x-neck.x,h.z-neck.z),h.y),sa=sin(a),ca=cos(a)
-     if(!ready){let far=0;for(let i=1;i<n;i++)far+=hypot(line[i*2]-line[i*2-2],line[i*2+1]-line[i*2-1]);long[j]=far+line[n*2-1]-hem-.012*cos(a*7+1)}
-     const fold=.55*cos(a*9+.5)+.4*cos(a*14+2)+.45*cos(a*5+1.2)
+     const h=head[j],b=(j/around-.5)*2*PI,a=now+b,n=pull(a,hypot(h.x-neck.x,h.z-neck.z),h.y),sa=sin(a),ca=cos(a)
+     // The folds keep their place in the cloth when the ghost turns around. Every one of
+     // them ends in a wave of the hem.
+     const fold=.62*cos(b*8+.6)+.3*cos(b*5+1.2)+.2*cos(b*13+2)
+     if(!ready){let far=0;for(let i=1;i<n;i++)far+=hypot(line[i*2]-line[i*2-2],line[i*2+1]-line[i*2-1]);long[j]=far+line[n*2-1]-hem+.055*cos(b*8+.6)+.03*cos(b*3+2.2)}
      let i=1,gone=0
      for(let k=1;k<=down;k++){
        const want=long[j]*k/down
@@ -72,12 +83,23 @@ export function sheet(f,{rings,paint,hem,fine}){
          if(want-gone<=l){const t=(want-gone)/l;r=mix(line[i*2-2],line[i*2],t);y=mix(line[i*2-1],line[i*2+1],t);break}
          gone+=l;i++
        }
-       const loose=smooth(k/down,.22,1);r+=(.012+.042*loose)*fold*smooth(k/down,.1,.4)+.075*loose
-       const o=((k-1)*around+j)*3;goal[o]=neck.x+sa*r;goal[o+1]=max(.02,y);goal[o+2]=neck.z+ca*r
+       reach[(k-1)*around+j]=r;high[(k-1)*around+j]=y;pleat[j]=fold;ways[j*2]=sa;ways[j*2+1]=ca
      }
    }
+   // Between two raised arms the cloth is taut, instead of falling in after the head.
+   for(let k=0;k<down;k++)for(const s of spans){
+     const c=cos(s/around*2*PI);for(let j=0;j<around;j++){was[j]=reach[k*around+j];wasHigh[j]=high[k*around+j]}
+     for(let j=0;j<around;j++){
+       const l=(j+around-s)%around,r=(j+s)%around,chord=2*was[l]*was[r]*c/(was[l]+was[r]),more=chord-was[j]
+       if(more>0){reach[k*around+j]+=.7*more;high[k*around+j]=mix(wasHigh[j],(wasHigh[l]+wasHigh[r])/2,.7*min(1,more/.12))}
+     }
+   }
+   for(let k=0;k<down;k++)for(let j=0;j<around;j++){
+     const t=(k+1)/down,loose=smooth(t,.18,1),n=k*around+j,o=n*3,r=reach[n]+(.008+.066*loose)*pleat[j]*smooth(t,.08,.4)+.07*loose
+     goal[o]=neck.x+ways[j*2]*r;goal[o+1]=max(.02,high[n]);goal[o+2]=neck.z+ways[j*2+1]*r
+   }
    // Round off the corners, along the threads and across them.
-   for(let pass=0;pass<2;pass++)for(let k=0;k<down;k++)for(let j=0;j<around;j++)for(let c=0;c<3;c++){
+   for(let pass=0;pass<3;pass++)for(let k=0;k<down;k++)for(let j=0;j<around;j++)for(let c=0;c<3;c++){
      const o=(k*around+j)*3+c,up=k?goal[o-around*3]:head[j].getComponent(c),low=k<down-1?goal[o+around*3]:2*goal[o]-up,l=goal[(k*around+(j+around-1)%around)*3+c],r=goal[(k*around+(j+1)%around)*3+c]
      goal[o]=goal[o]*.5+(up+low)*.13+(l+r)*.12
    }
@@ -91,13 +113,18 @@ export function sheet(f,{rings,paint,hem,fine}){
        const o=(k*around+j)*3,at=((k+1+top)*wide+j)*3
        if(fresh){for(let c=0;c<3;c++){pos[at+c]=goal[o+c];speed[o+c]=0}continue}
        p.set(pos[at],pos[at+1],pos[at+2]);q.copy(p).applyMatrix4(by);p.lerp(q,lag)
+       // The cloth turns with the head, and the hem follows a little later.
+       if(swung){const w=swung*(1-.3*t),x=p.x-neck.x,z=p.z-neck.z;p.x=neck.x+x*cos(w)+z*sin(w);p.z=neck.z+z*cos(w)-x*sin(w)}
        for(let left=min(.05,dt);left>1e-5;left-=.0125){
          const h=min(.0125,left),keep=Math.exp(-slow*h)
          speed[o]=(speed[o]+(goal[o]-p.x)*firm*h)*keep;speed[o+1]=(speed[o+1]+(goal[o+1]-p.y)*firm*h)*keep;speed[o+2]=(speed[o+2]+(goal[o+2]-p.z)*firm*h)*keep
          p.x+=speed[o]*h;p.y+=speed[o+1]*h;p.z+=speed[o+2]*h
        }
        // A quick turn may twist the sheet, but not wring it out.
-       const far=hypot(p.x-neck.x,p.z-neck.z),least=.82*hypot(goal[o]-neck.x,goal[o+2]-neck.z);if(far<least&&far>1e-4){p.x=neck.x+(p.x-neck.x)*least/far;p.z=neck.z+(p.z-neck.z)*least/far}
+       const gx=goal[o]-neck.x,gz=goal[o+2]-neck.z,x=p.x-neck.x,z=p.z-neck.z,far=max(hypot(x,z),.82*hypot(gx,gz)),to=Math.atan2(gx,gz),off=Math.atan2(x*cos(to)-z*sin(to),x*sin(to)+z*cos(to)),a=to+max(-.12-.6*t,min(.12+.6*t,off))
+       p.x=neck.x+far*sin(a);p.z=neck.z+far*cos(a)
+       // Nor may it be left behind by a hop.
+       q.set(goal[o],goal[o+1],goal[o+2]).sub(p);const away=q.length(),most=.015+.34*t*t;if(away>most){p.addScaledVector(q,1-most/away)}
        pos[at]=p.x;pos[at+1]=max(.015,p.y);pos[at+2]=p.z
      }
    }

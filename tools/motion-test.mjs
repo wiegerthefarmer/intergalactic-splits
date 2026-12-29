@@ -57,9 +57,9 @@ const routines=parts.move.list.flatMap(({name})=>[0,1,2].map(part=>[name,part]))
 // A skirt or the shirt above it stays over both thighs, whatever the legs do under it.
 // It may open in a spin and while lying flat or upside down, a leg far behind the
 // other one may show below it, and
-// cloth takes a moment to fall back after a leg comes down.
+// cloth takes a moment to fall back after a leg comes down. A ghost has no legs to cover.
 let closed=0,looked=0
-for(const look of [...cast.map(c=>c.look).filter(l=>l.bottom==='Skirt'),...parts.kind.list.flatMap((k,i)=>[0,2].map(n=>({...cast[0].look,kind:k.name,build:parts.build.list[(i+n)%5].name,bottom:'Skirt'})))]){
+for(const look of [...cast.map(c=>c.look).filter(l=>l.bottom==='Skirt'),...parts.kind.list.flatMap((k,i)=>k.name==='Ghost'?[]:[0,2].map(n=>({...cast[0].look,kind:k.name,build:parts.build.list[(i+n)%5].name,bottom:'Skirt'})))]){
  const f=figure(look,{detail:.3}),{geometry,skeleton}=f.mesh,{skinIndex,skinWeight,position}=geometry.attributes,cloth=skeleton.bones.map(b=>b===f.bone.hips||b===f.bone.spine||/^panel/.test(b.name))
  const loose=v=>[0,1,2,3].every(k=>cloth[skinIndex.array[v*4+k]]||!skinWeight.array[v*4+k]),faces=[],used=new Map(),bare={}
  for(let q=0;q<geometry.index.count;q+=3){const tri=[0,1,2].map(k=>geometry.index.getX(q+k));if(tri.some(loose)){faces.push(tri);for(const v of tri)used.set(v,new Vector3())}}

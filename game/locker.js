@@ -141,7 +141,7 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap,start}){
      }))
      return [head,grid]
      }))
-   }else{const fit=fits(player.look);options.replaceChildren(...tabs[tab].keys.filter(key=>shows(key,player.look)).flatMap(key=>{
+   }else{const fit=fits(player.look),keys=tabs[tab].keys.filter(key=>shows(key,player.look));options.replaceChildren(...keys.length?[]:[Object.assign(document.createElement('p'),{className:'prizeNote',textContent:'A ghost floats, so there is nothing to put on down here.'})],...keys.flatMap(key=>{
      // This month's costume comes first, then the rest of the year.
      const now=Math.max(1,seasonAt(Date.now()))-1,list=key==='costume'?[parts[key].list[0],...costumes.map((_,i)=>parts[key].list[1+(now+i)%12])]:parts[key].list
      const {label}=parts[key],head=document.createElement('div'),grid=document.createElement('div'),swatch=key!=='shoes'&&!!list[1].color
