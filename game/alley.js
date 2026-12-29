@@ -331,7 +331,7 @@ export function alley(canvas,context){
    const above=replay?.camera===2||filming?.shot==='above',time=now/1000
    const machine=works.work({phase,fresh,deep:13.45-gate,crowd,spots:gate<13.45?rackFor(half):regular,hidden:title||above})
    hall.front.visible=!above;works.show(!title,above);signs.show(!title,above)
-   works.turn(still?0:time,fresh&&phase>.3&&phase<.7&&crowd===0);hall.step(time,still)
+   works.turn(still?0:time,time,fresh&&phase>.3&&phase<.87&&crowd===0?(phase-.3)/.26:-1,regular);hall.step(time,still)
    const party=replay||title?0:showStanding(state,time)
    floors.light(time,still?0:party)
    // With reduced motion the TV cuts straight to the end of the tracking shot.

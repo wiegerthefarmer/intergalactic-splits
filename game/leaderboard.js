@@ -7,6 +7,9 @@ let state
 try{state=JSON.parse(localStorage.getItem(key))}catch{}
 if(!state||typeof state.id!=='string'||!Array.isArray(state.waiting))
  state={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),off:false,forget:false,waiting:[]}
+// Arcade scores: the best of each player on each machine, and whether the server has it.
+if(!Array.isArray(state.arcade))state.arcade=[]
+let ranks={}
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 async function post(path,body){
  const reply=await fetch(server+path,{method:'POST',body:JSON.stringify({key:state.id,...body}),signal:AbortSignal.timeout?.(10000)})
@@ -28,6 +31,15 @@ function sync(){
      await post('/scores',{games:batch})
      state.waiting=state.waiting.filter(g=>!batch.includes(g));save()
    }
+   const fresh=state.off?[]:state.arcade.filter(s=>!s.sent).slice(0,20)
+   if(fresh.length){
+     const reply=await post('/arcade',{scores:fresh.map(({game,name,score,generation})=>({game,name,score,generation}))})
+     // A server from before the arcade does not know this path. The scores wait for a newer one.
+     if(reply.status===404)return
+     if(reply.ok)ranks=await reply.json()
+     for(const s of fresh)s.sent=true
+     save()
+   }
  }).catch(()=>{})
 }
 // Linked devices share one line per bowler on the board, so the key has to last.
@@ -36,17 +48,33 @@ export function adoptBoard(id){state.id=id;save()}
 export const sharing=()=>!state.off
 export function share(on){
  state.off=!on
- if(!on){state.waiting=[];state.forget=true}
+ if(!on){state.waiting=[];state.arcade=[];state.forget=true}
  save();return sync()
 }
+const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
 export function clearPending(name){
- state.waiting=state.waiting.filter(g=>g.name.trim().toLowerCase()!==name.trim().toLowerCase())
+ state.waiting=state.waiting.filter(g=>!same(g.name,name));state.arcade=state.arcade.filter(s=>!same(s.name,name))
  save()
 }
 export function submit(id,name,frames,mode,generation){
  if(state.off||!published)return
  state.waiting.push({id,name,mode,generation,frames:frames.map(f=>[...f])})
  state.waiting=state.waiting.slice(-100);save();sync()
+}
+// Sends an arcade score if it is this player's best, and returns its place in the
+// world, or nothing when it stays here for now.
+export async function submitScore(game,name,score,generation){
+ if(state.off||!published||score<=0)return
+ const old=state.arcade.find(s=>s.game===game&&same(s.name,name));if(old&&old.score>=score)return
+ const row={game,name,score,generation,sent:false}
+ state.arcade=[...state.arcade.filter(s=>s!==old),row].slice(-200);save();await sync()
+ return row.sent?ranks[game]:undefined
+}
+export async function worldScores(){
+ await sync()
+ const reply=await post('/arcade/top',{})
+ if(!reply.ok)throw Error('No arcade scores')
+ return reply.json()
 }
 export async function standings(){
  await sync()

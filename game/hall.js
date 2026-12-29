@@ -94,7 +94,10 @@ function makeHall(){
  const skin=seeThrough(),own=2;looking.traverse(o=>o.camera?.layers.enable(own))
  let drawn=0,theme;renderer.info.autoReset=false
  let me,player,call,lean=0,running=false,last=0,x=2.3,z=5.6,heading=Math.PI,yaw=Math.PI,pitch=0,goal=null,stride=.3,pace=0,brisk=0,playing=false,view=0,seen=null,near=null,drag=null,looked=false,stuck=0,first=recallView(),inside=first?1:0,tilt=0,arrived=false
- const keys=new Set(),pad=[0,0,0]
+ // Held keys by their place on the keyboard, so another layout or a Shift in
+ // between cannot leave one behind.
+ const keys=new Set(),pad=[0,0,0],walkKeys={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'}
+ const held=way=>{for(const k of keys)if(walkKeys[k]===way)return 1;return 0}
  function dress(){
    if(me){scene.remove(me.group);me.dispose()}
    me=figure(player.look,{name:player.name,hand:player.hand});me.group.traverse(o=>o.layers.set(own));scene.add(me.group)
@@ -134,8 +137,8 @@ function makeHall(){
    else if(spot.use==='balls')choose(true)
    else if(spot.use==='shop')call.shop(player,()=>{dress();call.keep(player)})
    else if(spot.use==='friends')call.friends()
-   else if(spot.use==='arcade'){keys.clear();openArcade({name:'Mini games',about:'Pin Pop, Gutter Run and Bowler Pairs',open:arcade})}
-   else if(spot.use==='machine'){keys.clear();openMachine(spot.name)}
+   else if(spot.use==='arcade'){keys.clear();openArcade({name:'Mini games',about:'Pin Pop, Gutter Run and Bowler Pairs',open:arcade},known())}
+   else if(spot.use==='machine'){keys.clear();openMachine(spot.name,null,known())}
    else if(spot.use==='snack')order()
    else if(spot.use==='jukebox'){keys.clear();openJukebox()}
    else if(spot.use==='bowl'){close();call.bowl()}
@@ -195,10 +198,10 @@ function makeHall(){
  }
  function back(){if(waitingOpen())leaveArcade();else if(!$('#ballRack').hidden)choose(false);else if(playing)play(false);else{close();call.done()}}
  function move(dt){
-   let ax=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0),ay=(keys.has('ArrowDown')||keys.has('s')?1:0)-(keys.has('ArrowUp')||keys.has('w')?1:0)
+   let ax=held('right')-held('left'),ay=held('down')-held('up')
    // Through the bowler's own eyes the left and right arrows turn, and A and D step sideways.
    let turn=pad[2]
-   if(first&&!playing){const by=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0);turn+=by;ax=(keys.has('d')?1:0)-(keys.has('a')?1:0)}
+   if(first&&!playing){const by=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0);turn+=by;ax=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)}
    ax=clamp(ax+pad[0],-1,1);ay=clamp(ay+pad[1],-1,1)
    if(playing){if(!thumb.x&&!thumb.y)claw.steer(ax,ay);else claw.steer(thumb.x,thumb.y);return}
    let vx=0,vz=0
@@ -235,7 +238,7 @@ function makeHall(){
    // The body faces where its eyes look.
    if(first&&!goal)heading=turnTo(heading,yaw,Math.min(1,dt*11))
    const found=goal?null:spots.filter(s=>Math.hypot(s.at[0]-x,s.at[1]-z)<(s.use==='bowl'?1.7:1.25)).sort((a,b)=>Math.hypot(a.at[0]-x,a.at[1]-z)-Math.hypot(b.at[0]-x,b.at[1]-z))[0]??null
-   if(found!==near){near=found;$('#hallUse').hidden=!near;if(near)$('#hallUse').textContent=near.say}
+   if(found!==near){near=found;if(!near&&document.activeElement===$('#hallUse'))canvas.focus({preventScroll:true});$('#hallUse').hidden=!near;if(near)$('#hallUse').textContent=near.say}
  }
  const from=new T.Vector3(),to=new T.Vector3(),aimAt=new T.Vector3(),eyes=()=>me.headY+.03*me.headSize
  function shoot(dt,jump){
@@ -310,7 +313,7 @@ function makeHall(){
    shade.position.set(x,.03,z);shade.visible=view<.5
    animate(t,dt)
    elapsed+=dt
-   bowlers.step(elapsed,call.sfx);works.turn(calm.matches?0:elapsed);room.step(calm.matches?0:elapsed,calm.matches);floors.light(calm.matches?0:elapsed)
+   bowlers.step(elapsed,call.sfx);works.turn(calm.matches?0:elapsed,elapsed);room.step(calm.matches?0:elapsed,calm.matches);floors.light(calm.matches?0:elapsed)
    // Nobody stands right in front of the lens, but eyes can come closer than a camera behind them.
    const gap=first?.55:1.55;bustle(dt,elapsed,x,z,playing,cam.position,gap)
    marker.visible=!!goal;if(goal){marker.position.set(goal.x,.035,goal.z);marker.scale.setScalar(calm.matches?1:1+.15*Math.sin(t*7))}
@@ -342,15 +345,21 @@ function makeHall(){
    if(thing&&!(floor&&floor.distanceTo(ray.ray.origin)<thing.distance)){go(thing.object.spot,true);return}
    if(floor)head(clamp(floor.x,-hallWide+.5,hallWide-.5),clamp(floor.z,-5.9,deep-.5))
  }
- modal.onkeydown=e=>{
-   const k=e.key.length===1?e.key.toLowerCase():e.key
-   if(e.target.closest('#ballRack,#sheet'))return
-   if(k.startsWith('Arrow')||'wasd'.includes(k)&&k.length===1){keys.add(k);e.preventDefault()}
-   else if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){if(!playing)look(!first)}
-   else if((k===' '||k==='Enter')&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)use()}
- }
- modal.onkeyup=e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key)
- addEventListener('blur',()=>keys.clear())
+ // The whole window listens, because a button that goes away takes the focus
+ // with it and the hall would miss the key coming up again.
+ const covered=()=>['#career','#locker','#arcade','#jukebox','#clubhouse'].some(id=>$(id)?.open)||waitingOpen()
+ // A TV remote has arrows without a place.
+ const keyId=e=>walkKeys[e.code]?e.code:e.key
+ addEventListener('keydown',e=>{
+   if(!running||covered()||e.target.closest?.('#ballRack,input,textarea'))return
+   if(walkKeys[keyId(e)]){if(e.metaKey||e.ctrlKey||e.altKey)return;keys.add(keyId(e));e.preventDefault()}
+   else if(e.key.toLowerCase()==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){if(!playing)look(!first)}
+   else if((e.key===' '||e.key==='Enter')&&!e.target.closest?.('button')){e.preventDefault();if(!e.repeat)use()}
+ })
+ // A Mac sends no keyup for a key that is let go while Command is down.
+ addEventListener('keyup',e=>{keys.delete(keyId(e));if(e.key==='Meta')keys.clear()})
+ for(const type of ['blur','pagehide'])addEventListener(type,()=>keys.clear())
+ document.addEventListener('visibilitychange',()=>keys.clear())
  modal.oncancel=e=>{e.preventDefault();back()}
  $('#hallClose').onclick=back;for(const b of $('#hallEyes').children)b.onclick=()=>{look(b.value==='first');canvas.focus({preventScroll:true})}
  $('#hallUse').onclick=()=>use()

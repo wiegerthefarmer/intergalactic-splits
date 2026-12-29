@@ -2,14 +2,14 @@
 Each step is the time since the last one in hundredths of a second, times eight,
 plus four when it is on the beat, plus the arrow (left, down, up, right), in base 36."""
 from pathlib import Path
-import songs
+from book import order, write
 def base36(n):
     out = ''
     while True:
         out = '0123456789abcdefghijklmnopqrstuvwxyz'[n % 36] + out; n //= 36
         if not n: return out
 def steps(name):
-    s = getattr(songs, name)(); three = name in ('last_frame', 'gutterball_blues'); grid = 3 if three else 2
+    s = write(name); three = name in ('last_frame', 'gutterball_blues'); grid = 3 if three else 2
     # A dance is about a minute and a half and ends where a part of the song does.
     end = next(t for t, _ in s.marks if t > 80); top = {}
     for p in s.parts:
@@ -42,6 +42,6 @@ def steps(name):
     return out, end
 if __name__ == '__main__':
     lines = ['// The steps of the dance machine, written by tools/jukebox/steps.py.', 'export const charts={']
-    for name in songs.order:
+    for name in order:
         out, end = steps(name); print(name, len(out), 'steps in', round(end), 's'); lines.append(" '" + name.replace('_', '-') + "':'" + ' '.join(out) + "',")
     Path(__file__).resolve().parents[2].joinpath('game/steps.js').write_text('\n'.join(lines)[:-1] + '\n}\n')
