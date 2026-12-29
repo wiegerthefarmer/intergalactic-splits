@@ -24,7 +24,7 @@ function surface(rings){
  }
 }
 // `sparse` leaves out the finer clumps for bowlers far away.
-export function hairdo(s,style,rings,{hair,dye,shade,covered,on,sparse}){
+export function hairdo(s,style,rings,{hair,dye,shade,covered,on,sparse,hood=-9}){
  const roll=dealer(style.length*31+style.charCodeAt(0)),wild=k=>(roll()-.5)*2*k,at=surface(rings),base=new T.Color(dye).toArray()
  // `strand(u)` gives the way of one strand as a list of [direction, lift], or of
  // points when `free`, for u from 0 to 1 across the sheet.
@@ -106,9 +106,9 @@ export function hairdo(s,style,rings,{hair,dye,shade,covered,on,sparse}){
    },{clumps:26,deep:.026,steps:14,ragged:.07,stray:3,swirl:.03,ends:.35})
    burns()
  }
- // Long hair falls from a part and hangs clear of the shoulders.
+ // Long hair falls from a part and hangs clear of the shoulders. At the back it rests on a `hood`.
  const fall=({open=1,drop,out=.05,curl=.03,wave=0,lift=.05,part=0,...o})=>sweep(u=>{
-   const a=PI+(u-.5)*2*(PI-open),k=sin(u*PI),root=fore(part,mix(.86,2.25,k)),low=typeof drop==='function'?drop(k):drop
+   const a=PI+(u-.5)*2*(PI-open),k=sin(u*PI),root=fore(part,mix(.86,2.25,k)),long=typeof drop==='function'?drop(k):drop,low=mix(long,max(long,hood),smooth(k,.2,.6))
    const list=covered?[at(round(a,.5),.012),at(round(a,.25),lift*.5)]:[at(root,.012),at(between(root,round(a,.5),.3),lift*.9),at(between(root,round(a,.5),.7),lift*1.1),at(round(a,.4),lift*1.05)]
    const last=at(round(a,.05),lift),r=hypot(last[0],last[2]);list.push(last)
    for(let i=1;i<=(wave?9:4);i++){const t=i/(wave?9:4),q=r+out*sin(t*PI*.62)-curl*t*t+wave*sin(t*11+k*2.5)*smooth(t,0,.3);list.push([last[0]/r*q,mix(last[1],low,t),last[2]/r*q])}

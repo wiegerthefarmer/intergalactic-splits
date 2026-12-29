@@ -249,6 +249,8 @@ node tools/bots-test.mjs
 node tools/claw-test.mjs
 # What is free in the pro shop, and what has to be earned
 node tools/shop-test.mjs
+# Fur, hair and skin that stay under the clothes
+npx esbuild tools/cover-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/cover-test.mjs && node /tmp/cover-test.mjs
 ```
 
 Commit the regenerated `index.html` and `version.txt` alongside the source changes. The online title screen checks for a newer build on launch and when the window regains focus. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.
