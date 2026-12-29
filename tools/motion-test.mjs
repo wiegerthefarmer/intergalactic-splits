@@ -8,6 +8,12 @@ import {act,approachPose,cycleOf,heldBall,pickUp,soften,standOff,walk} from '../
 
 const at=bone=>bone.getWorldPosition(new Vector3()),dt=1/60
 const looks=[...cast.map(c=>c.look),...parts.kind.list.flatMap(k=>parts.build.list.map(b=>({...cast[0].look,kind:k.name,build:b.name})))]
+// Whatever they wear, a neck joins the head to the shoulders. The pin is all neck.
+for(const {name:kind} of parts.kind.list)if(kind!=='Pin')for(const {name:top} of parts.top.list){
+ const f=figure({...cast[0].look,kind,top},{detail:.3}),{skinIndex,skinWeight}=f.mesh.geometry.attributes,neck=f.mesh.skeleton.bones.indexOf(f.bone.neck)
+ let held=0;for(let i=0;i<skinIndex.array.length;i++)if(skinIndex.array[i]===neck&&skinWeight.array[i]>.3)held++
+ assert.ok(held>8,`${kind} has no neck in a ${top}`);f.dispose()
+}
 let grab=0,slip=0,sink=0,count=0,knees=1
 for(const look of looks){
  for(const hand of [1,-1]){
