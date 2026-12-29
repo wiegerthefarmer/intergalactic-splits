@@ -6,6 +6,7 @@ import {blackLight} from './sculpt.js'
 import {act,soften,posing,span,heldBall,heldTurn} from './moves.js'
 import {fittingRoom} from './shop.js'
 import {showpiece} from './showpiece.js'
+import {costumeOf} from './costumes.js'
 
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function lights(scene){
@@ -23,12 +24,12 @@ function studio(preserve){
 // Pictures. `view` is head, chest, legs, feet or body, and `move` strikes a pose.
 let booth
 const album=new Map()
-export function portrait(look,{view='head',move,width=112,height=112}={}){
- const key=JSON.stringify([look,view,move,width,height])
+export function portrait(look,{view='head',move,width=112,height=112,turn=move?0:-.32}={}){
+ const key=JSON.stringify([look,view,move,width,height,turn])
  if(album.has(key))return album.get(key)
  booth??=studio(true)
  const {renderer,scene,cam}=booth,small=view==='body'&&height<230,f=figure(look,{detail:small?.69:.7})
- scene.add(f.group);f.group.rotation.y=move?0:-.32
+ scene.add(f.group);f.group.rotation.y=turn
  act(f,move??'idle',move?posing[move]:1.2,{part:0});soften(f,0)
  renderer.setSize(width,height,false)
  cam.aspect=width/height
@@ -47,7 +48,7 @@ export function portrait(look,{view='head',move,width=112,height=112}={}){
    f.group.rotation.y=-.75;cam.fov=8.6;cam.position.set(0,1.25,3.6);cam.lookAt(.02,.1,.04)
  }
  else{
-   const top=f.height+(look.hat==='Cowboy'||look.hair==='Mohawk'||look.hair==='Afro'?.25:.12),span=Math.max(top+.12,(move?2.2:1.35)/cam.aspect)
+   const top=f.height+(costumeOf(look)?.rise*f.headSize+(move?.22:.05)||(look.hat==='Cowboy'||look.hair==='Mohawk'||look.hair==='Afro'?.25:.12)),span=Math.max(top+.12,(move?2.2:1.35)/cam.aspect)
    cam.fov=2*Math.atan(span/2/7)*180/Math.PI;cam.position.set(0,top/2+.35,7);cam.lookAt(0,top/2-.02,0)
  }
  cam.updateProjectionMatrix();blackLight.value=0;renderer.render(scene,cam)

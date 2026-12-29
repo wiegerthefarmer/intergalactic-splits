@@ -47,6 +47,12 @@ for(const {name:kind} of parts.kind.list)for(const hand of [1,-1])for(const [i,f
 }
 // Every move on sale has a moment for its picture and three routines, taken in turn.
 for(const {name} of parts.move.list){assert.ok(posing[name]>0,`${name} has no picture`);assert.equal(dances[name].length,3,name)}
+// Every costume of the month fits everybody, without a hole in it.
+for(const {name:kind} of parts.kind.list)for(const {name:costume} of parts.costume.list){
+ const f=figure({...cast[0].look,kind,costume},{detail:.3})
+ f.group.traverse(o=>{for(const n of o.geometry?.attributes.position?.array??[])if(!Number.isFinite(n))assert.fail(kind+' tears '+costume)})
+ f.dispose()
+}
 const routines=parts.move.list.flatMap(({name})=>[0,1,2].map(part=>[name,part]))
 // A skirt or the shirt above it stays over both thighs, whatever the legs do under it.
 // It may open in a spin and while lying flat or upside down, a leg far behind the

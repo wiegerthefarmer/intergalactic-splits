@@ -7,6 +7,7 @@
 // be saved.
 import {itemOf,ownOf} from './looks.js'
 import {skins} from './skins.js'
+import {isPrize,monthFor} from './costumes.js'
 
 const list=text=>text.split(', ')
 // Things of one kind cost about the same.
@@ -33,7 +34,7 @@ const gifts=new Map([[1185006567,'hat:Crown, top:Varsity, move:Spin, skin:Melon'
 const hash=name=>[...name.trim().toLowerCase()].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261)
 const gifted=(p,id)=>!!p.card&&!p.generation&&!!gifts.get(hash(p.name??''))?.includes(id)
 // Overalls were sold as a shirt before they were pants.
-const has=(p,id)=>!cost.has(id)||gifted(p,id)||!!p.unlocked?.includes(id)||id==='bottom:Overalls'&&!!p.unlocked?.includes('top:Overalls')
+const has=(p,id)=>!cost.has(id)&&!isPrize(id)||gifted(p,id)||!!p.unlocked?.includes(id)||id==='bottom:Overalls'&&!!p.unlocked?.includes('top:Overalls')
 export const unlocked=p=>id=>has(p,id)
 // The same for someone dressed in this look, who also has the clothes it came with.
 export const wearable=(p,look)=>{const own=ownOf(look);return id=>own.has(id)||has(p,id)}
@@ -49,15 +50,15 @@ export function priceOf(id,when=day()){
 }
 export const onSale=p=>[...cost.keys()].filter(id=>!has(p,id)&&priceOf(id).sale)
 // The price tag on something that is not theirs yet, short and in full.
-export const tag=id=>'★ '+priceOf(id).price
+export const tag=id=>isPrize(id)?'Top 3':'★ '+priceOf(id).price
 export const stars=n=>n+(n===1?' star':' stars')
-export const tagged=id=>{const {price,full,sale}=priceOf(id);return 'costs '+stars(price)+(sale?', on sale from '+full:'')}
+export const tagged=id=>{if(isPrize(id))return 'a prize for the top three of the '+monthFor(id)+' season';const {price,full,sale}=priceOf(id);return 'costs '+stars(price)+(sale?', on sale from '+full:'')}
 // The words on the button that buys it.
 export const offer=(p,id)=>{const {price}=priceOf(id),short=price-balance(p);return short>0?'Need '+short+' more ★':'Buy for ★ '+price}
 export const affordable=(p,id)=>priceOf(id).price<=balance(p)
 export function title(id){
  const [part,name]=id.split(':')
- return part==='color'?name+' dye':part==='skin'?name.replace(' Ball','')+' ball':part==='shoes'?name+' shoes':part==='move'?name+' move':part==='pattern'?name+' pattern':part==='glasses'?({Visor:'Visor',Stars:'Star glasses'}[name]??name):part==='hat'&&name!=='Beanie'&&name!=='Headband'&&name!=='Headphones'&&name!=='Crown'?name+' hat':name
+ return part==='costume'?name+' costume':part==='color'?name+' dye':part==='skin'?name.replace(' Ball','')+' ball':part==='shoes'?name+' shoes':part==='move'?name+' move':part==='pattern'?name+' pattern':part==='glasses'?({Visor:'Visor',Stars:'Star glasses'}[name]??name):part==='hat'&&name!=='Beanie'&&name!=='Headband'&&name!=='Headphones'&&name!=='Crown'?name+' hat':name
 }
 // Anything for sale in a look or a ball that did not come with the bowler, for those
 // who had it before it cost anything.

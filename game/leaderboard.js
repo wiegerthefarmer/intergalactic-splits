@@ -10,6 +10,8 @@ if(!state||typeof state.id!=='string'||!Array.isArray(state.waiting))
  state={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),off:false,forget:false,waiting:[]}
 // Arcade scores: the best of each player on each machine, and whether the server has it.
 if(!Array.isArray(state.arcade))state.arcade=[]
+// Games from before there were seasons do not say when they were finished.
+for(const g of state.waiting)g.at??=0
 let ranks={}
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 async function post(path,body){
@@ -28,8 +30,9 @@ function sync(){
      state.forget=false;save()
    }
    while(!state.off&&state.waiting.length){
-     const batch=state.waiting.slice(0,20)
-     await post('/scores',{games:batch})
+     const batch=state.waiting.slice(0,12)
+     // How long ago, because the clock of a device can be wrong.
+     await post('/scores',{games:batch.map(({at,...g})=>({...g,age:Date.now()-at}))})
      state.waiting=state.waiting.filter(g=>!batch.includes(g));save()
    }
    const fresh=state.off?[]:state.arcade.filter(s=>!s.sent).slice(0,20)
@@ -57,9 +60,10 @@ export function clearPending(name){
  state.waiting=state.waiting.filter(g=>!same(g.name,name));state.arcade=state.arcade.filter(s=>!same(s.name,name))
  save()
 }
-export function submit(id,name,frames,mode,generation){
+// `look` is what they wear, for the photo if they win a season.
+export function submit(id,name,frames,mode,generation,look){
  if(state.off||!published)return
- state.waiting.push({id,name,mode,generation,frames:frames.map(f=>[...f])})
+ state.waiting.push({id,name,mode,generation,look,at:Date.now(),frames:frames.map(f=>[...f])})
  state.waiting=state.waiting.slice(-100);save();sync()
 }
 // Sends an arcade score if it is this player's best, and returns its place in the
@@ -78,6 +82,14 @@ export async function worldScores(){
  const reply=await post('/arcade/top',{})
  if(!reply.ok)throw Error('No arcade scores')
  return polite(await reply.json())
+}
+// A ranked season: the running one, or an earlier one by its number.
+export async function seasonBoard(season){
+ await sync()
+ const reply=await post('/season',{season})
+ if(!reply.ok)throw Error('No season')
+ const board=await reply.json()
+ polite([board,...board.champions??[]]);return board
 }
 export async function standings(){
  await sync()

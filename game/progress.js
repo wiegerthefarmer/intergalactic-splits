@@ -1,6 +1,9 @@
 import {modes,scores} from './modes.js'
 import {starsOf,balance,unlocked,priceOf,openedBefore,pantsFor,countOpen,total as allUnlocks,starRules} from './unlocks.js'
-import {submit,standings,sharing,share} from './leaderboard.js'
+import {seasonAt,startOf,monthOf,tierOf,counted,first,grace} from './season.js'
+import {prizeOf,idsOf,isPrize} from './costumes.js'
+import {honors} from './fame.js'
+import {submit,standings,seasonBoard,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
 // spare attempts separately, including the fill balls in the tenth frame.
@@ -136,11 +139,11 @@ export function clearRecord(name,generation){
 export function renameProgress(from,to){
  const data=read(),p=find(data,from)
  if(!p||normalize(from)!==normalize(to)&&find(data,to))return
- p.name=to;const goes=data.goes?.[normalize(from)];if(goes){delete data.goes[normalize(from)];data.goes[normalize(to)]=goes}
+ p.name=to;p.was=[...new Set([...p.was??[],from])].slice(-4);const goes=data.goes?.[normalize(from)];if(goes){delete data.goes[normalize(from)];data.goes[normalize(to)]=goes}
  save(data)
 }
 // `railed` games had the bumpers up. They count here, but not on the leaderboard.
-export function record(id,name,frames,mode,special=[],railed=false,day=today()){
+export function record(id,name,frames,mode,special=[],railed=false,day=today(),look){
  const result=summarize(frames,mode)
  if(!result)return
  const data=read(),before=progressOf(name)
@@ -180,7 +183,7 @@ export function record(id,name,frames,mode,special=[],railed=false,day=today()){
  row.stars=starsOf(now)-starsOf(before);row.purse=balance(now)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
- if(!railed)submit(id,name,frames,mode.name,player.generation)
+ if(!railed)submit(id,name,frames,mode.name,player.generation,look)
  changed()
  return row
 }
@@ -220,7 +223,18 @@ export function showResults(rows,mode){
  const button=node('button','Stats & achievements')
  button.onclick=()=>openProgress(rows.filter(Boolean).map(r=>r.name),mode)
  box.append(button)
+ const ranked=rows.filter(r=>r&&!r.railed)
+ if(mode===modes[0]&&ranked.length&&sharing()&&seasonAt(Date.now()))seasonBoard().then(({season,mine})=>{
+   if(!button.isConnected)return
+   for(const r of ranked){
+     const s=mine.find(m=>normalize(m.name)===normalize(r.name))
+     if(s)button.before(node('div',r.name+'  ·  Season '+season+'  ·  '+(s.place?tierOf(s.rating).name+', rating '+s.rating+', '+nth(s.place)+' place':toGo(s.games))))
+   }
+   box.hidden=false
+ }).catch(()=>{})
 }
+const nth=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]??'th')
+const toGo=games=>counted-games+(counted-games===1?' more game':' more games')+' for a rank'
 
 // Bowlers with a finished game in this mode, best score first.
 export function ranking(profiles,index){
@@ -277,7 +291,7 @@ function spend(name,price,id){
  save(data);changed()
  return true
 }
-export const buy=(name,id)=>!unlocked(progressOf(name))(id)&&spend(name,priceOf(id).price,id)
+export const buy=(name,id)=>!isPrize(id)&&!unlocked(progressOf(name))(id)&&spend(name,priceOf(id).price,id)
 // Once per device: nobody loses what had opened before stars could be spent, or the
 // pants of a suit from when it was sold in one piece.
 export function keepOpened(){
@@ -312,6 +326,33 @@ export function winPrize(name,id){
  player.prizes={...player.prizes,Stars:(player.prizes?.Stars??0)+1}
  save(data);changed()
 }
+// The prizes of the ranked seasons. The server names the bowlers of this device who
+// finished in the top three. `told` hears about what is new.
+let told=()=>{}
+export const onTrophy=action=>{told=action}
+function collect(won=[]){
+ const news=[]
+ for(const {season,name,place} of won){
+   // A bowler may have a new name by now. One that never played here is on a linked device.
+   const data=read(),now=find(data,name)?.name??data.profiles.find(p=>p.was?.some(w=>normalize(w)===normalize(name)))?.name??(normalize(linked.name)===normalize(name)?name:null)
+   if(!now||idsOf(prizeOf(season)).every(unlocked(progressOf(now))))continue
+   grant(now,idsOf(prizeOf(season)));news.push({season,name:now,place})
+ }
+ if(news.length)told(news)
+}
+// Asks once after every season, as soon as its result is final.
+export async function claimPrizes(){
+ const key='neon-lanes.prized',last=seasonAt(Date.now()-grace)-1
+ try{
+   if(last<1||+localStorage.getItem(key)>=last||!sharing())return
+   const {won,closed}=await seasonBoard();collect(won)
+   if(closed)localStorage.setItem(key,closed)
+ }catch{}
+}
+export async function champions(){
+ if(seasonAt(Date.now())<2)return []
+ try{return (await seasonBoard()).champions??[]}catch{return []}
+}
 // Short versions of both signs, for the lobby wall.
 export function career(name){
  const {stats,earned}=progressOf(name),s=stats[0]
@@ -330,19 +371,55 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
  if(!profiles.length)profiles.push(profile('Player 1'))
  selector.replaceChildren(...profiles.map((p,i)=>new Option(p.name,i)))
  selector.selectedIndex=Math.max(0,profiles.findIndex(p=>normalize(p.name)===normalize(names[0]??'')))
- let active=modes.indexOf(mode),board=ranked,local=false,online=null,failed=false,asked=0
+ let active=modes.indexOf(mode),board=ranked,scope=seasonAt(Date.now())?'season':'all',online=null,race=null,wanted,failed=false,asked=0
  async function load(){
    const turn=++asked
-   online=null;failed=false
-   try{const found=await standings();if(turn===asked)online=found}catch{if(turn===asked)failed=true}
+   online=null;race=null;failed=false
+   // Before the first season there is nothing to ask for.
+   const season=scope==='season'
+   if(season&&!seasonAt(Date.now()))return
+   try{const found=await(season?seasonBoard(wanted):standings());if(turn===asked){if(season){race=found;collect(found.won)}else online=found}}catch{if(turn===asked)failed=true}
    if(turn===asked&&modal.open&&board)render()
  }
+ // The ranked season. Bowlers of this device who are not in the top 50 follow below it.
+ function renderSeason(){
+   const now=Date.now(),current=race?.current??seasonAt(now),n=race?.season??wanted??Math.max(1,current),days=ms=>{const d=Math.ceil(ms/86400000);return d+(d===1?' day':' days')}
+   $('#signMode').replaceChildren(node('span','Season '+n+', '+monthOf(n),'spoken'),letters('Season '+n),letters(monthOf(n).replace(/^(...)\S*/,'$1')))
+   $('#seasonBack').disabled=n<=1;$('#seasonOn').disabled=n>=current
+   $('#seasons').hidden=current<2
+   if(race||!current||failed)honors(race?.champions??[],n,current)
+   $('#seasonPlay').hidden=!start||!current||n!==current
+   const top=race?.top??[],rows=[...top,...(race?.mine??[]).filter(m=>!top.some(t=>t.you&&normalize(t.name)===normalize(m.name)))]
+   $('#ranks').replaceChildren(...rows.map(s=>{
+     const li=node('li',''),row=node('div','',s.you||!top.includes(s)?'you':''),tier=s.place&&tierOf(s.rating)
+     const badge=node('b',tier?tier.name:'','tier');if(tier)badge.style.background=tier.color
+     row.append(letters(s.place??'-'),letters(s.name),letters(s.games),badge,letters(s.place?s.rating:s.games+'/'+counted))
+     if(s.guest===false)row.children[1].prepend(node('small','✓'))
+     row.setAttribute('aria-hidden','true')
+     li.append(node('span',(s.place?s.place+', ':'')+s.name+(row.className?' (you)':'')+(s.guest?' (guest)':'')+', '+(s.place?tier.name+', rating '+s.rating+', '+s.games+' games':toGo(s.games)),'spoken'),row)
+     return li
+   }))
+   if(!rows.length)notices(!current?['Starts January 1','in '+days(first-now)]:race?['No games yet',n===current?'Be the first':'']:failed?['Sign is offline','Try again later']:['Loading'])
+   $('#signTotal').replaceChildren(...!current?[letters('Bowl 5 games for a rank')]:race?[letters(race.left>0?'Ends in':race.left>-grace?'Ended':'Final'),letters(race.left>0?days(race.left):race.bowlers+(race.bowlers===1?' bowler':' bowlers'))]:[letters('-')])
+   $('#progressNote').textContent='A new season starts on the 1st of every month at midnight UTC, and everyone starts over. Every Classic game you finish counts, unless you use bumpers. Your rating is the average of your '+counted+' best games, so another game never lowers it. The top 3 win the costume of the month and its move two days after the season ends, when late games are in. '+
+     'Ranks: Bronze, Silver from 120, Gold from 150, Platinum from 180, Diamond from 210 and Legend from 240.'+(sharing()?'':' Your games do not count while sharing is off.')
+ }
+ function notices(lines){
+   $('#ranks').append(...lines.filter(Boolean).map(line=>{
+     const li=node('li','','notice');li.append(node('span',line,'spoken'),letters(line));return li
+   }))
+ }
  function renderBoard(){
+   const local=scope==='here',season=scope==='season'
+   $('#statModes').hidden=season;$('#seasons').hidden=$('#seasonPlay').hidden=true
+   $('#signHead').replaceChildren(...['','Bowler','Games',...season?['Rank','Rating']:['Avg','High']].map(t=>node('span',t)))
+   modal.classList.toggle('season',season)
+   Array.from($('#scopes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(scope===scopes[i][0])))
+   $('#shareScores').checked=sharing()
+   if(season){renderSeason();rails();return}
    const here=ranking(data.profiles,active),rows=local?here:online?.[active].top??[],known=local||online
    const total=local?data.profiles.reduce((n,p)=>n+p.stats.reduce((m,s)=>m+s.games,0),0):online?.reduce((n,m)=>n+m.games,0)
    const bowlers=local?here.length:online?.[active].bowlers
-   Array.from($('#scopes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(local===!!i)))
-   $('#shareScores').checked=sharing()
    $('#signMode').replaceChildren(letters(modes[active].name))
    $('#ranks').replaceChildren(...rows.map((s,i)=>{
      // Equal best scores share a place.
@@ -360,20 +437,22 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
      }else li.append(node('span',said,'spoken'))
      li.append(row);return li
    }))
-   if(!rows.length)$('#ranks').append(...(known?['No scores yet','Be the first']:failed?['Sign is offline','Try again later']:['Loading']).map(line=>{
-     const li=node('li','','notice');li.append(node('span',line,'spoken'),letters(line));return li
-   }))
-   // A real board has empty rails waiting for more names.
-   for(let i=$('#ranks').children.length;i<8;i++){const li=node('li','');li.setAttribute('aria-hidden','true');$('#ranks').append(li)}
+   if(!rows.length)notices(known?['No scores yet','Be the first']:failed?['Sign is offline','Try again later']:['Loading'])
+   rails()
    $('#signTotal').replaceChildren(node('span',known?total+' games bowled in all modes, '+bowlers+(bowlers===1?' bowler in ':' bowlers in ')+modes[active].name:'','spoken'),letters('Games bowled'),letters(known?total.toLocaleString('en'):'-'))
    $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.':'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. ✓ means the name belongs to that bowler’s card. Everyone else is a guest. Make a card under Friends to claim yours.'
+ }
+ // A real board has empty rails waiting for more names.
+ function rails(){
+   for(let i=$('#ranks').children.length;i<8;i++){const li=node('li','');li.setAttribute('aria-hidden','true');$('#ranks').append(li)}
  }
  function render(){
    modal.classList.toggle('ranked',board)
    $('#neonSign').textContent=board?'High Scores':'My Stats'
-   $('#flip').textContent=board?'My stats':'Leaderboard'
+   $('#flip').textContent=board?'My stats':'Season & leaderboard'
    Array.from($('#statModes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
    if(board){renderBoard();return}
+   $('#statModes').hidden=false
    const p=profiles[selector.selectedIndex],s=p.stats[active],daily=goal()
    modal.dataset.day=daily.day
    const amount=p.day===daily.day?Math.min(p.progress,daily.target):0
@@ -411,11 +490,16 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    render();modal.scrollTop=0;$('#flip').focus({preventScroll:true})
  }
  $('#flip').onclick=()=>turn(!board)
- $('#scopes').replaceChildren(...['Everyone','This device'].map((label,i)=>{
+ const scopes=[['season','Season'],['all','All time'],['here','This device']]
+ $('#scopes').replaceChildren(...scopes.map(([value,label])=>{
    const b=node('button',label)
-   b.onclick=()=>{local=!!i;render()}
+   b.onclick=()=>{scope=value;wanted=undefined;load();render()}
    return b
  }))
+ const browse=by=>{if(!race)return;wanted=race.season+by;if(wanted===race.current)wanted=undefined;load();render()}
+ $('#seasonBack').onclick=()=>browse(-1)
+ $('#seasonOn').onclick=()=>browse(1)
+ $('#seasonPlay').onclick=()=>{modal.close();start(0,profiles[selector.selectedIndex].name)}
  $('#shareScores').onchange=async e=>{await share(e.target.checked);if(board)load()}
  selector.onchange=render
  $('#careerClose').onclick=()=>modal.close()

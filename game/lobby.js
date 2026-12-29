@@ -6,18 +6,21 @@ import {dressBall} from './glass.js'
 import * as T from 'three'
 import {figure} from './figure.js'
 import {act,soften} from './moves.js'
-import {locals} from './looks.js'
+import {locals,cast} from './looks.js'
 import {skins} from './skins.js'
 import {clawMachine} from './claw.js'
 import {shoeShelf,mirror} from './shop.js'
-import {leaders,career} from './progress.js'
+import {leaders,career,champions} from './progress.js'
+import {calendar,winner,photo} from './fame.js'
+import {prizeOf,months} from './costumes.js'
+import {seasonAt} from './season.js'
 import {texture} from './paint.js'
 import {wings,cafe} from './wings.js'
 import {hallWide as W,deep,rugEdge} from './plan.js'
 import {fuse,kit} from './kit.js'
 import {settees,settleZ,street,island,boards,planters,arcadeEdge,snackEdge,roomOf,stone,carpet,checks,shadow,pool,bay,fluorescent,shell,roof,floorLight,settee,banquette,grow,planter,entrance,fame,doorWide,doorHigh} from './lounge.js'
 
-export const clawAt=[-13.05,deep-.85],shopAt=[10.95,deep-1.75],ballsAt=[7.95,deep-.55],mirrorAt=[13.45,deep-.12]
+export const clawAt=[-13.05,deep-.85],shopAt=[10.95,deep-1.75],ballsAt=[7.95,deep-.55],mirrorAt=[13.45,deep-.12],prizeAt=[6.42,deep-.85]
 function neon(c,text,x,y,size,color,font='script'){
  c.font=size+'px '+font;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
  c.shadowColor=color;c.fillStyle='#fff';for(const blur of [46,24,10]){c.shadowBlur=blur;c.fillText(text,x,y)}
@@ -57,6 +60,20 @@ function corkboard(c,w,h){
  })
  for(const [x,y,turn] of [[450,80,.05],[630,64,-.04],[460,325,-.05],[635,318,.04]])pinned(x,y,140,185,turn,'#fffdf2',(pw,ph)=>{
    c.fillStyle='#1d6d77';c.fillRect(-pw/2,0,pw,40);c.fillStyle='#8fd3d0';c.beginPath();c.arc(0,95,40,0,7);c.fill();c.fillStyle='#2b1a1c';c.fillRect(-42,150,84,14)
+ })
+}
+// Twelve frames in a row, one for each month's best bowler. `shots` are their pictures.
+const cellWide=200,cellHigh=372
+function gallery(c,w,h,best,shots=[]){
+ c.clearRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle'
+ months.forEach((month,i)=>{
+   const x=i*cellWide+10,win=best[i],g=c.createLinearGradient(x,0,x+180,250)
+   for(const [at,color] of [[0,'#ffe9a8'],[.3,'#b57a1c'],[.52,'#f6cf72'],[.78,'#8b5a12'],[1,'#ffe39a']])g.addColorStop(at,color)
+   c.fillStyle=g;c.fillRect(x,6,180,256);c.fillStyle='#fff6df';c.fillRect(x+13,19,154,230)
+   const mat=c.createRadialGradient(x+90,110,10,x+90,120,150);mat.addColorStop(0,win?'#8a63d8':'#3a2733');mat.addColorStop(1,win?'#2c1b57':'#1f1219')
+   c.fillStyle=mat;c.fillRect(x+19,25,142,218);if(shots[i])c.drawImage(shots[i],x+19,25,142,218)
+   c.fillStyle='#e2b04c';c.fillRect(x+12,274,156,36);c.fillStyle='#2a1605';c.font='600 26px sign';c.fillText(month.toUpperCase(),x+90,293,146)
+   if(win){c.fillStyle='#fff3dc';c.font='600 32px sign';c.fillText(win.top[0].name,x+90,338,176)}
  })
 }
 const cube=new T.BoxGeometry(),round=new T.SphereGeometry(1,24,16)
@@ -102,6 +119,18 @@ export function lobby({pinGeo,mats,skin,reflect}){
  const signs=['scores','stats'].map(name=>{const [x,w]=boards[name],map=texture(900,1000,()=>{});flat(map,x,2.44,deep-.17,w,w/.9,pi,true);return map})
  const repaint=(i,what)=>{const map=signs[i];board(map.image.getContext('2d'),900,1000,what);map.needsUpdate=true}
  flat(texture(780,600,corkboard),boards.friends[0],2.2,deep-.17,boards.friends[1],boards.friends[1]/1.3,pi);glow(tube('Friends','#1fe88a',140,600,200),boards.friends[0],3.55,deep-.18,1.7,.57)
+ // Above them hang the bowlers of the month.
+ const wall=texture(12*cellWide,cellHigh,(c,w,h)=>gallery(c,w,h,[])),wide=7.68;flat(wall,boards.stats[0]-.18,5.18,deep-.15,wide,wide*cellHigh/(12*cellWide),pi,true);glow(tube('Bowler of the Month','#ffb52e',120,1400,200),boards.stats[0]-.18,6.03,deep-.14,3.6,.515)
+ let framed=''
+ async function frame(){
+   const best=calendar(await champions()),key=JSON.stringify(best);if(key===framed)return
+   framed=key;const shots=[]
+   for(const [i,b] of best.entries())if(b){
+     await new Promise(done=>setTimeout(done,30))
+     const url=photo(winner(b),142,218);if(url){shots[i]=new Image();shots[i].src=url;await shots[i].decode()}
+   }
+   await document.fonts.ready;gallery(wall.image.getContext('2d'),wall.image.width,wall.image.height,best,shots);wall.needsUpdate=true
+ }
  // The claw machine stands at the front of the arcade.
  const claw=clawMachine(texture(640,176,(c,w,h)=>{c.fillStyle='#2b0a3a';c.fillRect(0,0,w,h);neon(c,'Lucky Claw',w/2,h/2,120,'#25e6ff')}))
  claw.group.position.set(clawAt[0],0,clawAt[1]);claw.group.rotation.y=pi;west.add(claw.group)
@@ -125,8 +154,14 @@ export function lobby({pinGeo,mats,skin,reflect}){
    // Faces look into the room.
    m.scale.setScalar(.16);m.rotation.set(.3,i,0);if(s.plain)m.rotation.set(0,-pi/2+.25*Math.sin(i*5),0)
  })
+ // What this month's season is played for, on a plinth beside the counter.
+ const prize=prizeOf(Math.max(1,seasonAt(Date.now()))),[px,pz]=prizeAt
+ mesh(new T.CylinderGeometry(.46,.5,.26,40),darkOak,px,.13,pz);mesh(new T.CylinderGeometry(.475,.475,.03,40),paint(0xffc53d,{shininess:120}),px,.27,pz)
+ flat(texture(640,150,(c,w,h)=>{c.fillStyle='#1b0d26';c.fillRect(0,0,w,h);c.strokeStyle='#ffb52e';c.lineWidth=8;c.strokeRect(8,8,w-16,h-16);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffd36b';c.font='600 34px sign';c.fillText('COSTUME OF THE MONTH',w/2,42,w-50);c.fillStyle='#fff';c.font='64px script';c.fillText(prize.name,w/2,98,w-50)}),px,.52,pz-.56,.98,.23,pi)
+ for(const x of [-.38,.38])box(chrome,px+x,.26,pz-.54,.03,.5,.03)
  for(const g of [middle,east]){fuse(g,Object.values(mats));pack(g)}
  const rooms=wings(west,east,middle)
+ const model=figure({...cast[1].look,costume:prize.name},{detail:.6});model.group.position.set(px,.285,pz);model.group.rotation.y=pi;east.add(model.group)
  const regulars=[[locals[0],[sx+.5,deep-.95],pi,east],[locals[1],[cafe[0][0]-.95,cafe[0][1]-.55],.9,guests],[locals[2],[settees[1]-.7,settleZ-.53],pi,guests,true]].map(([who,[x,z],turn,parent,seated])=>{
    const f=figure(who.look,{detail:.5});f.group.position.set(x,seated?.42*f.hip:0,z);f.group.rotation.y=turn;parent.add(f.group);return {f,seated}
  })
@@ -157,8 +192,9 @@ export function lobby({pinGeo,mats,skin,reflect}){
    clear(eye,gap=1.55){for(const f of people){f.group.getWorldPosition(spot);f.group.visible=Math.hypot(spot.x-eye.x,spot.z-eye.z)>gap}},
    // The sides move out when the lanes widen.
    widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=1+shift/W},
-   animate(t,dt){regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt)},
+   animate(t,dt){act(model,'idle',t+9,{seed:8});soften(model,dt);regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt)},
    async hang(name){
+     frame()
      repaint(1,{title:'My Stats',color:'#1fc4ff',head:name,rows:career(name)})
      repaint(0,{title:'High Scores',color:'#ff2b98',head:'Classic',rows:[['Loading']]})
      const rows=await leaders()
