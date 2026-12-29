@@ -66,11 +66,23 @@ They work with touch, a keyboard or a controller. Each machine has a world top t
 
 ## Jukebox
 
-Walk up to the jukebox, press the music button on the title screen or in a game, or press **J** while you bowl. Pick one of twenty songs of about three minutes, seven of them reggae and its relatives. The slider sets the volume of the songs alone, and the device remembers it. The music carries on while you walk around and bowl, and goes to the next song by itself. The song goes down while the PA speaks, and the speaker button mutes it.
+Walk up to the jukebox, press the music button on the title screen or in a game, or press **J** while you bowl. Pick one of forty songs of about three minutes on five shelves: dance floor, reggae, carnival, rock and late night. The tabs jump to a shelf. The slider sets the volume of the music alone, and the button next to it opens the [sound panel](#sound) for everything else. The music carries on while you walk around and bowl, and goes to the next song by itself. The song goes down while the PA speaks.
 
 The songs are separate files in `songs/`, which the page loads when they are picked. A copy of `index.html` on its own plays everything except the jukebox. `game/songs.js` has the list and the player, and `game/jukebox.js` the picker.
 
-The music is original. `songs.py`, `reggae.py` and `more.py` in `tools/jukebox/` hold the notes, `book.py` lists them, `band.py` has the instruments and the mix, and `python3 tools/jukebox/play.py` records the songs with FluidSynth and the MuseScore General soundfont, whose licence is in `songs/SOUNDFONT.txt`. After a change to a song, run `python3 tools/jukebox/steps.py` to write the dance steps in `game/steps.js` again.
+The music is original. `songs.py`, `reggae.py`, `more.py`, `island.py` and `encore.py` in `tools/jukebox/` hold the notes, `book.py` lists them, `band.py` has the instruments and the mix, and `python3 tools/jukebox/play.py` records the songs with FluidSynth and the MuseScore General soundfont, whose licence is in `songs/SOUNDFONT.txt`. After a change to a song, run `python3 tools/jukebox/steps.py` to write the dance steps in `game/steps.js` again.
+
+## Sound
+
+The speaker button on the title screen, in a game, in the lobby and in the jukebox opens a panel with a volume from 0 to 10 for each part of the alley:
+
+- **Jukebox**: the songs and the title music.
+- **PA announcer**: the announcements, the names and the calls for strikes and spares.
+- **Your ball and pins**: everything on your own lane.
+- **Ambient**: the crowd and the other lanes.
+- **Chimes and arcade**: fanfares, buttons, the arcade and the claw machine.
+
+At 5 a part is as loud as the game was mixed. Moving a slider plays a bit of that part. The switch at the top turns all sound off, and so does **M** from anywhere. The device remembers the volumes. `game/mixer.js` is the panel, and `game/effects.js` sends every sound out through the volume of its part, so a new sound only has to name its part.
 
 ## Unlocks
 
@@ -177,7 +189,7 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 - The pin setters really work. After a roll the table picks up the standing pins, the rake clears the rest and the table sets them back down. For a new frame the rake sweeps everything and a fresh rack comes down. Ten lamps over each lane show which pins are standing, and the ball rolls home beside the lane and comes up in the hood of the ball return.
 - Twenty ball skins, four of them clear resin, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
 - The house button quits to the main menu, after asking. A game on one device can be resumed from there. In a shared game it takes your players out and the others carry on.
-- The speaker button mutes all sound effects, including nearby lanes and the name calls. Audio starts after the first interaction.
+- The speaker button opens the [sound panel](#sound), and **M** turns all sound off and on. Audio starts after the first interaction.
 
 ## How the alley is drawn
 

@@ -132,7 +132,7 @@ export const dancing={name:'Dance!',about:'Step to the jukebox songs',color:['#f
  how:['Hit each arrow when it','reaches the line on top'],
  poster(c,t){for(let i=0;i<4;i++){arrow(c,i,lane(i),70,14,null,'#ffffff80');for(let k=0;k<3;k++)arrow(c,i,lane(i),235-((t*70+k*66+i*37)%170),14,hue[i])}},
  make({io,sound,over,best}){
-   let stage='pick',list=[],score=0,run=0,most=0,word='',wordAt=0,t=0,own=0,silent=false,hits=[0,0,0],lit=[0,0,0,0],end=0,grace=0
+   let stage='pick',list=[],score=0,run=0,most=0,word='',wordAt=0,t=0,own=0,silent=false,hits=[0,0,0],lit=[0,0,0,0],end=0,grace=0,held=0
    const fly=sparks(),worth=[300,200,100],names=['Perfect','Great','Good']
    const now=()=>silent?own:seconds()
    function start(){list=chart(songs[chosen].file,hard);end=list.at(-1).t+2;stage='wait';own=-2;grace=0;silent=false;play(chosen)}
@@ -141,7 +141,8 @@ export const dancing={name:'Dance!',about:'Step to the jukebox songs',color:['#f
      step(dt){
        t+=dt;fly.step(dt,0);lit=lit.map(v=>Math.max(0,v-dt*5));wordAt-=dt
        if(stage==='pick'){
-         if(io.hit.has('left')){chosen=(chosen+songs.length-1)%songs.length;sound.beep(600,.05)}if(io.hit.has('right')){chosen=(chosen+1)%songs.length;sound.beep(700,.05)}
+         // Hold a button to run through the songs.
+         for(const [name,by,note] of [['left',-1,600],['right',1,700]]){if(io.hit.has(name))held=-.4;else if(!io.down.has(name)||(held+=dt)<.09)continue;else held=0;chosen=(chosen+by+songs.length)%songs.length;sound.beep(note,.05)}
          if(io.hit.has('up')){hard=!hard;sound.beep(hard?900:500,.07)}if(io.hit.has('down')||io.hit.has('a')||io.hit.has('tap'))start();return
        }
        // Without the record, the machine plays the steps itself.
@@ -161,7 +162,7 @@ export const dancing={name:'Dance!',about:'Step to the jukebox songs',color:['#f
        if(stage==='pick'){
          print(c,'Pick a song',DW/2,18,'#fff',{size:2,align:1})
          for(let k=-2;k<=2;k++){const i=(chosen+k+songs.length*2)%songs.length,y=128+k*24;if(!k){box(c,'#ff4fa0',10,y-7,DW-20,21);print(c,songs[i].title,DW/2,y,'#fff',{align:1})}else print(c,songs[i].title,DW/2,y,Math.abs(k)>1?'#7d6db0':'#b9b0de',{align:1})}
-         print(c,songs[chosen].style,DW/2,46,'#6ff3ff',{align:1})
+         print(c,songs[chosen].shelf===songs[chosen].style?songs[chosen].style:songs[chosen].shelf+' · '+songs[chosen].style,DW/2,46,'#6ff3ff',{align:1})
          for(const [i,text,color] of [[0,'Song','#ff4fa0'],[3,'Song','#6dff8b'],[2,hard?'Hard':'Easy','#ffe04a'],[1,'Dance!','#4be8ff']]){const x=[34,86,138,190][[0,1,2,3][order.indexOf(order[i])]];arrow(c,i,x,226,12,color);print(c,text,x,244,'#fff',{align:1})}
          print(c,'High score '+best,DW/2,268,'#ffcf3f',{align:1});return
        }
