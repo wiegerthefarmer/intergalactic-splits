@@ -4,7 +4,7 @@ import {kit,finishes,glowing} from './kit.js'
 import {pinCenter} from './physics.js'
 import {laneSpacing,sides,near,lanes,maskZ,maskLow,maskTop,returnLines} from './plan.js'
 
-const smooth=t=>T.MathUtils.smoothstep(t,0,1)
+const smooth=t=>T.MathUtils.smoothstep(t,0,1),mix=T.MathUtils.lerp
 const steel=0xb8c0d2,dim=0x4b5167,rubber=0x17161f
 // The ball return, around the middle of its hood. The ball comes out toward +z
 // and waits .63 above the floor, where bowlers.js and errand.js reach for it.
@@ -94,7 +94,10 @@ export function machines(scene,{pinGeo,pinMat,spread}){
  const armGeo=new T.CylinderGeometry(.03,.03,1,8),arms=[-1,1].map(()=>{const m=new T.Mesh(armGeo,new T.MeshPhongMaterial({color:steel,shininess:90}));scene.add(m);return m})
  const wheel=new T.Mesh(new T.CylinderGeometry(.13,.13,.2,18),new T.MeshPhongMaterial({color:0x23222d,shininess:60,flatShading:true}));wheel.rotation.z=Math.PI/2
  // Pins going round in the lit window above each lane.
- const round=9,store=new T.InstancedMesh(pinGeo,pinMat,(2*near+1)*round);store.frustumCulled=false;store.layers.set(1);scene.add(store)
+ const round=10,store=new T.InstancedMesh(pinGeo,pinMat,(2*near+1)*round);store.frustumCulled=false;store.layers.set(1);scene.add(store)
+ // They hang by the neck from a ring, clear of the table below.
+ const ring=new T.InstancedMesh(new T.TorusGeometry(1,.022,6,36),new T.MeshPhongMaterial({color:steel,shininess:90}),2*near+1);ring.frustumCulled=false;ring.layers.set(1);scene.add(ring)
+ const hang=maskLow+.84+pinCenter*.94
  // Lamps that show which pins are standing.
  const bulbs=new T.InstancedMesh(new T.CircleGeometry(.047,14),glowing(new T.MeshBasicMaterial()),lanes.length*10),bulbColor=new T.Color(),lit=new T.Color(),off=new T.Color(0x2a2338)
  bulbs.frustumCulled=false;scene.add(bulbs)
@@ -112,6 +115,8 @@ export function machines(scene,{pinGeo,pinMat,spread}){
  function place(){
    for(const lane of lanes)spots.forEach(([x,y],i)=>{obj.position.set(laneX(lane)+.86+x,maskLow+.09+y,maskZ+.092);obj.rotation.set(0,0,0);obj.scale.set(1,1,1);obj.updateMatrix();bulbs.setMatrixAt((lane+sides)*10+i,obj.matrix)})
    bulbs.instanceMatrix.needsUpdate=true
+   for(let lane=-near;lane<=near;lane++){obj.position.set(laneX(lane),hang+.17,-20.6);obj.rotation.set(Math.PI/2,0,0);obj.scale.set(.86,.52,1);obj.updateMatrix();ring.setMatrixAt(lane+near,obj.matrix)}
+   ring.instanceMatrix.needsUpdate=true
    returnLines.forEach((line,i)=>{obj.position.set(line*laneSpacing+Math.sign(line)*shift,0,3.05);obj.rotation.set(0,0,0);obj.scale.set(1,1,1);obj.updateMatrix();returns.set(i+1,obj.matrix)})
    obj.position.set(laneSpacing/2,0,3.05);obj.updateMatrix();returns.set(0,obj.matrix);returns.ready()
  }
@@ -128,7 +133,7 @@ export function machines(scene,{pinGeo,pinMat,spread}){
      for(let i=0;i<2*sides;i++){rakes.hide(i);tables.hide(i)}
    },
    widen(to){if(to===shift)return;shift=to;place()},
-   show(on,cutaway=false){for(const m of [returns,rakes,tables])m.show(on);bulbs.visible=store.visible=on&&!cutaway},
+   show(on,cutaway=false){for(const m of [returns,rakes,tables])m.show(on);bulbs.visible=store.visible=ring.visible=on&&!cutaway},
    // `phase` runs from 0 to 1 while the machine works, and is negative at rest.
    // Returns where the table and the rake are, so the pins can follow them.
    work({phase,fresh,deep,crowd,spots,hidden}){
@@ -153,15 +158,22 @@ export function machines(scene,{pinGeo,pinMat,spread}){
      cups.show(mine.visible)
      return {lift:lift*high,rake:rake.position.z,table:table.position.y}
    },
-   // The magazines turn slowly. The middle one empties into the table.
-   turn(t,loading){
+   // The magazines turn slowly. For a new rack the pins of the middle one go down
+   // into the cups as `load` runs from 0 to 1. From there on they are the rack that
+   // the table holds, and the ring fills up again one pin at a time.
+   turn(t,now,load=-1,spots){
      if(!store.visible)return
-     if(loading)emptied=t
-     const back=smooth((t-emptied-.7)/1.1);let i=0
+     if(load>=0)emptied=now
+     let i=0
      for(let lane=-near;lane<=near;lane++)for(let n=0;n<round;n++){
        const a=n/round*Math.PI*2+t*.35*(lane%2?1:-1)+lane
-       const fall=lane===0?1-back:0
-       obj.position.set(laneX(lane)+Math.sin(a)*.86,maskLow+.62+pinCenter*.94-fall*1.2,-20.6+Math.cos(a)*.52);obj.rotation.set(0,a,0);obj.scale.setScalar(.94);obj.updateMatrix();store.setMatrixAt(i++,obj.matrix)
+       let size=.94
+       obj.position.set(laneX(lane)+Math.sin(a)*.86,hang,-20.6+Math.cos(a)*.52);obj.rotation.set(0,a,0)
+       if(lane===0&&load>=0){
+         const k=smooth(load),s=spots[n];size=load<1?.94+.06*k:0
+         obj.position.set(mix(obj.position.x,s.x,k),mix(hang,pinCenter+1.02,k*k),mix(obj.position.z,-6-s.z,k))
+       }else if(lane===0)size*=smooth((now-emptied-.6-n*.13)/.3)
+       obj.scale.setScalar(size);obj.updateMatrix();store.setMatrixAt(i++,obj.matrix)
      }
      store.instanceMatrix.needsUpdate=true
    }

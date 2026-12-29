@@ -8,6 +8,7 @@ function step(menu,dx,dy){
  const all=[...menu.querySelectorAll('button,input,select')].filter(usable),now=document.activeElement
  if(!all.includes(now)){(all.find(e=>e.classList.contains('primary'))??all[0])?.focus();return}
  if(now.tagName==='SELECT'&&dx){now.selectedIndex=Math.max(0,Math.min(now.options.length-1,now.selectedIndex+dx));now.dispatchEvent(new Event('change'));return}
+ if(now.type==='range'&&dx){dx>0?now.stepUp():now.stepDown();now.dispatchEvent(new Event('input',{bubbles:true}));return}
  const mid=e=>{const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]},[x,y]=mid(now)
  let best,least=1e9
  for(const e of all)if(e!==now){
