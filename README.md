@@ -155,7 +155,7 @@ On the device, `game/card.js` holds the card and talks to the server, `game/frie
 
 ## Choosing a ball
 
-Each player picks a ball skin on the start screen and keeps it for the game. Skins only change the look. Every ball weighs the same. The ball return holds only the players' balls.
+Each player picks a ball skin on the start screen and keeps it for the game. The picker, which the ball rack in the alley also opens, shows the ball large on a stand, drilled and polished. Drag it, or use the arrow keys or a controller's right stick, to turn it. A ball with a price can be looked at before buying it. The stand is in `game/showpiece.js`. Skins only change the look. Every ball weighs the same. The ball return holds only the players' balls.
 
 ## Choosing a bowler
 

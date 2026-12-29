@@ -18,7 +18,7 @@ import {playerSetup,lastLineup,savedBowler,remember,keepBowler} from './setup.js
 import {hall,inHall} from './hall.js'
 import {openJukebox} from './jukebox.js'
 import {playing as atMachine,stepBack} from './arcade.js'
-import {openLocker} from './locker.js'
+import {openLocker,openBalls} from './locker.js'
 import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
 import {themes,underBlacklight,alleyName,findAlley} from './themes.js'
 import {modes,scores,perfect} from './modes.js'
@@ -1137,6 +1137,7 @@ $('#stroll').onclick=()=>{
  const setUp=(index,name)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;showChoices()}
  hall({player,theme:lit(),sfx,keep:keepBowler,
    shop:(p,done)=>openLocker(p,{title:'Pro Shop',name:p.name||'Player 1',done,sfx}),
+   balls:(p,done)=>openBalls(p,{title:'Pick a ball',name:p.name||'Player 1',done,sfx}),
    sign:(scores,done)=>openProgress([player.name||'Player 1'],modes[0],setUp,scores,done),
    friends:()=>friendsBoard(),bowl:()=>leaveIntro(false),done:showCrew})
 }
@@ -1722,7 +1723,7 @@ controller({
    else document.dispatchEvent(new Event('skip'))
  },
  arcade:atMachine,
- strolling:()=>$('#hall').open&&inHall().walking()&&inHall(),
+ strolling:()=>$('#hall').open&&inHall(),
  look:lookButton,pause:()=>$('#players').click(),
  looking:()=>look.active&&(!busy||roaming()),
  turn(x,y){look.yaw+=x;look.pitch=Math.max(-1.35,Math.min(.83,look.pitch+y))},
