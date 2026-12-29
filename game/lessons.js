@@ -49,7 +49,7 @@ export const lessons=[
   does:['Turn on Bumpers, aim at the rail, then swipe up.','Press B, move sideways, press Enter, aim at the rail with ← or →, then press Space.','Press X, move over, press A, aim at the rail with the left stick, then flick the right stick.'],keys:['Space']}
 ]
 // Pin numbers count from the head pin, left to right in each row.
-const spots=[...freshRack()].sort((a,b)=>a.z-b.z||a.x-b.x)
+export const spots=[...freshRack()].sort((a,b)=>a.z-b.z||a.x-b.x)
 export function swipePoints({swipe=straight},hand=1){
  return Array.from({length:61},(_,i)=>({x:swipe(i/60)*swipeTall*hand,y:swipeTall*i/60}))
 }
@@ -88,4 +88,4 @@ export function* film(lesson,hand=1,frames=[]){
  }
  return {frames,down:pins.filter(p=>p.down).length,of:pins.length}
 }
-const mirrorPin=[1,3,2,6,5,4,10,9,8,7]
+export const mirrorPin=[1,3,2,6,5,4,10,9,8,7]
