@@ -1,7 +1,8 @@
 // The lobby: walk around the alley, read the signs on the wall, change clothes
 // and balls in the pro shop, and play the claw machine.
 import * as T from 'three'
-import {figure,forearm,wristAt,seeThrough} from './figure.js'
+import {figure,seeThrough} from './figure.js'
+import {snacks,snack,raise} from './snacks.js'
 import {act,walk,soften,cycleOf} from './moves.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
@@ -10,7 +11,7 @@ import {prizes} from './claw.js'
 import {pinShape} from './alley.js'
 import {lobby,clawAt,shopAt,ballsAt,mirrorAt} from './lobby.js'
 import {settees,settleZ,island,boards,planters} from './lounge.js'
-import {wingSolids,playable,counter,jukebox,snacks,snack} from './wings.js'
+import {wingSolids,playable,counter,jukebox} from './wings.js'
 import {texture} from './paint.js'
 import {building,toneOf} from './building.js'
 import {machines} from './machines.js'
@@ -18,7 +19,7 @@ import {spreadOf} from './kit.js'
 import {bloom} from './glow.js'
 import {flooring,backdrop,laneSigns} from './surfaces.js'
 import {blackLight} from './sculpt.js'
-import {heldBall} from './moves.js'
+import {heldFood} from './moves.js'
 import {laneSpacing,hallWide,returnLines,sides,near as nearLanes,deep,offset} from './plan.js'
 import {openJukebox} from './jukebox.js'
 import {openArcade,openMachine} from './arcade.js'
@@ -97,7 +98,7 @@ function makeHall(){
  function dress(){
    if(me){scene.remove(me.group);me.dispose()}
    me=figure(player.look,{name:player.name,hand:player.hand});me.group.traverse(o=>o.layers.set(own));scene.add(me.group)
-   if(treat){lower();sip=raise(treat);scene.add(sip)}
+   if(treat)lift()
  }
  const hang=()=>letter(known())
  const blocked=(a,b)=>Math.abs(a)>hallWide-.45||b>deep-.45||b<-6||Math.hypot(a-island[0],b-island[1])<island[2]+.28||solids.some(([sx,sz,w,d])=>Math.abs(a-sx)<w+.28&&Math.abs(b-sz)<d+.28)
@@ -146,25 +147,18 @@ function makeHall(){
  // One of everything on the menu, in turn. It stays in hand until the next one.
  // `sip` is the same snack in the hand that the bowler's own eyes see. The mirror leaves it out.
  let treat=null,sip=null,menu=0
- // Flat food is tipped up to be seen.
- const tips=[[0,0,0],[0,0,0],[0,0,0],[.5,-.5,0],[1,0,.3],[.6,-.6,0]]
- function raise(food){
-   const all=new T.Group(),arm=new T.Group(),{hand,sleeve,axis,hold}=forearm(player.look,skin),cup=food.clone()
-   hold('cup',1);hand.rotation.set(0,.85,0);cup.scale.setScalar(1.4);cup.position.set(.05,-.02,.05);cup.rotation.set(...tips[food.kind])
-   sleeve.position.copy(wristAt).applyQuaternion(hand.quaternion)
-   sleeve.quaternion.setFromUnitVectors(axis,new T.Vector3(.3,-.6,.6).sub(sleeve.position).normalize())
-   arm.scale.x=player.hand<0?-1:1;arm.add(hand,sleeve,cup);all.add(arm);all.traverse(o=>o.layers.set(1))
-   return all
+ function lift(){
+   if(sip){scene.remove(sip);sip.dispose()}
+   sip=raise(treat,treat.kind,player,skin);sip.traverse(o=>o.layers.set(1));scene.add(sip)
  }
  function putAway(){
    if(!treat)return
-   scene.remove(treat);lower();treat=sip=null
+   scene.remove(treat,sip);sip.dispose();treat=sip=null
  }
- function lower(){scene.remove(sip);for(const m of sip.children[0].children.slice(0,2))m.geometry.dispose()}
  function order(){
    putAway()
    const i=menu++%snacks.length
-   treat=snack(i,shiny);treat.kind=i;treat.traverse(o=>o.layers.set(own));sip=raise(treat);scene.add(treat,sip);serve(performance.now()/1000);say(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
+   treat=snack(i,shiny);treat.kind=i;treat.traverse(o=>o.layers.set(own));scene.add(treat);lift();serve(performance.now()/1000);say(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
  }
  function choose(on){
    $('#ballRack').hidden=!on;if(on)stock();if(on)$('#ballRack .picked')?.focus()
@@ -285,8 +279,8 @@ function makeHall(){
    if(sip){
      sip.visible=first&&k>.9&&view<.1
      // Small and close, so that it does not reach into the walls.
-     const small=.5,sway=calm.matches?0:.014*pace*Math.sin(stride*2*Math.PI),side=clamp(.3*cam.aspect,.16,.66)*(player.hand<0?-1:1)+sway
-     cam.updateMatrixWorld();cam.localToWorld(sip.position.set(side,narrow?-.2:-.33,narrow?-1.05:-.95).multiplyScalar(small));sip.quaternion.copy(cam.quaternion);sip.scale.setScalar(small)
+     const small=.5,sway=calm.matches?0:.014*pace*Math.sin(stride*2*Math.PI),side=clamp(.36*cam.aspect,.17,.8)*(player.hand<0?-1:1)+sway
+     cam.updateMatrixWorld();cam.localToWorld(sip.position.set(side,narrow?-.2:-.25,narrow?-1.05:-.95).multiplyScalar(small));sip.quaternion.copy(cam.quaternion);sip.scale.setScalar(small)
    }
  }
  function frame(now){
@@ -309,9 +303,10 @@ function makeHall(){
  function tick(dt,t){
    if(waitingOpen()||$('#jukebox').open)keys.clear();else move(dt)
    if(elapsed>quiet){quiet=Infinity;say('')}
-   if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,ball:!!treat});else act(me,'idle',t,{hand:player.hand,ball:!!treat})
+   const food=treat?.kind??-1
+   if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,food});else act(me,'idle',t,{hand:player.hand,food})
    soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading
-   if(treat){me.group.updateWorldMatrix(true,true);heldBall(me,player.hand,false,treat.position);treat.position.y+=.06;treat.rotation.y=heading}
+   if(treat){me.group.updateWorldMatrix(true,true);heldFood(me,player.hand,food,treat)}
    shade.position.set(x,.03,z);shade.visible=view<.5
    animate(t,dt)
    elapsed+=dt
