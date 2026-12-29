@@ -5,7 +5,7 @@
 // things away, and stars once there is little left to win. What a bowler has earned
 // is worked out from their record. Only what they bought and what they spent has to
 // be saved.
-import {itemOf,ownOf} from './looks.js'
+import {itemOf,ownOf,shows} from './looks.js'
 import {skins} from './skins.js'
 import {isPrize,monthFor} from './costumes.js'
 
@@ -56,6 +56,17 @@ export const tagged=id=>{if(isPrize(id))return 'a prize for the top three of the
 // The words on the button that buys it.
 export const offer=(p,id)=>{const {price}=priceOf(id),short=price-balance(p);return short>0?'Need '+short+' more ★':'Buy for ★ '+price}
 export const affordable=(p,id)=>priceOf(id).price<=balance(p)
+// Something in the shop to look forward to: the best they can afford, or else the
+// cheapest thing. Which one of several is a matter of luck, and stays put for a game.
+export function pickOffer(record,look,seed){
+ const own=ownOf(look)
+ const luck=id=>[...seed+id].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261)
+ const all=missing(record).map(([id])=>({id,price:priceOf(id).price,key:id.split(':')[0]}))
+   .filter(({id,key})=>key!=='color'&&!own.has(id)&&(key==='skin'||shows(key,look)))
+ if(!all.length)return
+ const can=all.filter(o=>affordable(record,o.id)),dear=Math.max(...can.map(o=>o.price)),least=Math.min(...all.map(o=>o.price))
+ return (can.length?can.filter(o=>o.price>=dear-1):all.filter(o=>o.price===least)).sort((a,b)=>luck(a.id)-luck(b.id))[0].id
+}
 export function title(id){
  const [part,name]=id.split(':')
  return part==='costume'?name+' costume':part==='color'?name+' dye':part==='skin'?name.replace(' Ball','')+' ball':part==='shoes'?name+' shoes':part==='move'?name+' move':part==='pattern'?name+' pattern':part==='glasses'?({Visor:'Visor',Stars:'Star glasses'}[name]??name):part==='hat'&&name!=='Beanie'&&name!=='Headband'&&name!=='Headphones'&&name!=='Crown'?name+' hat':name
@@ -71,4 +82,4 @@ export const pantsFor=ids=>ids.map(id=>suits[id]).filter(Boolean)
 const before=list('top:Hoodie, skin:Gold, hat:Beanie, move:Robot, pattern:Panels, shoes:Turquoise, skin:Candy, top:Varsity, glasses:Visor, hat:Headband, skin:Melon, pattern:Plaid, move:Spin, shoes:Sunshine, top:Sweater, skin:8 Ball, hat:Headphones, pattern:Aloha, bottom:Overalls, shoes:Hot pink, skin:Smiley, glasses:Eyepatch, move:Flex, hat:Cowboy, pattern:Checks, top:Tracksuit, skin:Tiger, shoes:Lime, pattern:Stars, top:Tank top, hat:Propeller, skin:Disco, glasses:Stars, shoes:Violet, pattern:Leopard, top:Tuxedo, move:Air guitar, skin:Eyeball, pattern:Flames, shoes:Silver, hat:Crown, top:Space suit')
 export const openedBefore=p=>before.filter((id,i)=>starsOf(p)>=Math.ceil(60*((i+1)/before.length)**1.3)&&!has(p,id))
 // The same explanation wherever stars come up.
-export const starRules='Finishing a game earns 1 star, plus 1 for each strike in it. An achievement earns 2. Some things go on sale every day, and the claw machine in the lobby gives them away.'
+export const starRules='Finishing a game earns 1 star, plus 1 for each strike in it. An achievement earns 2, and so does a goal of the Alley Tour. Some things go on sale every day, and the claw machine in the lobby gives them away.'

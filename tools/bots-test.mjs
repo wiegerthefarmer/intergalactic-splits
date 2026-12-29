@@ -1,6 +1,7 @@
 // Checks the bots, the coach's green line and the name filter: node tools/bots-test.mjs
 import assert from 'node:assert/strict'
-import {levels,plan,bowlQuietly,seatBots,dealBot,styleOf} from '../game/bots.js'
+import {levels,plan,seatBots,dealBot,styleOf} from '../game/bots.js'
+import {bowlQuietly} from '../game/unseen.js'
 import {cast} from '../game/looks.js'
 import {freshRack} from '../game/physics.js'
 import {modes,scores} from '../game/modes.js'

@@ -21,16 +21,16 @@ function studio(preserve){
  return {renderer,scene,cam:new T.PerspectiveCamera(26,1,.1,40)}
 }
 
-// Pictures. `view` is head, chest, legs, feet or body, and `move` strikes a pose.
+// Pictures. `view` is head, chest, legs, feet or body, and `move` strikes a pose, `at` seconds in.
 let booth
 const album=new Map()
-export function portrait(look,{view='head',move,width=112,height=112,turn=move?0:-.32}={}){
- const key=JSON.stringify([look,view,move,width,height,turn])
+export function portrait(look,{view='head',move,at=posing[move],width=112,height=112,turn=move?0:-.32}={}){
+ const key=JSON.stringify([look,view,move,at,width,height,turn])
  if(album.has(key))return album.get(key)
  booth??=studio(true)
  const {renderer,scene,cam}=booth,small=view==='body'&&height<230,f=figure(look,{detail:small?.69:.7})
  scene.add(f.group);f.group.rotation.y=turn
- act(f,move??'idle',move?posing[move]:1.2,{part:0});soften(f,0)
+ act(f,move??'idle',move?at:1.2,{part:0});soften(f,0)
  renderer.setSize(width,height,false)
  cam.aspect=width/height
  if(view==='head'){

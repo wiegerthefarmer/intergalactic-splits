@@ -229,6 +229,20 @@ const others={
    for(const side of ['R','L'])arm(f,side,.95,mix(-.12,.4,c),1.15,-.3)
    f.bone.head.rotation.set(-.08+.06*c,.15*sin(t+seed),.08*sin(b*PI));shout(f,.6)
  },
+ // One slow clap after another, with a nod that means the opposite.
+ Applaud(f,t){
+   const p=(t%.75)/.75,open=p<.4?ease(p/.4):1-ease((p-.4)/.16),shut=1-open
+   squat(f,.05,.09);for(const side of sides)arm(f,side,1,mix(-.13,.62,open),1.1,-.3)
+   f.bone.chest.rotation.set(-.05,.05*sin(t*1.3),0);f.bone.head.rotation.set(.02+.13*shut,.1*sin(t*.9),.12)
+ },
+ // Wind up and throw something at whoever is on the lane.
+ Toss(f,t){
+   const up=ease(t/.35),go=ease((t-.45)/.14),done=ease((t-1.5)/.5),rest=1-.8*done
+   squat(f,.07+.1*go*(1-done),.15)
+   arm(f,'R',mix(2.75*up,1.2,go)*rest,mix(.3,.08,go),mix(1.75*up,.12,go)*(1-done)+.12);curl(f,'R',mix(1.2,.1,go))
+   arm(f,'L',mix(.95*up,.1,go),.3,.5)
+   f.bone.chest.rotation.set(mix(-.16*up,.24,go)*(1-done),mix(-.35*up,.3,go)*(1-done),0);f.bone.head.rotation.set(-.04,mix(.3*up,-.2,go)*(1-done),0);shout(f,.8*go*(1-done))
+ },
  Cheer(f,t,{seed=0}={}){
    const b=t*2+seed*.37,c=Math.abs(sin(b*PI))
    if(c<.12)squat(f,.18*(1-c/.12),.1);f.bone.hips.position.y+=.11*c;if(c>=.12)for(const side of sides)leg(f,side,.25*c,.1,.45*c)
@@ -251,7 +265,7 @@ export function reaction({n,up,full=up,gutter=false}){
 }
 export const feelingOf=how=>({Win:'joy',Good:'joy',Miss:'miss',Gutter:'miss'})[how]??''
 // How it shows on the face.
-const feelings={Cheer:'joy',Clap:'joy',Good:'joy',Gutter:'miss',Miss:'miss',Watch:'hope',Ready:'aim'}
+const feelings={Cheer:'joy',Clap:'joy',Toss:'joy',Good:'joy',Gutter:'miss',Miss:'miss',Watch:'hope',Ready:'aim'}
 export function act(f,move,t,options={}){
  // A dance can be asked for a moment after the frame it is first drawn in.
  t=Math.max(0,t)

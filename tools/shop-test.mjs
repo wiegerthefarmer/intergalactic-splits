@@ -5,8 +5,8 @@ globalThis.localStorage={getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,
 globalThis.location={origin:'',search:'',hash:''};globalThis.document={querySelector:()=>null};globalThis.ResizeObserver=class{observe(){}}
 Date.now=()=>Date.UTC(2030,0,5,12)
 const {parts,tabs,people,characters,locals,cleanLook,sameLook,itemOf,ownOf,originOf,fitted,randomLook}=await import('../game/looks.js')
-const {unlocked,wearable,countOpen,total,priceOf,worn,missing}=await import('../game/unlocks.js')
-const {progressOf,grant,buy,clearRecord,keepOpened,winPrize}=await import('../game/progress.js')
+const {unlocked,wearable,countOpen,total,priceOf,worn,missing,pickOffer,balance}=await import('../game/unlocks.js')
+const {progressOf,grant,buy,clearRecord,keepOpened,winPrize,record,nextGoal,goal,awards}=await import('../game/progress.js')
 const {costumes,idsOf,wear,dressed,prizeOf,monthFor}=await import('../game/costumes.js')
 const {skins}=await import('../game/skins.js')
 
@@ -63,4 +63,15 @@ for(const c of costumes){
  assert.equal(fitted(on,wearable(nobody,on)).costume,'None')
 }
 grant('Win',idsOf(costumes[0]));assert.ok(unlocked(progressOf('Win'))('costume:Frost Monarch'));assert.ok(!unlocked(progressOf('Win'))('costume:Heartbreaker'));assert.equal(countOpen(progressOf('Win')),0)
+
+// After a game: something to buy that they can pay for and do not have, and one goal.
+const {modes}=await import('../game/modes.js'),{shows}=await import('../game/looks.js')
+for(const {look} of ready)for(const [name,strikes] of [['Poor',0],['Rich'+look.from,10]]){
+ const row=record(name,name,Array.from({length:10},(_,i)=>strikes?i<9?[10]:[10,10,10]:[3,4]),modes[0]),p=progressOf(name),id=pickOffer(p,look,'seed'),[key]=id.split(':')
+ assert.equal(row.score,strikes?300:70);assert.equal(id,pickOffer(p,look,'seed'));assert.ok(!unlocked(p)(id)&&!ownOf(look).has(id)&&key!=='color'&&(key==='skin'||shows(key,look)),id)
+ const cheapest=Math.min(...missing(p).map(([id])=>priceOf(id).price));if(balance(p)>=5)assert.ok(priceOf(id).price<=balance(p),id);else assert.ok(priceOf(id).price<=cheapest+2,id)
+}
+const fresh='Goal',today=goal();assert.deepEqual([nextGoal(fresh).title,nextGoal(fresh).target],['Today’s challenge',today.target])
+{const all=JSON.parse(kept.get('neon-lanes.progress.v1'));all.profiles.push({...progressOf(fresh),day:today.day,progress:today.target,earned:['first','strike','spare']});kept.set('neon-lanes.progress.v1',JSON.stringify(all))
+ assert.equal(nextGoal(fresh).title,'Turkey');all.profiles.at(-1).earned=awards.map(a=>a[0]);kept.set('neon-lanes.progress.v1',JSON.stringify(all));assert.equal(nextGoal(fresh).title,'Beat your best')}
 console.log('Passed the pro shop: '+total+' things to earn.')

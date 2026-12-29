@@ -3,23 +3,32 @@ import {DatabaseSync} from 'node:sqlite'
 import {registerHooks} from 'node:module'
 import assert from 'node:assert/strict'
 registerHooks({resolve(url,context,next){
- if(url==='cloudflare:workers')return {shortCircuit:true,url:'data:text/javascript,export class DurableObject { constructor(ctx,env){this.env=env} }'}
+ if(url==='cloudflare:workers')return {shortCircuit:true,url:'data:text/javascript,export class DurableObject { constructor(ctx,env){this.ctx=ctx;this.env=env} }'}
  return next(url,context)
 }})
 const {Board,board:handle}=await import('../server/board.js'),{seasonAt,startOf,endOf,tierOf}=await import('../game/season.js')
+const {oils,oilAt,oilUntil,wornTo,oiled,proof}=await import('../game/oil.js'),{release}=await import('../game/throw.js')
+const {freshRack}=await import('../game/physics.js'),{bowlQuietly}=await import('../game/unseen.js')
 function fresh(){
  const db=new DatabaseSync(':memory:')
- return new Board({storage:{sql:{exec(query,...args){
+ return new Board({storage:{setAlarm(at){alarms.push(at)},sql:{exec(query,...args){
    if(!args.length&&query.includes('CREATE TABLE'))return db.exec(query)
    const rows=db.prepare(query).all(...args)
    return {toArray:()=>rows,one:()=>rows[0]}
  }}}},{})
 }
-const hour=3600000,day=24*hour,a='a'.repeat(32),b='b'.repeat(32)
+const alarms=[],hour=3600000,day=24*hour,a='a'.repeat(32),b='b'.repeat(32)
 let now=Date.UTC(2026,11,31,23,59);Date.now=()=>now
 let n=0
 // Ten open frames of the same pins: 10 to 90 points in steps of ten.
-const game=(name,score,more={})=>({id:'g'+n++,name,mode:'Classic',frames:Array.from({length:10},()=>[score/10,0]),age:0,...more})
+// The throws are possible ones, but nobody has bowled them.
+const lane=(frames,oil=oilAt(now),hook=0)=>({oil:oil.name,throws:frames.flatMap((f,i)=>f.map(()=>proof({offset:0,aim:0,spin:hook,pace:9.75,snap:0,loft:0,whirl:0,granny:false,swiped:true,wobble:oiled(release(),{oil,frame:i+1,hook,swiped:true})})))})
+const game=(name,score,more={})=>{
+ const frames=Array.from({length:10},()=>[score/10,0]),age=more.age??0
+ return {id:'g'+n++,name,mode:'Classic',frames,lane:lane(frames,oilAt(now-age)),age:0,...more}
+}
+// As if every game had been bowled again and found real.
+const trust=t=>t.sql.exec('UPDATE proofs SET fair=1')
 
 // Months in UTC, across the end of a year.
 assert.deepEqual([Date.UTC(2026,11,31,23,59,59),Date.UTC(2027,0,1),Date.UTC(2027,1,1)-1,Date.UTC(2027,1,1),Date.UTC(2028,0,1)].map(seasonAt),[0,1,1,2,13])
@@ -74,7 +83,8 @@ now=Date.UTC(2027,1,1,1);let s=t.season(keys[1])
 assert.deepEqual([s.closed,s.won.length,s.champions[0].final,s.champions[0].season],[0,0,false,1],'nothing is final while late games can come')
 assert.deepEqual(s.champions[0].top.map(r=>[r.name,r.place,r.rating,r.you]),[['P0',1,90,0],['P1',2,80,1],['P2',3,70,0]])
 assert.equal(s.champions[0].top[0].look.hat,'Hat0');assert.equal(s.champions[0].top[0].look.junk.length,20)
-now=Date.UTC(2027,1,3);const wins=keys.map(k=>t.season(k).won.map(w=>({...w})))
+now=Date.UTC(2027,1,3);assert.equal(t.season(keys[0]).closed,0,'no prizes before the games are bowled again');trust(t)
+const wins=keys.map(k=>t.season(k).won.map(w=>({...w})))
 assert.deepEqual(wins.map(w=>w[0]?.place),[1,2,3,3,undefined,undefined,undefined]);assert.deepEqual(wins[0],[{season:1,name:'P0',place:1}])
 assert.equal(t.season(a).champions[0].final,true);assert.equal(t.season(a).closed,1)
 // Somebody who leaves takes their photo down, and nobody wins a prize for that.
@@ -84,8 +94,53 @@ t.resetBowler(keys[1],'P1',5);assert.equal(t.season(keys[1]).won.length,0)
 t.join(keys[2],keys[6]);assert.deepEqual(t.season(keys[6]).won.map(w=>w.place),[3]);assert.equal(t.season(keys[2]).won.length,0)
 // A season that ends with nobody asking is still settled before anyone leaves. A wall holds a year.
 t=fresh()
-for(let m=0;m<14;m++){now=Date.UTC(2027,m,10);t.add(keys[m%2],five('W'+m%2,80,look),'m'+m);t.add(keys[3],five('Low',50,look),'l'+m)}
+for(let m=0;m<14;m++){now=Date.UTC(2027,m,10);t.add(keys[m%2],five('W'+m%2,80,look),'m'+m);t.add(keys[3],five('Low',50,look),'l'+m);trust(t)}
 now=Date.UTC(2028,2,10);t.forget(keys[1])
 s=t.season(keys[0]);assert.deepEqual(s.champions.map(c=>c.season),[14,13,12,11,10,9,8,7,6,5,4,3]);assert.equal(s.won.length,7)
 assert.equal(s.champions[0].top[0].name,'Low');assert.equal(s.champions[0].top[0].place,2);assert.equal(s.champions[1].top[0].name,'W0')
+
+// Everybody bowls on the same oil. It changes four times a month, and each oil moves on.
+assert.deepEqual([1,7,8,14,15,21,22,31].map(d=>oils.indexOf(oilAt(Date.UTC(2027,0,d)))),[0,0,1,1,2,2,3,3])
+assert.equal(oils.indexOf(oilAt(Date.UTC(2027,1,1))),4);assert.ok(oils.includes(oilAt(Date.UTC(2026,11,29))))
+assert.equal(oilUntil(Date.UTC(2027,0,5)),Date.UTC(2027,0,8));assert.equal(oilUntil(Date.UTC(2026,11,29)),Date.UTC(2027,0,1))
+for(let k=0,at=Date.UTC(2027,0,1);k<60;k++){const next=oilUntil(at);assert.ok(next>at&&next-at<=10*day);assert.notEqual(oilAt(next),oilAt(at));assert.equal(oilAt(next-1),oilAt(at));at=next}
+assert.deepEqual([wornTo({grip:[-.2,.4],lean:[6,-6]},1),wornTo({grip:[-.2,.4],lean:[6,-6]},10)].map(w=>[+w.grip.toFixed(3),w.lean]),[[-.2,6],[.4,-6]])
+assert.deepEqual(oiled({aim:1,spin:2,speed:1.01},{oil:{grip:[.5,.5],lean:[4,4]},frame:3,hook:-40,swiped:true}),{aim:5,spin:-18,speed:1.01})
+assert.deepEqual(oiled({aim:1,spin:2,speed:1.01},{oil:{grip:[.5,.5],lean:[4,4]},frame:3,hook:-40,swiped:false}),{aim:7,spin:-14,speed:1.01})
+
+// Only games on Pro lanes that come with possible throws are ranked. The rest still
+// count on the other boards.
+t=fresh();now=Date.UTC(2027,0,10)
+const change=(g,f)=>{f(g.lane.throws,g);return g},odd=[
+ ({lane,...g})=>g,g=>({...g,lane:{...g.lane,oil:'Soap'}}),g=>({...g,lane:lane(g.frames,oils[5])}),
+ g=>change(g,t=>t.pop()),g=>change(g,t=>{t[3]=[...t[2]]}),g=>change(g,t=>{t[4][8]+=9}),g=>change(g,t=>{t[4][0]=3}),g=>change(g,t=>{t[4][3]=40}),g=>change(g,t=>{t[4][1]=null}),g=>change(g,t=>{t[4]='x'})]
+t.add(a,odd.map(f=>f(game('Ann',50))),'x');assert.equal(t.season(a).games,0);assert.equal(t.list(a)[0].games,odd.length)
+// A game that was put down and finished on the next oil still counts.
+now=Date.UTC(2027,0,16);t.add(a,[game('Ann',50,{lane:lane(game('Ann',50).frames,oilAt(Date.UTC(2027,0,10)))})],'x');assert.equal(t.season(a).games,1)
+
+// The server bowls the games at the top again. Real ones stay, and made-up ones go.
+const run=s=>{for(;;){const r=s.next();if(r.done)return r.value}}
+function bowl(name){
+ const oil=oilAt(now),frames=[],throws=[]
+ for(let i=0;i<10;i++){
+   const f=[];let pins=freshRack()
+   for(;;){
+     const shot={offset:.1,aim:0,spin:0,pace:9.75,snap:0,loft:0,whirl:0,granny:false,swiped:true,wobble:oiled(release(),{oil,frame:i+1,hook:0,swiped:true})},r=run(bowlQuietly(pins,shot,shot))
+     f.push(r.n);throws.push(proof(shot));pins=r.standing.length?r.standing:freshRack()
+     if(i<9?f.length===2||r.n===10:f.length===3||f.length===2&&f[0]+f[1]<10)break
+   }
+   frames.push(f)
+ }
+ return {id:'g'+n++,name,mode:'Classic',age:0,frames,lane:{oil:oil.name,throws}}
+}
+t=fresh();alarms.length=0
+t.add(a,Array.from({length:5},()=>bowl('Real')),'x');const honest=t.season(a).mine[0].rating
+// A perfect scorecard on throws that miss the head pin.
+const faked=()=>{const frames=[...Array.from({length:9},()=>[10]),[10,10,10]],g={...game('Fake',50),frames};g.lane=lane(frames);for(const t of g.lane.throws)t[0]=-.6;return g}
+t.add(b,Array.from({length:5},faked),'x')
+assert.deepEqual(t.season(b).top.map(r=>r.name),['Fake','Real']);assert.ok(alarms.length)
+for(let k=0;k<12&&(t.waking||!k);k++)await t.alarm()
+assert.equal(t.waking,false,'the checks end');assert.deepEqual(t.season(b).top.map(r=>[r.name,r.rating]),[['Real',honest]]);assert.equal(t.season(b).mine[0].place,null)
+now=Date.UTC(2027,1,3);assert.deepEqual(t.season(a).won.map(w=>({...w})),[{season:1,name:'Real',place:1}])
+assert.equal(t.sql.exec('SELECT COUNT(*) n FROM proofs').one().n,0,'nothing is kept after the prizes')
 console.log('Ranked season checks passed')

@@ -52,7 +52,7 @@ export function liveMatch(balls){
 }
 // Where to stand and aim. A full rack gets a hook into the pocket, and a spare a
 // straighter ball at the front pin. `rack` is how many pins a full one has.
-export function lineUp(pins,{hand,granny,miss,spin,pace},rack=10){
+export function lineUp(pins,{hand,granny,miss,spin,pace,ice},rack=10){
  const up=pins.filter(p=>!p.down),full=up.length===rack
  const front=up.reduce((a,b)=>b.z<a.z-.01||Math.abs(b.z-a.z)<=.01&&Math.abs(b.x)<Math.abs(a.x)?b:a)
  const beside=up.filter(p=>p!==front)
@@ -62,13 +62,13 @@ export function lineUp(pins,{hand,granny,miss,spin,pace},rack=10){
  const at=full?hand*.14:front.x-lean*.1,z=full?front.z-.3:front.z
  const offset=full?hand*between(.25,.42):-Math.sign(front.x)*between(.15,.4)
  const speed=granny?Math.min(15,pace*1.15):pace
- const drift=curve(z,{...plain,offset:0,aim:0,spin:hook,granny,pace:speed})
+ const drift=curve(z,{...plain,offset:0,aim:0,spin:hook,granny,pace:speed,ice})
  return {offset,spin:hook,pace:speed,aim:Math.round((at+stray()*miss*(full?1:.8)-offset-drift)/(.011*z/14))}
 }
 const count=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten'][n]
 // One line about what is at stake, always true to the score sheet.
 // `strikes` is the current run, and `scores` has everyone's running total.
-export function remark({players,current,frame,pins,strikes,scores}){
+export function remark({players,current,frame,last=10,pins,strikes,scores}){
  const up=pins.filter(p=>!p.down),mine=scores[current]
  if(up.length&&up.length<10){
    const left=up.map(number).sort((a,b)=>a-b)
@@ -78,7 +78,7 @@ export function remark({players,current,frame,pins,strikes,scores}){
  }
  if(strikes>1)return strikes===2?'Two strikes in a row. One more for a turkey':'On a run of '+count(strikes)+' strikes'
  const rivals=scores.map((score,i)=>({score,name:players[i].name})).filter((_,i)=>i!==current).sort((a,b)=>b.score-a.score)
- const gap=mine-rivals[0].score,close=(frame===10?'Last frame. ':'')
+ const gap=mine-rivals[0].score,close=(frame===last?'Last frame. ':'')
  if(strikes)return close+'Coming off a strike'
  if(!gap)return close+'Level with '+rivals[0].name+' on '+mine
  return close+(gap>0?'Leading '+rivals[0].name+' by '+gap:-gap+' behind '+rivals[0].name)

@@ -1,7 +1,7 @@
 // Nobody repeats a throw exactly. Each release strays a little from the chosen
 // aim, spin and speed, so the same settings do not always topple the same pins.
 export const steady={aim:0,spin:0,speed:1}
-const spread={aim:1.5,spin:3,speed:.015}
+export const spread={aim:1.5,spin:3,speed:.015}
 
 // A bell curve cut off at two standard deviations, so no throw goes wild.
 function stray(){

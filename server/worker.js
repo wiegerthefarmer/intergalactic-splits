@@ -10,7 +10,7 @@ import {most,standing,award,tally} from './league.js'
 export {Board} from './board.js'
 export {Club} from './club.js'
 
-const version=1,seats=4,devices=40,day=24*60*60*1000
+const version=1,seats=4,reactions=4,devices=40,day=24*60*60*1000
 // Letters and digits that are hard to mix up when read aloud.
 const letters='ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const allowed=origin=>origin==='https://wiegerthefarmer.github.io'||origin==='null'||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin??'')
@@ -235,6 +235,10 @@ export class Room extends DurableObject{
      // What the other lanes see of the throw that was just counted.
      if(m.seq!==lane.rolls.length-1||lane.rolls[m.seq].p!==m.p||this.driver(lane.players[m.p].owner,lane,online,captain)!==n)return
      this.relay(ws,{type:'shot',game:game.id,team:lane.team,p:m.p,shot:cleanShot(m.shot)},lane,true)
+   }else if(m.type==='react'&&game&&m.game===game.id){
+     // A cheer or a napkin from the bench. One every second and a half is plenty.
+     if(lane.players[m.p]?.owner!==n||!Number.isInteger(m.kind)||m.kind<0||m.kind>=reactions||Date.now()-(ws.reacted??0)<1500)return
+     ws.reacted=Date.now();this.relay(ws,{type:'react',game:game.id,p:m.p,kind:m.kind},lane)
    }else if(game&&m.game===game.id&&m.seq===lane.rolls.length&&lane.players[m.p]&&lane.players[m.p].quit===undefined&&this.driver(lane.players[m.p].owner,lane,online,captain)===n){
      const {type,seq,p}=m
      if(type==='aim'||type==='throw'){

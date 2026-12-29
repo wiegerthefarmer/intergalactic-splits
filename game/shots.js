@@ -12,10 +12,12 @@ export function lift(z,loft){
  const far=flight(loft)
  return z>0&&z<far?.62*loft*Math.sin(Math.PI*z/far):0
 }
-// Sideways position after rolling t units of the 14 to the head pin.
-export function curve(t,{offset,aim,spin,granny,snap=0,loft=0,whirl=0,pace=9.75}){
+// Sideways position after rolling t units of the 14 to the head pin. On ice the ball
+// slides first, and a hook takes late.
+export function curve(t,{offset,aim,spin,granny,snap=0,loft=0,whirl=0,pace=9.75,ice=false}){
  const q=t/14,air=flight(loft),h=Math.max(0,(t-air)/(14-air))
  const bite=(granny?.003:.006)*clamp((9.75/pace)**.55,.78,1.28)*(whirl?.12:1)
+ if(ice)return offset+aim*.011*q+1.15*spin*bite*Math.max(0,(h-.5)/.5)**(1.8+snap*.7)
  return offset+aim*.011*q+spin*bite*h**(3+snap*(snap>0?2.2:1.35))
 }
 // Fit x = a·u + b·u² + c·u³ to a swipe that starts at the origin. Curvature at

@@ -52,11 +52,27 @@ Under **Bots** on the start screen, pick **Easy**, **Normal** or **Hard** and bo
 
 A game with bots counts for your stats and the leaderboard like any other, and the bots' scores go nowhere. Beating every bot in a Classic game earns an achievement, and beating three hard ones another. Bots play on one device only, not in online rooms. `game/bots.js` holds how well each level aims and how each regular throws, and `game/rivals.js` the choices on the start screen.
 
+## Alley Tour
+
+Choose **Alley Tour** on the title screen for a match of five frames against the champion of an alley, by a house rule that changes how you bowl there:
+
+| Alley | Champion | Rule |
+| --- | --- | --- |
+| Space | Glorp | Low gravity. The pins float when they are hit. |
+| Haunted | Boolinda | Fading pins. What a first ball leaves standing vanishes, but the lamps over the pins still show it. |
+| Winter | Brrnard | Black ice. The ball slides straight and a hook bites late and hard, and the pins skate. |
+
+Every alley has three goals. A goal stays reached and earns two stars for the pro shop, and one goal opens the next alley. The champions get harder along the way. The tour is for one person on one device, and it stays out of the stats, the leaderboard, the daily challenge and the seasons, so the usual games are as they were.
+
+A stop is an entry in `game/tour.js`: the alley, the champion, what is different about the lane and the goals. `game/champions.js` shows the board. The checks are in `tools/tour-test.mjs`.
+
 ## Coach and pro lanes
 
 New bowlers get a coach. The aim line turns green once it points at the pocket, the gap beside the head pin where strikes come from, and a line of text says what to do next. It leaves after three strikes, or switch it on and off in the [settings](#settings). `game/coach.js` decides what it says.
 
-**Pro lanes** on the start screen are for people who want it harder. The aim line is short, and the oil on the lane wears off during the game, so the same throw hooks a little more every frame. They are only for games on one device.
+**Pro lanes** on the start screen are for people who want it harder, and Classic games on them are [ranked](#ranked-seasons). They start switched off, and without them nothing about the game is harder. The aim line is short, there is no coach, and the oil on the lane moves the ball: it changes how much a hook takes, pulls every ball a little to one side, and does both more or less as the game goes on. A line of text says how far the last ball finished from its line, and its path stays faintly on the lane, so you can adjust. They are only for games on one device.
+
+There are seven oils, and everyone in the world bowls on the same one. It changes on the 1st, 8th, 15th and 22nd of the month at midnight UTC. Throws set with sliders or keys stray three times as far there as a swipe, because a swipe is hard enough by itself. `game/oil.js` has the oils.
 
 ## Walk around the alley
 
@@ -105,13 +121,13 @@ The slider button on the title screen, and the speaker in a game, in the lobby a
 
 At 5 a part is as loud as the game was mixed. Moving a slider plays a sample of that part, and the jukebox plays a few bars when no music is on. The switch at the top turns all sound off, and so does **M** from anywhere. The device remembers the volumes. `game/mixer.js` runs the volumes, and `game/effects.js` sends every sound out through the volume of its part, so a new sound only has to name its part.
 
-Below the volumes are three switches: **Share my scores online**, **Share the alley** and **Coach**. They are in `game/settings.js`. `privacy.html`, linked under them, says what the game stores and who can see it. Update it when that changes.
+Below the volumes are the switches: **Share my scores online**, **Share the alley**, **Coach**, **PA on screen** and **Reactions**. **PA on screen** shows the words of each announcement on a sign over the lanes, also when the sound is off. They are in `game/settings.js`, and the sign is in `game/captions.js`. `privacy.html`, linked under them, says what the game stores and who can see it. Update it when that changes.
 
 Names that strangers see go through `game/names.js`. A rude one shows as a nickname on the lanes and as Bowler on the boards, and cannot be used for a bowling card. The server checks names with the same file once it is deployed.
 
 ## Unlocks
 
-Every bowler and character is open from the start, in their own clothes and with their own victory move. Bodies, faces, hair and four house balls are free too. Everything else in the pro shop has to be earned: 122 shirts, pants, patterns, dyes, hats, glasses, shoes, moves and balls. What a bowler comes with stays with that bowler, so Kingpin's crown does not fit Maya until you earn one. Stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two. Things of one kind cost about the same, from 1 star for a plain dye to 8 for the space suit, and each has a one in six chance of being on sale on any day. The [claw machine](#walk-around-the-alley) gives the same things away for nothing. Tapping something with a price tries it on. One dye does for shirts, pants and stripes. Anyone who played before these things had a price keeps what they were wearing and what is in the bowlers they made, unless they started over since. `tools/shop-test.mjs` checks all of this. Prices and sales are in `game/unlocks.js`.
+Every bowler and character is open from the start, in their own clothes and with their own victory move. Bodies, faces, hair and four house balls are free too. Everything else in the pro shop has to be earned: 122 shirts, pants, patterns, dyes, hats, glasses, shoes, moves and balls. What a bowler comes with stays with that bowler, so Kingpin's crown does not fit Maya until you earn one. Stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two, and so is each goal of the [Alley Tour](#alley-tour). Things of one kind cost about the same, from 1 star for a plain dye to 8 for the space suit, and each has a one in six chance of being on sale on any day. The [claw machine](#walk-around-the-alley) gives the same things away for nothing. Tapping something with a price tries it on. One dye does for shirts, pants and stripes. Anyone who played before these things had a price keeps what they were wearing and what is in the bowlers they made, unless they started over since. `tools/shop-test.mjs` checks all of this. Prices and sales are in `game/unlocks.js`.
 
 ## Resetting your bowling card
 
@@ -136,7 +152,7 @@ Records start with games finished on this version. They are saved by bowler name
 
 Every month is a ranked season, starting on the 1st at midnight UTC, the same clock as the daily challenge. Season 1 is January 2027. Everyone starts over each season, and earlier ones can still be looked up with **Previous season**.
 
-There is nothing to sign up for. Every finished Classic game counts, alone, with bots or on separate phones, as long as the bumpers stay down and **Share my scores online** is on. The rating is the average of a bowler's five best games of the month, so another game never lowers it. A rank comes with the fifth game:
+There is nothing to sign up for. Every finished Classic game on [Pro lanes](#coach-and-pro-lanes) counts, alone or with bots, as long as the bumpers stay down and **Share my scores online** is on. Classic games on the usual lanes go on the High Scores board but not in the season, so nobody has to play the harder game. **Play a ranked game** on the season board switches the Pro lanes on. The rating is the average of a bowler's five best games of the month, so another game never lowers it. A rank comes with the fifth game:
 
 | Rank | Rating from |
 | --- | --- |
@@ -147,7 +163,9 @@ There is nothing to sign up for. Every finished Classic game counts, alone, with
 | Diamond | 210 |
 | Legend | 240 |
 
-The results screen shows the bowler's rank, rating and place after each game. A game finished without a connection counts for the month it was bowled in if it arrives within two days of the end. Resetting a bowling card, linking a device and switching sharing off treat the seasons like the other scores.
+A ranked game sends its throws along with the scorecard. The server bowls the games at the top again through the same pin physics, one at a time, and takes a score out of the season if the pins do not fall the way the card says. Nobody gets a prize before that is done. The throws are deleted once the season is closed. This is in `server/replay.js`.
+
+The rewards screen shows the bowler's rank, rating and place after each game. A game finished without a connection counts for the month it was bowled in if it arrives within two days of the end. Resetting a bowling card, linking a device and switching sharing off treat the seasons like the other scores.
 
 ### Costume of the month
 
@@ -188,6 +206,8 @@ Leave the main menu alone for 45 seconds and it tunes in to a match already unde
 
 The 3D game rotates among three replay cameras. After a strike or spare the bowler celebrates in a corner picture during the replay, then collects the ball from the return if they are up again. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Reduced motion disables autoplay, except on a TV display.
 
+After the podium, **See your rewards** opens a screen with the stars and badges the game earned, something in the pro shop to spend them on, and one thing to go for next. **Play again** skips it. It is in `game/rewards.js`.
+
 Choose **Scorecard** at the results screen to save a PNG or share it on supported devices. In 3D, **Photo booth** lets you choose a backdrop, pose and winning bowlers or the full group.
 
 ## Joining from inside the game
@@ -204,9 +224,11 @@ After a game everyone returns to the room, and the host starts the next one. Pho
 
 The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It accepts scores only from the published page, works out each score from the scorecard itself, and shows them under the name typed in. Arcade scores have no scorecard, so the server can only refuse impossible ones. Resetting a bowling card, linking a device and switching sharing off treat them like the other scores. Until the server knows about the arcade, scores wait on the device.
 
-Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
+Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npm ci` in the repository root, because the server uses the pin physics too, and then `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 
 While someone on another phone or a bot bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. The arcade has the same games in its list. They live in `game/waiting.js`, and best scores stay on the device.
+
+While you wait for someone on another phone you can also **Cheer**, give a **Slow clap**, **Flex** or throw a **Napkin**. Your bowler does it in a small picture on every screen in the room, and gets up from the bench. A reaction never shows while a finger is on the ball. Turn them off with **Reactions** in the [settings](#settings). They are in `game/react.js`, and they need the updated Worker.
 
 ### Team league
 
@@ -288,7 +310,7 @@ npm ci
 python3 build.py
 ```
 
-The PA's announcements are listed in `game/pa.js` and its calls for strikes, spares and perfect games in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and add it to the list in `game/pa.js`, or raise its number in `game/calls.js`. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/audio/voice/` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/audio/original.mp3`.
+The PA's announcements are listed in `game/pa.js` and its calls for strikes, spares and perfect games in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and add it to the list in `game/pa.js` with the words for the sign, or raise its number in `game/calls.js`. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/audio/voice/` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/audio/original.mp3`.
 
 The page loads the music, the announcements and the voice from `game/audio/` after the title is up, through `game/sounds.js`. That keeps the first download at about 1.6 MB instead of 6.3. The build marks their addresses with a hash of the whole folder, so a changed sound is fetched again. A copy of `index.html` opened as a file gets them from the live game.
 
@@ -307,7 +329,7 @@ node tools/propeller-test.mjs
 node tools/closet-test.mjs
 # Resetting a bowling card, against the server code
 node --experimental-sqlite tools/reset-test.mjs
-# Ranked seasons, against the server code
+# Ranked seasons, the oils and the server's second look at a game
 node --experimental-sqlite tools/season-test.mjs
 # Team league rooms
 node tools/league-test.mjs
@@ -315,8 +337,14 @@ node tools/league-test.mjs
 node tools/bots-test.mjs
 # The claw machine's free goes and prizes
 node tools/claw-test.mjs
+# Gobble brings its ball back after a lost life
+node tools/arcade-test.mjs
 # What is free in the pro shop, and what has to be earned
 node tools/shop-test.mjs
+# The alley tour
+node tools/tour-test.mjs
+# The PA's announcements and their words
+node tools/pa-test.mjs
 # Fur, hair and skin that stay under the clothes
 npx esbuild tools/cover-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/cover-test.mjs && node /tmp/cover-test.mjs
 ```

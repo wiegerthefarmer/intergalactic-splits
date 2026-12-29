@@ -1,12 +1,16 @@
-// The switches under the volume sliders: what other people see, and the coach.
+// The switches under the volume sliders: what other people see, the coach and the PA's sign.
 import {sharing,share} from './leaderboard.js'
 import {club,onClub,setLive} from './card.js'
 import {coaching,setCoach} from './coach.js'
+import {captions,setCaptions} from './captions.js'
+import {reacts,setReacts} from './react.js'
 
 const switches=[
  ['Share my scores online','Finished games go on the public leaderboard. Turning this off removes yours.',sharing,share],
  ['Share the alley','People playing right now see your name, look and throws, and you see theirs.',()=>club.live!==false,setLive],
- ['Coach','Tips and a line that turns green when you are lined up for a strike.',coaching,setCoach]
+ ['Coach','Tips and a line that turns green when you are lined up for a strike.',coaching,setCoach],
+ ['PA on screen','A sign shows what the announcer says, also with the sound off.',captions,setCaptions],
+ ['Reactions','Cheers, slow claps and napkins between friends on separate phones.',reacts,setReacts]
 ]
 let changed=()=>{}
 const rows=switches.map(([name,about,at,set])=>{

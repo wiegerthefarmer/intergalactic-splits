@@ -44,9 +44,9 @@ export function unlock(){
      waiting=[]
      for(const v of due)play(...v.args)
    }
-   background=soundtrack(audio,bus,()=>!muted&&levels.pa>0&&!document.hidden&&audio.state==='running'&&
+   background=soundtrack(audio,bus,()=>!document.hidden&&audio.state==='running'&&
      // The PA leaves the beat alone on the dance machine.
-     !document.body.matches('.busy,.acting,.replaying')&&!document.querySelector('#arcade[open] #deck.steps')&&audio.currentTime>=quietUntil,duck)
+     !document.body.matches('.busy,.acting,.replaying')&&!document.querySelector('#arcade[open] #deck.steps')&&audio.currentTime>=quietUntil,()=>!muted&&levels.pa>0,duck)
    background.scene(tuneOn,record)
  }
  if(audio.state!=='running'){audio.resume().catch(()=>{});return}

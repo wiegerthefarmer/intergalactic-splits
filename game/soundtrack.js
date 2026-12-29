@@ -2,6 +2,7 @@
 import * as original from './theme.js'
 import {announcements as calls} from './pa.js'
 import {sound} from './sounds.js'
+import {captions,hang,takeDown} from './captions.js'
 
 const tracks={disco:'Disco-Double',orbit:'Orbit-Lanes',diner:'Diner-Jump',original:'original'}
 // Remember the remaining announcements even across short visits.
@@ -38,7 +39,8 @@ function choose(){
 }
 
 // Each part of the sound goes out through its own volume.
-export function soundtrack(audio,out,canAnnounce,duck){
+// `canAnnounce` says whether this is a good moment, and `audible` whether anyone would hear it.
+export function soundtrack(audio,out,canAnnounce,audible,duck){
  const decode=name=>sound(name+'.mp3').then(data=>audio.decodeAudioData(data)).catch(()=>null)
  const room=audio.createGain()
  room.gain.value=0
@@ -55,10 +57,14 @@ export function soundtrack(audio,out,canAnnounce,duck){
  }
  function announce(){
    // Audio time pauses with the tab. Never catch up missed announcements.
-   if(audio.currentTime<callAt||!canAnnounce())return
+   if(audio.currentTime<callAt||!canAnnounce()||!audible()&&!captions())return
    callAt=audio.currentTime+150+Math.random()*75
-   decode(calls[nextCall()]).then(buffer=>{
+   const [file,words]=calls[nextCall()]
+   // With the sound off, the sign over the lanes still has the news.
+   if(!audible()){hang(words,6);return}
+   decode(file).then(buffer=>{
      if(!buffer||!canAnnounce())return
+     hang(words,buffer.duration+.4)
      const gain=audio.createGain(),src=play(buffer,gain)
      // The PA is as loud as the room, except over a song, which goes down for it.
      gain.gain.value=record?.8:bustle();gain.connect(out.pa);if(record)duck(buffer.duration)
@@ -100,7 +106,7 @@ export function soundtrack(audio,out,canAnnounce,duck){
    callAt=at+fade+8
  }
  // It is one PA, so a call to the bowlers cuts an announcement short.
- const hush=()=>speaking?.setTargetAtTime(0,audio.currentTime,.05)
+ const hush=()=>{takeDown();speaking?.setTargetAtTime(0,audio.currentTime,.05)}
  function scene(on,jukebox){
    menu=on;record=jukebox
    if(!started){started=true;start();return}
