@@ -52,6 +52,20 @@ export function overhead(f,{p,after,wind,t}){
  else{const down=ease((p-.5)/.45),high=Math.max(wind*.85,rise);for(const side of sides){hang(f,side,mix(mix(1.0,1.95,high),.6,down),mix(.12,.2,high),mix(.5,.3,high));curl(f,side,.15,.1)}}
  f.quick=true;f.holding=p<1
 }
+// The same trips through the bowler's own eyes, from the camera: x toward the bowling
+// hand, y up and -z ahead. The hands wait low in the picture and move along with the ball
+// as far as `conducts` says. `side` is 1 for the bowling hand and -1 for the other.
+const trips={
+ orbit:[[0,.06,-.27,-1.75],[.14,0,-.1,-1.8],[.32,-.85,.02,-1.5],[.46,-1.6,-.1,-.2],[.6,-.2,-.35,1.2],[.73,1.25,-.35,.1],[.85,.68,-.42,-1.35],[1,.25,-.9,-1.8]],
+ overhead:[[0,0,-.27,-1.75],[.3,0,.2,-1.6],[.5,0,.75,-1.15],[.68,0,.2,-1.7],[.84,0,-.55,-1.9],[1,0,-.95,-1.8]]
+},conducts={
+ orbit:[[0,0,0,0],[.14,.02,.12,0],[.32,-.32,.17,0],[.46,-.45,.02,.1],[.6,-.15,-.14,.15],[.74,-.05,-.2,.1],[.88,0,-.12,0],[1,.04,.1,-.1]],
+ overhead:[[0,0,0,0],[.3,0,.3,0],[.5,0,.42,.05],[.72,0,.1,-.1],[.86,0,-.2,-.1],[1,0,.1,-.1]]
+}
+export function throughEyes(p,granny,aspect){
+ const way=granny?'overhead':'orbit',[x,y,z]=along(conducts[way],p),wide=Math.min(.42,aspect*.56)
+ return {ball:along(trips[way],p),hand:side=>[(side+2*x)*wide,y-.68,z-1.32]}
+}
 // The ball drifts up out of the return while a hand beckons it over. `k` is from 0 to
 // 1 and `from` is where the ball waits.
 export function beckon(f,k,from,{hand,t}){

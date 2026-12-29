@@ -346,16 +346,24 @@ const odd={
    skull:[[-.36,.358,.35,.012],[-.28,.356,.348,.012],[-.12,.352,.343,.008],[.05,.35,.34,0],[.2,.315,.31,-.005],[.31,.215,.215,-.01],[.375,.09,.09,-.01],[.39,.03,.03,-.01]],
    neck:[.12,.9,.03],bald:true,draped:true,mind:true,
    // Seen from under the sheet: an arm lifts the cloth, and the ball floats clear of it.
-   sleeve({s,look,c,along}){
+   // `slim` where it comes off a wrist.
+   sleeve({s,look,c,along,slim}){
      const paint=linen(look,c);s.sheet(26,30,(v,u)=>{
-       const t=mix(-.02,1.95,v),[x,y,z]=along(t),q=(u-.5)*2,r=.098+.03*t,fold=.018*sin(v*16+u*3)
+       const t=mix(-.02,1.95,v),[x,y,z]=along(t),q=(u-.5)*2,r=(.098+.03*t)*(slim?mix(.7,1,smooth(t,-.02,.4)):1),fold=.018*sin(v*16+u*3)
        if(abs(q)<.4){const a=q/.4*PI/2;return [x+sin(a)*r,y+cos(a)*r,z]}
        const low=(abs(q)-.4)/.6;return [x+Math.sign(q)*(r+low*.05+fold*low),y-low*(.42+.1*sin(v*7+q)),z+.03*sin(v*21)*low]
      },paint);return s.build()
    },
-   grasp({s,free,grip,glove}){
-     const y=free?.05:0,z=grip?.36:.34;s.orb(.008,-.13+y*.8,z+.012,.102,.122,.112,glove,{segs:26})
-     s.sheet(10,24,(v,u)=>{const a=(u-.5)*PI*1.5+PI,r=.1+.035*v+.016*v*sin(a*7);return [.012+sin(a)*r,-.12+y*.7-v*.42,z+.02+cos(a)*r*.9]},glove)
+   // The back of a raised hand under the cloth. Fingers and a thumb push it up, and
+   // the sleeve hangs from the wrist.
+   grasp({s,free,glove}){
+     const wide=free?1.12:1,rows=rounded([[-.29,.07,.05],[-.22,.08,.056],[-.14,.1,.053],[-.07,.102,.048],[-.02,.098,.043],[.004,.095,.036],[.017,.091,.022],[.022,.087,.0001]],3).toReversed()
+     const hump=(v,at,size)=>Math.exp(-(((v-at)/size)**2)/2)
+     s.sheet(rows.length-1,80,(_,u,i)=>{
+       const [y,w,d]=rows[i],a=u*2*PI,x=sin(a)*w*wide,up=smooth(y,-.13,0)
+       const finger=[.05,.082,.076,.04].reduce((sum,tall,i)=>sum+tall*Math.exp(-(((x-(i-1.5)*.052*wide)/.0215)**4)),0)
+       return [.004+x-.05*(free?1.3:1)*hump(y,-.085,.032)*smooth(-x,.03,.09),y+finger*up,.36+cos(a)*(d+finger*.16*up)]
+     },glove,{wrap:true})
    },
    pinch({s,flat,glove}){
      const x=flat?.2:.3;s.orb(x,-.1,.02,.085,.085,.1,glove,{segs:22});s.sheet(8,24,(v,u)=>{const a=u*2*PI,r=.086+.04*v+.014*v*sin(a*7);return [x+.02*v+sin(a)*r,-.1-v*.34,.02+cos(a)*r]},glove,{wrap:true})

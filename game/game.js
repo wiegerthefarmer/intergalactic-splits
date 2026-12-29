@@ -2381,7 +2381,10 @@ function firstPerson(x,y,s){
  const side=granny?0:throwing*Math.min(1,follow*9)*(1-release)*Math.min(held*.92,W*.46-throwing*x-held)
  const bx=x+side,by=y-radius-held*(1-release)*((granny?.31:.78)-wind*.68)
  const visible=displayOnly()?0:Math.min(1,release*5)*Math.max(0,1-open*2)
- if(granny&&visible&&players[current].look?.kind!=='Ghost'){
+ // A ghost never touches the ball. It floats in a glow over hands that only point.
+ const mind=players[current].look?.kind==='Ghost'
+ if(mind)Object.assign(dressed,{sheet:true,sleeve:dressed.skin,sleeveDark:dressed.skinDark,sleeveLight:dressed.skinLight})
+ if(granny&&visible&&!mind){
    for(const sign of [-1,1]){
      c.save();c.translate(x,B);c.scale(sign*held,held)
      c.globalAlpha=visible
@@ -2394,10 +2397,10 @@ function firstPerson(x,y,s){
  const orb=picture(order[0],320)
  c.globalAlpha=.24;c.drawImage(orb,x-s*.185,y,s*.37,s*.24);c.restore()
  function arms(front){
-   if(!visible)return
+   if(!visible||mind&&front)return
    for(const sign of granny||two?[-1,1]:[throwing]){
      c.save()
-     c.translate(bx+sign*held*open*.64,by-held*open*.65)
+     c.translate(bx+sign*held*(open*.64+(mind?.25:0)),by-held*(open*.65-(mind?1.15:0)))
      c.scale(sign*held,held);c.globalAlpha=visible
      hand(radius/held,front,open)
      c.restore()
@@ -2406,6 +2409,11 @@ function firstPerson(x,y,s){
  arms(false)
  c.save();c.translate(bx,by);c.rotate(z*3.7+spin.value*z*.013-wind*.23)
  c.drawImage(orb,-radius,-radius,radius*2,radius*2);c.restore()
+ if(mind&&visible&&!open){
+   c.save();c.translate(bx,by);c.globalAlpha=visible*.85;glow('#7fffe6',12);c.strokeStyle='#e4fff9';c.lineWidth=Math.max(1.5,radius*.045)
+   for(let i=0;i<3;i++){c.beginPath();c.ellipse(0,0,radius*(1.18+.05*i),radius*(1.1-.03*i),i*1.1+follow*9,0,7);c.stroke()}
+   c.restore()
+ }
  arms(true)
 }
 function stroke(color,width,...points){
@@ -2434,9 +2442,9 @@ function hand(r,front,open){
    stroke(dressed.skinDark,.79,wristX,wristY,end,4.6)
    stroke(shade,.71,wristX,wristY,end,4.6)
    const dx=(end-wristX)*.18,dy=(4.6-wristY)*.18
-   stroke('#1a1234',1,wristX+dx,wristY+dy,end,4.6)
+   if(!dressed.sheet)stroke('#1a1234',1,wristX+dx,wristY+dy,end,4.6)
    stroke(grad(1,2,2.6,2,dressed.sleeveDark,dressed.sleeve,dressed.sleeveLight),.91,wristX+dx,wristY+dy,end,4.6)
-   for(const [k,col] of [[.88,'#17132e'],[.76,dressed.trim],[.62,'#17132e']])
+   if(!dressed.sheet)for(const [k,col] of [[.88,'#17132e'],[.76,dressed.trim],[.62,'#17132e']])
      stroke(col,.81,wristX+dx*k,wristY+dy*k,wristX+dx*(k+.07),wristY+dy*(k+.07))
    oval(wristX,wristY,.46,.43,shade)
    for(let i=0;i<4;i++)stroke(shade,.2,r*.86,r*.57-i*.097,r*(1.02-i*.035)+open*.13,-.08-i*.12-open*.5)
