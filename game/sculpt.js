@@ -175,7 +175,7 @@ export function sculptor(segments=24,detail=1){
    joint(...list){joints=typeof list[0]==='function'?list[0]:()=>[[list[0],1]]},
    move(x=0,y=0,z=0,scale=1,wide=1){place.makeScale(scale*wide,scale,scale).setPosition(x,y,z)}}
 }
-export const patterns={Solid:0,Panels:1,Stripes:2,Aloha:3,Plaid:4,Flames:5,Leopard:6,Stars:7,Checks:8,strands:9,fur:10,ribs:11,denim:12,felt:13}
+export const patterns={Solid:0,Panels:1,Stripes:2,Aloha:3,Plaid:4,Flames:5,Leopard:6,Stars:7,Checks:8,strands:9,fur:10,ribs:11,denim:12,felt:13,brushed:14}
 const cloth=`
 varying vec3 vTone,vFinish;varying vec2 vWeave;
 float dice(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -236,6 +236,8 @@ vec3 wear(vec3 a,vec3 b,int kind,vec2 p){
  if(kind==11)return a*(.8+.2*IN(.0085-abs(mod(p.x,.024)-.012)));
  if(kind==12)return a*(.92+.13*fuzz(p*170.));
  if(kind==13)return a*(.8+.2*fuzz(p*230.)+.16*fuzz(p*90.+40.));
+ // Steel, brushed from side to side.
+ if(kind==14){float far=length(fwidth(p));return a*(.9+.15*fuzz(vec2(p.x*2.5+3.,p.y*60.))+(.2*fuzz(vec2(p.x*9.,p.y*520.))-.1)*(1.-smoothstep(.0014,.0032,far))+(.14*fuzz(vec2(p.x*4.+7.,p.y*170.))-.07)*(1.-smoothstep(.0045,.0095,far)));}
  return a;
 }`
 // Felt and patterned cloth, glowing trim and light around the edges.
