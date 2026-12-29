@@ -112,7 +112,7 @@ function complexion({clay},skin,her,stubble,kind){
    return c.lerp(deep,inside).toArray()
  }
 }
-function headOf(s,look,c,crown){
+function headOf(s,look,c,crown,hood){
  const kind=look.kind,core=id[kind==='Fish'?'fish':'head'],own=odd[kind],rings=rounded(skulls[kind],kind==='Robot'?3:5),face=faceOf(look)
  const locks=face?rounded(skulls[kind],9):rings
  const {hide,dark,white}=c,f=face?.f??((x,y)=>front(rings,x,y)),seg=36
@@ -415,7 +415,7 @@ function headOf(s,look,c,crown){
  }
  if(style==='Short afro')shell(grow((a,y)=>covered&&y>.05?.02:.075+.02*smooth(y,-.1,.2)+.005*Math.sin(a*29+y*37)*Math.sin(y*53-a*17),.2,.0,-.2,.05),c.fuzz,{segs:64})
 
- hairdo(s,style,locks,{hair,dye:c.dye,shade,covered,on,sparse:s.detail<.6})
+ hairdo(s,style,locks,{hair,dye:c.dye,shade,covered,on,sparse:s.detail<.6,hood})
 
  // Beards follow the jaw.
  if(flesh)s.joint((x,y,z,p)=>flesh(p))
@@ -633,7 +633,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    }
  }
  const thick=top==='Space suit'?.052:top==='Hoodie'||top==='Varsity'?.034:grown&&top!=='Sweater'?.016:.022
- const shirt=trunk(thick),hem=look.bottom==='Skirt'?hip-.015:top==='Bowling shirt'||top==='Tuxedo'?hip-.12:hip-.045,worn=shirt.filter(r=>r[0]>=hem)
+ const shirt=trunk(thick),hem=look.bottom==='Overalls'?hip+.01:look.bottom==='Skirt'?hip-.015:top==='Bowling shirt'||top==='Tuxedo'?hip-.12:hip-.045,worn=shirt.filter(r=>r[0]>=hem)
  const bare=look.kind==='Skeleton'?{...c.hide}:c.hide
 
  // Legs.
@@ -643,16 +643,21 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const rings=(x,from,to,r,n)=>{for(let i=0;i<n;i++){const y=mix(from,to,(i+.5)/n);s.tube(Array.from({length:13},(_,k)=>{const a=k/12*Math.PI*2;return [x+Math.cos(a)*r,y,Math.sin(a)*r]}),[.0135,.0135],c.hide,{segs:5,steps:14,blunt:false})}}
  const box=metal&&[[hip-.075,.16*W,.12*W],[hip-.06,.19*W+b*.4,.145*W+b*.5],[hip-.03,.2*W+b*.6,.155*W+b*.7],[mid,.232*W*mix(1,B.shoulder,.6)+b*.5,.172*W+b*.6],[neck-.12*tall,.25*W*B.shoulder,.175*W+b*.2],[neck-.085*tall,.245*W*B.shoulder,.17*W+b*.15],[neck-.06*tall,.215*W*B.shoulder,.14*W],[neck-.052*tall,.13*W,.11*W]].map(([y,w,d],i)=>[y,w,d,i>1&&i<5?b*.35:0,6])
  s.joint(bend);if(metal)s.loft([[hip-.14,.1*W,.1*W],[hip-.13,.15*W,.125*W],[hip-.06,.172*W,.135*W+b*.4]].map(r=>[...r,0,4]),steel);else s.loft(trunk(.012).filter(r=>r[0]<hip+.08),c.pants)
+ // Under a skirt even a big leg starts slim, or it would hold the cloth up.
+ const bulk=(thin[look.kind]??1)*Math.min(1.12,B.arm),thighs=look.bottom==='Skirt'?Math.min(1.12,bulk):bulk
  // On a robot, space pants are its own metal legs.
  const cut=look.bottom,skirt=cut==='Skirt',bareLegs=cut==='Shorts'||skirt||tin&&cut==='Space pants',straight=!bareLegs&&cut!=='Jeans'&&cut!=='Flares'
  for(const [side,x] of [['R',-1],['L',1]]){
-   const lx=x*legX,leg=id['leg'+side],shin=id['knee'+side],k=(thin[look.kind]??1)*Math.min(1.12,B.arm)
+   const lx=x*legX,leg=id['leg'+side],shin=id['knee'+side],k=bulk
    s.joint(kneeBend(shin,side))
    if(bareLegs&&tin){
      s.tube([[lx,hip-.06,0],[lx,knee,.004],[lx,.1,0]],[.07*W,.056,.05],hose,{steps:14});rings(lx,hip-.09,.13,.066,Math.round((hip-.2)/.058))
      s.tube([[lx,.15,0],[lx,.085,0]],[.06,.075],steel,{blunt:false,segs:16})
    }else if(bareLegs){
-     s.tube([[lx,hip-.06,0],[lx,knee,.012],[lx,.12,0]],grown?[.105*W*k,.098*k,.078*k,.062*k,.077*k,.062*k,.046*k]:[.1*W*k,.074*k,.062*k],bare,{steps:grown?18:12})
+     // Legs start inside the shorts, so the hips never show above them.
+     const y0=hip-.06,y1=mix(hip,knee,.45),wide=grown?[.105*W*k,.098*k,.078*k,.062*k,.077*k,.062*k,.046*k]:[.1*W*k,.074*k,.062*k]
+     const at=q=>{const u=mix((y0-y1)/(y0-.12),1,q)*(wide.length-1),i=Math.min(wide.length-2,Math.floor(u));return mix(wide[i],wide[i+1],u-i)}
+     s.tube([[lx,y1,.005],[lx,knee,.012],[lx,.12,0]],wide.map((_,i)=>{const q=i/(wide.length-1);return at(q)*mix(thighs/k,1,smooth(q,0,(y1-knee)/(y1-.12)))}),bare,{blunt:false,steps:grown?14:10})
      s.tube([[lx,.3*Math.min(1,hip/.8),0],[lx,.1,0]],[.077*Math.max(.8,k),.073*Math.max(.8,k)],{color:white,gloss:.05,pattern:patterns.ribs},{blunt:false})
      for(const y of [.255,.215])s.tube([[lx,(y+.018)*Math.min(1,hip/.8),0],[lx,y*Math.min(1,hip/.8),0]],[.08*Math.max(.8,k),.08*Math.max(.8,k)],c.seam,{blunt:false})
    }
@@ -686,7 +691,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  if(skirt){
    // Shorts underneath, and cloth that hangs in panels from the waist.
    const y0=hip+.06,y1=knee+.01,lean=.14*W,[,rx,rz,z0=0]=ringAtHeight(shirt,hem),tuck=.012+lean*(y0-hem)/(y0-y1),wx=rx-tuck,wz=rz-tuck
-   for(const [side,x] of [['R',-1],['L',1]]){s.joint(kneeBend(id['knee'+side],side));s.tube([[x*legX,hip-.05,0],[x*legX,mix(hip,knee,.55),.008]],[Math.max(.122*W,.112*W*B.arm),.108*W],{...c.pants,color:shade(c.legs,-.12)},{blunt:false,steps:6})}
+   for(const [side,x] of [['R',-1],['L',1]]){s.joint(kneeBend(id['knee'+side],side));s.tube([[x*legX,hip-.05,0],[x*legX,mix(hip,knee,.55),.008]],[Math.max(.122*W,.112*W*thighs),Math.max(.108*W,.1*W*thighs)],{...c.pants,color:shade(c.legs,-.12)},{blunt:false,steps:6})}
    for(let k=0;k<panels;k++)at['panel'+k]=[Math.sin(angleOf(k))*wx,y0,z0+Math.cos(angleOf(k))*wz]
    s.joint((x,y,z)=>{const t=smooth(y0-y,0,(y0-y1)*.2),a=(Math.atan2(x/wx,(z-z0)/wz)/(Math.PI*2)+1)%1*panels,k=Math.floor(a)%panels,u=a-Math.floor(a);return [[id.hips,1-t],[id['panel'+k],t*(1-u)],[id['panel'+(k+1)%panels],t*u]]})
    const ring=(a,v,out=0)=>{const fold=1+.07*v*Math.cos(a*12);return [Math.sin(a)*(wx+lean*v+out)*fold,mix(y0,y1,v),z0+Math.cos(a)*(wz+lean*v+out)*fold]}
@@ -717,7 +722,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    for(const q of [-1,1])s.tube(Array.from({length:21},(_,i)=>{const a=i/20*Math.PI*2;return [q*(.056-.048*Math.cos(a)),ky+.044*Math.sin(a),back-.12]}),[.0155,.0155],{color:c.trim,gloss:.9,hard:true},{segs:8,steps:30})
    s.joint(bend);s.tube([[0,neck-.075*tall,nz],[0,neck-.03*tall,nz]],[nw+.05,nw+.03],steel,{blunt:false,segs:22});nape()
  }else if(top==='Tank top'){
-   s.loft(trunk(.004),bare);nape();s.joint(bend)
+   // The skin under a tank top stops where only cloth can be seen.
+   s.loft(trunk(.004).filter(r=>r[0]>hip+.16*tall),bare);nape();s.joint(bend)
    if(look.kind==='Skeleton')for(let i=0;i<2;i++)for(const x of [-1,1])s.tube([[x*.03,shoulderY-.005-i*.05,front(trunk(.004),.03,shoulderY-i*.05)],[x*.17,shoulderY+.02-i*.05,front(trunk(.004),.17,shoulderY-i*.05)]],[.016,.014],bare)
    // The cloth sinks into the skin at the arms and around the neck.
    const scoop=(a,y,v)=>{
@@ -872,7 +878,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  own?.body?.(space)
 
  s.base=headY;s.scale=B.head;s.move(0,headY,0,B.head,grown?.88:1)
- const rig=headOf(s,look,c,crown)
+ const rig=headOf(s,look,c,crown,top==='Hoodie'&&grown?(neck+.035-headY)/B.head:undefined)
  // Joints of the face, in the figure's own space.
  const [ix,iy,iz]=rig?.at??[0,0,0],fit=B.head*(rig?.size??1),spot=([x,y,z])=>[ix*B.head+x*fit*(grown?.88:1),headY+iy*B.head+y*fit,iz*B.head+z*fit],still=rig?.size?at.fish=spot([0,0,0]):at.head
  for(const [side,x] of [['R',-1],['L',1]]){
@@ -910,7 +916,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const f={group,mesh,bone,rest,look,cords,rig:rig&&{...rig,scale:fit},short,
    // More to draw besides the mesh: `solids` are painted like it.
    solids:[],step:null,before:own?.before,mind:!!own?.mind,
-   skirt:skirt?{waist:Array.from({length:panels},(_,k)=>new T.Vector3(...rest['panel'+k])),long:Math.hypot(hip+.05-knee,.14*W),open:Math.atan2(.14*W,hip+.05-knee),thigh:Math.max(.122*W,.112*W*B.arm)+.012}:null,
+   skirt:skirt?{waist:Array.from({length:panels},(_,k)=>new T.Vector3(...rest['panel'+k])),long:Math.hypot(hip+.05-knee,.14*W),open:Math.atan2(.14*W,hip+.05-knee),thigh:Math.max(.122*W,.112*W*thighs)+.012}:null,
    height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,chestY:shoulderY,
    // Where a held ball sits against the palm, in the right wrist's space.
    grip:[ballSize+.05*palm-.012,-.045-.05*palm,.012],handSize:palm,

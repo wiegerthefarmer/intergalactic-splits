@@ -46,7 +46,7 @@ const tail=(f,cord,dt,by,own,{wag=.12,lift=.5}={})=>{
 // A soft pointed plate that stands `up` from a back and leans the way of `along`.
 export const plate=(s,at,up,along,out,size,paint)=>{
  const go=(h,back)=>at.map((v,k)=>v+up[k]*(out+h*size)+along[k]*back*size)
- s.sheet(6,10,(v,u)=>{const a=u*2*PI,k=(1-v)**.8,p=go(1.35*v-.12,.62*k*cos(a)+.5*v*v);return [p[0]+.2*size*k*sin(a)*(1-abs(cos(a))*.35),p[1],p[2]]},paint,{wrap:true})
+ s.sheet(6,10,(v,u)=>{const a=u*2*PI,k=(1-v)**.8,p=go(1.35*v-.12,.62*k*cos(a)+.5*v*v);return [p[0]+.38*size*k*sin(a)*(1-abs(cos(a))*.35),p[1],p[2]]},paint,{wrap:true})
 }
 // Soft pads along the underside of a tentacle.
 const pads=(s,weigh,path,radii,paint,under,n=9)=>{

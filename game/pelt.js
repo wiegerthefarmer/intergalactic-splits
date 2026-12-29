@@ -105,9 +105,10 @@ export function fiberUniforms(shader){Object.assign(shader.uniforms,fibers())}
 // the whole height, so a bowler further away can wear fewer of them.
 const coats=8,order=[1,.5,.25,.75,.125,.625,.375,.875].map(k=>k*.94+.06),reach={9:.014,10:.036,13:.0058,15:.017}
 const standing=`
-attribute float coat;varying float vCoat;
+attribute float coat,room;varying float vCoat;
 vec3 stand(vec3 p,vec3 n,vec3 way,int kind){
  float reach=kind==10?${reach[10]}:kind==9?${reach[9]}:kind==15?${reach[15]}:${reach[13]},k=coat;
+ reach*=room;
  // Fur falls over a little and bunches into tufts.
  vec3 tuft=kind==10||kind==15?vec3(sin(p.y*61.+p.z*37.),sin(p.x*53.+p.z*41.)-1.1,sin(p.y*47.+p.x*59.))*.42*k:vec3(0.);
  // Hair keeps lying the way it is combed.
@@ -148,14 +149,68 @@ export function standUp(mat){
 const middle=new T.Vector3(),screen=new T.Vector2()
 // The most coats anyone wears. A slow device turns it down.
 export const fluff={most:coats}
+// Finds cloth over a point. `faces` are the triangles of the cloth, three corners each.
+// The answer is how far away the cloth lies from p along n, or Infinity when there is
+// none within `far`. Cloth up to `back` under the point counts too.
+const cell=.055
+export function cover(at,faces){
+ const least=[Infinity,Infinity,Infinity],most=[-Infinity,-Infinity,-Infinity]
+ for(const v of faces)for(let q=0;q<3;q++){const p=at[v*3+q];if(p<least[q])least[q]=p;if(p>most[q])most[q]=p}
+ const [ox,oy,oz]=least,[w,h,d]=most.map((v,q)=>Math.max(1,Math.floor((v-least[q])/cell)+1)),fit=(v,n)=>v<0?0:v>=n?n-1:Math.floor(v)
+ // Every box of the grid has a chain of triangles.
+ const first=new Int32Array(w*h*d).fill(-1),next=[],which=[],asked=new Int32Array(faces.length/3);let turn=0
+ for(let i=0;i<faces.length;i+=3){
+   const a=faces[i]*3,b=faces[i+1]*3,c=faces[i+2]*3
+   const x0=fit((Math.min(at[a],at[b],at[c])-ox)/cell,w),x1=fit((Math.max(at[a],at[b],at[c])-ox)/cell,w),y0=fit((Math.min(at[a+1],at[b+1],at[c+1])-oy)/cell,h),y1=fit((Math.max(at[a+1],at[b+1],at[c+1])-oy)/cell,h),z0=fit((Math.min(at[a+2],at[b+2],at[c+2])-oz)/cell,d),z1=fit((Math.max(at[a+2],at[b+2],at[c+2])-oz)/cell,d)
+   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const q=(x*h+y)*d+z;next.push(first[q]);first[q]=which.length;which.push(i)}
+ }
+ return (px,py,pz,nx,ny,nz,far,back=.012)=>{
+   let near=far;turn++
+   const ax=px-nx*back,ay=py-ny*back,az=pz-nz*back,bx=px+nx*far,by=py+ny*far,bz=pz+nz*far
+   if(Math.max(ax,bx)<ox||Math.max(ay,by)<oy||Math.max(az,bz)<oz||Math.min(ax,bx)>most[0]||Math.min(ay,by)>most[1]||Math.min(az,bz)>most[2])return Infinity
+   const x0=fit((Math.min(ax,bx)-ox)/cell,w),x1=fit((Math.max(ax,bx)-ox)/cell,w),y0=fit((Math.min(ay,by)-oy)/cell,h),y1=fit((Math.max(ay,by)-oy)/cell,h),z0=fit((Math.min(az,bz)-oz)/cell,d),z1=fit((Math.max(az,bz)-oz)/cell,d)
+   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)for(let k=first[(x*h+y)*d+z];k>=0;k=next[k]){
+     const i=which[k];if(asked[i/3]===turn)continue
+     asked[i/3]=turn
+     // Where the line leaves through the outside of this triangle.
+     const a=faces[i]*3,b=faces[i+1]*3,c=faces[i+2]*3,ex=at[b]-at[a],ey=at[b+1]-at[a+1],ez=at[b+2]-at[a+2],fx=at[c]-at[a],fy=at[c+1]-at[a+1],fz=at[c+2]-at[a+2]
+     const hx=ny*fz-nz*fy,hy=nz*fx-nx*fz,hz=nx*fy-ny*fx,det=ex*hx+ey*hy+ez*hz
+     if(det>-1e-9)continue
+     const sx=px-at[a],sy=py-at[a+1],sz=pz-at[a+2],u=(sx*hx+sy*hy+sz*hz)/det;if(u<0||u>1)continue
+     const qx=sy*ez-sz*ey,qy=sz*ex-sx*ez,qz=sx*ey-sy*ex,v=(nx*qx+ny*qy+nz*qz)/det;if(v<0||u+v>1)continue
+     const t=(fx*qx+fy*qy+fz*qz)/det;if(t>-back&&t<near)near=t
+   }
+   return near<far?near:Infinity
+ }
+}
+// Skin of felt and plush. Fur that leans over in a move reaches a little further.
+const skins=[13,15]
+export const fibrous=kind=>!!reach[kind],spread=kind=>reach[kind]*1.7
+// How much room the fibers have at every point: none under clothes, hats and hair,
+// little right beside them, and all of it elsewhere.
+export function roomOn({position,normal,finish},index){
+ const at=position.array,out=normal.array,sort=finish.array,room=new Float32Array(position.count).fill(1),cloth=[],hair=[],fur=[]
+ const deep=Array.from({length:32},(_,k)=>reach[k]?spread(k):0),bare=Array.from({length:32},(_,k)=>skins.includes(k))
+ for(let i=0;i<index.length;i+=3){const k=sort[index[i]*3+2],list=!deep[k]?cloth:bare[k]?fur:hair;list.push(index[i],index[i+1],index[i+2])}
+ const under=cover(at,cloth),combed=hair.length?cover(at,hair):null,seen=new Uint8Array(position.count)
+ const hidden=(k,x,y,z,nx,ny,nz)=>under(x,y,z,nx,ny,nz,deep[k]+.025)<Infinity||combed!==null&&bare[k]&&combed(x,y,z,nx,ny,nz,deep[k]+.02)<Infinity
+ for(const list of [fur,hair])for(let i=0;i<list.length;i+=3){
+   const a=list[i]*3,b=list[i+1]*3,c=list[i+2]*3,k=sort[a+2]
+   for(let q=0;q<3;q++){const v=list[i+q],p=v*3;if(!seen[v]){seen[v]=1;if(hidden(k,at[p],at[p+1],at[p+2],out[p],out[p+1],out[p+2]))room[v]=0}}
+   // A narrow band can pass between the corners of a large triangle.
+   if(Math.max(Math.abs(at[a]-at[b])+Math.abs(at[a+1]-at[b+1])+Math.abs(at[a+2]-at[b+2]),Math.abs(at[a]-at[c])+Math.abs(at[a+1]-at[c+1])+Math.abs(at[a+2]-at[c+2]))<.03||!(room[list[i]]||room[list[i+1]]||room[list[i+2]]))continue
+   if(hidden(k,(at[a]+at[b]+at[c])/3,(at[a+1]+at[b+1]+at[c+1])/3,(at[a+2]+at[b+2]+at[c+2])/3,(out[a]+out[b]+out[c])/3,(out[a+1]+out[b+1]+out[c+1])/3,(out[a+2]+out[b+2]+out[c+2])/3))for(let q=0;q<3;q++){const v=list[i+q];if(room[v]>.3)room[v]=.3}
+ }
+ return room
+}
 // A coat for everything on `body` that has fibers. It shares the points and the joints.
 export function coatOf(body,mat,bare){
- const from=body.geometry,kinds=from.attributes.finish,old=from.index.array,faces=[]
- for(let i=0;i<old.length;i+=3)if(reach[kinds.getZ(old[i])])faces.push(old[i],old[i+1],old[i+2])
+ const from=body.geometry,kinds=from.attributes.finish,old=from.index.array,faces=[],room=roomOn(from.attributes,old)
+ for(let i=0;i<old.length;i+=3)if(reach[kinds.getZ(old[i])]&&(room[old[i]]||room[old[i+1]]||room[old[i+2]]))faces.push(old[i],old[i+1],old[i+2])
  if(!faces.length)return null
  const g=new T.InstancedBufferGeometry()
  for(const [name,list] of Object.entries(from.attributes))g.setAttribute(name,list)
- g.setIndex(faces);g.setAttribute('coat',new T.InstancedBufferAttribute(new Float32Array(order),1));g.instanceCount=0
+ g.setIndex(faces);g.setAttribute('room',new T.BufferAttribute(room,1));g.setAttribute('coat',new T.InstancedBufferAttribute(new Float32Array(order),1));g.instanceCount=0
  const mesh=new T.SkinnedMesh(g,mat);mesh.boundingSphere=body.boundingSphere
  mesh.onBeforeRender=(renderer,_,camera)=>{
    const target=renderer.getRenderTarget(),tall=target?target.height:renderer.getDrawingBufferSize(screen).y
