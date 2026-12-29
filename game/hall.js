@@ -19,6 +19,7 @@ import {spreadOf} from './kit.js'
 import {bloom} from './glow.js'
 import {flooring,backdrop,laneSigns} from './surfaces.js'
 import {blackLight} from './sculpt.js'
+import {fluff} from './pelt.js'
 import {heldFood} from './moves.js'
 import {laneSpacing,hallWide,returnLines,sides,near as nearLanes,deep,offset} from './plan.js'
 import {openJukebox} from './jukebox.js'
@@ -363,7 +364,7 @@ function makeHall(){
  }
  function resize(){
    const w=innerWidth,h=innerHeight
-   renderer.setPixelRatio(Math.min(devicePixelRatio,steps[tier],Math.sqrt(1900000/(w*h))));renderer.setSize(w,h,false);light.resize();cam.aspect=w/h;cam.updateProjectionMatrix()
+   fluff.most=[8,4,2][tier];renderer.setPixelRatio(Math.min(devicePixelRatio,steps[tier],Math.sqrt(1900000/(w*h))));renderer.setSize(w,h,false);light.resize();cam.aspect=w/h;cam.updateProjectionMatrix()
  }
  addEventListener('resize',()=>{if(running)resize()})
  // Tap to walk or use something. Drag to look around.

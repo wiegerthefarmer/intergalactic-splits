@@ -1,3 +1,4 @@
+import {fluff} from './pelt.js'
 import {dressBall} from './glass.js'
 import {pinCenter,freshRack,rackShape} from './physics.js'
 import {laneTrail} from './trails.js'
@@ -280,7 +281,7 @@ export function alley(canvas,context){
    renderer.setPixelRatio(Math.min(devicePixelRatio,ratio,Math.sqrt(2100000/(innerWidth*innerHeight))))
    renderer.setSize(innerWidth,innerHeight,false)
    mirror.setSize(Math.ceil(innerWidth*mirrored),Math.ceil(innerHeight*mirrored))
-   light.shine=tier<3;light.resize()
+   light.shine=tier<3;light.resize();fluff.most=[8,4,2,0][tier]
    cam.aspect=aspect
  }
  function govern(now){
