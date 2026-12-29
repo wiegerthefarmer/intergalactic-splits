@@ -21,6 +21,7 @@ import {botSetup} from './rivals.js'
 import {coaching,learn as coached,advice,words} from './coach.js'
 import {keepsakes} from './keepsakes.js'
 import {openRewards} from './rewards.js'
+import {reactions,reactor,reacts,onReacts} from './react.js'
 import {joinPicker} from './join.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
@@ -1103,9 +1104,27 @@ function callBowler(){
  // Have the other names ready before their turns.
  for(const p of players)if(!p.bot&&p.driver===players[current].driver)call(p.name)
 }
+// Cheers and napkins for whoever is up, from those who wait on other phones.
+const showReaction=reactor({models:!!view,free:()=>!drag,still:quiet}),canReact=()=>reacts()&&!!gameId&&!!room&&!room.slow&&!displayOnly()&&!ended&&away()&&own().length>0
+function reactAs(i,kind){
+ view?.react(i,reactions[kind].move)
+ showReaction({player:players[i],kind,turn:played+i,target:mine()})
+}
+$('#emotes').append(...reactions.map(({name},kind)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=name
+ b.onclick=()=>{
+   const i=players.findIndex(p=>own().includes(p));if(!canReact()||i<0)return
+   room.send({type:'react',game:gameId,p:i,kind});reactAs(i,kind)
+   // Friends hear one at a time.
+   for(const o of $('#emotes').children)o.disabled=true
+   setTimeout(()=>{for(const o of $('#emotes').children)o.disabled=false},2200)
+ }
+ return b
+}))
+onReacts(()=>watch())
 // Say whose turn it is when it is somebody else's.
 function watch(){
- callBowler()
+ callBowler();$('#emotes').hidden=!canReact()
  const others=away(),bowler=players[current],lost=!!gameId&&!room?.live,bot=rival()
  document.body.classList.toggle('online',!!gameId);document.body.classList.toggle('watching',others)
  if(!others){closeWaiting();if(document.body.classList.contains('roaming'))leaveLook()}
@@ -1633,6 +1652,7 @@ function heard(m){
    catchUp()
  }else if(m.type==='lane'&&m.game===gameId){watch();if(resting()&&!$('#ranking').hidden)showRanking(room.lanes,room.game.team)}
  else if(m.type==='shot'&&m.game===gameId){if(besides)besides.shot(m)}
+ else if(m.type==='react'&&m.game===gameId&&players[m.p]&&reactions[m.kind]&&reacts())reactAs(m.p,m.kind)
  else if(m.type==='lost'){watch();if($('#lobby').open)lobby()}
  else if(m.type==='crowded')$('#lobbyNote').textContent=room.teams?'That team is full.':'All four spots are taken.'
  else if(['gone','full','old','moved','unreachable'].includes(m.type)){

@@ -179,6 +179,8 @@ export function alley(canvas,context){
    })
    fill(players.map(p=>p.look))
  }
+ // Someone waiting on another phone cheers or throws a napkin: up they get. See react.js.
+ function react(i,move){if(crew[i]&&!crew[i].fan)crew[i].reacted={move,at:performance.now()/1000}}
  const turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*Math.min(1,k)
  // Stand at a spot. With the whole room in view nobody jumps there: they walk over
  // from wherever they were last. Returns false while they are on their way.
@@ -236,10 +238,11 @@ export function alley(canvas,context){
        }else if(busy)deliver(f,{p:Math.sqrt(Math.min(1,follow/.52)),finish:letGo(f,Math.sqrt(Math.min(1,follow/.52)),now),recover:smooth((z-7)/5),gone:.55*k,length:.55,t:now,seed:i,hand})
        else act(f,'idle',now,{seed:i,hand})
      }else if(goTo(one,...seat,Math.PI+[-.12,0,.12][spot-1],dt,now,{seed:i,hand})){
-       // On TV the bench takes turns showing off while a player lines up.
-       const star=shot?.shot==='bench'&&Math.floor(now/2.4)%(crew.length-1)===order
-       if(star)f.group.position.z=7.1
-       act(f,star?f.look.move:'Sit',now,{seed:i,hand,feel:feelingOf(felt?.how),felt:felt?.t})
+       // On TV the bench takes turns showing off while a player lines up. A reaction
+       // from another phone gets them up as well. See react.js.
+       const since=now-(one.reacted?.at??-9),up=since<2.7&&one.reacted.move,star=!up&&shot?.shot==='bench'&&Math.floor(now/2.4)%(crew.length-1)===order
+       if(star||up)f.group.position.z=7.1
+       act(f,up||(star?f.look.move:'Sit'),up?since:now,{seed:i,hand,feel:feelingOf(felt?.how),felt:felt?.t})
      }
      one.seen=around
      soften(f,dt)
@@ -688,5 +691,5 @@ export function alley(canvas,context){
      const taken=here.map(([id])=>laneOf(id))
      for(let lane=-sides;lane<=sides;lane++)spread.lit.value[lane+sides]=!only||!lane||taken.includes(lane)?1:0
    },
-   resize,draw,atBall,lights(lane,on){spread.lit.value[lane+sides]=on?1:0},quality(n){tier=n;settled=true;resize()},stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
+   react,resize,draw,atBall,lights(lane,on){spread.lit.value[lane+sides]=on?1:0},quality(n){tier=n;settled=true;resize()},stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }

@@ -48,6 +48,11 @@ async function whole(phones,each){
  await b.say({type:'result',game:1,seq:0,p:0,n:3});assert.equal(a.last('result'),undefined)
  await a.say({type:'throw',game:1,seq:0,p:0,v:8});assert.equal(d.last('throw').v,8)
  await a.say({type:'result',game:1,seq:0,p:0,n:3,down:[1]});assert.equal(d.last('result').roll.n,3)
+ // Friends who wait cheer for whoever is up, each as their own puppet and not all the time.
+ await d.say({type:'react',game:1,p:0,kind:0});await b.say({type:'react',game:1,p:0,kind:0});await b.say({type:'react',game:1,p:2,kind:9});await b.say({type:'react',game:0,p:2,kind:1})
+ assert.equal(a.last('react'),undefined)
+ await b.say({type:'react',game:1,p:2,kind:3});await b.say({type:'react',game:1,p:2,kind:1})
+ assert.deepEqual(a.got.filter(m=>m.type==='react'),[{type:'react',game:1,p:2,kind:3}]);assert.equal(d.last('react').kind,3);assert.equal(b.last('react'),undefined)
  await b.drop();await a.say({type:'cover',owner:1})
  assert.equal(a.state.game.players[2].driver,0)
  await a.say({type:'league',teams:2});assert.equal(a.state.teams,0,'no league in the middle of a game')
