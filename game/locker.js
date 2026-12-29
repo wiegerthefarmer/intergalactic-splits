@@ -1,7 +1,7 @@
 // The pro shop: change every part of a bowler on a live 3D stage, or pick a ball.
 import {parts,tabs,people,characters,randomLook,sameLook,itemOf,fitted,colorOf,shows} from './looks.js'
 import {stage,portrait} from './stage.js'
-import {closet} from './closet.js'
+import {closet,closetSize} from './closet.js'
 import {skins,picture,pictureUrl,pictureReady} from './skins.js'
 import {progressOf,buy} from './progress.js'
 import {unlocked,wearable,balance,onSale,priceOf,tag,tagged,offer,affordable,title as nameOf,starRules} from './unlocks.js'
@@ -16,7 +16,7 @@ function till(who,hint,surprise,bought){
  const note=$('#unlockNote'),pay=$('#buy'),why=$('#starWhy'),rules=$('#starRules')
  let record=progressOf(who),wanted,place
  function tally(id,key){
-   const sales=onSale(record).length;wanted=id;place=key
+   const sales=onSale(record).length;wanted=id;place=key;unask()
    note.replaceChildren('★ '+balance(record)+' to spend'+(id||!sales?'':'  ·  '+sales+' on sale today'))
    pay.hidden=!id;$('#shuffle').hidden=!surprise||!!id
    if(!id)return
@@ -47,6 +47,20 @@ function button(text,action,pressed){
 }
 function price(b,id,name){
  b.classList.add('locked');b.classList.toggle('sale',!!priceOf(id).sale);b.dataset.stars=tag(id);b.setAttribute('aria-label',name+', '+tagged(id))
+}
+// A question takes the place of the buttons at the bottom until it is answered, or
+// until something else is tapped. The answer that loses nothing has the focus.
+function ask(text,no,yes,drops){
+ const box=$('#shopAsk'),[a,b]=box.querySelectorAll('button')
+ $('#shopAskText').textContent=text
+ for(const [el,[label,action]] of [[a,no],[b,yes]]){el.textContent=label;el.onclick=()=>{unask();action?.()}}
+ b.className=drops?'drop':'primary'
+ $('#shopKeep').hidden=true;box.hidden=false;(drops?a:b).focus({preventScroll:true})
+}
+function unask(){
+ const box=$('#shopAsk'),had=box.contains(document.activeElement)
+ box.hidden=true;$('#shopKeep').hidden=false
+ if(had)$('#dressed').focus({preventScroll:true})
 }
 // Pick a ball from the shelf with the chosen one turning on a stand.
 export function openBalls(player,{title,name,done,sfx,models=true}){
@@ -92,7 +106,8 @@ export function openBalls(player,{title,name,done,sfx,models=true}){
  shelf.scrollTop=0;tally();draw();view(player.skin)
  // A controller's right stick turns the ball. See pad.js.
  box.twist=(x,y)=>show&&show.twist(x,y)
- $('#dressed').onclick=()=>box.close()
+ unask();$('#undress').hidden=true;$('#dressed').textContent='Done';$('#dressed').onclick=()=>box.close()
+ box.oncancel=e=>{e.preventDefault();box.close()}
  box.onclose=()=>{
    clearTimeout(timer);box.classList.remove('balls');$('#tabs').hidden=false;label.hidden=true;box.twist=null;shelf.replaceChildren()
    if(show){show.canvas.removeEventListener('keydown',keys);show.canvas.removeAttribute('tabindex');show.canvas.removeAttribute('role');show.canvas.removeAttribute('aria-label');show.close()}
@@ -103,9 +118,11 @@ export function openBalls(player,{title,name,done,sfx,models=true}){
  if(show){show.open(host);show.canvas.tabIndex=0;show.canvas.setAttribute('role','img');show.canvas.addEventListener('keydown',keys)}
  const now=shelf.querySelectorAll('button')[player.skin];now.scrollIntoView({block:'nearest'});now.focus({preventScroll:true})
 }
-// `others` are more bowlers to dress, and `swap` hears which one was picked.
+// `others` are more bowlers to dress, and `swap` hears which one was picked. The bowler
+// goes back to what they came in with, unless whoever dresses them says to save it.
 export function openLocker(player,{title,name,done,sfx,others=[],swap,start}){
  const surprise=$('#shuffle'),mine=closet(name??title,player.look)
+ let before={...player.look},kept=false
  const change=(key,item)=>{player.look=wear(player.look,key,item);mine.change(player.look);changed()}
  const {tally,may,fits}=till(name??title,'Every bowler comes with their own outfit and move. Tap something with a price to try it on.',true,(item,part)=>{
    change(part,item);show.dance(player.look.move);sfx?.('gleam')
@@ -127,16 +144,58 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap,start}){
    queue.push(i)
    return i
  }
+ const called=i=>'Custom '+(i+1)
+ // Everyone this bowler made. Whoever is on the stage and is not saved yet is there as well.
+ function made(){
+   const list=mine.list().map((look,i)=>({name:called(i),look:sameLook(player.look,look)?look:fitted(look,fits(look)),saved:look})),fresh={look:player.look,fresh:true}
+   if(!mine.unsaved)return list
+   if(mine.at<0)return [...list,{...fresh,name:'New'}]
+   list[mine.at]={...fresh,name:called(mine.at)};return list
+ }
+ // What can be done with the saved bowler on the stage.
+ function tools(head){
+   head.classList.add('mine');const label=document.createElement('span'),at=mine.at;label.textContent=head.textContent;head.replaceChildren(label)
+   if(at<0){if(mine.list().length)head.append(Object.assign(document.createElement('small'),{textContent:'Tap one to edit or delete it'}));return}
+   const edit=button('Edit',()=>{mine.edit();select(1);bar.children[1].focus()}),drop=button('Delete',()=>ask('Delete '+called(at)+' for good?',['Keep it'],['Delete',remove],true))
+   for(const [b,what] of [[edit,'Edit '],[drop,'Delete ']]){b.removeAttribute('aria-pressed');b.setAttribute('aria-label',what+called(at))}
+   head.append(edit,drop)
+ }
+ function remove(){
+   const gone=mine.remove()
+   // Nobody can go back to it either.
+   const was=sameLook(before,gone)?null:before,next=was??mine.list().at(-1)??people[0].look
+   player.look=was?{...was}:fitted(next,fits(next));before={...player.look};mine.pick(next);sfx?.('click');tally();changed();show.dance(player.look.move)
+   options.querySelector('.wear [aria-pressed=true]')?.focus({preventScroll:true})
+ }
+ // Save whoever is on the stage, then go on.
+ function keep(go){
+   const store=asNew=>{
+     const save=()=>{mine.save(asNew);go()}
+     if(mine.full(asNew))ask('There is room for '+closetSize+' characters. Replace '+called(0)+', your oldest?',['Go back'],['Replace it',save],true)
+     else save()
+   }
+   if(mine.unsaved&&mine.at>=0&&!mine.editing)ask('Change '+called(mine.at)+', or keep it and save this as a new one?',['Save as new',()=>store(true)],['Change '+called(mine.at),()=>store(false)])
+   else store(false)
+ }
+ // Before somebody else takes the place of a character that is not saved.
+ function leave(go){
+   if(mine.unsaved)ask('Save this character first?',['Don’t save',go],['Save',()=>keep(go)])
+   else go()
+ }
  function draw(){
-   queue=[];clearTimeout(timer)
+   queue=[];clearTimeout(timer);unask()
    const place=options.scrollTop
    if(!tab){
-     options.replaceChildren(...[['Made by you',mine.list().map((look,i)=>({name:'Custom '+(i+1),look:sameLook(player.look,look)?look:fitted(look,fits(look)),saved:look}))],['Everyday people',people],['Characters',characters]].flatMap(([title,list])=>{
+     options.replaceChildren(...[['Made by you',made()],['Everyday people',people],['Characters',characters]].flatMap(([title,list])=>{
      if(!list.length)return []
      const head=document.createElement('div'),grid=document.createElement('div')
-     head.className='pickHead';head.textContent=title;grid.className='wear bodies'
+     head.className='pickHead';head.textContent=title;grid.className='wear bodies';if(list[0].saved||list[0].fresh)tools(head)
      grid.append(...list.map(c=>{
-       const b=button(c.name,()=>{tally();player.look={...c.look};mine.pick(c.saved??c.look);changed();show.dance(c.look.move)},sameLook(player.look,c.look))
+       const b=button(c.name,()=>{
+         tally();if(c.fresh){show.dance(c.look.move);return}
+         leave(()=>{player.look={...c.look};mine.pick(c.saved??c.look);changed();show.dance(c.look.move);options.querySelector('.wear [aria-pressed=true]')?.focus({preventScroll:true})})
+       },sameLook(player.look,c.look))
+       if(c.fresh){b.classList.add('fresh');b.append(Object.assign(document.createElement('small'),{textContent:'Not saved'}))}
        b.prepend(shot(c.look,'body'));return b
      }))
      return [head,grid]
@@ -188,9 +247,20 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap,start}){
  }
  $('#locker h2').textContent=title
  const who=$('#shopWho');who.hidden=!others.length;who.replaceChildren(...others.map((n,i)=>new Option(n,i)));who.selectedIndex=others.indexOf(name);$('#locker h2').hidden=!!others.length
- let next=-1;who.onchange=()=>{next=who.selectedIndex;box.close()}
- surprise.onclick=()=>{player.look=randomLook(may);mine.surprise(player.look);changed();show.dance(player.look.move)}
- $('#dressed').onclick=()=>box.close()
- box.onclose=()=>{open=false;clearTimeout(timer);show.close();options.replaceChildren();who.hidden=true;$('#locker h2').hidden=false;done();if(next>=0)swap(next)}
+ const finish=()=>{kept=true;box.close()},same=()=>sameLook(player.look,before)
+ let next=-1;who.onchange=()=>{
+   const to=who.selectedIndex,go=()=>{next=to;box.close()}
+   if(same())return go()
+   who.selectedIndex=others.indexOf(name);ask('Save the new look for '+name+' first?',['Don’t save',go],['Save',()=>keep(()=>{kept=true;go()})])
+ }
+ surprise.onclick=()=>{
+   const go=()=>{player.look=randomLook(may);mine.surprise(player.look);changed();show.dance(player.look.move)}
+   if(mine.rolled)go();else leave(go)
+ }
+ unask();$('#undress').hidden=false;$('#undress').onclick=()=>box.close()
+ $('#dressed').textContent='Save';$('#dressed').onclick=()=>same()?finish():keep(finish)
+ // Back puts a question away first.
+ box.oncancel=e=>{e.preventDefault();if($('#shopAsk').hidden)box.close();else unask()}
+ box.onclose=()=>{open=false;if(!kept)player.look=before;clearTimeout(timer);show.close();options.replaceChildren();who.hidden=true;$('#locker h2').hidden=false;done();if(next>=0)swap(next)}
  refresh();select(Math.max(0,tabs.findIndex(t=>t.name===start)));box.showModal();show.open($('#stage'));$('#dressed').focus({preventScroll:true})
 }
