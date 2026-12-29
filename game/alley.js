@@ -415,7 +415,7 @@ export function alley(canvas,context){
      if(fetch!==undefined){
        // At the return: look down at the ball that comes out, then take it back to the lane.
        const back=smooth((fetch-1.25)/1.2)
-       cam.position.set(.55+shift*.6,2.1,5.35);cam.lookAt(1.33+shift,.72,4.1)
+       cam.position.set(.55,2.1,5.35);cam.lookAt(1.33,.72,4.1)
        cam.position.lerp(v(0,2.15,3.5),back);cam.position.y+=.03*Math.sin(back*Math.PI*3)*Math.sin(back*Math.PI)
        cam.rotation.set(mix(cam.rotation.x,-.2,back),mix(cam.rotation.y,0,back),0);cam.fov=tall?66:55
      }
@@ -513,7 +513,7 @@ export function alley(canvas,context){
      const waits=at(tall?.13:.42,tall?-.56:-.42,-1.6)
      if(fetch!==undefined){
        const lifted=smooth((fetch-1.05)/.75)
-       ball.position.set(1.43+shift,resting+.14*Math.sin(lifted*Math.PI),hoodZ+rollIn(fetch+.1)).lerp(waits,lifted)
+       ball.position.set(laneSpacing/2,resting+.14*Math.sin(lifted*Math.PI),hoodZ+rollIn(fetch+.1)).lerp(waits,lifted)
      }else{
        ball.position.copy(waits)
        ball.position.lerp(at(side,-.46,-1.95),smooth(stroke/.28))
@@ -583,11 +583,14 @@ export function alley(canvas,context){
        g.position.lerp(v(offset+sign*(.2+(granny?.22:.2)*rise)*Math.min(1,aspect/.8),.2+(granny?.6:.78)*rise,reach+.1*rise),smooth(freed/.3))
      }
      // Hands reach for a ball on the return, and the helping one drops away.
-     const apart=fetch===undefined?off:1-smooth((fetch-.65)/.45)
+     const apart=fetch===undefined?off:1.6*(1-smooth((fetch-.65)/.45))
      if(apart)g.position.add(v(sign*.3,-.75,.35).multiplyScalar(apart).applyQuaternion(cam.quaternion))
      // Turn the palm inward as it rises, like the end of a handshake.
      palm.quaternion.copy(palmOn(sign,smooth(rise)))
-     hold(granny||helps?'cup':'grip',(first?fetch===undefined?1:taken:smooth((stroke-.26)/.12))*(1-smooth(freed/.3)))
+     const firm=(first?fetch===undefined?1:taken:smooth((stroke-.26)/.12))*(1-smooth(freed/.3))
+     hold(granny||helps?'cup':'grip',firm)
+     // A ball that nobody touches has one glow around it, not one for each hand.
+     for(const light of palm.children)light.visible=sign===hand&&firm>.01
      // The forearm runs from the wrist to an elbow just out of view. The
      // group is mirrored for the left arm, so its x is too.
      sleeve.position.copy(wristAt).applyQuaternion(palm.quaternion)
