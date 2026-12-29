@@ -43,11 +43,11 @@ function screens(c){
  const paint=[
    // Pins from outer space.
    f=>{for(let r=0;r<3;r++)for(let i=0;i<6;i++)pin(22+i*21+(f%2)*5,24+r*20,7,['#6dff8b','#5be8ff','#ff8bd2'][r]);dot(40+f*22,108,7,'#ffcf3f');c.fillStyle='#ffcf3f';c.fillRect(48+f*22,92-f*18,3,8)},
-   // A maze with a ball that eats.
+   // A maze with a hungry ball.
    f=>{
-     c.strokeStyle='#3b6dff';c.lineWidth=3;for(const [x,y,a,b] of [[8,8,144,104],[28,26,44,22],[88,26,44,22],[28,72,44,22],[88,72,44,22]])c.strokeRect(x,y,a,b)
+     c.strokeStyle='#ffa04a';c.fillStyle='#5a2a17';c.lineWidth=3;c.strokeRect(8,8,144,104);for(const [x,y,a,b] of [[28,26,44,22],[88,26,44,22],[28,72,44,22],[88,72,44,22]]){c.fillRect(x,y,a,b);c.strokeRect(x,y,a,b)}
      for(let i=0;i<10;i++)dot(18+i*14,60,2,'#ffe9b0')
-     const x=26+f*26,a=f%2?.15:.7;c.fillStyle='#ffd83b';c.beginPath();c.moveTo(x,60);c.arc(x,60,9,a,2*pi-a);c.fill();dot(x-22,58,8,'#ff5f8f')
+     const x=26+f*26,g=f%2?1:4;c.fillStyle='#0f8f86';c.beginPath();c.arc(x,60+g,9,0,pi);c.fill();c.fillStyle='#38e8cf';c.beginPath();c.arc(x,60-g,9,pi,0);c.fill();c.fillStyle='#07041a';c.fillRect(x-1,54-g,2,4);c.fillRect(x+4,55-g,2,4);if(f)pin(x-24,62,7,'#ffb3dc')
    },
    // A road race.
    f=>{
@@ -93,7 +93,7 @@ function screens(c){
    }
  })
 }
-const names=[['Pin Invaders','#6dff8b','#1b0a4a'],['Gobble','#ffd83b','#0a1a6a'],['Turbo 85','#ff9a4b','#6a0f2c'],['Stack','#5be8ff','#3a0f6a'],['Knock Out','#ffe04a','#8a1226'],['Strike 3000','#ff7bd0','#0e2a7a'],['Dance!','#ffffff','#c0126a'],['Ramp Roll','#ffe04a','#a01230'],['Pin Breaker','#5be8ff','#5a1080']]
+const names=[['Pin Invaders','#6dff8b','#1b0a4a'],['Gobble','#38e8cf','#4a1238'],['Turbo 85','#ff9a4b','#6a0f2c'],['Stack','#5be8ff','#3a0f6a'],['Knock Out','#ffe04a','#8a1226'],['Strike 3000','#ff7bd0','#0e2a7a'],['Dance!','#ffffff','#c0126a'],['Ramp Roll','#ffe04a','#a01230'],['Pin Breaker','#5be8ff','#5a1080']]
 const menu=[
  ['Hot food',[['Pizza slice','4.50'],['Hot dog','4.00'],['Nachos','5.50'],['Loaded fries','5.00']]],
  ['Sweets',[['Popcorn','3.00'],['Donut','2.00'],['Pretzel','3.50'],['Ice cream','3.50']]],

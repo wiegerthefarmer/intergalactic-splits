@@ -5,7 +5,7 @@ import {coaching,setCoach} from './coach.js'
 
 const switches=[
  ['Share my scores online','Finished games go on the public leaderboard. Turning this off removes yours.',sharing,share],
- ['Bowl alongside others','People playing right now see your name, look and throws, and you see theirs.',()=>club.live!==false,setLive],
+ ['Share the alley','People playing right now see your name, look and throws, and you see theirs.',()=>club.live!==false,setLive],
  ['Coach','Tips and a line that turns green when you are lined up for a strike.',coaching,setCoach]
 ]
 let changed=()=>{}

@@ -17,13 +17,6 @@ const state=load()
 const save=()=>{try{localStorage.setItem(key,JSON.stringify({on:state.on,strikes:state.strikes}))}catch{}}
 export const coaching=()=>state.on
 export function setCoach(on){Object.assign(state,{on,strikes:0,bye:false});save()}
-// Whether a ball that crosses the head pin's row at x strikes more often than not.
-// A hook coming in from its own side has a wider gap to hit.
-export function inPocket(x,{spin=0,whirl=0}){
- const far=Math.abs(x)
- if(whirl)return false
- return Math.abs(spin)>=20&&x*spin<0?far>.08&&far<.19:far>.065&&far<.14
-}
 // Hears about every first ball. `x` is where it met the head pin's row.
 let middle=false
 export function learn({strike,x}){

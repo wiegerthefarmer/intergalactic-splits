@@ -70,3 +70,10 @@ export function shotName({spin,snap,loft,whirl},hand=1){
  const kind=n<8?'Straight ball':spin*hand>0?'Backup ball':snap>.45?'Late hook':snap<-.45?'Curve':'Hook'
  return loft>.2?n<8?'Loft':'Lofted '+kind.toLowerCase():kind
 }
+// Whether a ball that crosses the head pin's row at x strikes more often than not.
+// A hook coming in from its own side has a wider gap to hit.
+export function inPocket(x,{spin=0,whirl=0}){
+ const far=Math.abs(x)
+ if(whirl)return false
+ return Math.abs(spin)>=20&&x*spin<0?far>.08&&far<.19:far>.065&&far<.14
+}

@@ -1,10 +1,10 @@
 # Neon Lanes
 
-A ten-frame bowling game for one to four players, or up to four teams online, rendered in Three.js. WebGL 2 enables the 3D alley, first-person approach, reflections and tracking camera. Browsers without WebGL 2 use the simpler canvas view. Download `index.html` and open it in a browser to play offline.
+A ten-frame bowling game for one to four players, or up to four teams online, rendered in Three.js. WebGL 2 enables the 3D alley, first-person approach, reflections and tracking camera. Browsers without WebGL 2 use the simpler canvas view. After the first visit the game also opens without a connection.
 
-Each game starts by entering the players, with a look, ball, throwing hand, throw style and bumpers for each. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
+Each game starts by entering the players, with a look, ball, throwing hand, throw style and bumpers for each. Whoever leaves the name empty goes by a nickname, the same one every time. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
 
-Choose **Classic** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style on the start screen, and press **G** or tap the style under the lane to switch between rolls. The game remembers the last one each player used. Both use a first-person view.
+Choose **Standard** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style on the start screen, and press **G** or tap the style under the lane to switch between rolls. The game remembers the last one each player used. Both use a first-person view.
 
 Set up the shot, then throw:
 
@@ -33,9 +33,21 @@ Each drag does one of these, decided by its first movement. Every throw strays s
 
 With a keyboard, press **Enter** to play and again to start. Use **Tab** or **Shift + Tab** to navigate and **Enter** to select. On the lane, **← →** move the bowler. Press **Enter** to aim with those arrows, then **Enter** again to return to moving. **↑ ↓** adjust power in either step. Press **Space** to bowl or **Esc** to reset the shot. If a button or slider has focus, **Esc** returns control to the lane.
 
-Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and **X** for a spinner. **G** switches style, **B** toggles bumpers, **C** switches cosmic bowling on or off and **L** lets you look around using the arrows. **P** opens players or the room, **M** toggles sound, **H** opens help and **Home** returns to the main menu after confirmation.
+Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and **X** for a spinner. **G** switches style, **B** toggles bumpers, **C** switches the black light on or off and **L** lets you look around using the arrows. **P** opens players or the room, **M** toggles sound, **H** opens help and **Home** returns to the main menu after confirmation.
 
 With a game controller, push the left stick sideways to move, then press **A** and use the same stick for the angle (left and right) and the power (up and down). **A** or **B** goes back to moving. Pull the right stick back and flick it forward to throw. It reads curves the way a swipe does, and the power stays as you set it. The bumpers add hook, the left trigger adds loft and the right trigger makes a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
+
+## Bots
+
+Under **Bots** on the start screen, pick **Easy**, **Normal** or **Hard** and bowl against up to three of the regulars. Tap a face to swap that bot for another regular. In test games easy bots averaged about 95 points, normal ones about 150 and hard ones about 190. Bots bowl in all three games, also when several people share the device. The TV cameras film their turns, and **Skip** or the space bar jumps to the result. Their throws run through the same pin physics as yours.
+
+A game with bots counts for your stats and the leaderboard like any other, and the bots' scores go nowhere. Beating every bot in a Classic game earns an achievement, and beating three hard ones another. Bots play on one device only, not in online rooms. `game/bots.js` holds how well each level aims and how each regular throws, and `game/rivals.js` the choices on the start screen.
+
+## Coach and pro lanes
+
+New bowlers get a coach. The aim line turns green once it points at the pocket, the gap beside the head pin where strikes come from, and a line of text says what to do next. It leaves after three strikes, or switch it on and off in the [settings](#settings). `game/coach.js` decides what it says.
+
+**Pro lanes** on the start screen are for people who want it harder. The aim line is short, and the oil on the lane wears off during the game, so the same throw hooks a little more every frame. They are only for games on one device.
 
 ## Walk around the alley
 
@@ -62,19 +74,19 @@ Every machine in the arcade is a game. Tap one, or walk up to it, to play. The A
 - **Ramp Roll**: roll nine balls up the ramp into the rings.
 - **Air Hockey**: first to seven goals. On a touch screen a friend can play from the far side.
 
-They work with touch, a keyboard or a controller. Each machine has a world top ten behind its **Scores** button, which it also shows while it waits for a player. A score goes out under the name of the bowler who walked up, or another one picked under **Playing as**, and only while **Share scores from this device online** is on. The device keeps its own best as well. `game/arcade.js` is the cabinet around each game: the screen, the buttons, the clock and the scores. The games are in `game/cabinets.js` and `game/rides.js`, and `game/pixels.js` draws their letters and pins. To add a game, add an object with the same parts to `machines` in `game/arcade.js`, and its name, its highest possible score and the steps its points come in to `game/highs.js`, which the server checks scores against.
+They work with touch, a keyboard or a controller. Each machine has a world top ten behind its **Scores** button, which it also shows while it waits for a player. A score goes out under the name of the bowler who walked up, or another one picked under **Playing as**, and only while **Share my scores online** is on. The device keeps its own best as well. `game/arcade.js` is the cabinet around each game: the screen, the buttons, the clock and the scores. The games are in `game/cabinets.js` and `game/rides.js`, and `game/pixels.js` draws their letters and pins. To add a game, add an object with the same parts to `machines` in `game/arcade.js`, and its name, its highest possible score and the steps its points come in to `game/highs.js`, which the server checks scores against.
 
 ## Jukebox
 
-Walk up to the jukebox, press the music button on the title screen or in a game, or press **J** while you bowl. Pick one of forty songs of about three minutes on five shelves: dance floor, reggae, carnival, rock and late night. The tabs jump to a shelf. The slider sets the volume of the music alone, and the button next to it opens the [sound panel](#sound) for everything else. The music carries on while you walk around and bowl, and goes to the next song by itself. The song goes down while the PA speaks.
+Walk up to the jukebox, press the music button on the title screen or in a game, or press **J** while you bowl. Pick one of forty songs of about three minutes on five shelves: dance floor, reggae, carnival, rock and late night. The tabs jump to a shelf. The slider sets the volume of the music alone, and the button next to it opens the [settings](#settings) for everything else. The music carries on while you walk around and bowl, and goes to the next song by itself. The song goes down while the PA speaks.
 
-The songs are separate files in `songs/`, which the page loads when they are picked. A copy of `index.html` on its own plays everything except the jukebox. `game/songs.js` has the list and the player, and `game/jukebox.js` the picker.
+The songs are separate files in `songs/`, which the page loads when they are picked. `game/songs.js` has the list and the player, and `game/jukebox.js` the picker.
 
 The music is original. `songs.py`, `reggae.py`, `more.py`, `island.py` and `encore.py` in `tools/jukebox/` hold the notes, `book.py` lists them, `band.py` has the instruments and the mix, and `python3 tools/jukebox/play.py` records the songs with FluidSynth and the MuseScore General soundfont, whose licence is in `songs/SOUNDFONT.txt`. After a change to a song, run `python3 tools/jukebox/steps.py` to write the dance steps in `game/steps.js` again.
 
-## Sound
+## Settings
 
-The speaker button on the title screen, in a game, in the lobby and in the jukebox opens a panel with a volume from 0 to 10 for each part of the alley:
+The slider button on the title screen, and the speaker in a game, in the lobby and in the jukebox, open the settings. They start with a volume from 0 to 10 for each part of the alley:
 
 - **Jukebox**: the songs and the title music.
 - **PA announcer**: the announcements, the names and the calls for strikes and spares.
@@ -82,7 +94,11 @@ The speaker button on the title screen, in a game, in the lobby and in the jukeb
 - **Ambient**: the crowd and the other lanes.
 - **Chimes and arcade**: fanfares, buttons, the arcade and the claw machine.
 
-At 5 a part is as loud as the game was mixed. Moving a slider plays a sample of that part, and the jukebox plays a few bars when no music is on. The switch at the top turns all sound off, and so does **M** from anywhere. The device remembers the volumes. `game/mixer.js` is the panel, and `game/effects.js` sends every sound out through the volume of its part, so a new sound only has to name its part.
+At 5 a part is as loud as the game was mixed. Moving a slider plays a sample of that part, and the jukebox plays a few bars when no music is on. The switch at the top turns all sound off, and so does **M** from anywhere. The device remembers the volumes. `game/mixer.js` runs the volumes, and `game/effects.js` sends every sound out through the volume of its part, so a new sound only has to name its part.
+
+Below the volumes are three switches: **Share my scores online**, **Share the alley** and **Coach**. They are in `game/settings.js`. `privacy.html`, linked under them, says what the game stores and who can see it. Update it when that changes.
+
+Names that strangers see go through `game/names.js`. A rude one shows as a nickname on the lanes and as Bowler on the boards, and cannot be used for a bowling card. The server checks names with the same file once it is deployed.
 
 ## Unlocks
 
@@ -101,7 +117,7 @@ The device side is in `game/card.js` and `game/progress.js`, and the server side
 
 ## Stats and daily challenges
 
-Choose **Stats & daily challenge** on the title screen. The **Leaderboard** button turns to the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share scores from this device online** is switched off, which also removes the scores already sent. The first board shows one bowler's games, average, personal best and nine achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
+Choose **Stats & daily challenge** on the title screen. The **Leaderboard** button turns to the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share my scores online** is switched off, which also removes the scores already sent. Games bowled with bumpers count for your stats but stay off the leaderboard. The first board shows one bowler's games, average, personal best and achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
 
 Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
@@ -113,7 +129,7 @@ Open **TV mode · Phone controllers** on the TV or computer. Scan its QR code on
 
 Swipe up to throw, swipe faster for power, or curve your swipe to hook. Tap the sliders for manual adjustments. Vibration on release and pin contact depends on browser support.
 
-On TV, the camera shows the bowler in third person for both Classic and Granny throws. While nobody is moving the shot it cuts to the bowler’s face, a low side angle, the whole alley and the bench, where the others take turns showing off. Once the ball is away it cuts between a tracking shot, the rail, a crane, the far end of the lane and close views of the pins, in a different order from roll to roll, with the bowler leaning and reacting in a corner picture. The shots are picked in `game/director.js`. After a strike or spare the bowler does their victory move in the corner picture, through the replay, and a gutter ball gets a sulk there. Before each roll the bowler collects the ball from the return, and a player whose turn is over walks back to the bench. These walks are in `game/errand.js`. TVs without WebGL 2 show the player on a simpler stage. With reduced motion, the TV shows the same people and replays from cameras that hold still.
+On TV, the camera shows the bowler in third person for both Standard and Granny throws. While nobody is moving the shot it cuts to the bowler’s face, a low side angle, the whole alley and the bench, where the others take turns showing off. Once the ball is away it cuts between a tracking shot, the rail, a crane, the far end of the lane and close views of the pins, in a different order from roll to roll, with the bowler leaning and reacting in a corner picture. The shots are picked in `game/director.js`. After a strike or spare the bowler does their victory move in the corner picture, through the replay, and a gutter ball gets a sulk there. Before each roll the bowler collects the ball from the return, and a player whose turn is over walks back to the bench. These walks are in `game/errand.js`. TVs without WebGL 2 show the player on a simpler stage. With reduced motion, the TV shows the same people and replays from cameras that hold still.
 
 ## Live event
 
@@ -131,9 +147,9 @@ Select **Join game** on the main menu or open **Players → Join game** between 
 
 ## Playing on separate phones
 
-Select **Host game** on the title screen or **Play on separate phones** on the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them or remove them. After closing the game, open it again and tap **Rejoin your game** on the title screen. A room lasts a day.
+Select **Host game** on the title screen or **Host game on separate phones** on the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them or remove them. After closing the game, open it again and tap **Rejoin your game** on the title screen. A room lasts a day.
 
-To quit while the others carry on, tap **Room** and then **Quit** beside your name. The others skip your turns and your score stays on the board. In a game on one device, the same choice is under **Players**, and an unfinished game can be picked up with **Resume last game**.
+To quit while the others carry on, tap **Room** and then **Quit** beside your name. The others skip your turns and your score stays on the board. In a game on one device, the same choice is under **Players**, and an unfinished game can be picked up with **Resume game**.
 
 After a game everyone returns to the room, and the host starts the next one. Phones that went to sleep in the last three minutes are still included.
 
@@ -161,9 +177,9 @@ Choose **Friends** on the title screen or walk up to the corkboard in the lobby.
 
 **Link a device** shows a code that works once, for 15 minutes. Linked devices share the card, its friends and slow games, the bowler's look, ball and throwing settings, and their line on the leaderboard. Stats, achievements, unlocks and prizes of the bowler named on the card are added together. Other bowlers' stats stay on each device. There is no way to recover a card if every linked device is lost.
 
-Everyone playing at the same time shares the alley. Up to seven others, and any friends, bowl on the lanes beside yours with their own look, name and pins. Tap a name to look over at them. No card is needed. **Share the alley** on the Friends board turns it off, for them and for you. `game/live.js` keeps the connection, `game/beside.js` turns each throw into one for the lane and `game/neighbors.js` bowls it. The server passes throws on and stores none of them.
+Everyone playing at the same time shares the alley. Up to seven others, and any friends, bowl on the lanes beside yours with their own look, name and pins. Tap a name to look over at them. No card is needed. **Share the alley** in the settings or on the Friends board turns it off, for them and for you. `game/live.js` keeps the connection, `game/beside.js` turns each throw into one for the lane and `game/neighbors.js` bowls it. The server passes throws on and stores none of them.
 
-On the device, `game/card.js` holds the card and talks to the server, `game/friends.js` is the corkboard and `game/slow.js` presents a slow game to the lane as a room. On the server, `server/club.js` keeps the cards and games, `server/turns.js` works out whose turn it is and `server/push.js` sends notifications. The server makes its own signing keys the first time it runs. Finished games are kept for two weeks and abandoned ones for a month. `sw.js` shows the notifications and does not cache anything.
+On the device, `game/card.js` holds the card and talks to the server, `game/friends.js` is the corkboard and `game/slow.js` presents a slow game to the lane as a room. On the server, `server/club.js` keeps the cards and games, `server/turns.js` works out whose turn it is and `server/push.js` sends notifications. The server makes its own signing keys the first time it runs. Finished games are kept for two weeks and abandoned ones for a month. `sw.js` shows the notifications. It also keeps a copy of the page and of the sounds you have heard, for playing without a connection. With one, the page always comes from the network.
 
 ## Choosing a ball
 
@@ -187,11 +203,11 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 - With more than one player, the next bowler steps up and waves before their turn. Tap to skip. The PA calls them by name on the device they bowl from. Any username works, because `game/caller.js` reads the names on the device with the SVOX Pico speech engine and gives them the tone of the recorded announcements. Names in camel case, or with numbers and underscores, are read as separate words.
 - Three games: Classic, Pin Pile-Up (one more row each frame, from 10 to 91 pins) and Mega Rack (105 pins). Those two give one throw per frame and count one point per pin. The lane widens so every rack is a full triangle. `game/modes.js` sets the pins per frame.
 - Twelve alleys: Neon, Diner, Space, Beach, Haunted, Winter, Deep Sea, Jungle Temple, Wild West, Tokyo Nights, Candy Shop and Cosmic Bowling. Each has its own building, machines, light and back wall. Each game gets a random one unless you pick on the start screen. They need WebGL 2.
-- **Cosmic bowling** puts any alley under black light: dark walls, glowing pins, clothes and carpet, moving beams, a mirror ball and luminous trails. Switch it on under the alleys on the start screen, or with the star button or **C** in the middle of a game. The choice stays on the device. A shared game starts with the host's choice.
+- **Black light** makes any alley glow in the dark: dark walls, glowing pins, clothes and carpet, moving beams, a mirror ball and luminous trails. Switch it on under the alleys on the start screen, or with the star button or **C** in the middle of a game. The choice stays on the device. A shared game starts with the host's choice.
 - The pin setters really work. After a roll the table picks up the standing pins, the rake clears the rest and the table sets them back down. For a new frame the rake sweeps everything and a fresh rack comes down. Ten lamps over each lane show which pins are standing, and the ball rolls home beside the lane and comes up in the hood of the ball return.
 - Thirty ball skins, seven of them clear resin, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`, and the busier ones in `game/designs.js`: faces, yarn, and the skull, the die and the lightning that sit inside the resin. `game/glass.js` turns those into 3D shapes. Every design is painted in code.
 - The house button quits to the main menu, after asking. A game on one device can be resumed from there. In a shared game it takes your players out and the others carry on.
-- The speaker button opens the [sound panel](#sound), and **M** turns all sound off and on. Audio starts after the first interaction.
+- The speaker button opens the [settings](#settings), and **M** turns all sound off and on. Audio starts after the first interaction.
 
 ## How the alley is drawn
 
@@ -208,7 +224,11 @@ npm ci
 python3 build.py
 ```
 
-The PA's announcements are listed in `game/pa.js` and its calls for strikes, spares and perfect games in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and import the MP3 in one of those two files. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/speech.js` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/theme.js`.
+The PA's announcements are listed in `game/pa.js` and its calls for strikes, spares and perfect games in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and add it to the list in `game/pa.js`, or raise its number in `game/calls.js`. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/audio/voice/` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/audio/original.mp3`.
+
+The page loads the music, the announcements and the voice from `game/audio/` after the title is up, through `game/sounds.js`. That keeps the first download at about 1.4 MB instead of 6.3. The build marks their addresses with a hash of the whole folder, so a changed sound is fetched again. A copy of `index.html` opened as a file gets them from the live game.
+
+The picture that shows when somebody shares the link is `icons/preview.jpg`.
 
 Run the checks that cover what you changed. The reset check needs Node 22.15 or newer.
 
@@ -223,6 +243,8 @@ node tools/closet-test.mjs
 node --experimental-sqlite tools/reset-test.mjs
 # Team league rooms
 node tools/league-test.mjs
+# Bots, the coach's green line and the name filter
+node tools/bots-test.mjs
 ```
 
 Commit the regenerated `index.html` and `version.txt` alongside the source changes. The online title screen checks for a newer build on launch and when the window regains focus. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.
@@ -234,4 +256,4 @@ The first tap or key press starts one intro. Each page load rotates through Disc
 
 The alley starts on the first interaction, 1.2 seconds before the music. The same room continues under the song and comes forward as the song fades over 3.5 seconds. Starting a game early shortens the fade to 1.2 seconds. The room stays quieter during play and the song stays off when returning to the menu. The PA shuffles 77 announcements and saves the remaining rotation locally between visits. Subsequent calls are spaced 150–225 seconds apart and wait for a break in play. A call to the bowlers cuts an announcement short. Only real games call bowlers by name. The speaker button controls everything.
 
-`game/soundtrack.js` manages playback. `build.py` embeds the new MP3s from `game/audio/` for offline play. The additional music, crowd, bowling effects and first 27 announcements were generated with Sound and mixed for Neon Lanes.
+`game/soundtrack.js` manages playback. The additional music, crowd, bowling effects and first 27 announcements were generated with Sound and mixed for Neon Lanes.
