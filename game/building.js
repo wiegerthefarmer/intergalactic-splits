@@ -2,6 +2,7 @@
 // same everywhere, and each theme raises its own hall around them.
 import * as T from 'three'
 import {kit,finishes} from './kit.js'
+import {chase} from './marquee.js'
 import {texture} from './paint.js'
 import {laneSpacing as S,sides,near,lanes,hallWide as W,hallBack,hallFront,beam,maskZ,maskLow,maskTop,returnLines} from './plan.js'
 
@@ -112,7 +113,7 @@ const styles={
    for(const [r,c] of [[0,t.glowB],[.55,t.glowA]])k.pipe(c,[[-13.6-r,2.7,-22.3],[-13.6-r,6.4+r*.4,-22.3],[-10.8,8.6+r,-22.3],[10.8,8.6+r,-22.3],[13.6+r,6.4+r*.4,-22.3],[13.6+r,2.7,-22.3]],.05,{kind:'glow',smooth:false})
  },
  // Chrome, cream and cherry red, with rows of globe lamps.
- Diner(k,t){
+ Diner(k,t,x){
    const roof=x=>Math.abs(x)<17?7.4:Math.abs(x)<21?6.7:6
    const cream=0xfbeed2,red=0xc93a34,aqua=0x7fd8c8
    k.box(cream,[0,7.5,-8.3],[34,.2,29]);both(s=>{k.box(aqua,[s*19,6.8,-8.3],[4,.2,29]);k.box(cream,[s*23.4,6.1,-8.3],[4.9,.2,29]);k.box(red,[s*17,7.1,-8.3],[.12,.72,29]);k.box(red,[s*21,6.4,-8.3],[.12,.72,29]);k.box(0xffd9a0,[s*17.2,6.94,-8.3],[.16,.05,29],{kind:'glow'});k.box(0xffd9a0,[s*21.2,6.24,-8.3],[.16,.05,29],{kind:'glow'})})
@@ -132,11 +133,14 @@ const styles={
    })
    dividers.forEach((x,i)=>{for(const z of i%2?[-9,-18]:[-13.5,-22+.9]){k.box(steel,[x,6.9,z],[.02,1.6,.02]);k.post(red,[x,6.06,z],[.07,.24,.2],{kind:'gloss',n:16});k.ball(0xfff0cc,[x,5.86,z],[.2],{kind:'glow',n:12})}})
    for(const y of [2.9,3.08])k.box(steel,[0,y,-22.45],[2*W,.07,.1],{kind:'gloss'})
-   // Two big arrows full of bulbs point at the pins.
+   // Two big arrows full of bulbs point at the pins. Each bulb has its turn, from the top down.
+   const arrow=[[-.5,1.3,0],[-.5,.9,1],[-.5,.5,2],[-.5,.1,3],[-.5,-.3,4],[-.5,-.7,5],[-1,-.15,4],[0,-.15,4]]
    both(s=>k.at([s*15.4,4.9,-21.9],0,1,a=>{
      a.slab(red,[[-.9*s,1.5],[-.1*s,1.5],[-.1*s,.1],[.55*s,.1],[-.5*s,-1.3],[-1.55*s,.1],[-.9*s,.1]].map(([x,y])=>[x,y]),.2,[0,0,0],{kind:'gloss',bevel:.03})
-     for(const [x,y] of [[-.5,1.3],[-.5,.9],[-.5,.5],[-.5,.1],[-.5,-.3],[-.5,-.7],[-1,-.15],[0,-.15]])a.ball(0xffe9a8,[x*s,y,.14],[.09],{kind:'glow',n:8})
+     for(const [x,y] of arrow)a.ball(0x7a4a1c,[x*s,y,.14],[.08],{n:8})
    }))
+   const lamps=x.swarm(arrow.length*2,q=>q.ball(0xffffff,[0,0,0],[.09],{kind:'glow',n:8}),()=>0xffe9a8)
+   x.tick((time,still)=>lamps((i,o)=>{const [a,b,k]=arrow[i>>1],s=i%2?1:-1;o.position.set(s*(15.4+a+x.wide()),4.9+b,-21.76);o.scale.setScalar(Math.max(.01,chase(time,k%3,still)))}))
  },
  // A station with hexagonal frames and open space on both sides.
  Space(k,t,x){
@@ -371,6 +375,8 @@ export function building(spread){
        group(a=0,b=0,c=0){const g=new T.Group();g.position.set(a,b,c);props.add(g);return g},
        build(make){const q=kit(tone);make(q);return q.meshes(plain)},
        tick(step){ticks.push(step)},
+       // How far everything beside the middle lane has moved out.
+       wide:()=>spread.value,
        // Many copies of one small thing. `step` places each of them.
        swarm(count,make,color,bright){
          const q=kit(bright?undefined:tone);make(q);const o=new T.Object3D(),c=new T.Color(),list=Object.entries(q.parts()).map(([kind,geo])=>{const m=new T.InstancedMesh(geo,plain[kind],count);m.frustumCulled=false;if(kind==='haze')m.renderOrder=2;for(let i=0;i<count;i++)m.setColorAt(i,tone&&!bright?tone(c.set(color(i)),'glow'):c.set(color(i)));props.add(m);return m})

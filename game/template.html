@@ -27,9 +27,22 @@
 canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
 header,footer,nav,section,button,.logo,#board,.stats{display:flex;align-items:center;justify-content:center}
 header,footer{position:absolute;width:100%}header{top:0;justify-content:space-between;padding:18px 3%;background:linear-gradient(#080817 65%,transparent);padding-bottom:44px;pointer-events:none}
-.logo{font:clamp(26px,2.8vw,48px)/.86 race;transform:skew(-4deg);gap:8px}.logo span{color:var(--gold)}
+.logo{font-size:clamp(26px,2.8vw,48px)}
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
-.logo svg{width:1.65em;height:1.25em}
+/* The sign, bent out of glass tubes. The light of each tube is a layer of its own over
+   the dark glass, and `ignite` is how gas catches: two false starts, then it stays.
+   `game/sign.js` lays the layers. */
+.tubes{position:relative;isolation:isolate;flex:none;width:2.5em;aspect-ratio:420/282}.tubes.flat{width:6.3em;aspect-ratio:660/124}
+.tubes svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tubeBoard{fill:#0d0822;stroke:#3f3760;stroke-width:3}.tubeShade{stroke:#0009;stroke-width:11}.tubeClip{stroke:#77729a;stroke-width:15;stroke-linecap:butt;stroke-dasharray:3 58;stroke-dashoffset:-19}
+.tubeGlass{stroke:#5b5774;stroke-width:9}.tubeShine{stroke:#aaa6c4;stroke-width:1.8}
+.tubeBody{stroke:var(--gas);stroke-width:9}.tubeCore{stroke:var(--core);stroke-width:3.8}
+.flat :is(.tubeGlass,.tubeBody){stroke-width:11}.flat .tubeCore{stroke-width:5}
+.tubes .tubeLit{mix-blend-mode:screen;filter:drop-shadow(0 0 .012em var(--gas)) drop-shadow(0 0 .05em var(--gas)) drop-shadow(0 0 .16em var(--gas));animation:ignite .62s steps(1) backwards}
+@keyframes ignite{0%,13%{opacity:0}5%,18%{opacity:.8}25%{opacity:.1}32%{opacity:1}}
+/* No power: before the doors open, and at the top of the screen until a game starts. */
+#entrance:not(.powered) .tubeLit,#intro.dark .tubeLit,.title header .tubeLit,body:has(dialog[open] #setup:not([hidden])) header .tubeLit{animation:none;opacity:0}
+@media(prefers-reduced-motion:reduce){.tubes .tubeLit{animation:none;transition:opacity .6s}}
 nav{gap:10px;pointer-events:auto}button{color:white;font:inherit;cursor:pointer;border:1px solid #ffffff30;background:#ffffff0c;height:42px;min-width:42px;border-radius:50%}button:hover{background:#ffffff25;filter:brightness(1.15)}
 #board,section,dialog{background:#101027ef;border:1px solid #ffffff24;border-radius:15px;box-shadow:0 8px 30px #05042050}
 #board{overflow:hidden;position:absolute;left:50%;transform:translateX(-50%);top:16px}
@@ -131,7 +144,7 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 @media(max-width:1100px){#roster{left:2%;right:2%;top:134px;font-size:12px}#roster div{padding:6px 9px}}
 @media(max-width:900px){#roster{top:170px}}
 @media(max-width:440px){#options button{padding:0 9px;font-size:12px;gap:4px;white-space:nowrap}#options button:not(#cosmic,#person) svg{display:none}footer{gap:9px}.strip{gap:6px}.styles button{height:32px}}
-@media(max-width:360px){.logo{font-size:20px;gap:4px}#options button{padding:0 7px}.strip{gap:2px}.stats{padding:8px 6px;gap:4px}.styles button{padding:0 7px}}
+@media(max-width:360px){.logo{font-size:20px}#options button{padding:0 7px}.strip{gap:2px}.stats{padding:8px 6px;gap:4px}.styles button{padding:0 7px}}
 @media(max-height:570px){.gestures .strip{position:static}#swipe{display:none}#roster div{padding:5px 7px}#manual{height:30px}}
 @media(max-height:570px) and (min-width:560px){#roster{top:68px;left:18%;right:34%}}
 @media(max-height:570px) and (min-width:560px) and (max-width:760px){#roster{top:102px;left:2%;right:2%}}
@@ -296,11 +309,7 @@ dialog{--side:28px;--edge:28px}
 #intro::backdrop{background:none;backdrop-filter:none}
 #intro[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);justify-items:center;gap:8px}
 .title>header,.title>#options,.title>#roster,.title>footer,.title>#ink,.title>#flair{visibility:hidden}
-#sign{margin:0;font:min(25vw,13.5vh,150px)/.84 race;transform:skew(-4deg) rotate(-3deg);text-align:center;color:#fff}
-#sign span{display:block;--tube:var(--aqua);text-shadow:0 0 .03em #fff,0 0 .1em var(--tube),0 0 .28em var(--tube),0 .05em 0 #160b33;animation:strike 1.1s both}
-#sign span+span{--tube:var(--gold);color:var(--gold);padding-left:.35em;animation-delay:.35s}
-#sign svg{width:.74em;height:.74em;margin:0 .03em 0 .05em;vertical-align:-.06em;stroke:none;filter:drop-shadow(0 0 .1em var(--gold))}
-@keyframes strike{0%,12%,22%,46%{opacity:.12}8%,17%,38%,56%,100%{opacity:1}}
+#sign{margin:0;font-size:min(27vw,14.5vh,160px);transform:rotate(-3deg)}
 #intro:focus{outline:none}
 #crew{width:100%;height:100%;min-height:0;overflow:hidden;pointer-events:none}
 #doors{display:grid;gap:10px;width:min(100%,340px)}
@@ -310,7 +319,6 @@ dialog{--side:28px;--edge:28px}
 #doors #rules{height:36px;border:0;background:none;font-size:15px;color:#efebff}
 @media(min-aspect-ratio:1/1){#intro[open]{grid-template:minmax(0,1fr) auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1.15fr);column-gap:3vw;padding:3vh 6vw}#sign{grid-area:2/1;font-size:min(13vw,24vh,190px)}#doors{grid-area:3/1;margin-top:3vh}#crew{grid-area:1/2/5/3;height:100%}#intro{background:linear-gradient(90deg,#080618e6,#08061880 45%,#08061826)}}
 @media(max-height:480px){#doors{gap:6px}#doors button{height:40px}#doors #play{height:48px;font-size:27px}#doors #rules{height:28px}}
-@media(prefers-reduced-motion:reduce){#sign span{animation:none}}
 #school{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0 max(18px,calc(50vw - 560px)) 40px;border:0;border-radius:0;background:linear-gradient(#17103a,#0b0820 420px);overflow:hidden auto;overscroll-behavior:contain;line-height:1.45}
 #school:focus{outline:none}
 #schoolTop{position:sticky;top:0;z-index:1;margin:0 -18px;padding:max(12px,env(safe-area-inset-top)) 18px 12px;background:#17103a;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
@@ -682,7 +690,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .loading>:not(#opening,dialog){visibility:hidden}
 #opening{display:none}
 .loading>#opening{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:#080618}
-#opening .logo{font-size:clamp(30px,9vw,54px)}
+#opening .tubes{font-size:min(33vw,27vh,150px)}
 #opening i{width:150px;height:4px;border-radius:4px;overflow:hidden;background:#ffffff1c}
 #opening i:before{content:'';display:block;width:40%;height:100%;border-radius:4px;background:#ffb443;animation:opening 1.2s ease-in-out infinite alternate}
 @keyframes opening{to{transform:translateX(150%)}}
@@ -696,12 +704,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #entrance.entering:after{translate:101%}
 #entrance article{z-index:1;text-align:center;transition:opacity .24s,transform .35s}
 #entrance.entering article{opacity:0;transform:scale(1.16)}
-#entrance .logo{flex-direction:column;font-size:min(18vw,18vh);padding:.25em .48em;background:#100927;border:3px solid #ffbde7;border-radius:.23em;box-shadow:0 0 20px #fa209d,inset 0 0 16px #fa209d;text-shadow:0 0 .16em #00deff,0 0 .36em #009fff}
-#entrance .logo span{color:#ffe1f5;text-shadow:0 0 .15em #ff0088,0 0 .34em #ff0088;animation:neonSign 5s infinite}
-#entrance em{font: min(6vw,6vh) race;color:var(--gold);margin-top:.42em;text-shadow:none}
+#entrance .tubes{font-size:min(33vw,27vh);margin:auto;transform:rotate(-3deg)}
+#entrance em{display:block;font:min(7vw,6.5vh)/1.2 script;color:#ffd9a0;margin-top:.7em;background:radial-gradient(closest-side,#0d0822 55%,transparent);text-shadow:0 0 .1em #ff9d1c,0 0 .4em #ff9d1c;transition:color .3s .9s,text-shadow .3s .9s}
+#entrance:not(.powered) em{color:#8d89a6;text-shadow:none}
 #entrance button{margin:6vh auto 0;padding:0 1.6em;height:clamp(40px,9vh,62px);background:#aff;color:#110926;font:clamp(17px,4vmin,26px) race;letter-spacing:.06em;border-radius:40px;box-shadow:0 0 22px #03eaff77}
-@keyframes neonSign{0%,3%,6%,100%{opacity:1}2%,5%{opacity:.66}}
-@media(prefers-reduced-motion:reduce){#entrance .logo span{animation:none}}
 /* On short landscape screens the menu needs the full height, especially
    with both saved-game actions. Stack the sign and crew alongside it. */
 @media (min-aspect-ratio:1/1) and (max-height:1000px){
@@ -730,9 +736,20 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  #intro #doors{gap:4px;grid-auto-rows:minmax(32px,1fr)}
 }
 </style>
-<body class=loading><div id=opening role=status aria-label="Loading Neon Lanes"><div class=logo aria-hidden=true>NEON<span>LANES</span></div><i></i></div>
+<body class=loading><div id=opening role=status aria-label="Loading Neon Lanes"><div class=tubes aria-hidden=true><svg viewBox="0 0 420 282"><defs id=tubing>
+<g id=tubeFrame><path d="M44 16H376A28 28 0 0 1 404 44V238A28 28 0 0 1 376 266H44A28 28 0 0 1 16 238V44A28 28 0 0 1 44 16Z"/></g>
+<g id=tubeNeon><path d="M4 92C-8 104 6 118 17 101C28 82 28 40 35 14C37 8 40 8 41 14C48 46 56 80 66 106C68 111 71 111 72 105C74 74 77 34 90 10C95 1 107 3 104 13"/><path d="M92 90C112 86 130 74 126 60C121 48 101 57 101 82C101 108 122 113 137 97"/><path d="M203 90C210 80 214 68 213 57C213 74 209 92 205 108C211 84 223 58 235 60C247 62 235 88 236 99C237 113 251 108 259 95"/></g>
+<g id=tubeBall><path d="M171 53C155.5 53 143 65.5 143 81C143 96.5 155.5 109 171 109C186.5 109 199 96.5 199 81C199 65.5 186.5 53 171 53Z"/><path d="M164 66H164.1M179 68H179.1M169 80H169.1"/></g>
+<g id=tubeLanes><path d="M2 2V80C2 86 5 88 10 88H42"/><path d="M58 90L83 5C85 -1 87 -1 89 5L114 90M70 60H102"/><path d="M134 90V8C134 0 139 0 142 5L178 84C181 90 186 89 186 82V0"/><path d="M252 2H216C210 2 208 5 208 10V80C208 86 210 88 216 88H252M208 45H244"/><path d="M326 16C318 -5 274 -5 274 22C274 48 328 40 328 67C328 96 278 96 270 72"/></g>
+<g id=tubePin><path d="M9 104C0 86 -4 68 2 52C6 40 9 36 8 28C5 20 4 4 17 4C30 4 29 20 26 28C25 36 28 40 32 52C38 68 34 86 25 104Z"/></g>
+<g id=tubeStripes><path d="M9 29H25M8 38H26"/></g>
+<g id=darkSign><rect class=tubeBoard x=2 y=2 width=416 height=278 rx=38 />
+<g transform="translate(3 6)"><use href="#tubeFrame" class=tubeShade /><use href="#tubeNeon" transform="translate(64 24) skewX(-10)" class=tubeShade /><use href="#tubeBall" transform="translate(64 24) skewX(-10)" class=tubeShade /><use href="#tubePin" transform="translate(334 20) rotate(16)" class=tubeShade /><use href="#tubeStripes" transform="translate(334 20) rotate(16)" class=tubeShade /><use href="#tubeLanes" transform="translate(52 156) skewX(-6)" class=tubeShade /></g>
+<use href="#tubeFrame" class=tubeClip /><use href="#tubeNeon" transform="translate(64 24) skewX(-10)" class=tubeClip /><use href="#tubeBall" transform="translate(64 24) skewX(-10)" class=tubeClip /><use href="#tubePin" transform="translate(334 20) rotate(16)" class=tubeClip /><use href="#tubeLanes" transform="translate(52 156) skewX(-6)" class=tubeClip />
+<use href="#tubeFrame" class=tubeGlass /><use href="#tubeNeon" transform="translate(64 24) skewX(-10)" class=tubeGlass /><use href="#tubeBall" transform="translate(64 24) skewX(-10)" class=tubeGlass /><use href="#tubePin" transform="translate(334 20) rotate(16)" class=tubeGlass /><use href="#tubeStripes" transform="translate(334 20) rotate(16)" class=tubeGlass /><use href="#tubeLanes" transform="translate(52 156) skewX(-6)" class=tubeGlass />
+<use href="#tubeFrame" class=tubeShine /><use href="#tubeNeon" transform="translate(64 24) skewX(-10)" class=tubeShine /><use href="#tubeBall" transform="translate(64 24) skewX(-10)" class=tubeShine /><use href="#tubePin" transform="translate(334 20) rotate(16)" class=tubeShine /><use href="#tubeStripes" transform="translate(334 20) rotate(16)" class=tubeShine /><use href="#tubeLanes" transform="translate(52 156) skewX(-6)" class=tubeShine /></g></defs><use href="#darkSign"/></svg></div><i></i></div>
 <canvas></canvas><canvas id=ink></canvas><div id=roster></div><div id=standings hidden></div>
-<header><div class=logo><svg viewBox="0 0 62 44"><path stroke="#ffb443" stroke-width="4" d="M10 11H25M3 21H20M8 31H21"/><circle fill="#ffb443" stroke="none" cx="41" cy="22" r="19"/><g fill="#100c20" stroke="none"><circle cx="38" cy="12" r="3"/><circle cx="47" cy="14" r="3"/><circle cx="39" cy="21" r="3"/></g></svg>NEON<span>LANES</span></div>
+<header><div class=logo role=img aria-label="Neon Lanes"></div>
 <div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=music aria-label="Jukebox"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="16" rx="3" ry="2.6"/></svg></button><button id=sound class=speaker aria-label=Sound><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Quit to main menu"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg></button></nav></header>
 <div id=options><button id=players><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4q6 3 0 6m2 4q4 1 4 7"/></svg>Players</button><button id=look aria-pressed=false><svg viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Look around</span></button><button id=person title="What you see of your bowler (V)"><svg viewBox="0 0 24 24"><g><path d="M7 13V6.5a1.6 1.6 0 0 1 3.200 0V11V4a1.6 1.6 0 0 1 3.200 0v7V5.5a1.6 1.6 0 0 1 3.200 0V14c0 5-2 8-6 8-3.5 0-5-2-7.5-7.5a1.6 1.6 0 0 1 2.900-1.300"/></g><g><circle cx="12" cy="6" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></g></svg><span></span></button><button id=cosmic aria-pressed=false aria-label="Black light" title="Black light"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></button><button id=bumper aria-pressed=false><svg viewBox="0 0 24 24"><path d="M3 21L7 3M21 21L17 3"/><circle cx="12" cy="14" r="4"/></svg><span>Bumpers off</span></button></div>
 <div id=explore><div class=hint>Drag to look around · <button id=face>Face the lane</button></div></div>
@@ -758,10 +775,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <section id=rewardsGoal><div><small>Next up</small><strong id=goalName></strong><span id=goalWhat></span><i id=goalBar aria-hidden=true><i></i></i></div><button type=button id=goalPlay></button></section>
 <nav><button id=rewardsStats>Stats</button><button id=rewardsOn class=primary></button></nav></dialog>
 <dialog id=medal aria-labelledby=medalName aria-describedby=medalText><small>You won!</small><div id=medalArt aria-hidden=true></div><h2 id=medalName></h2><p id=medalText></p><nav><button id=medalWear class=primary>Wear it now</button><button id=medalLater>Later</button></nav></dialog>
-<dialog id=entrance aria-label="Enter Neon Lanes"><article><div class=logo>NEON<span>LANES</span><em>It’s Bowling Night.</em></div><button autofocus>TAP TO ENTER</button></article></dialog>
+<dialog id=entrance aria-label="Enter Neon Lanes"><article><div id=hung aria-hidden=true></div><em>It’s Bowling Night.</em><button autofocus>TAP TO ENTER</button></article></dialog>
 <div id=reacts aria-live=polite></div>
 <div id=paSign popover=manual aria-hidden=true><svg viewBox="0 0 24 24"><path d="M3 10v4h4l9 5V5l-9 5zM19.5 9q2 3 0 6"/></svg><span></span></div>
-<dialog id=intro tabindex=-1 aria-labelledby=sign><button id=hush class=speaker aria-label=Settings><svg viewBox="0 0 24 24"><path d="M4 7h9m6 0h1M4 17h1m6 0h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><button id=tunes aria-label="Jukebox"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="16" rx="3" ry="2.6"/></svg></button><h1 id=sign aria-label="Neon Lanes"><span aria-hidden=true>NE<svg viewBox="0 0 38 38"><circle fill="#ffb443" cx="19" cy="19" r="19"/><g fill="#100c20"><circle cx="16" cy="9" r="3"/><circle cx="25" cy="11" r="3"/><circle cx="17" cy="18" r="3"/></g></svg>N</span><span aria-hidden=true>LANES</span></h1><div id=crew aria-hidden=true></div><div id=doors><button id=rejoin hidden></button><button id=resume hidden>Resume game</button><button class=primary id=play>Play</button><div id=roomDoors><button id=friends><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Host game</button><button id=join>Join game</button></div><button id=bigScreen><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>TV mode · Phone controllers</button><div id=soloDoors><button id=touring><svg viewBox="0 0 24 24"><path d="M12 2.500l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.9z"/></svg>Alley Tour</button><button id=design><svg viewBox="0 0 24 24"><path d="M8 3 2 7l3 5 2-1v10h10V11l2 1 3-5-6-4a4 4 0 0 1-8 0z"/></svg>Character designer</button></div><div id=alleyDoors><button id=club><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16q3-5 6 0M14 10h4M14 14h4"/></svg><span>Friends</span><b hidden></b></button><button id=stroll><svg viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12M9 21v-7h6v7"/></svg>Walk around the alley</button></div><button id=records><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7M17 5h4q0 7-5 7M12 14v6m-5 1h10"/></svg><span>Stats, season &amp; daily challenge<small id=today></small></span></button><button id=rules>How to play</button></div></dialog>
+<dialog id=intro tabindex=-1 aria-labelledby=sign><button id=hush class=speaker aria-label=Settings><svg viewBox="0 0 24 24"><path d="M4 7h9m6 0h1M4 17h1m6 0h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><button id=tunes aria-label="Jukebox"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="16" rx="3" ry="2.6"/></svg></button><h1 id=sign aria-label="Neon Lanes"><div aria-hidden=true></div></h1><div id=crew aria-hidden=true></div><div id=doors><button id=rejoin hidden></button><button id=resume hidden>Resume game</button><button class=primary id=play>Play</button><div id=roomDoors><button id=friends><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Host game</button><button id=join>Join game</button></div><button id=bigScreen><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>TV mode · Phone controllers</button><div id=soloDoors><button id=touring><svg viewBox="0 0 24 24"><path d="M12 2.500l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.9z"/></svg>Alley Tour</button><button id=design><svg viewBox="0 0 24 24"><path d="M8 3 2 7l3 5 2-1v10h10V11l2 1 3-5-6-4a4 4 0 0 1-8 0z"/></svg>Character designer</button></div><div id=alleyDoors><button id=club><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16q3-5 6 0M14 10h4M14 14h4"/></svg><span>Friends</span><b hidden></b></button><button id=stroll><svg viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12M9 21v-7h6v7"/></svg>Walk around the alley</button></div><button id=records><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7M17 5h4q0 7-5 7M12 14v6m-5 1h10"/></svg><span>Stats, season &amp; daily challenge<small id=today></small></span></button><button id=rules>How to play</button></div></dialog>
 <dialog id=hall aria-label="Walk around the alley"><canvas id=hallView tabindex=0 aria-label="The alley lobby. Use the arrow keys to walk, V to change the view, or the buttons below to go somewhere."></canvas>
 <button id=hallClose><span>Main menu</span></button><button id=hallSound class=speaker aria-label=Sound><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><div id=hallEyes role=group aria-label="View"><button value=first aria-pressed=true title="See through your bowler’s eyes (V)">1st person</button><button value=third aria-pressed=false title="See your bowler from behind (V)">3rd person</button></div><div id=hallSay role=status></div>
 <div id=hallAlley role=group aria-label="Change alley" hidden><div id=hallAlleys class=picks></div><div><button id=hallUv role=switch aria-checked=false>Black light<i></i></button><button id=hallAlleyDone>Done</button></div></div><div id=hallFoot><div id=hallActs><button id=hallEat title="Eat or drink (E)" hidden></button><button id=hallUse hidden></button></div><div id=hallTip>Tap to walk · Drag to look around</div><div id=hallSpots role=group aria-label="Walk to"></div>

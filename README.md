@@ -6,6 +6,8 @@ Each game starts by entering the players, with a look, ball, throwing hand, thro
 
 Choose **Standard** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style on the start screen, and press **G** or tap the style under the lane to switch between rolls. The game remembers the last one each player used.
 
+The Neon Lanes sign is bent out of glass tubes and hangs dark until you come in. The first tap or key switches it on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With reduced motion the signs light up without flickering.
+
 Set up the shot, then throw:
 
 1. Slide the ball sideways to choose where you stand.
@@ -81,7 +83,7 @@ There are seven oils, and everyone in the world bowls on the same one. It change
 
 Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. You see the alley through your bowler's eyes. The buttons at the top right, **V**, or **Y** on a controller switch between first and third person, and the choice is kept on the device. On an upright phone the first person view is wider and stops further from each thing, so that all of it fits. In first person the left and right arrows turn, and **A** and **D** step sideways. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the jukebox, the claw machine, the arcade, the snack bar and the lanes. **Change alley** next to them swaps the alley, or its black light, while you walk around in it (**Menu** on a controller), and the next game is played there. Tap any arcade machine to walk up to it. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
 
-Behind the lanes is one open hall. The arcade is on the left, the boards and the pro shop are along the back, and the jukebox, the dance floor and the snack bar are on the right. Order at the snack bar and your bowler carries the snack around. **Take a bite** or **Take a sip**, **E**, or **X** on a controller eats it, and four of them finish it. `game/lounge.js` makes the floors, seats and ceiling of the hall for each alley, and `game/wings.js` the arcade, the jukebox and the snack bar. The snacks and the hand that holds them are in `game/snacks.js`.
+Behind the lanes is one open hall. The arcade is on the left, the boards and the pro shop are along the back, and the jukebox, the dance floor and the snack bar are on the right. Order at the snack bar and your bowler carries the snack around. **Take a bite** or **Take a sip**, **E**, or **X** on a controller eats it, and four of them finish it. The bulbs around the boards and along the canopy of the front doors chase each other, and so do the ones in the arrows of the diner. With reduced motion they breathe slowly. The Neon Lanes sign stands on the canopy, and its ball has a loose wire. `game/marquee.js` has these lights. `game/lounge.js` makes the floors, seats and ceiling of the hall for each alley, and `game/wings.js` the arcade, the jukebox and the snack bar. The snacks and the hand that holds them are in `game/snacks.js`.
 
 Local bots bowl on the sixteen side lanes while you walk around. Other visitors check the boards, try on outfits and use the claw machine. The claw demonstration leaves your goes and the prize pile untouched.
 
@@ -305,6 +307,8 @@ Their heads, hands, tails and tricks are in `game/creatures.js`. `game/mind.js` 
 ## How the alley is drawn
 
 `game/plan.js` holds the floor plan: 17 lanes, with yours in the middle. `game/kit.js` builds scenery out of simple colored shapes and merges it, so a whole building takes a few draw calls. `game/building.js` raises the hall of each theme with it, `game/machines.js` the pin setters and ball returns, and `game/surfaces.js` the floor with its lamps and reflections, the back wall and the lane numbers. The colors, floors and painted back walls are in `game/themes.js`. To add an alley, add an entry there and a hall with the same name to `styles` in `game/building.js`.
+
+The Neon Lanes sign is drawn once, as the paths under `tubing` in `game/template.html`. `game/sign.js` lights it on the page and hands the same tubes to `game/marquee.js` for the one in the hall. The colors and the order in which the tubes catch are in `gas` there.
 
 `game/glow.js` makes neon and lamps bloom. The four lanes on each side of yours have full pin physics. On the four beyond those the pins fall by a simple rule, and the bowlers only appear when the camera looks that way. If a device cannot keep up, the game lowers the resolution first, then leaves out the far bowlers and finally the bloom.
 
