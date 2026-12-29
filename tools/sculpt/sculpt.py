@@ -155,7 +155,7 @@ def head(p, form=None):
         hx, hy, hw, hh = holes
         carved = np.minimum(wedge(np.abs(X) - hx, Y, hy, hw, hh), wedge(X, Y, -.062, .036, .056))
         c.add(np.maximum(np.maximum(np.abs(carved) - .013, skin - .006), .03 - Z), .012)
-        c.cut(np.maximum(carved, -(skin + .1)), .014); c.cut(np.maximum(carved, .1 - Z), .014)
+        c.cut(np.maximum(carved, .1 - Z), .014)
     v, n, f = c.mesh(p.get('faces', 2300), lambda q: .8 if q.z > .16 and (q.y < .02 or holes and abs(abs(q.x)-hx) < hw+.03 and q.y < hy+hh+.03) and abs(q.x) < W+.05 else .4 if q.z > .05 else .15, half=True)
     # Four masks for the paint: unused, shade in the creases, inside of the mouth, blush.
     calm = c.calm(); shade = np.mean([np.clip(c.sample(calm, v + n*h)/h, 0, 1) for h in (.014, .03, .06)], 0)

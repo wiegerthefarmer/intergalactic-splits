@@ -1,13 +1,37 @@
 // Checks the way bowlers move: feet that grip the floor, limbs that stay in one
 // piece and a ball that leaves the hand low and in line.
 import assert from 'node:assert/strict'
-import {Vector3} from 'three'
+import {Vector3,Triangle} from 'three'
 import {figure} from '../game/figure.js'
 import {cast,parts} from '../game/looks.js'
-import {act,approachPose,cycleOf,heldBall,pickUp,soften,standOff,walk} from '../game/moves.js'
+import {finishes} from '../game/kit.js'
+import {snack,snacks} from '../game/snacks.js'
+import {act,approachPose,cycleOf,heldBall,heldFood,pickUp,soften,standOff,walk} from '../game/moves.js'
 
 const at=bone=>bone.getWorldPosition(new Vector3()),dt=1/60
 const looks=[...cast.map(c=>c.look),...parts.kind.list.flatMap(k=>parts.build.list.map(b=>({...cast[0].look,kind:k.name,build:b.name})))]
+// Whatever they wear, a neck joins the head to the shoulders. The pin is all neck.
+for(const {name:kind} of parts.kind.list)if(kind!=='Pin')for(const {name:top} of parts.top.list){
+ const f=figure({...cast[0].look,kind,top},{detail:.3}),{skinIndex,skinWeight}=f.mesh.geometry.attributes,neck=f.mesh.skeleton.bones.indexOf(f.bone.neck)
+ let held=0;for(let i=0;i<skinIndex.array.length;i++)if(skinIndex.array[i]===neck&&skinWeight.array[i]>.3)held++
+ assert.ok(held>8,`${kind} has no neck in a ${top}`);f.dispose()
+}
+// Every snack is held between the thumb and the fingers of one hand, and drinks stay upright.
+const foods=snacks.map((_,i)=>snack(i,finishes()))
+let loose=0
+for(const {name:kind} of parts.kind.list)for(const hand of [1,-1])for(const [i,food] of foods.entries()){
+ const f=figure({...cast[0].look,kind},{hand,detail:.3}),{skinIndex,skinWeight}=f.mesh.geometry.attributes,side=hand>0?'R':'L',point=new Vector3(),near=new Vector3(),up=new Vector3()
+ const place=()=>{soften(f,dt);f.group.updateMatrixWorld(true);heldFood(f,hand,i,food);food.updateMatrixWorld(true);if(i<3)assert.ok(up.set(0,1,0).applyQuaternion(food.quaternion).y>.96,`${kind} spills the ${snacks[i]}`)}
+ for(let t=0;t<.6;t+=dt){walk(f,{phase:t*1.4,speed:4.4},t,{hand,food:i});place()}
+ for(let t=0;t<.6;t+=dt){act(f,'idle',t,{hand,food:i});place()}
+ const skin=[];food.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,n=o.geometry.index;for(let k=0;k<(n??p).count;k+=3)skin.push(new Triangle(...[0,1,2].map(q=>new Vector3().fromBufferAttribute(p,n?n.getX(k+q):k+q).applyMatrix4(o.matrixWorld))))})
+ for(const part of ['thumb','tips']){
+   const bone=f.mesh.skeleton.bones.indexOf(f.bone[part+side]);let gap=1
+   for(let v=0;v<skinIndex.count;v+=2)if(skinIndex.getX(v)===bone&&skinWeight.getX(v)>.5){f.mesh.getVertexPosition(v,point).applyMatrix4(f.mesh.matrixWorld);for(const t of skin)gap=Math.min(gap,t.closestPointToPoint(point,near).distanceTo(point))}
+   loose=Math.max(loose,gap);assert.ok(gap<.014,`${kind} ${part} ${gap} away from the ${snacks[i]}`)
+ }
+ f.dispose()
+}
 let grab=0,slip=0,sink=0,count=0,knees=1
 for(const look of looks){
  for(const hand of [1,-1]){
@@ -73,4 +97,4 @@ assert.ok(knees>.3,`legs twist under the hips to ${knees}`)
 assert.ok(slip<.12,`planted feet slide ${slip}`)
 assert.ok(sink<.05,`toes sink ${sink}`)
 assert.ok(grab<.16,`hands miss the ball by ${grab}`)
-console.log('Hands reach within',grab.toFixed(3),'of the ball.');console.log('Passed',count,'bowlers. Worst planted foot slide',(slip*100).toFixed(1)+'% of walking speed, toes sink',sink.toFixed(3))
+console.log('Snacks sit within',loose.toFixed(3),'of the thumb and fingers.');console.log('Hands reach within',grab.toFixed(3),'of the ball.');console.log('Passed',count,'bowlers. Worst planted foot slide',(slip*100).toFixed(1)+'% of walking speed, toes sink',sink.toFixed(3))

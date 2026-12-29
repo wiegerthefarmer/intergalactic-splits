@@ -153,7 +153,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
      rooms.dress(theme,tone)
    },
    // Nobody stands right in front of the lens.
-   clear(eye){for(const f of people){f.group.getWorldPosition(spot);f.group.visible=Math.hypot(spot.x-eye.x,spot.z-eye.z)>1.55}},
+   clear(eye,gap=1.55){for(const f of people){f.group.getWorldPosition(spot);f.group.visible=Math.hypot(spot.x-eye.x,spot.z-eye.z)>gap}},
    // The sides move out when the lanes widen.
    widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=1+shift/W},
    animate(t,dt){regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt)},

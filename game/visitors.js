@@ -28,7 +28,7 @@ export function visitors(scene,claw){
  // Reads the scores, watches a frame between the seats, and walks back.
  const tour=[[-4.4,5],[boards.stats[0]-1,deep-2.6,0,5],[-4.4,5],[-4.4,-.2,Math.PI,6],[-4.4,5],[boards.friends[0]+.5,deep-2.5,0,4]]
  let stop=0,wait=0
- return (dt,t,x,z,playing,eye)=>{
+ return (dt,t,x,z,playing,eye,gap=1.55)=>{
    function move(bot,a,b,face,pose='idle'){
      const {f,shadow}=bot,g=f.group,p=g.position
      const dx=a-p.x,dz=b-p.z,d=Math.hypot(dx,dz),step=Math.min(d,dt*1.48)
@@ -39,7 +39,7 @@ export function visitors(scene,claw){
        p.x+=step*dx/d;p.z+=step*dz/d;bot.stride+=step/cycleOf(f,1.48)
        walk(f,{phase:bot.stride,speed:1.48},t)
      }else act(f,pose,t)
-     g.visible=shadow.visible=Math.hypot(x-p.x,z-p.z)>.67&&Math.hypot(eye.x-p.x,eye.z-p.z)>1.55
+     g.visible=shadow.visible=Math.hypot(x-p.x,z-p.z)>Math.min(gap,.67)&&Math.hypot(eye.x-p.x,eye.z-p.z)>gap
      shadow.position.set(p.x,.014,p.z)
      soften(f,dt)
      return d<=.06

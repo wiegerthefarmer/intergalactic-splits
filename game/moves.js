@@ -3,7 +3,7 @@
 // to the side. Moves turn the chest, head and arms as whole pieces, and
 // `settle` spreads that over the back, neck and shoulders. Feet listed in
 // `f.feet` stay where they are put while the body moves above them.
-import {Vector3,Quaternion,Euler} from 'three'
+import {Vector3,Quaternion,Euler,Matrix4} from 'three'
 import {settle,grab,placeOf,sides,outward} from './limbs.js'
 import {express} from './faces.js'
 export {soften} from './limbs.js'
@@ -103,7 +103,36 @@ function carry(f,hand,t=0){
  hang(f,a,.02+.015*sin(t*2.1),.06,1.42,-.3);palm(f,a,1);curl(f,a,.4,.5);f.holding=true
 }
 
-function idle(f,t,{seed=0,ball=false,hand=1}={}){
+// How each snack is held. Distances are for a hand of size 1 and run from its
+// middle: out of the palm, along the fingers, and toward the thumb. A cup stands
+// in the fist with the thumb around the near side, a hot dog lies in the open
+// hand, and a donut or a slice is pinched between the fingers and the thumb.
+const cup={at:[.107,.04,.035],up:true,roll:.08,fingers:.72,tips:1.02,thumb:[.095,-.012,.012],bend:1.6}
+const servings=[cup,{...cup,at:[.118,.043,.03],fingers:.63,tips:.95},cup,
+ {at:[.085,.055,.005],roll:.85,fingers:.42,tips:1.05,thumb:[.08,.004,.03],bend:1.62},
+ {at:[.052,.165,.012],roll:.62,fingers:.06,tips:.02,thumb:[.08,.085,-.016],bend:1.75},
+ {at:[.03,.16,.004],roll:.8,fingers:.19,tips:.1,thumb:[.05,.09,-.014],bend:1.7}]
+const thumbRest=new Vector3(),thumbTo=new Vector3(),basis=new Matrix4(),axes=[new Vector3(),new Vector3(),new Vector3()]
+function carryFood(f,hand,i,t=0){
+ const [a]=main(hand),s=outward(a),g=servings[i]
+ hang(f,a,.12+.015*sin(t*2.1),.05,g.bend,g.twist??0);palm(f,a,g.roll);f.holding=true
+ // The wrist keeps a drink level.
+ if(g.up)f.bone['wrist'+a].rotation.x=g.bend+.12-PI/2
+ f.bone['fingers'+a].rotation.z=-s*g.fingers;f.bone['tips'+a].rotation.z=-s*g.tips
+ thumbRest.set(-s*.022,-.085,.057).normalize();thumbTo.set(-s*g.thumb[0],-g.thumb[1],g.thumb[2]).normalize()
+ f.bone['thumb'+a].quaternion.setFromUnitVectors(thumbRest,thumbTo)
+}
+// Put a snack where the hand has hold of it.
+export function heldFood(f,hand,i,food){
+ const [a]=main(hand),s=outward(a),k=f.handSize,g=servings[i],wrist=f.bone['wrist'+a],[x,y,z]=axes
+ if(g.up){x.set(1,0,0);y.set(0,0,1)}else{x.set(0,0,s);y.set(-s,0,0)}
+ z.set(0,-1,0)
+ wrist.localToWorld(food.position.set(-s*g.at[0]*k,-.045-g.at[1]*k,g.at[2]*k))
+ wrist.getWorldQuaternion(food.quaternion).multiply(palmTurn.setFromRotationMatrix(basis.makeBasis(x,y,z)))
+ food.scale.setScalar(k)
+}
+
+function idle(f,t,{seed=0,ball=false,food=-1,hand=1}={}){
  const {bone}=f,[sway,slump]=manner(f)
  // The weight rests on one leg, then passes to the other.
  const w=sin(t*.62+seed*2.1),side=Math.sign(w)*ease(Math.abs(w)*1.7),breath=sin(t*1.9+seed)
@@ -121,6 +150,7 @@ function idle(f,t,{seed=0,ball=false,hand=1}={}){
  for(const s of sides)hang(f,s,.03*sin(t*1.3+seed+(s==='R'?0:1))+.02,.13+.02*breath,.24+.03*breath,.12)
  // Some people like a hand on the hip.
  if(seed%3===1)hip(f,hand>0?'L':'R')
+ if(food>=0)carryFood(f,hand,food,t)
 }
 // Each routine has three phrases. Short celebrations advance on the next
 // replay, while longer previews flow through all three in one performance.
@@ -354,7 +384,7 @@ function gait(f,phase,{length,run=0,lift=1}){
  return cos(turn)
 }
 // `phase` counts cycles. The ball is held at the waist once it is picked up.
-export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,hand=1,seed=0}={}){
+export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,food=-1,hand=1,seed=0}={}){
  rest(f);f.mode='walk'
  const run=hurry(f,speed),{bone}=f,[,slump,swing]=manner(f)
  const c=gait(f,phase,{length:length??cycleOf(f,speed),run,lift})
@@ -365,6 +395,7 @@ export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,hand=1,seed=0
    hang(f,side,.06+k*mix(.42,.72,run),.1,mix(.28,1.25,run)+Math.max(0,k)*.35,.14)
  }
  if(ball)carry(f,hand,t)
+ else if(food>=0)carryFood(f,hand,food,t)
  life(f,t,seed);settle(f)
  if(ball)steady(f,hand)
 }

@@ -2,6 +2,7 @@
 // doors, and the jukebox with its dance floor. Measured like the lobby.
 import * as T from 'three'
 import {kit,finishes,glowing} from './kit.js'
+import {snackShape} from './snacks.js'
 import {texture} from './paint.js'
 import {radiant} from './surfaces.js'
 import {figure} from './figure.js'
@@ -30,7 +31,7 @@ export const playable=[
  {name:'Air Hockey',at:[hockey[0],hockey[1]+1.3],face:hockey,hit:[hockey[0],.8,hockey[1],2.5,1.6,1.4]}]
 export const wingSolids=[[-21.35,deep-.75,4.1,.75],[dance[0],deep-1,1.05,.98],[-24.65,5.65,1.2,1.6],[-24.1,10,1.75,1.85],[hockey[0],hockey[1],1.25,.72],
  [counter[0],deep-1.35,4.75,1.6],...booths.map(z=>[24.7,z,1.1,1.16]),...cafe.map(([x,z])=>[x,z,1.15,.6]),[jukebox[0],deep-.45,.8,.45]]
-export const snacks=['Strawberry shake','Popcorn','Blue slush','Hot dog','Donut','Slice of pizza']
+
 
 // ---- Painted things ----
 const frames=4,cell=[160,120],games=9
@@ -218,17 +219,6 @@ function arcade(k,flat,{glowA,glowB}){
 
 // ---- The snack bar ----
 // One of each, small enough to carry, around the middle of a hand.
-const snackShape=[
- k=>{k.lathe(0xfff4f8,[[.045,-.13],[.075,.05]],[0,0,0],{kind:'gloss'});k.lathe(0xff9ac0,[[.04,-.12],[.07,.045]],[0,0,0]);for(let i=0;i<3;i++)k.ball(0xffffff,[0,.06+i*.032,0],[.066-i*.02,.03,.066-i*.02]);k.ball(0xe0142c,[0,.155,0],[.02]);k.post(0xff3f6d,[.03,.13,0],[.008,.008,.2],{n:6,turn:[0,0,-.25]})},
- k=>{
-   k.lathe(0xf5f0e6,[[.055,-.13],[.085,.06]],[0,0,0],{n:12});for(let i=0;i<6;i++)k.box(0xe0142c,[Math.cos(i*pi/3)*.073,-.035,Math.sin(i*pi/3)*.073],[.03,.185,.008],{turn:[0,-i*pi/3+pi/2,0]})
-   for(let i=0;i<16;i++){const r=.05*(i%4)/2.4;k.ball(i%3?0xfff3c0:0xffd976,[Math.cos(i*2.4)*r,.105-.0075*(i%4)+.008*(i%3),Math.sin(i*2.4)*r],[.028],{n:6})}
- },
- k=>{k.lathe(0xd8f4ff,[[.045,-.13],[.075,.05]],[0,0,0],{kind:'gloss'});k.ball(0x2f8dff,[0,.05,0],[.075,.06,.075],{kind:'gloss'});k.lathe(0x2f8dff,[[.047,-.1],[.076,.045]],[0,0,0],{kind:'gloss'});k.post(0xffe04a,[.025,.14,0],[.008,.008,.2],{n:6,turn:[0,0,-.25]})},
- k=>{both(s=>k.pipe(0xdf9a4e,[[-.12,0,s*.028],[0,-.006,s*.032],[.12,0,s*.028]],.032,{n:8}));k.pipe(0xb5402a,[[-.15,.02,0],[0,.014,0],[.15,.02,0]],.026,{n:8,kind:'gloss'});k.pipe(0xffcf2e,range(0,10).map(i=>[-.12+i*.024,.046,i%2?.012:-.012]),.007,{n:4})},
- k=>{k.ring(0xd99a55,[0,0,0],[.075,.042],{n:20,m:10,turn:[pi/2,0,0]});k.ring(0xff6fb5,[0,.014,0],[.075,.038],{n:20,m:10,turn:[pi/2,0,0],kind:'gloss'});for(let i=0;i<12;i++){const r=.06+i%2*.03;k.box([0xffffff,0x53e0ff,0xffe04a][i%3],[Math.cos(i*.52)*r,.052,Math.sin(i*.52)*r],[.02,.006,.007],{turn:[0,i,0]})}},
- k=>{k.slab(0xffc84a,[[-.09,0],[.09,0],[0,-.24]],.016,[0,.01,-.1],{turn:[-pi/2,0,0]});k.pipe(0xd58a3c,[[-.095,.015,-.1],[0,.03,-.115],[.095,.015,-.1]],.022,{n:7});for(const [x,z] of [[-.03,-.05],[.035,-.04],[0,.03]])k.post(0xc8322a,[x,.024,z],[.021,.021,.008],{n:10})}
-]
 // The burger that turns over the tables.
 function burger(k){
  const patty=(color,y,r,h,kind)=>k.lathe(color,[[0,0],[r*.94,0],[r,h*.45],[r*.92,h],[0,h]],[0,y,0],{n:28,kind})
@@ -320,8 +310,6 @@ function hits(k,flat){
  })
  const [x,z,w]=danceFloor;k.box(ink,[x,.014,z],[w+.24,.028,w+.24],{kind:'gloss'});both(s=>{k.box(steel,[x+s*(w/2+.1),.03,z],[.05,.02,w+.25],{kind:'gloss'});k.box(steel,[x,.03,z+s*(w/2+.1)],[w+.25,.02,.05],{kind:'gloss'})})
 }
-// What the walker carries after ordering.
-export function snack(i,mats){const k=kit(),g=new T.Group();snackShape[i](k);g.add(...k.meshes(mats));return g}
 
 // `west` and `east` are the groups that follow the side walls.
 export function wings(west,east,middle){
