@@ -700,7 +700,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  s.joint(bend)
  const placket=(paint,buttons)=>{patch(-.017,.017,up(hem+.01),up(neck-.09*tall),paint,{lift:.004,cols:2,rows:14});for(let i=0;i<4;i++){const y=mix(hem+.07,neck-.17*tall,i/3);s.orb(0,y,front(shirt,0,y)+.006,.0135,.0135,.007,buttons,{segs:8})}}
  const lapel=(paint,reach,wide,lift=.014)=>{for(const x of [-1,1])patch(x<0?-.13*W:.012,x<0?-.012:.13*W,v=>mix(neck-reach*tall,neck-.055*tall,clamp((Math.abs(v)-.012)/(.12*W),0,1)),v=>Math.min(neck-.045*tall,mix(neck-(reach-wide)*tall,neck-.02*tall,clamp((Math.abs(v)-.012)/(.09*W),0,1))),paint,{lift,cols:8})}
- const vee=(paint,reach,wide,rise=.035)=>patch(-wide,wide,v=>mix(neck-reach*tall,neck-(rise+.015)*tall,Math.abs(v)/wide),up(neck-rise*tall),paint,{lift:.005,cols:12,rows:8})
+ const vee=(paint,reach,wide,rise=.035)=>patch(-wide,wide,v=>mix(neck-reach*tall,neck-(rise+.015)*tall,Math.abs(v)/wide),up(neck-rise*tall),paint,{lift:.007,cols:14,rows:20})
  const ringed=(y,h,out,paint)=>s.loft([0,.5,1].map(t=>{const r=ringAtHeight(shirt,y+h*t);return [y+h*t,r[1]+out,r[2]+out,r[3],r[4]]}),paint,{open:true})
  if(top==='Bowling shirt'){
    vee(bare,.17,.075,-.022);placket(c.edge,{color:white,gloss:.9})
