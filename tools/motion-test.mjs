@@ -1,12 +1,13 @@
 // Checks the way bowlers move: feet that grip the floor, limbs that stay in one
 // piece and a ball that leaves the hand low and in line.
 import assert from 'node:assert/strict'
-import {Vector3,Triangle} from 'three'
+import {Vector3,Triangle,Ray} from 'three'
 import {figure} from '../game/figure.js'
 import {cast,parts} from '../game/looks.js'
 import {finishes} from '../game/kit.js'
 import {helpings,snack,snacks} from '../game/snacks.js'
-import {act,approachPose,cycleOf,heldBall,heldFood,pickUp,soften,standOff,tips,walk} from '../game/moves.js'
+import {act,approachPose,cycleOf,heldBall,heldFood,pickUp,posing,soften,span,standOff,tips,walk} from '../game/moves.js'
+import {dances} from '../game/dances.js'
 
 const at=bone=>bone.getWorldPosition(new Vector3()),dt=1/60
 const looks=[...cast.map(c=>c.look),...parts.kind.list.flatMap(k=>parts.build.list.map(b=>({...cast[0].look,kind:k.name,build:b.name})))]
@@ -40,6 +41,37 @@ for(const {name:kind} of parts.kind.list)for(const hand of [1,-1])for(const [i,f
    const far=lips.distanceTo(bite);short=Math.max(short,far);assert.ok(far<.05,`${kind} stops ${far} short of a bite of the ${snacks[i]}`)
    if(i<3)assert.ok(up.set(0,1,0).applyQuaternion(food.quaternion).y>.8,`${kind} spills the ${snacks[i]} while eating`)
  }
+ f.dispose()
+}
+// Every move on sale has a moment for its picture and three routines, taken in turn.
+for(const {name} of parts.move.list){assert.ok(posing[name]>0,`${name} has no picture`);assert.equal(dances[name].length,3,name)}
+const routines=parts.move.list.flatMap(({name})=>[0,1,2].map(part=>[name,part]))
+// A skirt or the shirt above it stays over both thighs, whatever the legs do under it.
+// It may open in a spin and while lying flat or upside down, a leg far behind the
+// other one may show below it, and
+// cloth takes a moment to fall back after a leg comes down.
+let closed=0,looked=0
+for(const look of [...cast.map(c=>c.look).filter(l=>l.bottom==='Skirt'),...parts.kind.list.flatMap((k,i)=>[0,2].map(n=>({...cast[0].look,kind:k.name,build:parts.build.list[(i+n)%5].name,bottom:'Skirt'})))]){
+ const f=figure(look,{detail:.3}),{geometry,skeleton}=f.mesh,{skinIndex,skinWeight,position}=geometry.attributes,cloth=skeleton.bones.map(b=>b===f.bone.hips||b===f.bone.spine||/^panel/.test(b.name))
+ const loose=v=>[0,1,2,3].every(k=>cloth[skinIndex.array[v*4+k]]||!skinWeight.array[v*4+k]),faces=[],used=new Map(),bare={}
+ for(let q=0;q<geometry.index.count;q+=3){const tri=[0,1,2].map(k=>geometry.index.getX(q+k));if(tri.some(loose)){faces.push(tri);for(const v of tri)used.set(v,new Vector3())}}
+ const ray=new Ray(),front=new Vector3(),hit=new Vector3(),radius=f.skirt.thigh-.012
+ const check=what=>{
+   f.group.updateMatrixWorld(true);skeleton.update()
+   for(const [v,p] of used)f.mesh.applyBoneTransform(v,p.fromBufferAttribute(position,v)).applyMatrix4(f.mesh.matrixWorld)
+   const ahead=Math.min(f.bone.legR.rotation.x,f.bone.legL.rotation.x)
+   for(const side of ['R','L'])if(f.bone['leg'+side].rotation.x<ahead+.5)for(const t of [.35,.65]){
+     const from=at(f.bone['leg'+side]).lerp(at(f.bone['knee'+side]),t);ray.set(from,front.setFromMatrixColumn(f.bone['leg'+side].matrixWorld,2).normalize())
+     const over=faces.some(([a,b,c])=>ray.intersectTriangle(used.get(a),used.get(b),used.get(c),false,hit)&&hit.distanceTo(from)>radius*.5)
+     looked++;if(over){closed++;bare[side+t]=0}else bare[side+t]=(bare[side+t]??0)+1
+     assert.ok(!(bare[side+t]>2),`${look.kind} ${look.build} shows a thigh in ${what}`)
+   }
+ }
+ const run=(what,time,go,pace=1)=>{let n=0;for(let t=0;t<time;t+=dt*pace){go(t);soften(f,dt*pace);if(n++%5===0&&f.skirt.flare<.1&&Math.abs(f.bone.hips.quaternion.x)<.25)check(what)}}
+ for(const [move,part] of routines)run(move+' '+part,span,t=>act(f,move,t,{part}),2)
+ for(const move of ['Ready','Sit','Gutter','Clap','Cheer','idle'])run(move,1.6,t=>act(f,move,t))
+ for(const speed of [1.2,4])run('a walk',1.5,t=>walk(f,{phase:.3+t*speed/cycleOf(f,speed),speed},t))
+ for(const granny of [false,true])run('a throw',1.6,t=>approachPose(f,{follow:Math.min(1,t*t*.5),length:2,wind:0,granny,busy:true,hand:1,t}))
  f.dispose()
 }
 let grab=0,slip=0,sink=0,count=0,knees=1
@@ -88,8 +120,10 @@ for(const look of looks){
        if(t>.35&&t<.7)assert.ok(at(bone['wrist'+(hand>0?'R':'L')]).y>at(bone['arm'+(hand>0?'R':'L')]).y,`${look.kind} ${look.build} drops the finish`)
      }
    }
-   for(const move of [...parts.move.list.map(m=>m.name),'Ready','Sit','Gutter','Clap','Cheer'])for(let t=-.05;t<1.6;t+=dt){
-     act(f,move,t);tick()
+   // Every routine gets done by a third of the bowlers.
+   for(const [move,part] of [...routines.filter((_,i)=>(i+Math.floor(i/3)+count)%3===0),...['Ready','Sit','Gutter','Clap','Cheer'].map(move=>[move])])for(let t=-.05;t<(part===undefined?1.6:span);t+=dt){
+     act(f,move,t,{part});tick()
+     if(part!==undefined)for(const s of ['R','L'])for(const n of ['knee','ankle','toe','wrist'])assert.ok(at(bone[n+s]).y>-.04,`${look.kind} ${look.build} puts a ${n} through the floor in ${move} ${part}`)
      // Knees face roughly the way the hips do, or a skirt would wrap around the legs.
      for(const s of ['R','L'])knees=Math.min(knees,new Vector3(1,0,0).applyQuaternion(bone['leg'+s].quaternion).x)
    }
@@ -107,4 +141,4 @@ assert.ok(knees>.3,`legs twist under the hips to ${knees}`)
 assert.ok(slip<.12,`planted feet slide ${slip}`)
 assert.ok(sink<.05,`toes sink ${sink}`)
 assert.ok(grab<.16,`hands miss the ball by ${grab}`)
-console.log('Snacks sit within',loose.toFixed(3),'of the thumb and fingers, and bites within',short.toFixed(3),'of the mouth.');console.log('Hands reach within',grab.toFixed(3),'of the ball.');console.log('Passed',count,'bowlers. Worst planted foot slide',(slip*100).toFixed(1)+'% of walking speed, toes sink',sink.toFixed(3))
+console.log('Snacks sit within',loose.toFixed(3),'of the thumb and fingers, and bites within',short.toFixed(3),'of the mouth.');console.log('Hands reach within',grab.toFixed(3),'of the ball.');assert.ok(closed>looked*.995,`Skirts cover the thighs only ${closed} of ${looked} times`);console.log('Skirts cover both thighs',(closed/looked*100).toFixed(2)+'% of the time.');console.log('Passed',count,'bowlers. Worst planted foot slide',(slip*100).toFixed(1)+'% of walking speed, toes sink',sink.toFixed(3))

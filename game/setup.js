@@ -5,6 +5,7 @@ import {openLocker,openBalls} from './locker.js'
 import {portrait} from './stage.js'
 import {grant} from './progress.js'
 import {worn} from './unlocks.js'
+import {renameCloset} from './closet.js'
 const key='neon-lanes.players',limit=12,seats=4
 const $=s=>document.querySelector(s)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
@@ -52,8 +53,10 @@ export function storeBowler(bowler,was=bowler.name){
 }
 export function remember(players){
  const lineup=players.map(({name,hand,bumpers,granny,skin,look})=>({name:isDefault(name)?'':name,hand,bumpers,granny,skin,look}))
- const known=[]
- for(const p of [...lineup,...load().known])
+ const known=[],before=load().known
+ // Whoever dressed up before typing a name keeps what they made.
+ for(const [i,p] of lineup.entries())if(p.name&&!before.some(k=>same(k.name,p.name)))renameCloset('Player '+(i+1),p.name)
+ for(const p of [...lineup,...before])
   if(p.name&&!known.some(k=>same(k.name,p.name)))known.push(p)
  save({known:known.slice(0,limit),lineup})
  noticed(lineup)

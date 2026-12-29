@@ -4,6 +4,7 @@
 import {skins} from './skins.js'
 import {cleanLook,dealLook} from './looks.js'
 import {savedBowler,storeBowler,onRemember} from './setup.js'
+import {renameCloset} from './closet.js'
 import {keepOpened,linkProgress,onProgress,shareOf,renameProgress,clearRecord,freshShare} from './progress.js'
 import {boardKey,adoptBoard,clearPending} from './leaderboard.js'
 
@@ -56,7 +57,7 @@ function take({me,friends,games,push,parts,buzz,resetGeneration=0}){
  if(!state.card||at>state.card.at||card.name!==state.card.name){
    const was=state.card?.name??card.name
    state.card={...card,at}
-   if(was!==card.name)renameProgress(was,card.name)
+   if(was!==card.name){renameProgress(was,card.name);renameCloset(was,card.name)}
    storeBowler(unpack(card),was)
  }
  // Ignore old contributions before they can be added back to a fresh profile.

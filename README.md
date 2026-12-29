@@ -39,7 +39,7 @@ With a game controller, push the left stick sideways to move, then press **A** a
 
 ## Walk around the alley
 
-Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. You see the alley through your bowler's eyes. The buttons at the top right, **V**, or **Y** on a controller switch between first and third person, and the choice is kept on the device. In first person the left and right arrows turn, and **A** and **D** step sideways. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the jukebox, the claw machine, the arcade, the snack bar and the lanes. **Change alley** next to them swaps the alley, or its black light, while you walk around in it (**Menu** on a controller), and the next game is played there. Tap any arcade machine to walk up to it. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
+Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. You see the alley through your bowler's eyes. The buttons at the top right, **V**, or **Y** on a controller switch between first and third person, and the choice is kept on the device. On an upright phone the first person view is wider and stops further from each thing, so that all of it fits. In first person the left and right arrows turn, and **A** and **D** step sideways. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the jukebox, the claw machine, the arcade, the snack bar and the lanes. **Change alley** next to them swaps the alley, or its black light, while you walk around in it (**Menu** on a controller), and the next game is played there. Tap any arcade machine to walk up to it. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
 
 Behind the lanes is one open hall. The arcade is on the left, the boards and the pro shop are along the back, and the jukebox, the dance floor and the snack bar are on the right. Order at the snack bar and your bowler carries the snack around. **Take a bite** or **Take a sip**, **E**, or **X** on a controller eats it, and four of them finish it. `game/lounge.js` makes the floors, seats and ceiling of the hall for each alley, and `game/wings.js` the arcade, the jukebox and the snack bar. The snacks and the hand that holds them are in `game/snacks.js`.
 
@@ -173,11 +173,11 @@ Every ball return also has a few house balls, different ones each game. On your 
 
 ## Choosing a bowler
 
-Tap a player's picture on the start screen to open the pro shop. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device.
+Tap a player's picture on the start screen to open the pro shop. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors, shoes and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device. A bowler you change stays in the shop under **Made by you**, up to twelve for each player, so you can try somebody else and come back. `game/closet.js` keeps them.
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move, one of twelve with three variations each, while the pins reset, a gutter ball gets a sulk, and the whole team celebrates on the podium at the end. During the game only the player who threw the ball celebrates. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
-The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk, throws and dances in `game/moves.js`. `game/pelt.js` makes the fleece of the skin, the fur and the light on the hair, and `game/hair.js` combs each hairstyle into soft clumps of strands. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders.
+The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk and throws in `game/moves.js`. `game/dances.js` has the celebrations: every victory move is a set of three routines, and each celebration does the next one. `game/pelt.js` makes the fleece of the skin, the fur and the light on the hair, and `game/hair.js` combs each hairstyle into soft clumps of strands. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. `game/skirt.js` drapes skirts and dresses over the legs.
 
 ## Around the alley
 
@@ -217,6 +217,8 @@ Run the checks that cover what you changed. The reset check needs Node 22.15 or 
 npx esbuild tools/motion-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/motion-test.mjs && node /tmp/motion-test.mjs
 # The propeller hat with every hairstyle
 node tools/propeller-test.mjs
+# Bowlers made in the pro shop
+node tools/closet-test.mjs
 # Resetting a bowling card, against the server code
 node --experimental-sqlite tools/reset-test.mjs
 # Team league rooms

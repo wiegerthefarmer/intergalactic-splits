@@ -126,7 +126,21 @@ function makeHall(){
    return path
  }
  function head(tx,tz,spot,then){arrived=false;const path=route(tx,tz),end=path.at(-1);goal=end?{x:end[0],z:end[1],path,spot,then}:null;stuck=0}
- function go(spot,then){head(spot.at[0],spot.at[1],spot,then)}
+ function go(spot,then){head(...first?footing(spot):spot.at,spot,then)}
+ // An upright phone sees little to the sides. Eyes open wider there, and stop
+ // further from a thing, until its whole width fits or something is in the way.
+ const upright=()=>cam.aspect<.85,sight=()=>upright()?clamp(2*Math.atan(.49/cam.aspect)*180/Math.PI,72,84):64
+ function footing(spot){
+   if(spot.aspect!==cam.aspect){spot.aspect=cam.aspect;spot.back=upright()&&spot.use!=='bowl'?backed(spot):spot.at}
+   return spot.back
+ }
+ function backed({at,face,hit}){
+   const dx=at[0]-face[0],dz=at[1]-face[1],d=Math.hypot(dx,dz),bx=dx/d,bz=dz/d,[hx,,hz,w,,deep]=hit
+   const wide=Math.abs(bz)*w+Math.abs(bx)*deep,gap=Math.hypot(Math.max(0,Math.abs(at[0]-hx)-w/2),Math.max(0,Math.abs(at[1]-hz)-deep/2))
+   const want=Math.min(1.6,(wide/2+.15)/(Math.tan(sight()*Math.PI/360)*cam.aspect)-gap)
+   let back=0;while(back+.1<=want&&!blocked(at[0]+bx*(back+.1),at[1]+bz*(back+.1)))back+=.1
+   return [at[0]+bx*back,at[1]+bz*back]
+ }
  function use(spot=near){
    if(playing){
      if(!claw.ready)return
@@ -271,13 +285,13 @@ function makeHall(){
    }else if(near&&!drag&&!looked&&(!first||arrived)){
      const dx=near.face[0]-x,dz=near.face[1]-z,k=Math.min(1,dt*(first?4:2.4))
      yaw=turnTo(yaw,Math.atan2(dx,dz),k)
-     if(first&&near.use!=='bowl')tilt+=(Math.atan2((near.look??near.hit[1])-eyes(),Math.hypot(dx,dz))-tilt)*k
+     if(first&&near.use!=='bowl')tilt+=(Math.atan2((near.look??near.hit[1])-eyes(),Math.hypot(dx,dz))-(upright()?.09:0)-tilt)*k
    }
    if(turn){yaw-=clamp(turn,-1,1)*dt*2.2;looked=true}
    if(pad[3]&&first){tilt=clamp(tilt-pad[3]*dt*1.6,-1.2,1.1);looked=true}
    // The body faces where its eyes look.
    if(first&&!goal)heading=turnTo(heading,yaw,Math.min(1,dt*11))
-   const found=goal?null:spots.filter(s=>Math.hypot(s.at[0]-x,s.at[1]-z)<(s.use==='bowl'?1.7:1.25)).sort((a,b)=>Math.hypot(a.at[0]-x,a.at[1]-z)-Math.hypot(b.at[0]-x,b.at[1]-z))[0]??null
+   const from=s=>Math.min(...[s.at,footing(s)].map(p=>Math.hypot(p[0]-x,p[1]-z))),found=goal?null:spots.map(s=>[from(s),s]).filter(([d,s])=>d<(s.use==='bowl'?1.7:1.25)).sort((a,b)=>a[0]-b[0])[0]?.[1]??null
    if(found!==near){near=found;if(!near&&document.activeElement===$('#hallUse'))canvas.focus({preventScroll:true});$('#hallUse').hidden=!near;if(near)$('#hallUse').textContent=near.say}
  }
  const tipped=new T.Quaternion(),across=new T.Vector3(1,0,0),from=new T.Vector3(),to=new T.Vector3(),aimAt=new T.Vector3(),eyes=()=>me.headY+.03*me.headSize
@@ -315,7 +329,7 @@ function makeHall(){
    if(view>.001){
      from.lerp(aimAt.set(clawAt[0],2.3,clawAt[1]-(narrow?3.5:2.7)),view);to.lerp(aimAt.set(clawAt[0],narrow?1.55:1.8,clawAt[1]),view)
    }
-   cam.fov=(narrow?62:52)+(narrow?10:12)*k*(1-view)
+   const wide=narrow?62:52;cam.fov=wide+(sight()-wide)*k*(1-view)
    // On a phone the walker stands clear of the buttons at the bottom.
    cam.setViewOffset(innerWidth,innerHeight,0,narrow?innerHeight*.075*(1-k)*(1-view):0,innerWidth,innerHeight)
    // Eyes do not trail behind the head they are in.

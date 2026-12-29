@@ -32,14 +32,15 @@ export const parts={
  legs:{label:'Bottoms color',list:dyes},
  move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle, Power punch, Drum solo, Moon bounce, Surf, Windmill, Victory march')},
  // Rental shoes take the shirt's colors unless a pair is picked.
- shoes:{label:'Bowling shoes',list:[{name:'Match',color:'linear-gradient(135deg,#fff 48%,#24212f 52%)'},...dyes]}
+ shoes:{label:'Bowling shoes',list:[{name:'Match',label:'Match outfit'},...dyes]}
 }
 export const tabs=[
  {name:'Bowlers',keys:[]},
  {name:'Body',keys:['kind','build','tone']},
  {name:'Face',keys:['mood','glasses','beard']},
  {name:'Hair',keys:['hair','dye','hat']},
- {name:'Outfit',keys:['top','pattern','main','trim','bottom','legs','shoes']},
+ {name:'Outfit',keys:['top','pattern','main','trim','bottom','legs']},
+ {name:'Shoes',keys:['shoes']},
  {name:'Move',keys:['move']}
 ]
 const order=Object.keys(parts)

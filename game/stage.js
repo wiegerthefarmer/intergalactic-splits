@@ -3,7 +3,7 @@ import {dressBall,coat} from './glass.js'
 import * as T from 'three'
 import {figure} from './figure.js'
 import {blackLight} from './sculpt.js'
-import {act,soften,heldBall,heldTurn} from './moves.js'
+import {act,soften,posing,span,heldBall,heldTurn} from './moves.js'
 import {fittingRoom} from './shop.js'
 import {showpiece} from './showpiece.js'
 
@@ -20,22 +20,25 @@ function studio(preserve){
  return {renderer,scene,cam:new T.PerspectiveCamera(26,1,.1,40)}
 }
 
-// Pictures. `view` is head or body, and `move` strikes a pose.
+// Pictures. `view` is head, body or feet, and `move` strikes a pose.
 let booth
-const album=new Map(),posing={Disco:.35,Robot:.8,'Air guitar':1.2,Flex:1.6,Spin:1.6,Shuffle:.35}
+const album=new Map()
 export function portrait(look,{view='head',move,width=112,height=112}={}){
  const key=JSON.stringify([look,view,move,width,height])
  if(album.has(key))return album.get(key)
  booth??=studio(true)
  const {renderer,scene,cam}=booth,f=figure(look,{detail:.7})
  scene.add(f.group);f.group.rotation.y=move?0:-.32
- act(f,move??'idle',move?posing[move]:1.2)
+ act(f,move??'idle',move?posing[move]:1.2,{part:0});soften(f,0)
  renderer.setSize(width,height,false)
  cam.aspect=width/height
  if(view==='head'){
    // Leave room below a man's or woman's chin, which sits lower in the picture.
    const k=f.headSize,low=k<.8?.1:0
    cam.fov=13.8*k*(1+low);cam.position.set(0,f.headY+(.16-low)*k,5.6);cam.lookAt(0,f.headY+(.05-low)*k,0)
+ }
+ else if(view==='feet'){
+   f.group.rotation.y=-.75;cam.fov=8.6;cam.position.set(0,1.25,3.6);cam.lookAt(.02,.1,.04)
  }
  else{
    const top=f.height+(look.hat==='Cowboy'||look.hair==='Mohawk'||look.hair==='Afro'?.25:.12),span=Math.max(top+.12,(move?2.2:1.35)/cam.aspect)
@@ -61,7 +64,7 @@ function makeStage(){
  const dark=new T.MeshPhongMaterial({color:0x1d1738,shininess:90,specular:0x8877cc})
  // Bowlers get changed in the pro shop, in front of the mirror.
  let shop,piece
- let people=[],plinths=[],turn=0,spin=0,running=false,last=0,mode='solo',since=0,dancing=null,party=false
+ let people=[],plinths=[],turn=0,spin=0,running=false,last=0,mode='solo',since=0,dancing=null,party=false,low=false,stoop=0
  function clear(){
    for(const p of people){scene.remove(p.f.group);p.f.dispose()}
    for(const m of plinths){floor.remove(m);m.geometry.dispose();if(m.material!==dark)m.material.dispose()}
@@ -110,6 +113,7 @@ function makeStage(){
      f.group.position.set(x,0,z);f.group.rotation.y=-x*.22;scene.add(f.group);people.push({f,hand})
    })
  }
+ const at=new T.Vector3(),aim=new T.Vector3(),mix=(a,b,k)=>a+(b-a)*k
  function dance(move){dancing=move?{move,start:performance.now()}:null}
  function frame(now){
    if(!running)return
@@ -124,14 +128,14 @@ function makeStage(){
    people.forEach(({f,hand,winner},i)=>{
      if(mode==='solo'){
        const age=dancing?(now-dancing.start)/1000:0
-       if(age>4.6)dancing=null
+       if(age>3*span)dancing=null
        act(f,dancing&&!still?dancing.move:'idle',dancing?age:t,{ball:!dancing,hand});soften(f,dt)
        if(!drag&&!still){turn+=spin*dt;spin*=Math.exp(-2.5*dt);if(Math.abs(spin)<.05)turn+=(-.35-turn)*Math.min(1,dt*(dancing?4:.6))}
        f.group.rotation.y=turn
        ball.visible=!dancing
        heldBall(f,hand,false,ball.position);heldTurn(f,hand,ball.quaternion)
      }else if(mode==='crew'){
-       const age=t-since-.8,turnTime=4.4,up=age>=0&&Math.floor(age/turnTime)%people.length===i
+       const age=t-since-.8,turnTime=2*span,up=age>=0&&Math.floor(age/turnTime)%people.length===i
        act(f,up&&!still?f.look.move:'idle',up&&!still?age%turnTime:t+i*1.7,{seed:i});soften(f,dt)
      }else{
        const age=t-since,cheering=!winner&&(age+i*1.6)%6.4>4.4
@@ -144,7 +148,11 @@ function makeStage(){
    const need=Math.max(tall+.3,wide/cam.aspect)/2/Math.tan(13*Math.PI/180)+.6
    // A tall, narrow view leans over so the mirror stays in the picture.
    const middle=mode==='podium'?[0,0,-.66,0,.6][people.length]:mode==='solo'&&cam.aspect<.8?.28:0
-   cam.position.set(middle,tall/2+.5,need);cam.lookAt(middle,tall/2-.1,0);cam.updateProjectionMatrix()
+   cam.position.set(middle,tall/2+.5,need);cam.lookAt(middle,tall/2-.1,0)
+   // Step closer and look down at the shoes.
+   stoop+=((mode==='solo'&&low&&!dancing?1:0)-stoop)*(calm.matches||mode!=='solo'?1:Math.min(1,dt*5))
+   if(stoop>.001){at.copy(cam.position).lerp(aim.set(0,.95,2.3).multiplyScalar(Math.max(1,.9/cam.aspect)),stoop);aim.set(middle*(1-stoop),mix(tall/2-.1,.17,stoop),0);cam.position.copy(at);cam.lookAt(aim)}
+   cam.updateProjectionMatrix()
    blackLight.value=0;renderer.render(scene,cam)
  }
  function open(host){
@@ -165,5 +173,5 @@ function makeStage(){
    spin=(next-turn)/Math.max(.008,(e.timeStamp-drag.time)/1000);drag.time=e.timeStamp;turn=next
  })
  for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,e=>{if(drag&&mode==='ball'&&e.timeStamp-drag.time<90)piece.fling(drag.vx,drag.vy);drag=null;spin=Math.max(-9,Math.min(9,spin))})
- return {solo,podium,crew,dance,ball:show,twist:(x,y)=>piece?.twist(x,y),canvas,open,close}
+ return {solo,podium,crew,dance,feet:on=>{low=on},ball:show,twist:(x,y)=>piece?.twist(x,y),canvas,open,close}
 }

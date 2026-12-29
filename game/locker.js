@@ -1,6 +1,7 @@
 // The pro shop: change every part of a bowler on a live 3D stage, or pick a ball.
 import {parts,tabs,people,characters,randomLook,sameLook} from './looks.js'
 import {stage,portrait} from './stage.js'
+import {closet} from './closet.js'
 import {skins,picture,pictureUrl,pictureReady} from './skins.js'
 import {progressOf,buy} from './progress.js'
 import {unlocked,balance,onSale,priceOf,tag,tagged,offer,affordable,title as nameOf,starRules} from './unlocks.js'
@@ -99,9 +100,10 @@ export function openBalls(player,{title,name,done,sfx,models=true}){
  const now=shelf.querySelectorAll('button')[player.skin];now.scrollIntoView({block:'nearest'});now.focus({preventScroll:true})
 }
 export function openLocker(player,{title,name,done,sfx}){
- const surprise=$('#shuffle')
+ const surprise=$('#shuffle'),mine=closet(name??title,player.look)
+ const change=(key,item)=>{player.look={...player.look,[key]:item};mine.change(player.look);changed()}
  const {tally,may}=till(name??title,'Tap something with a price to try it on.',true,(part,item)=>{
-   player.look={...player.look,[part]:item};changed();show.dance(player.look.move);sfx?.('gleam')
+   change(part,item);show.dance(player.look.move);sfx?.('gleam')
  })
  const box=$('#locker'),bar=$('#tabs'),options=$('#wardrobe'),show=stage()
  let tab=0,queue=[],timer,open=true
@@ -116,7 +118,7 @@ export function openLocker(player,{title,name,done,sfx}){
  }
  function shot(look,view,move){
    const i=document.createElement('i');i.className=view
-   i.shot=[look,{view,move,width:view==='head'?116:120,height:view==='head'?116:160}]
+   i.shot=[look,{view,move,width:view==='head'?116:120,height:view==='head'?116:view==='feet'?96:160}]
    queue.push(i)
    return i
  }
@@ -124,11 +126,12 @@ export function openLocker(player,{title,name,done,sfx}){
    queue=[];clearTimeout(timer)
    const place=options.scrollTop
    if(!tab){
-     options.replaceChildren(...[['Everyday people',people],['Characters',characters]].flatMap(([title,list])=>{
+     options.replaceChildren(...[['Made by you',mine.list().map((look,i)=>({name:'Custom '+(i+1),look}))],['Everyday people',people],['Characters',characters]].flatMap(([title,list])=>{
+     if(!list.length)return []
      const head=document.createElement('div'),grid=document.createElement('div')
      head.className='pickHead';head.textContent=title;grid.className='wear bodies'
      grid.append(...list.map(c=>{
-       const b=button(c.name,()=>{tally();player.look={...c.look};changed();show.dance(c.look.move)},sameLook(player.look,c.look))
+       const b=button(c.name,()=>{tally();player.look={...c.look};mine.pick(c.look);changed();show.dance(c.look.move)},sameLook(player.look,c.look))
        b.prepend(shot(c.look,'body'));return b
      }))
      return [head,grid]
@@ -136,7 +139,8 @@ export function openLocker(player,{title,name,done,sfx}){
    }else options.replaceChildren(...tabs[tab].keys.flatMap(key=>{
      const {label,list}=parts[key],head=document.createElement('div'),grid=document.createElement('div'),swatch=list[0].color
      head.className='pickHead';head.textContent=label;head.id='wear-'+key
-     grid.className=swatch?'swatches':heads.includes(key)?'wear':'wear bodies'
+     const view=heads.includes(key)?'head':key==='shoes'?'feet':'body'
+     grid.className=swatch?'swatches':view==='body'?'wear bodies':'wear'
      grid.setAttribute('role','group');grid.setAttribute('aria-labelledby',head.id)
      grid.append(...list.map(o=>{
        const id=key+':'+o.name,locked=player.look[key]!==o.name&&!may(id)
@@ -147,12 +151,12 @@ export function openLocker(player,{title,name,done,sfx}){
            tally(id);return
          }
          tally()
-         player.look={...player.look,[key]:o.name};changed()
+         change(key,o.name)
          if(key==='move')show.dance(o.name)
        },player.look[key]===o.name)
        if(swatch){b.style.setProperty('--dye',o.color);b.setAttribute('aria-label',o.name);b.title=o.name}
        if(locked)price(b,id,o.label??o.name)
-       if(!swatch)b.prepend(shot({...player.look,[key]:o.name},heads.includes(key)?'head':'body',key==='move'?o.name:undefined))
+       if(!swatch)b.prepend(shot({...player.look,[key]:o.name},view,key==='move'?o.name:undefined))
        return b
      }))
      return [head,grid]
@@ -167,13 +171,13 @@ export function openLocker(player,{title,name,done,sfx}){
    if(at>=0)all()[at]?.focus({preventScroll:true})
  }
  function select(i){
-   tab=i;options.scrollTop=0;refresh();tally()
+   tab=i;show.feet(tabs[i].name==='Shoes');options.scrollTop=0;refresh();tally()
    bar.replaceChildren(...tabs.map((t,n)=>{const b=button(t.name,()=>{select(n);bar.children[n].focus()},n===i);return b}))
    bar.children[i].scrollIntoView?.({block:'nearest',inline:'nearest'})
    draw()
  }
  $('#locker h2').textContent=title
- surprise.onclick=()=>{player.look=randomLook(may);changed();show.dance(player.look.move)}
+ surprise.onclick=()=>{player.look=randomLook(may);mine.surprise(player.look);changed();show.dance(player.look.move)}
  $('#dressed').onclick=()=>box.close()
  box.onclose=()=>{open=false;clearTimeout(timer);show.close();options.replaceChildren();done()}
  refresh();select(0);box.showModal();show.open($('#stage'));$('#dressed').focus({preventScroll:true})

@@ -134,10 +134,10 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #closet{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;padding:20px 20px 0}
 #locker h2{font-size:30px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
 #tabs{display:flex;gap:6px;overflow-x:auto;flex:none;padding:10px 2px;scrollbar-width:none}
-#tabs button{flex:1 0 auto;height:36px;padding:0 12px;border-radius:18px}
+#tabs button{flex:1 0 auto;height:36px;padding:0 9px;border-radius:18px}
 #locker [aria-pressed=true]{background:var(--aqua);color:#101027}
 #starRow{flex:none;display:flex;flex-wrap:wrap;gap:0 12px;align-items:center;margin-top:3px;font-size:13px;color:var(--gold)}#locker #starWhy{height:28px;min-width:0;padding:0;border:0;background:none;color:#fff;font-size:13px;font-weight:600;text-decoration:underline}#starRules{flex:none;margin:4px 0 0;padding:9px 12px;border-radius:10px;background:#ffd36b1c;font-size:13px;line-height:1.4}#starRules[hidden]{display:none}
-.locked{position:relative}.wear .locked>i{opacity:.42;filter:saturate(.35)}
+.locked{position:relative}.wear .locked>i{opacity:.42;filter:saturate(.35)}.wear .locked>.feet{opacity:.8;filter:none}
 #wardrobe .locked::after{content:attr(data-stars);position:absolute;top:5px;right:5px;padding:1px 6px;border-radius:9px;background:#100c25e8;color:#ffd36b;font:12px/17px bar}
 #wardrobe .swatches .locked{opacity:.9}#wardrobe .swatches .locked::after{inset:0;display:grid;place-items:center;border-radius:50%;padding:0;font-size:11px;letter-spacing:-.3px;background:#100c25a8}
 #wardrobe .sale::after{background:#d61f33;color:#fff}
@@ -216,7 +216,7 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #hush,#tunes{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:1;background:#0f0c28c0}#tunes{right:72px}
 @media(max-height:480px){#sheet{height:92%;padding-top:8px}}
 .acting #result{top:auto;bottom:5%}
-@media(max-width:700px),(orientation:portrait){#locker{height:min(94dvh,860px)}#locker[open]{flex-direction:column}#stage{flex:0 0 36%}#closet{padding:12px 14px 0}#locker h2{font-size:24px}#locker nav{padding:9px 0 12px}#tabs{margin:0 -14px;padding:8px 10px;gap:4px}#tabs button{padding:0 9px;font-size:13px}.wear{grid-template-columns:repeat(4,1fr)}.wear .body{height:92px}.balls #stage{flex-basis:46%}.orbs{grid-template-columns:repeat(5,1fr);gap:6px}.orbs i{height:50px}.orbs .locked::after{top:3px!important;right:3px!important;padding:0 4px!important}}
+@media(max-width:700px),(orientation:portrait){#locker{height:min(94dvh,860px)}#locker[open]{flex-direction:column}#stage{flex:0 0 36%}#closet{padding:12px 14px 0}#locker h2{font-size:24px}#locker nav{padding:9px 0 12px}#tabs{margin:0 -14px;padding:8px 10px;gap:3px}#tabs button{padding:0 5px;font-size:13px}.wear{grid-template-columns:repeat(4,1fr)}.wear .body{height:92px}.balls #stage{flex-basis:46%}.orbs{grid-template-columns:repeat(5,1fr);gap:6px}.orbs i{height:50px}.orbs .locked::after{top:3px!important;right:3px!important;padding:0 4px!important}}
 @media(max-height:570px) and (orientation:landscape){#locker{height:96vh}#locker[open]{flex-direction:row}#closet{padding:10px 14px 0}#locker h2{display:none}#locker nav{padding:6px 0 8px}#locker .primary{height:40px}#podium{height:130px}}
 #themes button:first-child{grid-column:1/-1}#themes button:first-child:before{background:conic-gradient(#ff50ae,#ffc64f,#5be8d0,#7fb4ff,#a678ff,#ff50ae)}
 .pickHead{color:#c4beda;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:-4px}

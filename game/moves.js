@@ -3,81 +3,26 @@
 // to the side. Moves turn the chest, head and arms as whole pieces, and
 // `settle` spreads that over the back, neck and shoulders. Feet listed in
 // `f.feet` stay where they are put while the body moves above them.
-import {Vector3,Quaternion,Euler,Matrix4} from 'three'
+import {Vector3,Quaternion,Matrix4} from 'three'
 import {settle,grab,placeOf,sides,outward} from './limbs.js'
 import {express} from './faces.js'
+import {sin,cos,PI,mix,ease,wave,rest,curl,palm,stand,arm,hip,leg,squat,shout,hang} from './poses.js'
+import {dances,part} from './dances.js'
+export {rest} from './poses.js'
+export {posing,span} from './dances.js'
 export {soften} from './limbs.js'
 
-const sin=Math.sin,cos=Math.cos,PI=Math.PI
-const mix=(a,b,t)=>a+(b-a)*t
-const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
-// Snap to a pose and hold it, for sharp moves.
-const snap=(t,hold=.35)=>{const i=Math.floor(t);return i+ease((t-i)/hold)}
-const wave=t=>.5-.5*cos(t*2*PI)
-
-export function rest(f){
- for(const [n,b] of Object.entries(f.bone)){b.position.set(...f.rest[n]);b.rotation.set(0,0,0);b.scale.set(1,1,1)}
- f.feet={R:null,L:null};f.hands={R:null,L:null};f.shout=0;f.quick=f.steps=f.holding=false
- for(const side of sides)curl(f,side,.26)
-}
-// Close the fingers, from 0 for flat to about 1.5 for a fist.
-function curl(f,side,amount,thumb=amount*.6){
- const s=outward(side)
- f.bone['fingers'+side].rotation.z=f.bone['tips'+side].rotation.z=-s*amount
- f.bone['thumb'+side].rotation.set(0,s*thumb*.5,-s*thumb)
-}
-// Roll the forearm so the palm, which faces the body at 0, faces forward at 1.
-function palm(f,side,amount){
- f.bone['elbow'+side].rotation.y=f.bone['wrist'+side].rotation.y=outward(side)*amount*PI/4
-}
-// Stand on both feet, `wide` further apart than the hips.
-function stand(f,wide=0,turn=.12){
- for(const side of sides)f.feet[side]={x:outward(side)*(f.stance+wide),yaw:outward(side)*turn}
-}
-function arm(f,side,swing=0,out=0,bend=0,twist=0){
- const s=side==='R'?-1:1
- f.bone['arm'+side].rotation.set(-swing,twist*s,out*s)
- f.bone['elbow'+side].rotation.set(-bend,0,0)
-}
-// A hand resting on the hip, elbow out.
-function hip(f,side){
- const s=side==='R'?-1:1
- f.bone['arm'+side].rotation.set(.3,0,.72*s)
- f.bone['elbow'+side].rotation.set(-.35,0,-1.75*s)
-}
-function leg(f,side,swing=0,out=0,bend=0,foot=swing-bend){
- const s=side==='R'?-1:1
- f.bone['leg'+side].rotation.set(-swing,0,out*s)
- f.bone['knee'+side].rotation.x=bend
- f.bone['ankle'+side].rotation.set(foot,0,-out*s)
- f.feet[side]=null
-}
-// Bend both knees and lower the body to match, with the feet planted.
-function squat(f,depth,out=0){
- const a=Math.min(1.1,depth),long=f.hip-.15
- f.bone.hips.position.y-=long*(1-cos(a)*cos(out))+.012
- stand(f,long*sin(out),.12+out*.7)
-}
 function life(f,t,seed=0,part=''){
  express(f,t,{seed,part,shout:f.shout})
  f.bone.dangle.rotation.x+=.05*sin(t*2.6+seed);f.bone.dangle.rotation.z+=.045*sin(t*2+seed)
  if(f.look.hat==='Propeller')f.bone.rotor.rotation.y=t*7
  f.bone.tail.rotation.set(.1*sin(t*1.7),.35*sin(t*2.3+seed),.2*sin(t*1.6))
 }
-const shout=(f,open)=>{f.shout=open}
 
 // How each mood carries itself: sway of the hips, slump, swing of the arms, bounce.
 const manners={Happy:[1,0,1.1,1.15],Cool:[1.5,.03,.9,.8],Fierce:[.7,.09,1.2,1],Goofy:[1.4,-.05,1.35,1.5],Sleepy:[.9,.17,.55,.6]}
 const manner=f=>manners[f.look.mood]??manners.Happy
-const turned=new Quaternion(),wanted=new Quaternion(),euler=new Euler(),spot=new Vector3(),aim=new Vector3()
-// Hang an arm in the room rather than from the chest, whichever way the body leans.
-function hang(f,side,swing,out=0,bend=0,twist=0){
- const s=outward(side)
- turned.copy(f.bone.hips.quaternion).multiply(f.bone.chest.quaternion).invert()
- wanted.setFromEuler(euler.set(-swing,twist*s,out*s,'XYZ'))
- f.bone['arm'+side].quaternion.copy(turned.multiply(wanted))
- f.bone['elbow'+side].rotation.set(-bend,0,0)
-}
+const spot=new Vector3(),aim=new Vector3()
 const main=hand=>hand>0?['R','L']:['L','R']
 const palmTurn=new Quaternion(),shoulderAt=new Vector3(),shoulderTurn=new Quaternion()
 // Where the ball sits against a hand, in the wrist's space.
@@ -188,141 +133,6 @@ function idle(f,t,{seed=0,ball=false,food=-1,hand=1,eat}={}){
  if(food>=0)carryFood(f,hand,food,t)
  if(eat){bone.head.rotation.x+=.16*eat.up;bone.head.rotation.y*=1-eat.up;bone.head.rotation.z*=1-eat.up;mouthful(f,eat,t)}
 }
-// Each routine has three phrases. Short celebrations advance on the next
-// replay, while longer previews flow through all three in one performance.
-const performances=new WeakMap()
-function phrase(f,move,t){
- let p=performances.get(f)
- if(!p||p.move!==move||t<p.last-.05){
-   p={move,last:t,index:p?.move===move?(p.index+1)%3:0}
-   performances.set(f,p)
- }
- p.last=t
- return (p.index+Math.floor(t/1.48))%3
-}
-const dances={
- 'Power punch'(f,t,v){
-   const beat=t*2.6,s=sin(beat*PI),rise=wave(beat)
-   for(const side of sides)curl(f,side,1.4)
-   squat(f,.2+.22*rise,.21)
-   f.bone.chest.rotation.y=.42*s
-   for(const side of ['R','L']){
-     const hit=Math.max(0,side==='R'?s:-s)
-     arm(f,side,.52+hit*[1.06,1.88,.84][v],.17+hit*(v===2?.76:0),1.94-1.8*hit)
-   }
-   f.bone.head.rotation.y=-.32*s
-   shout(f,rise)
- },
- 'Drum solo'(f,t,v){
-   const beat=t*[3,4,2][v],s=sin(beat*PI)
-   for(const side of sides)curl(f,side,1.2)
-   squat(f,.24+.15*wave(beat),.15)
-   for(const side of ['R','L']){
-     const lift=v===2?wave(beat):.5+.5*(side==='R'?s:-s)
-     arm(f,side,.65+lift*(v===2?1.48:.46),.25+(v===1?.42:0),.32+lift*.95)
-   }
-   f.bone.chest.rotation.set(.2,.28*s,0)
-   f.bone.head.rotation.x=.3*wave(beat)
- },
- 'Moon bounce'(f,t,v){
-   const b=(t*1.25)%1,h=Math.max(0,1-((b-.5)/.32)**2)
-   squat(f,.43*(1-ease(Math.min(b,1-b)/.18)),.1)
-   f.bone.hips.position.y+=.27*h;f.steps=true
-   for(const side of ['R','L']){
-     const single=v===1&&side==='L'
-     arm(f,side,.24+(single?0:2.5*h),.25+(v===2?1.32*h:0),.24)
-     if(h>0)leg(f,side,single?.84*h:.18*h,v===2?.42*h:.1,.94*h)
-   }
-   shout(f,h)
- },
- Surf(f,t,v){
-   const sway=sin(t*3.6),tilt=v===1?-sway:sway
-   squat(f,.36+.17*sway,.26)
-   f.bone.hips.position.x=.12*tilt
-   f.bone.chest.rotation.set(v===2?.35:.09,.48*tilt,-.24*tilt)
-   f.bone.head.rotation.y=-.58*tilt
-   arm(f,'R',.18,1.4+.44*tilt,v===1?1.2:.18)
-   arm(f,'L',.18,1.4-.44*tilt,v===2?1.2:.18)
- },
- Windmill(f,t,v){
-   const a=t*5*(v===1?-1:1)
-   squat(f,.17+.12*wave(t*1.6),.14)
-   for(const side of ['R','L']){
-     const b=a+(v!==2&&side==='L'?PI:0)
-     arm(f,side,1.2+1.64*cos(b),.76+.55*sin(b),.25)
-   }
-   f.bone.chest.rotation.y=.34*sin(a)
-   f.bone.head.rotation.z=.15*cos(a)
- },
- 'Victory march'(f,t,v){
-   const s=sin(t*PI*2.5),long=f.hip-.15
-   squat(f,.12+.1*(1-Math.abs(s)),.03)
-   for(const side of ['R','L']){
-     const k=side==='R'?s:-s,lift=Math.max(0,k)
-     Object.assign(f.feet[side],{y:long*(v===1?.3:.48)*lift,z:long*(v===1?.55:.3)*lift,pitch:v===1?-.2*lift:.45*lift})
-     arm(f,side,v===2?2.32-.4*k:.6-k,.23,v===2?.28:1.02)
-   }
-   f.bone.hips.position.x=.05*s;f.bone.hips.rotation.z=.06*s
-   f.bone.chest.rotation.set(-.06,.21*s,-.08*s)
-   f.bone.head.rotation.x=-.08
- },
- Disco(f,t,v){
-   const b=t*2,side=(Math.floor(b/4)+v)%2?-1:1,up=snap(b)%2,beat=wave(b/2)
-   const hit=up<=1?up:2-up
-   squat(f,.12+.2*beat,.13)
-   f.bone.hips.position.x=.07*side*sin(b*PI);f.bone.hips.rotation.y=.25*side*sin(b*PI)
-   const [a,o]=side>0?['R','L']:['L','R']
-   arm(f,a,mix(.5,2.9,hit),mix(-.55,.52,hit),.12);if(v===2)arm(f,o,2.5-hit*2,.48,.2);else hip(f,o)
-   f.bone.chest.rotation.z=side*mix(.12,-.16,hit);f.bone.head.rotation.set(mix(.25,-.22,hit),side*mix(.35,-.5,hit),0);shout(f,hit)
- },
- Robot(f,t,v){
-   const b=t*2.4,s=snap(b+v,[.16,.32,.09][v]),i=Math.floor(s),k=s-i
-   const pose=n=>[[1.57,.05,0,.05,1.57,.05,1.57,.35],[0,1.45,1.57,.6,0,1.45,0,-.35],[1.57,.05,1.57,-.2,.0,1.45,1.57,.0],[.1,1.45,0,.5,1.57,0,0,.5]][((n%4)+4)%4]
-   const p=pose(i).map((v,j)=>mix(v,pose(i+1)[j],k)),shake=.012*sin(t*55)*(1-k)*(k<.02?1:0)
-   squat(f,.1+.08*(i%2),.1)
-   f.bone.armR.rotation.set(-p[0]-shake,0,-p[1]);f.bone.elbowR.rotation.set(-p[2],0,0)
-   f.bone.armL.rotation.set(-p[4]+shake,0,p[5]);f.bone.elbowL.rotation.set(-p[6],0,0)
-   f.bone.chest.rotation.y=p[7]*.9;f.bone.head.rotation.y=-p[7]*1.6;f.bone.head.rotation.z=p[3]*.25
- },
- 'Air guitar'(f,t,v){
-   const b=t*2.1,strum=sin(b*2*PI),lean=wave(b/4)
-   squat(f,.34+.08*wave(b),.3)
-   f.bone.chest.rotation.set(-.12-.22*lean,-.22,.1);f.bone.head.rotation.set(.12+.32*wave(b*1)-.25*lean,.12,.1*strum)
-   arm(f,'R',.42+[.24,.42,.16][v]*strum,.16,1.25,.75);arm(f,'L',[.9,1.52,.52][v],.66+.08*sin(b*3),1.05+.13*sin(b*5),.1)
-   f.bone.legR.rotation.y=.12*strum;shout(f,lean)
- },
- Flex(f,t,v){
-   const b=t*1.15,s=snap(b+v,.3),i=Math.floor(s),k=s-i,pump=.09*Math.max(0,sin(t*9))
-   const poses=[[.05,1.52,2.15,0],[.6,.5,1.35,.5],[.05,1.52,2.15,-.3]],p=poses[i%3].map((v,j)=>mix(v,poses[(i+1)%3][j],k))
-   squat(f,.16+.05*wave(t*2),.2)
-   for(const side of ['R','L']){
-     // Upper arms out, forearms up, fists closed.
-   for(const side of sides)curl(f,side,1.45)
-     const o=side==='R'?-1:1,up=p[1]>1?1:p[1]/1.52
-     f.bone['arm'+side].rotation.set(-p[0]-mix(.0,.0,up),0,o*p[1]);f.bone['elbow'+side].rotation.set(mix(-1.3,0,ease((p[1]-.5)/1)),0,o*mix(-.7,p[2]+pump,ease((p[1]-.5)/1)))
-   }
-   f.bone.chest.rotation.set(-.08,p[3]*.7,0);f.bone.head.rotation.set(-.05,p[3]*-1.1+.3*sin(t*2),0);f.bone.chest.scale.setScalar(1+pump*.3)
- },
- Spin(f,t,v){
-   const b=(t/2.1)%1,turn=ease((b-.16)/.5),jump=Math.max(0,sin((b-.16)/.5*PI)),land=ease((b-.66)/.1)
-   squat(f,b<.16?.5*ease(b/.16):.5*(1-ease((b-.16)/.08))+.3*land*(1-ease((b-.85)/.15)),.12+.1*land)
-   if(b>.16&&b<.66)f.bone.hips.position.y+=.3*jump
-   f.bone.hips.rotation.y=turn*PI*[4,-4,2][v]
-   // The feet go round with the body.
-   if(turn>0&&turn<1)for(const side of sides){const a=f.bone.hips.rotation.y,o=f.feet[side].x;Object.assign(f.feet[side],{x:o*cos(a),z:-o*sin(a),yaw:a,pitch:.7*jump,y:.3*jump})}
-   const tuck=Math.min(1,jump*2)
-   arm(f,'R',mix(.2,1.1,tuck),mix(.3,.2,tuck)+land*2.1,mix(.4,2,tuck)*(1-land)+.1);arm(f,'L',mix(.2,1.1,tuck),mix(.3,.2,tuck)+land*2.1,mix(.4,2,tuck)*(1-land)+.1)
-   f.bone.head.rotation.x=-.2*land;shout(f,land);f.bone.dangle.rotation.x=.5*jump
- },
- Shuffle(f,t,v){
-   const b=t*2.1,s=sin(b*PI),c=Math.abs(sin(b*PI))
-   squat(f,.26-.16*c,.1);f.bone.hips.position.x=[.12,-.1,.07][v]*sin(b*PI/2)
-   f.bone.hips.rotation.set(.05,.3*s,-.05*s)
-   for(const side of sides){const up=Math.max(0,side==='R'?s:-s);Object.assign(f.feet[side],{y:.17*up,z:.2*up,x:f.feet[side].x+f.bone.hips.position.x*.8*up,pitch:.3*up})}
-   arm(f,'R',(v===2?1.8:.75)-.75*s,.32,1.6);arm(f,'L',.75+.75*s,.32,1.6)
-   f.bone.chest.rotation.set(.08,-.42*s,.05*s);f.bone.head.rotation.set(.1*c,.2*s,.12*s)
- }
-}
 const others={
  // Body english: the finish is held while the ball leaves, then the bowler
  // straightens up and leans to steer it.
@@ -386,7 +196,7 @@ export function act(f,move,t,options={}){
  const dance=dances[move]??others[move],holding=!dance&&options.ball
  f.mode=dance?move:holding?'hold':'idle'
  if(!dance)idle(f,t,options)
- else if(dances[move])dance(f,t,phrase(f,move,t))
+ else if(dances[move])part(f,move,t,options.part)
  else dance(f,t,options)
  life(f,t,options.seed,dances[move]?'joy':feelings[move])
  settle(f)
