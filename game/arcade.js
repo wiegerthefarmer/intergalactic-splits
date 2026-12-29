@@ -21,7 +21,8 @@ function keep(machine,score){
 let world=null,worldAt=-1e9,lost=false,asking=null
 const tableOf=m=>world?.find(g=>g.game===m?.name),nth=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]??'th')
 function ask(now=false){
- if(asking||!now&&performance.now()-worldAt<60000)return asking
+ if(asking)return now?asking.then(()=>ask(true)):asking
+ if(!now&&performance.now()-worldAt<60000)return
  return asking=worldScores().then(list=>{world=list;worldAt=performance.now();lost=false},()=>{lost=true}).then(()=>{asking=null;showHighs();fillList()})
 }
 // Whose name goes with a score: the bowler who walked up, unless another is picked.
