@@ -3,7 +3,7 @@ import {dressBall,coat} from './glass.js'
 import * as T from 'three'
 import {figure} from './figure.js'
 import {blackLight} from './sculpt.js'
-import {act,soften,posing,heldBall,heldTurn} from './moves.js'
+import {act,soften,posing,span,heldBall,heldTurn} from './moves.js'
 import {fittingRoom} from './shop.js'
 import {showpiece} from './showpiece.js'
 
@@ -29,7 +29,7 @@ export function portrait(look,{view='head',move,width=112,height=112}={}){
  booth??=studio(true)
  const {renderer,scene,cam}=booth,f=figure(look,{detail:.7})
  scene.add(f.group);f.group.rotation.y=move?0:-.32
- act(f,move??'idle',move?posing[move]:1.2);soften(f,0)
+ act(f,move??'idle',move?posing[move]:1.2,{part:0});soften(f,0)
  renderer.setSize(width,height,false)
  cam.aspect=width/height
  if(view==='head'){
@@ -128,14 +128,14 @@ function makeStage(){
    people.forEach(({f,hand,winner},i)=>{
      if(mode==='solo'){
        const age=dancing?(now-dancing.start)/1000:0
-       if(age>4.6)dancing=null
+       if(age>3*span)dancing=null
        act(f,dancing&&!still?dancing.move:'idle',dancing?age:t,{ball:!dancing,hand});soften(f,dt)
        if(!drag&&!still){turn+=spin*dt;spin*=Math.exp(-2.5*dt);if(Math.abs(spin)<.05)turn+=(-.35-turn)*Math.min(1,dt*(dancing?4:.6))}
        f.group.rotation.y=turn
        ball.visible=!dancing
        heldBall(f,hand,false,ball.position);heldTurn(f,hand,ball.quaternion)
      }else if(mode==='crew'){
-       const age=t-since-.8,turnTime=4.4,up=age>=0&&Math.floor(age/turnTime)%people.length===i
+       const age=t-since-.8,turnTime=2*span,up=age>=0&&Math.floor(age/turnTime)%people.length===i
        act(f,up&&!still?f.look.move:'idle',up&&!still?age%turnTime:t+i*1.7,{seed:i});soften(f,dt)
      }else{
        const age=t-since,cheering=!winner&&(age+i*1.6)%6.4>4.4

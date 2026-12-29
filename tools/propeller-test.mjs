@@ -21,7 +21,7 @@ for(const {name:hair} of parts.hair.list){
  for(const move of ['idle',...parts.move.list.map(m=>m.name)]){
    for(let frame=0;frame<60;frame++){
      for(const model of [f,cap]){
-       act(model,move,frame/30)
+       act(model,move,frame/30,{part:Math.floor(frame/20)})
        soften(model,1/30)
      }
      assert.ok(f.bone.dangle.quaternion.equals(cap.bone.dangle.quaternion),hair)

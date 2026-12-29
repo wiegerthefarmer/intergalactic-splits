@@ -6,7 +6,8 @@ import {figure} from '../game/figure.js'
 import {cast,parts} from '../game/looks.js'
 import {finishes} from '../game/kit.js'
 import {helpings,snack,snacks} from '../game/snacks.js'
-import {act,approachPose,cycleOf,heldBall,heldFood,pickUp,posing,soften,standOff,tips,walk} from '../game/moves.js'
+import {act,approachPose,cycleOf,heldBall,heldFood,pickUp,posing,soften,span,standOff,tips,walk} from '../game/moves.js'
+import {dances} from '../game/dances.js'
 
 const at=bone=>bone.getWorldPosition(new Vector3()),dt=1/60
 const looks=[...cast.map(c=>c.look),...parts.kind.list.flatMap(k=>parts.build.list.map(b=>({...cast[0].look,kind:k.name,build:b.name})))]
@@ -42,10 +43,12 @@ for(const {name:kind} of parts.kind.list)for(const hand of [1,-1])for(const [i,f
  }
  f.dispose()
 }
-// Every move on sale has a moment for its picture.
-for(const {name} of parts.move.list)assert.ok(posing[name]>0,`${name} has no picture`)
+// Every move on sale has a moment for its picture and three routines, taken in turn.
+for(const {name} of parts.move.list){assert.ok(posing[name]>0,`${name} has no picture`);assert.equal(dances[name].length,3,name)}
+const routines=parts.move.list.flatMap(({name})=>[0,1,2].map(part=>[name,part]))
 // A skirt or the shirt above it stays over both thighs, whatever the legs do under it.
-// It may open in a spin, a leg far behind the other one may show below it, and
+// It may open in a spin and while lying flat or upside down, a leg far behind the
+// other one may show below it, and
 // cloth takes a moment to fall back after a leg comes down.
 let closed=0,looked=0
 for(const look of [...cast.map(c=>c.look).filter(l=>l.bottom==='Skirt'),...parts.kind.list.flatMap((k,i)=>[0,2].map(n=>({...cast[0].look,kind:k.name,build:parts.build.list[(i+n)%5].name,bottom:'Skirt'})))]){
@@ -64,8 +67,9 @@ for(const look of [...cast.map(c=>c.look).filter(l=>l.bottom==='Skirt'),...parts
      assert.ok(!(bare[side+t]>2),`${look.kind} ${look.build} shows a thigh in ${what}`)
    }
  }
- const run=(what,time,go)=>{let n=0;for(let t=0;t<time;t+=dt){go(t);soften(f,dt);if(n++%5===0&&f.skirt.flare<.1)check(what)}}
- for(const move of [...parts.move.list.map(m=>m.name),'Ready','Sit','Gutter','Clap','Cheer','idle'])run(move,1.6,t=>act(f,move,t))
+ const run=(what,time,go,pace=1)=>{let n=0;for(let t=0;t<time;t+=dt*pace){go(t);soften(f,dt*pace);if(n++%5===0&&f.skirt.flare<.1&&Math.abs(f.bone.hips.quaternion.x)<.25)check(what)}}
+ for(const [move,part] of routines)run(move+' '+part,span,t=>act(f,move,t,{part}),2)
+ for(const move of ['Ready','Sit','Gutter','Clap','Cheer','idle'])run(move,1.6,t=>act(f,move,t))
  for(const speed of [1.2,4])run('a walk',1.5,t=>walk(f,{phase:.3+t*speed/cycleOf(f,speed),speed},t))
  for(const granny of [false,true])run('a throw',1.6,t=>approachPose(f,{follow:Math.min(1,t*t*.5),length:2,wind:0,granny,busy:true,hand:1,t}))
  f.dispose()
@@ -116,8 +120,10 @@ for(const look of looks){
        if(t>.35&&t<.7)assert.ok(at(bone['wrist'+(hand>0?'R':'L')]).y>at(bone['arm'+(hand>0?'R':'L')]).y,`${look.kind} ${look.build} drops the finish`)
      }
    }
-   for(const move of [...parts.move.list.map(m=>m.name),'Ready','Sit','Gutter','Clap','Cheer'])for(let t=-.05;t<1.6;t+=dt){
-     act(f,move,t);tick()
+   // Every routine gets done by a third of the bowlers.
+   for(const [move,part] of [...routines.filter((_,i)=>(i+Math.floor(i/3)+count)%3===0),...['Ready','Sit','Gutter','Clap','Cheer'].map(move=>[move])])for(let t=-.05;t<(part===undefined?1.6:span);t+=dt){
+     act(f,move,t,{part});tick()
+     if(part!==undefined)for(const s of ['R','L'])for(const n of ['knee','ankle','toe','wrist'])assert.ok(at(bone[n+s]).y>-.04,`${look.kind} ${look.build} puts a ${n} through the floor in ${move} ${part}`)
      // Knees face roughly the way the hips do, or a skirt would wrap around the legs.
      for(const s of ['R','L'])knees=Math.min(knees,new Vector3(1,0,0).applyQuaternion(bone['leg'+s].quaternion).x)
    }
