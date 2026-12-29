@@ -138,7 +138,7 @@ export const gobble={name:'Gobble',about:'Eat the maze clean',color:['#38e8cf','
          else if(dots.has(i+','+j)){if(!big(i,j))kernel(c,x+8,y+8);else{const r=t%.5<.3?5:4;c.fillStyle='#ff6fb5';c.beginPath();c.arc(x+8,y+8,r,0,7);c.fill();box(c,'#07041a',x+7,y+7,2,2);box(c,'#fff',x+5,y+6,1,1);box(c,'#ffe04a',x+10,y+9,1,1);box(c,'#6ff3ff',x+7,y+11,1,1)}}
        }
        for(const g of crew){const x=mx+g.x*T+8,y=my+g.y*T+8;if(g.eaten){box(c,'#fff',x-4,y-2,3,3);box(c,'#fff',x+2,y-2,3,3)}else stamp(c,power>0&&(power>1.6||t%.3<.15)?scared:art[g.i],x,y+(t%.3<.15?-1:0))}
-       if(!dead)ball(c,mx+me.x*T+8,my+me.y*T+8,me.d,t)
+       if(dead<=0)ball(c,mx+me.x*T+8,my+me.y*T+8,me.d,t)
        if(ready>0)print(c,'Ready!',W/2,my+9*T+22,'#ffe04a',{align:1})
        lives(c,amber,left-1);fly.draw(c)
      }

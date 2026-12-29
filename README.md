@@ -315,6 +315,8 @@ node tools/league-test.mjs
 node tools/bots-test.mjs
 # The claw machine's free goes and prizes
 node tools/claw-test.mjs
+# Gobble brings its ball back after a lost life
+node tools/arcade-test.mjs
 # What is free in the pro shop, and what has to be earned
 node tools/shop-test.mjs
 # Fur, hair and skin that stay under the clothes
