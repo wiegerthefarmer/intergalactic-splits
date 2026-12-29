@@ -3,12 +3,15 @@
 import {club,onClub} from './card.js'
 import {unpack} from './online.js'
 import {skins} from './skins.js'
+import {rude,unnamed,nickname} from './names.js'
 
 const server='wss://neon-lanes-rooms.aaron-visser.workers.dev/club/live'
 // Who is bowling right now. `pal` is the card id of a friend.
 export const nearby=new Map()
 export const pals=()=>new Set([...nearby.values()].map(o=>o.pal).filter(Boolean))
 const watchers=new Set()
+// Strangers without a name, or with one nobody should read, go by a nickname.
+const polite=p=>unnamed(p.name)||rude(p.name)?{...p,name:nickname(p.look)}:p
 export const onNearby=action=>{watchers.add(action)}
 const tell=(id,shot)=>{for(const action of watchers)action(id,shot)}
 const pack=({name,hand,granny,skin,look})=>({name,hand,granny:!!granny,skin:skins[skin]?.name,look})
@@ -35,7 +38,7 @@ function connect(){
    if(m.type==='ready'){ready=true;tries=0;report()}
    else if(m.type==='clear'){nearby.clear();tell()}
    else if(m.type==='at'){
-     if(m.at)nearby.set(m.id,{...m.at,pal:m.pal,player:unpack(m.at.player)});else nearby.delete(m.id)
+     if(m.at)nearby.set(m.id,{...m.at,pal:m.pal,player:polite(unpack(m.at.player))});else nearby.delete(m.id)
      tell(m.id)
    }else if(m.type==='shot')tell(m.id,m.shot)
  }

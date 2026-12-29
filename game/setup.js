@@ -1,15 +1,42 @@
 // Player setup: who is bowling, plus the bowlers saved on this device.
 import {skins,pictureUrl} from './skins.js'
-import {cleanLook,dealLook} from './looks.js'
+import {cleanLook,dealLook,cast,sameLook} from './looks.js'
+import {unnamed,nickname} from './names.js'
 import {openLocker,openBalls} from './locker.js'
 import {portrait} from './stage.js'
-import {grant} from './progress.js'
+import {grant,renameProgress} from './progress.js'
 import {worn} from './unlocks.js'
 import {renameCloset} from './closet.js'
 const key='neon-lanes.players',limit=12,seats=4
 const $=s=>document.querySelector(s)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
-const isDefault=name=>/^(Player [1-4])?$/i.test(name.trim())
+// Whoever types no name goes by a nickname, the same one every time. It belongs to
+// the seat, and comes from the first look that somebody bowled there with.
+const nickKey='neon-lanes.nicknames'
+function nicknames(){
+ try{const list=JSON.parse(localStorage.getItem(nickKey));return Array.from({length:seats},(_,i)=>typeof list?.[i]==='string'?list[i].slice(0,12):'')}
+ catch{return Array(seats).fill('')}
+}
+const isDefault=name=>unnamed(name)||nicknames().some(n=>n&&same(n,name))
+function nickFor(i,look,others=[]){
+ const list=nicknames()
+ if(list[i])return list[i]
+ const taken=[...list,...others].filter(Boolean),regular=cast.find(c=>sameLook(c.look,look))?.name
+ return regular&&!taken.some(n=>same(n,regular))?regular:nickname(look,taken)
+}
+function keepNick(i,name){
+ const list=nicknames()
+ if(list[i])return
+ list[i]=name
+ try{localStorage.setItem(nickKey,JSON.stringify(list))}catch{return}
+ // The record and the closet from before there were nicknames come along.
+ renameProgress('Player '+(i+1),name);renameCloset('Player '+(i+1),name)
+}
+// What to call the bowler in a seat.
+export function nameOf(p,i=0){
+ if(p?.name&&!unnamed(p.name))return p.name
+ const name=nickFor(i,p?.look??cast[0].look);keepNick(i,name);return name
+}
 const blank=()=>({name:'',hand:1,bumpers:false,granny:false,skin:null,look:null})
 const skinId=name=>{const i=skins.findIndex(s=>s.name===name);return i<0?null:i}
 function clean(list,max){
@@ -37,10 +64,11 @@ try{
   localStorage.setItem('neon-lanes.unlocks','1')
  }
 }catch{}
+try{for(const [i,p] of load().lineup.entries())if(!p.name&&p.look)nameOf(p,i)}catch{}
 export const lastLineup=()=>load().lineup
 export function savedBowler(name){
  const {lineup,known}=load()
- return lineup.find((p,i)=>same(p.name||'Player '+(i+1),name))??known.find(p=>same(p.name,name))
+ return lineup.find((p,i)=>same(p.name||nameOf(p,i),name))??known.find(p=>same(p.name,name))
 }
 let noticed=()=>{}
 export const onRemember=action=>{noticed=action}
@@ -52,10 +80,11 @@ export function storeBowler(bowler,was=bowler.name){
  save(data)
 }
 export function remember(players){
+ for(const [i,p] of players.entries())if(p.nick&&i<seats)keepNick(i,p.name)
  const lineup=players.map(({name,hand,bumpers,granny,skin,look})=>({name:isDefault(name)?'':name,hand,bumpers,granny,skin,look}))
  const known=[],before=load().known
  // Whoever dressed up before typing a name keeps what they made.
- for(const [i,p] of lineup.entries())if(p.name&&!before.some(k=>same(k.name,p.name)))renameCloset('Player '+(i+1),p.name)
+ for(const [i,p] of lineup.entries())if(p.name&&!before.some(k=>same(k.name,p.name)))renameCloset(nicknames()[i]||'Player '+(i+1),p.name)
  for(const p of [...lineup,...before])
   if(p.name&&!known.some(k=>same(k.name,p.name)))known.push(p)
  save({known:known.slice(0,limit),lineup})
@@ -82,8 +111,9 @@ function button(text,action){
  return b
 }
 // Fills the setup form and returns a function that reads the chosen players.
-// `room` says how many of the four spots are open to this device.
-export function playerSetup(lineup,start,models,room=()=>seats){
+// `room` says how many of the four spots are open to this device, and `changed`
+// hears about every change to who is playing.
+export function playerSetup(lineup,start,models,room=()=>seats,changed=()=>{}){
  const rows=Array.from({length:seats},(_,i)=>{
   const p=lineup[i]
   return p?{name:isDefault(p.name)?'':p.name,hand:p.hand,bumpers:p.bumpers,granny:p.granny??false,skin:p.skin??null,look:p.look??null}:blank()
@@ -97,6 +127,8 @@ export function playerSetup(lineup,start,models,room=()=>seats){
    p.look??=dealLook(seated.map(o=>o.look))
   }
  }
+ // The name of a player who has not typed one.
+ const nick=i=>nickFor(i,rows[i].look,rows.slice(0,count).flatMap((p,j)=>j===i?[]:p.name.trim()||(j<i?nick(j):[])))
  const names=$('#names'),counts=$('#counts'),previous=$('#previous'),chips=$('#chips'),edit=$('#edit')
  const seat=name=>rows.slice(0,count).findIndex(p=>same(p.name,name))
  function select(n){
@@ -151,15 +183,15 @@ export function playerSetup(lineup,start,models,room=()=>seats){
   names.replaceChildren(...rows.slice(0,count).map((p,i)=>{
    const row=document.createElement('div'),input=document.createElement('input'),hand=document.createElement('select')
    row.className='playerRow'
-   input.placeholder='Player '+(i+1);input.maxLength=12;input.value=p.name
+   input.placeholder=nick(i);input.maxLength=12;input.value=p.name
    input.autocomplete='off';input.enterKeyHint=i<count-1?'next':'go'
-   input.setAttribute('aria-label',input.placeholder)
-   hand.setAttribute('aria-label',input.placeholder+' throwing hand')
+   const seated='Player '+(i+1);input.setAttribute('aria-label',seated+' name')
+   hand.setAttribute('aria-label',seated+' throwing hand')
    hand.add(new Option('Right','1'));hand.add(new Option('Left','-1'))
    const style=button('',()=>{p.granny=!p.granny;show()})
-   style.setAttribute('aria-label',input.placeholder+' granny style')
+   style.setAttribute('aria-label',seated+' granny style')
    const rails=button('',()=>{p.bumpers=!p.bumpers;show()})
-   rails.setAttribute('aria-label',input.placeholder+' bumpers')
+   rails.setAttribute('aria-label',seated+' bumpers')
    const ball=button('',()=>openBalls(p,{title:'Pick a ball · '+(p.name.trim()||input.placeholder),name:p.name.trim()||input.placeholder,models,done(){render();names.querySelectorAll('.ball')[i]?.focus()}}))
    const avatar=button('',()=>openLocker(p,{title:'Pro Shop · '+(p.name.trim()||input.placeholder),name:p.name.trim()||input.placeholder,done(){render();names.querySelectorAll('.avatar')[i]?.focus()}}))
    avatar.className='avatar'
@@ -168,7 +200,7 @@ export function playerSetup(lineup,start,models,room=()=>seats){
     hand.value=String(p.hand)
     if(models)avatar.style.backgroundImage='url('+portrait(p.look,{width:176,height:176})+')'
     ball.style.backgroundImage=pictureUrl(p.skin)
-    ball.setAttribute('aria-label',input.placeholder+' ball: '+skins[p.skin].name)
+    ball.setAttribute('aria-label',seated+' ball: '+skins[p.skin].name)
     style.textContent=p.granny?'Granny':'Classic'
     style.setAttribute('aria-pressed',String(p.granny))
     rails.textContent=p.bumpers?'Bumpers on':'Bumpers off'
@@ -190,7 +222,7 @@ export function playerSetup(lineup,start,models,room=()=>seats){
     else start()
    }
    hand.onchange=()=>p.hand=+hand.value
-   avatar.setAttribute('aria-label','Change the look of '+input.placeholder)
+   avatar.setAttribute('aria-label','Change the look of '+seated)
    const tag=document.createElement('span');tag.textContent='Edit look';avatar.append(tag)
    const card=document.createElement('div'),gear=document.createElement('div')
    card.className='card';gear.className='gear'
@@ -198,11 +230,11 @@ export function playerSetup(lineup,start,models,room=()=>seats){
    row.append(...(models?[avatar]:[]),card)
    return row
   }))
-  renderChips()
+  renderChips();changed()
  }
  edit.onclick=()=>{editing=!editing;renderChips()}
  render()
- const read=()=>rows.slice(0,count).map((p,i)=>({...p,name:p.name.trim()||'Player '+(i+1)}))
+ const read=()=>rows.slice(0,count).map((p,i)=>p.name.trim()?{...p,name:p.name.trim()}:{...p,name:nick(i),nick:true})
  // Others came or went, so the number of open spots changed.
  read.refresh=()=>{const at=[...counts.children].indexOf(document.activeElement);renderCounts();renderChips();counts.children[at]?.focus()}
  return read

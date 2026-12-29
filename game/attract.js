@@ -51,15 +51,15 @@ export function liveMatch(balls){
  return {players,rolls,event:pick(events),round:pick(rounds)}
 }
 // Where to stand and aim. A full rack gets a hook into the pocket, and a spare a
-// straighter ball at the front pin.
-export function lineUp(pins,{hand,granny,miss,spin,pace}){
- const up=pins.filter(p=>!p.down),full=up.length===10
+// straighter ball at the front pin. `rack` is how many pins a full one has.
+export function lineUp(pins,{hand,granny,miss,spin,pace},rack=10){
+ const up=pins.filter(p=>!p.down),full=up.length===rack
  const front=up.reduce((a,b)=>b.z<a.z-.01||Math.abs(b.z-a.z)<=.01&&Math.abs(b.x)<Math.abs(a.x)?b:a)
  const beside=up.filter(p=>p!==front)
  // Clip the front pin on the side away from the others, to push it into them.
  const lean=full||!beside.length?0:Math.sign(beside.reduce((s,p)=>s+p.x-front.x,0))
  const hook=full?-hand*Math.round(spin):-hand*8
- const at=full?hand*.14:front.x-lean*.1,z=full?13.7:front.z
+ const at=full?hand*.14:front.x-lean*.1,z=full?front.z-.3:front.z
  const offset=full?hand*between(.25,.42):-Math.sign(front.x)*between(.15,.4)
  const speed=granny?Math.min(15,pace*1.15):pace
  const drift=curve(z,{...plain,offset:0,aim:0,spin:hook,granny,pace:speed})

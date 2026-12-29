@@ -94,6 +94,7 @@ export function alley(canvas,context){
    return dot
  })
  // A ring on the lane marks where the line meets the pins.
+ let lineColor=0xff1470,lined=false
  const target=mesh(new T.RingGeometry(.13,.185,32),new T.MeshBasicMaterial({color:0x56ffff,transparent:true,opacity:.95,depthWrite:false}),0,.016,0,deck)
  target.rotation.x=-Math.PI/2
  const ball=new T.Group();ball.name='ball';scene.add(ball)
@@ -272,7 +273,8 @@ export function alley(canvas,context){
    porcelain.emissive.set(theme.cosmic?0x8c8aa6:0x1c1a20);other.emissive.set(theme.cosmic?0x4a467c:0x100e14)
    scene.background.set(theme.background)
    // The aiming line has to stand out from the wood.
-   for(const mat of [guide,target.material])mat.color.set(theme.line??0xff1470)
+   lineColor=theme.line??0xff1470;lined=false
+   for(const mat of [guide,target.material])mat.color.set(lineColor)
    navy.color.set(theme.body);plaster.color.set(theme.plaster);dark.color.set(theme.dark);cyan.color.set(theme.glowA);pink.color.set(theme.glowB)
    sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]*.8
    lamps.forEach((lamp,i)=>{lamp.color.set(theme.lamps[i][0]);lamp.intensity=theme.lamps[i][1]*(i?.95:1.15)})
@@ -316,7 +318,7 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({title,tv,live,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment}){
+ function draw({title,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment}){
    govern(performance.now());renderer.info.reset()
    blackLight.value=theme.cosmic?1:0
    // A new rack moves the handoff. The camera waits until the ball is back.
@@ -504,11 +506,13 @@ export function alley(canvas,context){
      if(knee.visible)knee.position.copy(cam.localToWorld(v(sign*Math.min(.64,aspect*.95),-.52-step*.24,-1.02)))
    }
    const guided=!live&&!title&&!busy&&!look.active&&(!approach||filming.shot==='behind')
-   target.visible=guided
+   // Green once the ball would strike. On pro lanes the line ends at the arrows.
+   if(pocket!==lined){lined=pocket;for(const mat of [guide,target.material])mat.color.set(pocket?0x35ff6b:lineColor)}
+   target.visible=guided&&!short
    target.position.set(path(gate-.55),.016,-distance(gate-.55));target.scale.y=2.200
    trail.forEach((p,i)=>{
      const a=.16+i*.337
-     p.visible=guided&&a<gate-.9
+     p.visible=guided&&a<(short?5.4:gate-.9)
      p.position.set(path(a),.014,-distance(a))
    })
    let shown=0,shades=0

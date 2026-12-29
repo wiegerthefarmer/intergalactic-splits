@@ -37,7 +37,9 @@ export const awards=[
  ['split','7·10','7–10 split','Pick up the two back corners together.'],
  ['two','200','Double century','Score at least 200 in Classic.'],
  ['perfect','300','Perfect game','Bowl a 300 in Classic.'],
- ['daily','★','Daily winner','Complete a daily challenge.']
+ ['daily','★','Daily winner','Complete a daily challenge.'],
+ ['rival','VS','Bot beater','Finish ahead of every bot in a Classic game.'],
+ ['champ','VS+','Top of the alley','Beat three hard bots in one Classic game.']
 ]
 // Targets are best results in one game, identical across devices and time zones.
 const goals=[
@@ -136,7 +138,8 @@ export function renameProgress(from,to){
  if(!p||normalize(from)!==normalize(to)&&find(data,to))return
  p.name=to;save(data)
 }
-export function record(id,name,frames,mode,special=[],day=today()){
+// `railed` games had the bumpers up. They count here, but not on the leaderboard.
+export function record(id,name,frames,mode,special=[],railed=false,day=today()){
  const result=summarize(frames,mode)
  if(!result)return
  const data=read(),before=progressOf(name)
@@ -145,7 +148,7 @@ export function record(id,name,frames,mode,special=[],day=today()){
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
  const index=modes.indexOf(mode),stats=player.stats[index],daily=goal(day)
- const row={id,name,earned:[],best:result.score>before.stats[index].best&&before.stats[index].games>0}
+ const row={id,name,earned:[],railed,best:result.score>before.stats[index].best&&before.stats[index].games>0}
  stats.games++;stats.sum+=result.score;stats.best=Math.max(result.score,stats.best)
  for(const field of ['racks','strikes','attempts','spares'])stats[field]+=result[field]
  function award(code){
@@ -175,9 +178,19 @@ export function record(id,name,frames,mode,special=[],day=today()){
  row.stars=starsOf(now)-starsOf(before);row.purse=balance(now)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
- submit(id,name,frames,mode.name,player.generation)
+ if(!railed)submit(id,name,frames,mode.name,player.generation)
  changed()
  return row
+}
+
+// Achievements that depend on how the others did, once the whole game is over.
+export function honor(id,name,codes){
+ const data=read(),row=data.recent.find(r=>r.id===id),player=find(data,name)
+ if(!row||!player)return
+ const before=progressOf(name,data)
+ for(const code of codes)if(!player.earned.includes(code)){player.earned.push(code);if(!before.earned.includes(code))row.earned.push(code)}
+ const now=progressOf(name,data);row.stars+=starsOf(now)-starsOf(before);row.purse=balance(now)
+ save(data);changed()
 }
 
 const $=s=>document.querySelector(s)
@@ -198,6 +211,7 @@ export function showResults(rows,mode){
    else if(r.target)notes.push('Daily best '+r.progress+' / '+r.target)
    for(const code of r.earned)if(code!=='daily')notes.push(awards.find(a=>a[0]===code)[2])
    if(r.stars)notes.push('★ +'+r.stars+(r.purse?', '+r.purse+' to spend':''))
+   if(r.railed&&sharing())notes.push('Bumper games stay off the leaderboard')
    if(notes.length)box.append(node('div',r.name+'  ·  '+notes.join('  ·  ')))
  }
  box.hidden=!rows.some(Boolean)

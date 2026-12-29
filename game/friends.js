@@ -3,7 +3,7 @@ import page from './friends.html'
 import css from './friends.css'
 import {club,onClub,sync,ask,resetCard,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,setLive,waitingGames} from './card.js'
 import {home,drawCode,sure} from './online.js'
-import {lastLineup} from './setup.js'
+import {lastLineup,nameOf} from './setup.js'
 import {progressOf} from './progress.js'
 import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
@@ -207,7 +207,7 @@ $('#signup').onsubmit=async e=>{
  note('');draft=null;drawn='';render();box.scrollTop=0
  if(invite)befriend(invite.code)
 }
-const dressUp=(bowler,done)=>{if(models)openLocker(bowler,{title:bowler.name||'Your look',name:bowler.name||'Player 1',done})}
+const dressUp=(bowler,done)=>{if(models)openLocker(bowler,{title:bowler.name||'Your look',name:nameOf(bowler),done})}
 $('#signFace').onclick=()=>dressUp(draft,render)
 $('#memberFace').onclick=()=>{const me=cardBowler();dressUp(me,()=>makeCard(me).then(()=>{drawn='';render()}))}
 $('#rename').onclick=()=>{draft=cardBowler();$('#signName').value=draft.name;render();box.scrollTop=0;$('#signName').focus()}

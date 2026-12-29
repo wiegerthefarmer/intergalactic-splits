@@ -1,5 +1,6 @@
 // The lobby: walk around the alley, read the signs on the wall, change clothes
 // and balls in the pro shop, and play the claw machine.
+import {nameOf} from './setup.js'
 import * as T from 'three'
 import {figure,seeThrough} from './figure.js'
 import {snacks,snack,raise,helpings,drinks,inCup} from './snacks.js'
@@ -212,7 +213,7 @@ function makeHall(){
    tilt=0;arrived=false;showView()
  }
  function showView(){for(const b of $('#hallEyes').children)b.setAttribute('aria-pressed',(b.value==='first')===first)}
- const known=()=>player.name||'Player 1'
+ const known=()=>nameOf(player)
  function count(){
    const won=prizesOf(known()),n=prizes.filter(p=>won[p]).length
    $('#clawCount').textContent='★ '+balance(progressOf(known()))+' left  ·  '+(n?'Collected '+n+' of '+prizes.length+' prizes':'Eight prizes to collect')

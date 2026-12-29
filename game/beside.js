@@ -41,7 +41,8 @@ export function neighbors({view,face,skip,teams}){
    box.replaceChildren(...here.filter(([id])=>view.laneOf(id)!==undefined).slice(0,3).map(([id,at])=>{
      const b=document.createElement('button'),img=document.createElement('img'),text=document.createElement('span')
      b.type='button';img.alt='';img.src=view.face(at.player.look);text.textContent=at.player.name+' · '+(calls.get(id)??('Frame '+at.frame+(at.score?' · '+at.score:'')))
-     b.className=calls.has(id)?'hot':'';b.setAttribute('aria-label','Watch '+at.player.name+' bowl');b.onclick=()=>face(view.laneOf(id))
+     // Only a face, so the lane stays in view. The words come out for a strike or a spare.
+     b.className=(calls.has(id)?'hot':'')+(at.pal?' pal':'');b.title=text.textContent;b.setAttribute('aria-label','Watch '+at.player.name+' bowl');b.onclick=()=>face(view.laneOf(id))
      b.append(img,text);return b
    }))
  }
