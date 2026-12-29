@@ -11,9 +11,10 @@ import {coat} from './glass.js'
 import {spares} from './house.js'
 import {tierOf} from './claw.js'
 import {portrait} from './stage.js'
+import {wear as putOn} from './costumes.js'
 import {skins,picture} from './skins.js'
 import {pinShape} from './alley.js'
-import {lobby,clawAt,shopAt,ballsAt,mirrorAt} from './lobby.js'
+import {lobby,clawAt,shopAt,ballsAt,mirrorAt,prizeAt} from './lobby.js'
 import {settees,settleZ,island,boards,planters} from './lounge.js'
 import {wingSolids,playable,counter,jukebox} from './wings.js'
 import {texture} from './paint.js'
@@ -72,7 +73,7 @@ function makeHall(){
  const bustle=visitors(scene,claw)
  let elapsed=0,quiet=Infinity
  // Things that stop a walker: x, z, half width, half depth.
- const solids=[...settees.map(x=>[x,settleZ+.05,1.78,.6]),[shopAt[0],shopAt[1]+.7,1.8,1.1],[ballsAt[0],ballsAt[1],1.12,.5],[mirrorAt[0],deep-.2,.85,.25],[clawAt[0],clawAt[1],.9,.95],...planters.map(([x,z])=>[x,z,.4,.4]),
+ const solids=[...settees.map(x=>[x,settleZ+.05,1.78,.6]),[shopAt[0],shopAt[1]+.7,1.8,1.1],[ballsAt[0],ballsAt[1],1.12,.5],[mirrorAt[0],deep-.2,.85,.25],[...prizeAt,.42,.5],[clawAt[0],clawAt[1],.9,.95],...planters.map(([x,z])=>[x,z,.4,.4]),
   ...wingSolids,...[.5,...returnLines].map(line=>[line*laneSpacing,4.15-offset,.38,1.8])]
  // The camera keeps out of the tall things along the back wall: from x to x,
  // and how far back it may go.
@@ -84,6 +85,8 @@ function makeHall(){
   {name:'Friends',say:'Open the friends board',at:[boards.friends[0],deep-2.4],face:[boards.friends[0],deep],hit:[boards.friends[0],2.5,deep,2.3,2.8,.6],use:'friends'},
   {name:'Pro shop',say:'Change shoes and outfit',beside:1.05,at:[shopAt[0],shopAt[1]-1.35],face:[shopAt[0],deep],hit:[shopAt[0],2,deep-1,3.8,4,2.2],use:'shop'},
   {name:'Mirror',say:'Change shoes and outfit',beside:.75,at:[mirrorAt[0],deep-1.9],face:mirrorAt,hit:[mirrorAt[0],1.5,deep-.1,1.6,2.8,.5],use:'shop',extra:true},
+  {name:'Costume of the month',say:'See the costume of the month',beside:.8,at:[prizeAt[0],prizeAt[1]-1.6],face:prizeAt,hit:[prizeAt[0],1.4,prizeAt[1],1.1,2.8,1],use:'shop',tab:'Prizes',extra:true},
+  {name:'Bowler of the month',say:'See the bowlers of the month',at:[boards.stats[0],deep-3.4],face:[boards.stats[0],deep],hit:[boards.stats[0],5.6,deep,7.8,2,.6],use:'scores',look:3.4,extra:true},
   {name:'Balls',say:'Pick a ball',beside:-1,at:[ballsAt[0],ballsAt[1]-1.7],face:ballsAt,hit:[ballsAt[0],1,ballsAt[1],2,2,1],use:'balls'},
   {name:'Jukebox',say:'Pick a song',beside:-.9,at:[jukebox[0],deep-1.75],face:[jukebox[0],deep],hit:[jukebox[0],1.3,deep-.3,2,2.8,.9],use:'jukebox'},
   {name:'Claw machine',say:'Play the claw machine',beside:1,at:[clawAt[0],clawAt[1]-1.8],face:clawAt,hit:[clawAt[0],1.6,clawAt[1],1.8,3.2,1.5],use:'claw'},
@@ -155,7 +158,7 @@ function makeHall(){
    goal=null;call.sfx('click')
    if(spot.use==='claw')play(true)
    else if(spot.use==='balls')call.balls(player,()=>call.keep(player))
-   else if(spot.use==='shop')call.shop(player,()=>{dress();call.keep(player);restock()})
+   else if(spot.use==='shop')call.shop(player,()=>{dress();call.keep(player);restock()},spot.tab)
    else if(spot.use==='friends')call.friends()
    else if(spot.use==='arcade'){keys.clear();openArcade({name:'Mini games',about:'Pin Pop, Gutter Run and Bowler Pairs',open:arcade},known())}
    else if(spot.use==='machine'){keys.clear();openMachine(spot.name,null,known())}
@@ -250,7 +253,7 @@ function makeHall(){
    // Clothes are seen close up, without the legs. A capsule has room for the chest
    // alone, and there a plain fabric tells one top from the next.
    const [w,h]=small?[size*1.6,size*3]:[size,clothes?size*1.9:size]
-   img.src=portrait({...player.look,...small&&(part==='top'||part==='color')?{pattern:'Solid'}:{},[key]:item},{view,move:part==='move'?item:undefined,width:w,height:h});await img.decode()
+   img.src=portrait({...player.look,...small&&(part==='top'||part==='color')?{pattern:'Solid'}:{},...clothes||view==='legs'||view==='feet'||part==='hat'?{costume:'None'}:{},[key]:item},{view,move:part==='move'?item:undefined,width:w,height:h});await img.decode()
    c.drawImage(img,(size-w)/2,small?-size*.8:0);return out
  }
  let drawing=false,rested=0,dressedAs=''
@@ -270,7 +273,7 @@ function makeHall(){
    const wear=$('#clawWear');wear.hidden=stars;wear.textContent=part==='skin'?'Bowl with it':part==='move'?'Use it now':'Wear it now'
    wear.onclick=()=>{
      if(part==='skin')player.skin=skins.findIndex(s=>s.name===item)
-     else player.look={...player.look,[part==='color'?'main':part]:item}
+     else player.look=putOn(player.look,part==='color'?'main':part,item)
      dress();call.keep(player);call.sfx('click');playOn()
    }
    won=$('#clawWon');won.hidden=false;modal.classList.add('won');$('#clawOn').focus({preventScroll:true})

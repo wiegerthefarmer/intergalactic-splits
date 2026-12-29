@@ -63,4 +63,29 @@ const ask=body=>handle(new Request('https://x/season',{method:'POST',body:JSON.s
 const seen=await(await ask({key:a})).json()
 assert.deepEqual(seen.top.map(r=>[r.name,r.guest,r.device]),[['Ann',false,undefined],['Bowler',true,undefined]])
 assert.equal((await ask({key:'nope'})).status,400)
+assert.equal(JSON.stringify(seen).includes(a),false);assert.equal(JSON.stringify(seen).includes(b),false)
+
+// Prizes: the first three places, also when they are shared, once late games are in.
+const five=(name,score,look)=>Array.from({length:5},()=>game(name,score,{look})),keys=[...'0123456'].map(c=>c.repeat(32)),look={kind:'Man',costume:'None',junk:'x'.repeat(99)}
+t=fresh();now=Date.UTC(2027,0,20)
+for(const [i,score] of [90,80,70,70,60,50].entries())t.add(keys[i],five('P'+i,score,{...look,hat:'Hat'+i}),'x')
+assert.deepEqual(t.season(a).champions,[]);assert.equal(t.season(keys[0]).won.length,0)
+now=Date.UTC(2027,1,1,1);let s=t.season(keys[1])
+assert.deepEqual([s.closed,s.won.length,s.champions[0].final,s.champions[0].season],[0,0,false,1],'nothing is final while late games can come')
+assert.deepEqual(s.champions[0].top.map(r=>[r.name,r.place,r.rating,r.you]),[['P0',1,90,0],['P1',2,80,1],['P2',3,70,0]])
+assert.equal(s.champions[0].top[0].look.hat,'Hat0');assert.equal(s.champions[0].top[0].look.junk.length,20)
+now=Date.UTC(2027,1,3);const wins=keys.map(k=>t.season(k).won.map(w=>({...w})))
+assert.deepEqual(wins.map(w=>w[0]?.place),[1,2,3,3,undefined,undefined,undefined]);assert.deepEqual(wins[0],[{season:1,name:'P0',place:1}])
+assert.equal(t.season(a).champions[0].final,true);assert.equal(t.season(a).closed,1)
+// Somebody who leaves takes their photo down, and nobody wins a prize for that.
+t.forget(keys[0]);assert.deepEqual(t.season(a).champions[0].top.map(r=>[r.name,r.place]),[['P1',2],['P2',3],['P3',3]]);assert.equal(t.season(keys[4]).won.length,0)
+t.resetBowler(keys[1],'P1',5);assert.equal(t.season(keys[1]).won.length,0)
+// Linked devices share a prize. The better place stays.
+t.join(keys[2],keys[6]);assert.deepEqual(t.season(keys[6]).won.map(w=>w.place),[3]);assert.equal(t.season(keys[2]).won.length,0)
+// A season that ends with nobody asking is still settled before anyone leaves. A wall holds a year.
+t=fresh()
+for(let m=0;m<14;m++){now=Date.UTC(2027,m,10);t.add(keys[m%2],five('W'+m%2,80,look),'m'+m);t.add(keys[3],five('Low',50,look),'l'+m)}
+now=Date.UTC(2028,2,10);t.forget(keys[1])
+s=t.season(keys[0]);assert.deepEqual(s.champions.map(c=>c.season),[14,13,12,11,10,9,8,7,6,5,4,3]);assert.equal(s.won.length,7)
+assert.equal(s.champions[0].top[0].name,'Low');assert.equal(s.champions[0].top[0].place,2);assert.equal(s.champions[1].top[0].name,'W0')
 console.log('Ranked season checks passed')

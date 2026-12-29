@@ -27,6 +27,15 @@ export const isPrize=id=>mine.has(id)
 export const monthFor=id=>months[costumes.findIndex(c=>idsOf(c).includes(id))]
 const named=new Map(costumes.map(c=>[c.name,c]))
 export const costumeOf=look=>named.get(look?.costume)
+const covered=[...Object.keys(costumes[0].wear),'hat']
+// Puts one thing on. Clothes would be hidden under a costume, so it comes off for
+// them, and a costume brings its own move.
+export function wear(look,key,name){
+ const now={...look,[key]:name}
+ if(covered.includes(key)||key==='glasses'&&name==='Visor')now.costume='None'
+ if(key==='costume'&&costumeOf(now))now.move=costumeOf(now).move
+ return now
+}
 // The look with the costume on. Its hat is one that only regalia.js knows.
 export function dressed(look){
  const c=costumeOf(look)

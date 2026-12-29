@@ -7,16 +7,18 @@ Date.now=()=>Date.UTC(2030,0,5,12)
 const {parts,tabs,people,characters,locals,cleanLook,sameLook,itemOf,ownOf,originOf,fitted,randomLook}=await import('../game/looks.js')
 const {unlocked,wearable,countOpen,total,priceOf,worn,missing}=await import('../game/unlocks.js')
 const {progressOf,grant,buy,clearRecord,keepOpened,winPrize}=await import('../game/progress.js')
+const {costumes,idsOf,wear,dressed,prizeOf,monthFor}=await import('../game/costumes.js')
 const {skins}=await import('../game/skins.js')
 
-const goods=['glasses','hat','top','pattern','main','trim','bottom','legs','hem','shoes','move'],plain=['None','Solid','Match']
+const prizes=new Set(costumes.flatMap(idsOf)),goods=['glasses','hat','top','pattern','main','trim','bottom','legs','hem','shoes','move'],plain=['None','Solid','Match']
 const nobody=progressOf('New'),free=unlocked(nobody),ready=[...people,...characters]
 assert.equal(countOpen(nobody),0,'a new bowler starts with nothing from the shop')
 for(const key of goods)for(const {name} of parts[key].list){
- const id=itemOf(key,name);assert.equal(free(id),plain.includes(name),id+(plain.includes(name)?' is not a thing to buy':' has a price'))
+ const id=itemOf(key,name);if(prizes.has(id))continue
+ assert.equal(free(id),plain.includes(name),id+(plain.includes(name)?' is not a thing to buy':' has a price'))
  if(!plain.includes(name))assert.ok(priceOf(id).full>0&&priceOf(id).price>0,id)
 }
-for(const key of Object.keys(parts).filter(key=>!goods.includes(key)))for(const {name} of parts[key].list)assert.ok(free(itemOf(key,name)),'bodies, faces and hair are free: '+name)
+for(const key of Object.keys(parts).filter(key=>!goods.includes(key)&&key!=='costume'))for(const {name} of parts[key].list)assert.ok(free(itemOf(key,name)),'bodies, faces and hair are free: '+name)
 assert.deepEqual(skins.filter(s=>free('skin:'+s.name)).map(s=>s.name),['Violet','Galaxy','Lava','Ocean'],'one house ball for each of four players')
 assert.deepEqual(tabs.flatMap(t=>t.keys).sort(),Object.keys(parts).sort(),'every part has a tab')
 
@@ -49,4 +51,16 @@ for(const [id] of missing(progressOf('Rae')))winPrize('Rae',id);assert.equal(cou
 clearRecord('Rae',9);kept.delete('neon-lanes.stars');keepOpened();assert.equal(countOpen(progressOf('Rae')),0,'nothing is left after a reset')
 assert.equal(buy('Rae','color:Ink'),false,'and there are no stars to buy it back')
 for(const {look} of locals)assert.ok(cleanLook(look))
+// Costumes of the month are won, never bought, given away or handed out by chance.
+assert.equal(costumes.length,12);assert.equal(prizes.size,24);assert.equal(prizeOf(13),prizeOf(1));assert.equal(monthFor('move:'+costumes[11].move),'December')
+for(const c of costumes){
+ for(const id of idsOf(c)){assert.equal(free(id),false,id);assert.ok(!missing(nobody).some(([m])=>m===id),id);assert.equal(buy('New',id),false,id)}
+ // Rooms cut longer names off.
+ assert.ok(c.name.length<=20&&c.move.length<=20);assert.ok(parts.move.list.some(m=>m.name===c.move))
+ for(const [key,name] of Object.entries(c.wear))assert.ok(parts[key].list.some(o=>o.name===name),c.name+' '+name)
+ const on=wear(maya,'costume',c.name);assert.equal(on.move,c.move);assert.deepEqual(cleanLook(on),on);assert.equal(dressed(on).hat,c.name);assert.deepEqual(dressed(dressed(on)),dressed(on))
+ assert.equal(wear(on,'top','Polo').costume,'None','clothes take the costume off');assert.equal(wear(on,'hair','Bald').costume,c.name)
+ assert.equal(fitted(on,wearable(nobody,on)).costume,'None')
+}
+grant('Win',idsOf(costumes[0]));assert.ok(unlocked(progressOf('Win'))('costume:Frost Monarch'));assert.ok(!unlocked(progressOf('Win'))('costume:Heartbreaker'));assert.equal(countOpen(progressOf('Win')),0)
 console.log('Passed the pro shop: '+total+' things to earn.')

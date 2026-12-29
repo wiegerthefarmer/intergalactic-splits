@@ -1,6 +1,8 @@
 import {modes,scores} from './modes.js'
 import {starsOf,balance,unlocked,priceOf,openedBefore,pantsFor,countOpen,total as allUnlocks,starRules} from './unlocks.js'
 import {seasonAt,startOf,monthOf,tierOf,counted,first,grace} from './season.js'
+import {prizeOf,idsOf,isPrize} from './costumes.js'
+import {honors} from './fame.js'
 import {submit,standings,seasonBoard,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
@@ -137,11 +139,11 @@ export function clearRecord(name,generation){
 export function renameProgress(from,to){
  const data=read(),p=find(data,from)
  if(!p||normalize(from)!==normalize(to)&&find(data,to))return
- p.name=to;const goes=data.goes?.[normalize(from)];if(goes){delete data.goes[normalize(from)];data.goes[normalize(to)]=goes}
+ p.name=to;p.was=[...new Set([...p.was??[],from])].slice(-4);const goes=data.goes?.[normalize(from)];if(goes){delete data.goes[normalize(from)];data.goes[normalize(to)]=goes}
  save(data)
 }
 // `railed` games had the bumpers up. They count here, but not on the leaderboard.
-export function record(id,name,frames,mode,special=[],railed=false,day=today()){
+export function record(id,name,frames,mode,special=[],railed=false,day=today(),look){
  const result=summarize(frames,mode)
  if(!result)return
  const data=read(),before=progressOf(name)
@@ -181,7 +183,7 @@ export function record(id,name,frames,mode,special=[],railed=false,day=today()){
  row.stars=starsOf(now)-starsOf(before);row.purse=balance(now)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
- if(!railed)submit(id,name,frames,mode.name,player.generation)
+ if(!railed)submit(id,name,frames,mode.name,player.generation,look)
  changed()
  return row
 }
@@ -289,7 +291,7 @@ function spend(name,price,id){
  save(data);changed()
  return true
 }
-export const buy=(name,id)=>!unlocked(progressOf(name))(id)&&spend(name,priceOf(id).price,id)
+export const buy=(name,id)=>!isPrize(id)&&!unlocked(progressOf(name))(id)&&spend(name,priceOf(id).price,id)
 // Once per device: nobody loses what had opened before stars could be spent, or the
 // pants of a suit from when it was sold in one piece.
 export function keepOpened(){
@@ -324,6 +326,33 @@ export function winPrize(name,id){
  player.prizes={...player.prizes,Stars:(player.prizes?.Stars??0)+1}
  save(data);changed()
 }
+// The prizes of the ranked seasons. The server names the bowlers of this device who
+// finished in the top three. `told` hears about what is new.
+let told=()=>{}
+export const onTrophy=action=>{told=action}
+function collect(won=[]){
+ const news=[]
+ for(const {season,name,place} of won){
+   // A bowler may have a new name by now. One that never played here is on a linked device.
+   const data=read(),now=find(data,name)?.name??data.profiles.find(p=>p.was?.some(w=>normalize(w)===normalize(name)))?.name??(normalize(linked.name)===normalize(name)?name:null)
+   if(!now||idsOf(prizeOf(season)).every(unlocked(progressOf(now))))continue
+   grant(now,idsOf(prizeOf(season)));news.push({season,name:now,place})
+ }
+ if(news.length)told(news)
+}
+// Asks once after every season, as soon as its result is final.
+export async function claimPrizes(){
+ const key='neon-lanes.prized',last=seasonAt(Date.now()-grace)-1
+ try{
+   if(last<1||+localStorage.getItem(key)>=last||!sharing())return
+   const {won,closed}=await seasonBoard();collect(won)
+   if(closed)localStorage.setItem(key,closed)
+ }catch{}
+}
+export async function champions(){
+ if(seasonAt(Date.now())<2)return []
+ try{return (await seasonBoard()).champions??[]}catch{return []}
+}
 // Short versions of both signs, for the lobby wall.
 export function career(name){
  const {stats,earned}=progressOf(name),s=stats[0]
@@ -349,7 +378,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    // Before the first season there is nothing to ask for.
    const season=scope==='season'
    if(season&&!seasonAt(Date.now()))return
-   try{const found=await(season?seasonBoard(wanted):standings());if(turn===asked){if(season)race=found;else online=found}}catch{if(turn===asked)failed=true}
+   try{const found=await(season?seasonBoard(wanted):standings());if(turn===asked){if(season){race=found;collect(found.won)}else online=found}}catch{if(turn===asked)failed=true}
    if(turn===asked&&modal.open&&board)render()
  }
  // The ranked season. Bowlers of this device who are not in the top 50 follow below it.
@@ -358,6 +387,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    $('#signMode').replaceChildren(node('span','Season '+n+', '+monthOf(n),'spoken'),letters('Season '+n),letters(monthOf(n).replace(/^(...)\S*/,'$1')))
    $('#seasonBack').disabled=n<=1;$('#seasonOn').disabled=n>=current
    $('#seasons').hidden=current<2
+   if(race||!current||failed)honors(race?.champions??[],n,current)
    $('#seasonPlay').hidden=!start||!current||n!==current
    const top=race?.top??[],rows=[...top,...(race?.mine??[]).filter(m=>!top.some(t=>t.you&&normalize(t.name)===normalize(m.name)))]
    $('#ranks').replaceChildren(...rows.map(s=>{
@@ -371,7 +401,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    }))
    if(!rows.length)notices(!current?['Starts January 1','in '+days(first-now)]:race?['No games yet',n===current?'Be the first':'']:failed?['Sign is offline','Try again later']:['Loading'])
    $('#signTotal').replaceChildren(...!current?[letters('Bowl 5 games for a rank')]:race?[letters(race.left>0?'Ends in':race.left>-grace?'Ended':'Final'),letters(race.left>0?days(race.left):race.bowlers+(race.bowlers===1?' bowler':' bowlers'))]:[letters('-')])
-   $('#progressNote').textContent='A new season starts on the 1st of every month at midnight UTC, and everyone starts over. Every Classic game you finish counts, unless you use bumpers. Your rating is the average of your '+counted+' best games, so another game never lowers it. '+
+   $('#progressNote').textContent='A new season starts on the 1st of every month at midnight UTC, and everyone starts over. Every Classic game you finish counts, unless you use bumpers. Your rating is the average of your '+counted+' best games, so another game never lowers it. The top 3 win the costume of the month and its move two days after the season ends, when late games are in. '+
      'Ranks: Bronze, Silver from 120, Gold from 150, Platinum from 180, Diamond from 210 and Legend from 240.'+(sharing()?'':' Your games do not count while sharing is off.')
  }
  function notices(lines){

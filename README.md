@@ -149,7 +149,28 @@ There is nothing to sign up for. Every finished Classic game counts, alone, with
 
 The results screen shows the bowler's rank, rating and place after each game. A game finished without a connection counts for the month it was bowled in if it arrives within two days of the end. Resetting a bowling card, linking a device and switching sharing off treat the seasons like the other scores.
 
-The rules are in `game/season.js`, which the server reads too. The server side is in `server/board.js`, so the seasons appear once the updated Worker is deployed. The checks are in `tools/season-test.mjs`.
+### Costume of the month
+
+The three best places of every season win that month's costume and its victory move, with three routines, for good. Bowlers who share a place all win. Prizes are handed out two days after the season ends, once late games are in, and the game tells the winner on the title screen. They cannot be bought or won from the claw machine.
+
+| Month | Costume | Move | Month | Costume | Move |
+| --- | --- | --- | --- | --- | --- |
+| January | Frost Monarch | Blizzard | July | Firecracker | Lift-off |
+| February | Heartbreaker | Bullseye | August | Shark Attack | Feeding time |
+| March | Lucky Charm | Lucky jig | September | Drum Major | Big parade |
+| April | Cloudburst | Puddle jump | October | Count Strikeula | Bat flight |
+| May | Royal Bee | Waggle dance | November | Turkey Legend | Turkey trot |
+| June | Solstice | Sunrise | December | Evergreen | Jingle hop |
+
+The same twelve come around every year. Anyone can try them on in the pro shop under **Prizes**, and this month's stands on a plinth beside the balls in the lobby. A costume goes over the bowler's own clothes, and picking other clothes takes it off.
+
+### Bowler of the Month
+
+The season board opens with a photo of last month's best bowler, in the costume they won, beside this month's prize. Below it, and above the signs in the lobby, hang twelve frames, one for each month. They are empty until a month has its winner. The photo shows the bowler as they looked in their last ranked game. It comes down if they switch sharing off or reset their card, and nobody else's prize changes.
+
+The costumes are listed in `game/costumes.js`. Their hats, capes, wings and tails are made in `game/regalia.js`, their moves are in `game/seasonal.js`, and the photos and frames are in `game/fame.js`.
+
+The rules are in `game/season.js`, which the server reads too. The server side is in `server/board.js`, so the seasons, prizes and photos appear once the updated Worker is deployed. The checks are in `tools/season-test.mjs`.
 
 ## Phone as controller
 

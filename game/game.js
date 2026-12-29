@@ -4,7 +4,10 @@ import {errandTime} from './errand.js'
 import {reaction as reactionTo,feelingOf} from './moves.js'
 import {watchBuild} from './updates.js'
 import {sharing} from './leaderboard.js'
-import {record,honor,observe,specials,showResults,openProgress,goal} from './progress.js'
+import {record,honor,observe,specials,showResults,openProgress,goal,claimPrizes,onTrophy} from './progress.js'
+import {photographer,photo} from './fame.js'
+import {prizeOf} from './costumes.js'
+import {monthOf} from './season.js'
 import {gesture} from './trails.js'
 import {skins,picture,warm} from './skins.js'
 import {sfx,celebrate,callUp,slowCrash,unlock,tryEntrance,theme as song} from './effects.js'
@@ -724,7 +727,7 @@ const playerKey=i=>(gameId?room.code+'-'+gameId:match)+'-'+i
 function saveResult(p){
  if(!own().includes(p)||p.frames.length!==10)return
  const id=playerKey(players.indexOf(p))
- return record(id,p.name,p.frames,mode,specials(id),!!p.railed)
+ return record(id,p.name,p.frames,mode,specials(id),!!p.railed,undefined,p.look)
 }
 function settle(start){
  const bot=rival()
@@ -1120,7 +1123,7 @@ let opening=true
 // Keep the same trio when returning from help or rotating the screen.
 let featured
 function intro(){
- document.body.classList.add('title');$('#intro').showModal();takeLane();song(true);checkBuild()
+ document.body.classList.add('title');$('#intro').showModal();takeLane();song(true);checkBuild();claimPrizes().then(trophy)
  featured=[]
  while(featured.length<3)featured.push({name:'',hand:1,look:dealLook(featured.map(p=>p.look))})
  if(view)draw()
@@ -1255,12 +1258,34 @@ function design(at=0){
    done(){keepBowler(p,seat);featured[0]={name:'',hand:p.hand,look:p.look};showCrew();$('#design').focus({preventScroll:true})}})
 }
 $('#design').onclick=()=>design()
+// Somebody here finished a season in the top three. The news waits for the title
+// screen or the season board, so it never lands in the middle of a game.
+const trophies=[]
+if(view)photographer(portrait)
+function trophy(){
+ const box=$('#medal')
+ if(box.open||!trophies.length||$('#entrance').open||!$('#intro').open&&!$('#career').open)return
+ const {season,name,place}=trophies.shift(),prize=prizeOf(season),p=savedBowler(name)??{name,hand:1,bumpers:false,granny:false,skin:0,look:dealLook([])}
+ const look={...p.look??dealLook([]),costume:prize.name,move:prize.move},art=photo(look,560,640)
+ $('#medalArt').style.backgroundImage=art?'url('+art+')':'';$('#medalArt').hidden=!art
+ $('#medalName').textContent=prize.name
+ $('#medalText').textContent=name+(place===1?' is the Bowler of the Month for ':' finished '+(place===2?'2nd':'3rd')+' in ')+monthOf(season)+'. The costume and the '+prize.move+' move are yours to keep, in the pro shop under Prizes.'
+ $('#medalWear').onclick=()=>{
+   keepBowler({...p,look});box.close();sfx('gleam')
+   if($('#intro').open){featured[0]={name:'',hand:p.hand,look};if(!$('#career').open)showCrew()}
+ }
+ $('#medalLater').onclick=()=>box.close()
+ box.onclose=trophy
+ box.showModal();sfx('gleam')
+}
+onTrophy(news=>{trophies.push(...news);trophy()})
+$('#entrance').addEventListener('close',trophy)
 $('#stroll').onclick=()=>{
  const saved=lastLineup()[0],player={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved?.skin??0,look:saved?.look??cast[0].look}
  stage().close()
  const setUp=(index,name)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;showChoices()}
  hall({player,theme:lit(),sfx,keep:keepBowler,
-   shop:(p,done)=>openLocker(p,{title:'Pro Shop',name:nameOf(p),done,sfx}),
+   shop:(p,done,start)=>openLocker(p,{title:'Pro Shop',name:nameOf(p),done,sfx,start}),
    balls:(p,done)=>openBalls(p,{title:'Pick a ball',name:nameOf(p),done,sfx}),
    sign:(scores,done)=>openProgress([nameOf(player)],modes[0],setUp,scores,done),
    friends:()=>friendsBoard(),

@@ -5,6 +5,8 @@ import {closet} from './closet.js'
 import {skins,picture,pictureUrl,pictureReady} from './skins.js'
 import {progressOf,buy} from './progress.js'
 import {unlocked,wearable,balance,onSale,priceOf,tag,tagged,offer,affordable,title as nameOf,starRules} from './unlocks.js'
+import {costumes,costumeOf,wear,isPrize,monthFor,months} from './costumes.js'
+import {seasonAt} from './season.js'
 
 const $=s=>document.querySelector(s)
 const heads=['kind','mood','glasses','beard','hair','hat'],views={shoes:'feet',top:'chest',pattern:'chest',bottom:'legs'}
@@ -18,13 +20,15 @@ function till(who,hint,surprise,bought){
    note.replaceChildren('★ '+balance(record)+' to spend'+(id||!sales?'':'  ·  '+sales+' on sale today'))
    pay.hidden=!id;$('#shuffle').hidden=!surprise||!!id
    if(!id)return
+   // Prizes are won on the season board and are never for sale.
+   if(isPrize(id)){pay.hidden=true;$('#shuffle').hidden=!surprise;note.append('  ·  '+nameOf(id)+' is won by the top 3 of the '+monthFor(id)+' season');return}
    const {full,sale}=priceOf(id)
    note.append('  ·  '+nameOf(id));if(sale){const old=document.createElement('s');old.textContent='★ '+full;note.append(' ',old)}
    pay.textContent=offer(record,id);pay.setAttribute('aria-disabled',String(!affordable(record,id)))
  }
  pay.onclick=()=>{
    const id=wanted
-   if(!id||!affordable(record,id))return
+   if(!id||isPrize(id)||!affordable(record,id))return
    if(!buy(who,id)){record=progressOf(who);tally(id,place);return}
    record=progressOf(who);bought(id.slice(id.indexOf(':')+1),place);tally()
    note.textContent='Yours: '+nameOf(id)+'  ·  ★ '+balance(record)+' left'
@@ -42,7 +46,7 @@ function button(text,action,pressed){
  return b
 }
 function price(b,id,name){
- b.classList.add('locked');b.classList.toggle('sale',priceOf(id).sale);b.dataset.stars=tag(id);b.setAttribute('aria-label',name+', '+tagged(id))
+ b.classList.add('locked');b.classList.toggle('sale',!!priceOf(id).sale);b.dataset.stars=tag(id);b.setAttribute('aria-label',name+', '+tagged(id))
 }
 // Pick a ball from the shelf with the chosen one turning on a stand.
 export function openBalls(player,{title,name,done,sfx,models=true}){
@@ -100,9 +104,9 @@ export function openBalls(player,{title,name,done,sfx,models=true}){
  const now=shelf.querySelectorAll('button')[player.skin];now.scrollIntoView({block:'nearest'});now.focus({preventScroll:true})
 }
 // `others` are more bowlers to dress, and `swap` hears which one was picked.
-export function openLocker(player,{title,name,done,sfx,others=[],swap}){
+export function openLocker(player,{title,name,done,sfx,others=[],swap,start}){
  const surprise=$('#shuffle'),mine=closet(name??title,player.look)
- const change=(key,item)=>{player.look={...player.look,[key]:item};mine.change(player.look);changed()}
+ const change=(key,item)=>{player.look=wear(player.look,key,item);mine.change(player.look);changed()}
  const {tally,may,fits}=till(name??title,'Every bowler comes with their own outfit and move. Tap something with a price to try it on.',true,(item,part)=>{
    change(part,item);show.dance(player.look.move);sfx?.('gleam')
  })
@@ -138,7 +142,9 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap}){
      return [head,grid]
      }))
    }else{const fit=fits(player.look);options.replaceChildren(...tabs[tab].keys.filter(key=>shows(key,player.look)).flatMap(key=>{
-     const {label,list}=parts[key],head=document.createElement('div'),grid=document.createElement('div'),swatch=key!=='shoes'&&!!list[1].color
+     // This month's costume comes first, then the rest of the year.
+     const now=Math.max(1,seasonAt(Date.now()))-1,list=key==='costume'?[parts[key].list[0],...costumes.map((_,i)=>parts[key].list[1+(now+i)%12])]:parts[key].list
+     const {label}=parts[key],head=document.createElement('div'),grid=document.createElement('div'),swatch=key!=='shoes'&&!!list[1].color
      head.className='pickHead';head.textContent=label;head.id='wear-'+key
      const view=heads.includes(key)?'head':views[key]??'body'
      grid.className=swatch?'swatches':view==='body'?'wear bodies':'wear'
@@ -148,19 +154,22 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap}){
        const b=button(swatch?'':o.label??o.name,()=>{
          if(locked){
            // Try it on without keeping it.
-           show.solo({...player,look:{...player.look,[key]:o.name}});if(key==='move')show.dance(o.name)
+           const look=wear(player.look,key,o.name);show.solo({...player,look});if(key==='move'||key==='costume')show.dance(look.move)
            tally(id,key);return
          }
          tally()
          change(key,o.name)
-         if(key==='move')show.dance(o.name)
+         if(key==='move'||key==='costume')show.dance(player.look.move)
        },player.look[key]===o.name)
        if(swatch){b.style.setProperty('--dye',o.color??colorOf(list.slice(1),player.look.trim));b.classList.toggle('match',!o.color);b.setAttribute('aria-label',o.label??o.name);b.title=o.label??o.name}
        if(locked)price(b,id,o.label??o.name)
-       if(!swatch)b.prepend(shot({...player.look,[key]:o.name},view,key==='move'?o.name:undefined))
+       if(!swatch)b.prepend(shot(wear(player.look,key,o.name),view,key==='move'?o.name:key==='costume'?costumeOf({costume:o.name})?.move:undefined))
+       if(key==='costume'&&o!==list[0]){const month=monthFor(id);b.append(Object.assign(document.createElement('small'),{className:'month',textContent:seasonAt(Date.now())&&month===months[now%12]?'This month':month}))}
        return b
      }))
-     return [head,grid]
+     if(key!=='costume')return [head,grid]
+     const how=document.createElement('p');how.className='prizeNote';how.textContent='Finish a ranked season in the top 3 to win its costume and move for good. The ranking is on the High Scores sign.'
+     return [head,how,grid]
    }))}
    options.scrollTop=place
    timer=setTimeout(paint,60)
@@ -183,5 +192,5 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap}){
  surprise.onclick=()=>{player.look=randomLook(may);mine.surprise(player.look);changed();show.dance(player.look.move)}
  $('#dressed').onclick=()=>box.close()
  box.onclose=()=>{open=false;clearTimeout(timer);show.close();options.replaceChildren();who.hidden=true;$('#locker h2').hidden=false;done();if(next>=0)swap(next)}
- refresh();select(0);box.showModal();show.open($('#stage'));$('#dressed').focus({preventScroll:true})
+ refresh();select(Math.max(0,tabs.findIndex(t=>t.name===start)));box.showModal();show.open($('#stage'));$('#dressed').focus({preventScroll:true})
 }
