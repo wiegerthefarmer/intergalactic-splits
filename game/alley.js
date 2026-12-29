@@ -356,7 +356,7 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({title,person=0,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,fetch,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt}){
+ function draw({title,person=-1,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,fetch,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt}){
    govern(performance.now());renderer.info.reset()
    blackLight.value=theme.cosmic?1:0
    // A new rack moves the handoff. The camera waits until the ball is back.
@@ -371,8 +371,9 @@ export function alley(canvas,context){
    animate({title,bumpers,returnTime,sfx,order,shift,fetched:moment?.errand?moment.t:fetch===undefined?undefined:fetch+knocks-.65,back:moment?.errand==='Leave',looking:look.active&&!shot?.around&&!moment,wide:tier<2&&(look.active||!!shot&&!shot.inset&&!shot.own)})
    const filming=shot&&crew[current]?shot:null
    // Everyone lines up in the same view. In first person the bowler takes the ball in
-   // their hands as they set off, and puts it back on its spot after fetching it.
-   const first=person===1&&!!worn&&!title&&!replay&&!moment&&!filming&&(busy||fetch!==undefined)
+   // their hands as they set off. Whoever fetches it with their own hands, which
+   // `fetch` times, puts it back on its spot.
+   const first=(person===0&&busy||fetch!==undefined)&&!!worn&&!title&&!replay&&!moment&&!filming
    const q=replay?1:fetch!==undefined?0:Math.min(1,follow/.52),gone=Math.sqrt(q),lifting=.2
    const eyes=!first?0:fetch!==undefined?1-smooth((fetch-2.2)/.68):still?1:smooth(gone/lifting)
    const stroke=first?Math.max(0,(gone-lifting)/(1-lifting)):gone,step=smooth(stroke),open=fetch!==undefined?0:Math.max(0,(follow-.52)/.48)
@@ -381,8 +382,8 @@ export function alley(canvas,context){
    // The TV shows the actual bowler until the ball is on its way, then a
    // tracking camera. See director.js. Every angle uses the actual ball path.
    // Someone who looks around sees the same bowler from their own place.
-   const around=!!filming?.around,approach=!!filming&&!filming.inset&&!around,own=!!filming?.own,nobody=person===0
-   const showHands=tv||replay||filming||nobody?0:(first?1:smooth((stroke-.25)/.1))*(1-smooth(open))
+   const around=!!filming?.around,approach=!!filming&&!filming.inset&&!around,own=!!filming?.own
+   const showHands=tv||replay||filming?0:(first?1:smooth((stroke-.25)/.1))*(1-smooth(open))
    see.opacity=showHands
    pose(current,moment,look.active,(away||filming)&&{offset,wind,follow,busy,z,granny},filming,offset,felt)
    const resetting=resetPhase>=0
@@ -508,8 +509,7 @@ export function alley(canvas,context){
    cam.updateMatrixWorld()
    const t=body?.z??z
    const pos=v(body?.x??(gutter?ditch:path(z)),body?.y??(gutter?.08:.185+height),-distance(t))
-   // Rest on the approach while aiming. With nobody in the picture the ball draws back
-   // a little and rolls off. Otherwise an arm lifts it, swings and lets go at the line.
+   // Rest on the approach while aiming. Then an arm lifts it, swings and lets go at the line.
    const rest=v(fetch===undefined?offset:0,.185,granny?.74:.64),ahead=Math.max(1.14,.72/aspect),wide=Math.min(.33,aspect*.38)
    ball.position.copy(rest);palms.copy(rest)
    if(q>=1)ball.position.copy(pos)
@@ -530,8 +530,7 @@ export function alley(canvas,context){
      // It comes up from its spot. Put back, it is soon on the floor and rolls the rest.
      palms.copy(ball.position);ball.position.lerp(rest,1-eyes)
      if(fetch!==undefined)ball.position.y=mix(palms.y,rest.y,smooth((1-eyes)/.55))
-   }else if(!look.active&&q>0&&nobody)ball.position.set(mix(offset,pos.x,q),mix(.185,pos.y,q),rest.z*(1+q*(2*stroke-3))+3.2*q*(1-stroke))
-   else if(!look.active&&q>0){
+   }else if(!look.active&&q>0){
      const lift=smooth((stroke-.06)/.29),forward=smooth((stroke-.32)/.22),back=smooth((stroke-.5)/.26),land=Math.max(0,(stroke-.76)/.24)
      const grip=v(granny?0:hand*(wide+.13*back),-.13-.1*forward-(granny?.29:.43)*back-.055*wind,-ahead-.34*forward+.59*back)
      cam.localToWorld(grip)
