@@ -16,7 +16,7 @@ const strips=songs.map((song,i)=>{
 const own=document.createElement('div'),plug=document.createElement('button'),desk=document.createElement('div')
 own.id='jukeOwn';plug.type='button'
 plug.innerHTML='<i>♫</i><b>Your own music</b><span>YouTube Music or another app</span>'
-desk.innerHTML='<p>Start a song in its own app, then come back and bowl. On an iPhone, turn silent mode off to hear the game too.</p><input type=search enterkeyhint=search maxlength=80 autocomplete=off placeholder="Song or artist" aria-label="Search YouTube Music"><a target=_blank rel="noopener noreferrer"></a>'
+desk.innerHTML='<p>Start a song in its own app, then come back and bowl. The slider below sets the game, and the buttons of your phone set both. On an iPhone, turn silent mode off to hear the game.</p><input type=search enterkeyhint=search maxlength=80 autocomplete=off placeholder="Song or artist" aria-label="Search YouTube Music"><a target=_blank rel="noopener noreferrer"></a>'
 own.append(plug,desk)
 const [,wish,door]=desk.children
 function aim(){
@@ -26,6 +26,10 @@ function aim(){
 aim();wish.oninput=aim
 wish.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();door.click()}}
 plug.onclick=()=>{setOwnMusic(!ownMusic());if(ownMusic())pause();show()}
+// The slider is for the jukebox. Over your own music it is for the game, because the
+// page cannot reach the volume of another app.
+const volume=$('#jukeVolume'),part=()=>ownMusic()&&!state().wanted?'game':'music'
+function gauge(){$('#jukeSound label').textContent=part()==='game'?'Game':'Volume';showLevel(volume,$('#jukeLevel'),part())}
 let timer
 function show(){
  if(!dialog.open)return
@@ -39,6 +43,7 @@ function show(){
  $('#jukeShuffle').setAttribute('aria-pressed',String(shuffling()))
  plug.setAttribute('aria-pressed',String(ownMusic()));plug.classList.toggle('playing',mine);desk.hidden=!ownMusic()
  dialog.classList.toggle('on',on)
+ gauge()
 }
 listen(show)
 // The strips hang under the name of their shelf. A tab for each shelf jumps there.
@@ -56,9 +61,8 @@ function shelve(){
  tabs.forEach((b,i)=>b.setAttribute('aria-current',String(i===now)))
 }
 list.onscroll=shelve
-const volume=$('#jukeVolume')
-volume.oninput=()=>slide('music',+volume.value)
-onLevels(()=>showLevel(volume,$('#jukeLevel'),'music'))
+volume.oninput=()=>slide(part(),+volume.value)
+onLevels(gauge)
 $('#jukeMix').onclick=openMixer
 // A song that was not picked by hand can be anywhere on the wall.
 const find=()=>strips[state().index]?.scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'})
