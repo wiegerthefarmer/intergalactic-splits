@@ -62,15 +62,15 @@ Every machine in the arcade is a game. Tap one, or walk up to it, to play. The A
 - **Ramp Roll**: roll nine balls up the ramp into the rings.
 - **Air Hockey**: first to seven goals. On a touch screen a friend can play from the far side.
 
-They work with touch, a keyboard or a controller. High scores stay on the device. `game/arcade.js` is the cabinet around each game: the screen, the buttons, the clock and the scores. The games are in `game/cabinets.js` and `game/rides.js`, and `game/pixels.js` draws their letters and pins. To add a game, add an object with the same parts to `machines` in `game/arcade.js`.
+They work with touch, a keyboard or a controller. Each machine has a world top ten behind its **Scores** button, which it also shows while it waits for a player. A score goes out under the name of the bowler who walked up, or another one picked under **Playing as**, and only while **Share scores from this device online** is on. The device keeps its own best as well. `game/arcade.js` is the cabinet around each game: the screen, the buttons, the clock and the scores. The games are in `game/cabinets.js` and `game/rides.js`, and `game/pixels.js` draws their letters and pins. To add a game, add an object with the same parts to `machines` in `game/arcade.js`, and its name, its highest possible score and the steps its points come in to `game/highs.js`, which the server checks scores against.
 
 ## Jukebox
 
-Walk up to the jukebox, press the music button on the title screen or in a game, or press **J** while you bowl. Pick one of ten songs of about three minutes. The music carries on while you walk around and bowl, and goes to the next song by itself. The song goes down while the PA speaks, and the speaker button mutes it.
+Walk up to the jukebox, press the music button on the title screen or in a game, or press **J** while you bowl. Pick one of twenty songs of about three minutes, seven of them reggae and its relatives. The slider sets the volume of the songs alone, and the device remembers it. The music carries on while you walk around and bowl, and goes to the next song by itself. The song goes down while the PA speaks, and the speaker button mutes it.
 
 The songs are separate files in `songs/`, which the page loads when they are picked. A copy of `index.html` on its own plays everything except the jukebox. `game/songs.js` has the list and the player, and `game/jukebox.js` the picker.
 
-The music is original. `tools/jukebox/songs.py` holds the notes, `band.py` the instruments and the mix, and `python3 tools/jukebox/play.py` records the songs with FluidSynth and the MuseScore General soundfont, whose licence is in `songs/SOUNDFONT.txt`. After a change to a song, run `python3 tools/jukebox/steps.py` to write the dance steps in `game/steps.js` again.
+The music is original. `songs.py`, `reggae.py` and `more.py` in `tools/jukebox/` hold the notes, `book.py` lists them, `band.py` has the instruments and the mix, and `python3 tools/jukebox/play.py` records the songs with FluidSynth and the MuseScore General soundfont, whose licence is in `songs/SOUNDFONT.txt`. After a change to a song, run `python3 tools/jukebox/steps.py` to write the dance steps in `game/steps.js` again.
 
 ## Unlocks
 
@@ -125,7 +125,7 @@ To quit while the others carry on, tap **Room** and then **Quit** beside your na
 
 After a game everyone returns to the room, and the host starts the next one. Phones that went to sleep in the last three minutes are still included.
 
-The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It accepts scores only from the published page, works out each score from the scorecard itself, and shows them under the name typed in.
+The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It accepts scores only from the published page, works out each score from the scorecard itself, and shows them under the name typed in. Arcade scores have no scorecard, so the server can only refuse impossible ones. Resetting a bowling card, linking a device and switching sharing off treat them like the other scores. Until the server knows about the arcade, scores wait on the device.
 
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 

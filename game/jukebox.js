@@ -1,11 +1,12 @@
 // The jukebox up close: a wall of title strips to pick a song from.
-import {songs,play,pause,resume,skip,state,listen} from './songs.js'
+import {songs,shelves,play,pause,resume,skip,state,listen} from './songs.js'
+import {songVolume,setSongVolume} from './effects.js'
 
 const $=s=>document.querySelector(s),dialog=$('#jukebox'),clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 const strips=songs.map((song,i)=>{
  const b=document.createElement('button');b.type='button'
  b.innerHTML='<i></i><b></b><span></span><u><s></s><s></s><s></s></u>'
- b.children[0].textContent='AB'[Math.floor(i/5)]+(i%5+1);b.children[1].textContent=song.title;b.children[2].textContent=song.style+' · '+clock(song.long)
+ b.children[0].textContent=song.key;b.children[1].textContent=song.title;b.children[2].textContent=song.style+' · '+clock(song.long)
  b.onclick=()=>{const now=state();if(now.index===i)now.on?pause():resume();else play(i)}
  return b
 })
@@ -22,7 +23,18 @@ function show(){
  dialog.classList.toggle('on',on)
 }
 listen(show)
-$('#jukeList').replaceChildren(...strips)
+// The strips hang under the name of their shelf.
+$('#jukeList').replaceChildren(...shelves.flatMap(name=>{
+ const head=Object.assign(document.createElement('h3'),{textContent:name}),own=strips.filter((_,i)=>songs[i].shelf===name)
+ return [head,...own]
+}))
+const volume=$('#jukeVolume')
+function level(){
+ const v=songVolume();volume.value=v;volume.style.setProperty('--at',v*10+'%');volume.setAttribute('aria-valuetext',v?v+' of 10':'Off')
+ $('#jukeLevel').textContent=v||'Off'
+}
+volume.oninput=()=>{setSongVolume(+volume.value);level()}
+level()
 $('#jukePlay').onclick=()=>state().wanted?pause():resume()
 $('#jukeNext').onclick=()=>skip(1)
 $('#jukeDone').onclick=()=>dialog.close()

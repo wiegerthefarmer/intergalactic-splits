@@ -65,20 +65,31 @@ export function theme(on){
 }
 // The jukebox plays through the same speakers. Opened as a file, the page may not
 // touch the sound of another file, so there the song plays by itself.
-const decks=[],loud=.8
+const decks=[],volumeKey='neon-lanes.music'
+// The jukebox's own volume runs from 0 to 10. Equal steps sound equal, and 10 is
+// as loud as the speakers go.
+let volume=5
+try{const kept=JSON.parse(localStorage.getItem(volumeKey));if(Number.isInteger(kept)&&kept>=0&&kept<=10)volume=kept}catch{}
+const loud=()=>(volume/10)**2*.85,alone=()=>(volume/10)**2*.36
+export const songVolume=()=>volume
+export function setSongVolume(value){
+ volume=Math.max(0,Math.min(10,Math.round(value)))
+ try{localStorage.setItem(volumeKey,volume)}catch{}
+ for(const element of decks)if(element.level){element.level.gain.cancelScheduledValues(audio.currentTime);element.level.gain.setTargetAtTime(loud(),audio.currentTime,.03)}else element.volume=alone()
+}
 export function deck(element){
  decks.push(element);element.muted=muted
- if(!audio||!/^http/.test(location.protocol)){element.volume=.3;return}
- const level=element.level=audio.createGain();level.gain.value=loud
+ if(!audio||!/^http/.test(location.protocol)){element.volume=alone();return}
+ const level=element.level=audio.createGain();level.gain.value=loud()
  audio.createMediaElementSource(element).connect(level).connect(master)
 }
-// The song goes down while the PA speaks.
+// The song goes down while the PA speaks, unless it is quiet already.
 function duck(seconds,wait=0){
  for(const element of decks){
-   if(!element.level){element.volume=.08;clearTimeout(element.rise);element.rise=setTimeout(()=>{element.volume=.3},(wait+seconds)*1000);continue}
+   if(!element.level){element.volume=Math.min(alone(),.08);clearTimeout(element.rise);element.rise=setTimeout(()=>{element.volume=alone()},(wait+seconds)*1000);continue}
    const {gain}=element.level,now=audio.currentTime
    gain.cancelScheduledValues(now)
-   gain.setTargetAtTime(loud*.26,now+Math.max(0,wait-.2),.07);gain.setTargetAtTime(loud,now+wait+seconds,.4)
+   gain.setTargetAtTime(Math.min(loud(),.1),now+Math.max(0,wait-.2),.07);gain.setTargetAtTime(loud(),now+wait+seconds,.4)
  }
 }
 // How far the speakers are behind.
