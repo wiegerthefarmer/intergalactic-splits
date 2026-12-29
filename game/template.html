@@ -223,15 +223,15 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 .picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .picks button{height:38px;border-radius:19px;padding:0 6px;font-size:14px;white-space:nowrap}
 .picks [aria-pressed=true]{color:#101027;background:var(--aqua)}
-#themes button:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
+:is(#themes,#hallAlleys) button:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
 #about{color:#cec9ee;font-size:13px;line-height:1.35;margin-top:-3px}
 .dense .cell{font-size:13px}.dense .cell div{font-size:10px;letter-spacing:-.3px;white-space:nowrap}
 .flat #themes,.flat #alleyHead,.flat #uv,.flat #cosmic{display:none}
 #uv{display:flex;align-items:center;gap:10px;width:100%;height:auto;padding:9px 14px;border-radius:16px;text-align:left;background:linear-gradient(100deg,#2b1170,#17103c)}
 #uv svg{width:22px;height:22px;flex:none;color:#b79bff}#uv span{flex:1;color:#cec9ee;font-size:13px;line-height:1.3}#uv b{display:block;color:#fff;font-size:15px}
-#uv i{flex:none;width:44px;height:26px;border-radius:13px;background:#ffffff2e;position:relative;transition:background .2s}#uv i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
-#uv[aria-checked=true]{background:linear-gradient(100deg,#6a1bd6,#d01f9f);box-shadow:0 0 22px #8b3cff80}#uv[aria-checked=true] svg{color:#f6ff5a}#uv[aria-checked=true] i{background:#38fff2}#uv[aria-checked=true] i:after{transform:translateX(18px)}
-#uv:disabled{opacity:1}#uv:disabled i{opacity:.5}
+:is(#uv,#hallUv) i{flex:none;width:44px;height:26px;border-radius:13px;background:#ffffff2e;position:relative;transition:background .2s}:is(#uv,#hallUv) i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+#uv[aria-checked=true]{background:linear-gradient(100deg,#6a1bd6,#d01f9f);box-shadow:0 0 22px #8b3cff80}#uv[aria-checked=true] svg{color:#f6ff5a}:is(#uv,#hallUv)[aria-checked=true] i{background:#38fff2}:is(#uv,#hallUv)[aria-checked=true] i:after{transform:translateX(18px)}
+:is(#uv,#hallUv):disabled{opacity:1}:is(#uv,#hallUv):disabled i{opacity:.5}
 .previousHead{display:flex;justify-content:space-between;align-items:center;color:#c4beda;font-size:12px;text-transform:uppercase;letter-spacing:1px}
 #edit{border:none;background:none;height:32px;padding:0 4px;color:var(--aqua)}
 #chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -366,17 +366,32 @@ dialog:has(#setup:not([hidden])) nav{position:sticky;bottom:-28px;background:#10
 #hallView{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;outline:0}
 #hall button:not(:where(#sheet *)){font:600 16px sign;letter-spacing:.6px;text-transform:uppercase;border:2px solid #29252c;border-radius:6px;color:#fbeedb;background:linear-gradient(#5a2a27ee,#3d1a1bee);box-shadow:0 3px 0 #1a1218,inset 0 1px #ffffff30;height:42px;padding:0 13px}
 #hall #hallClose{position:absolute;left:12px;top:max(12px,env(safe-area-inset-top))}
-#hall #hallSound{position:absolute;left:122px;top:max(12px,env(safe-area-inset-top));width:46px;min-width:0;padding:0}#hallSound svg{width:20px;height:20px}@media(max-width:374px){#hall #hallSound{left:12px;top:calc(max(12px,env(safe-area-inset-top)) + 54px)}}
+#hall #hallSound{position:absolute;left:122px;top:max(12px,env(safe-area-inset-top));width:46px;min-width:0;padding:0}#hallSound svg{width:20px;height:20px}@media(max-width:374px){#hall #hallSound{left:12px;top:calc(max(12px,env(safe-area-inset-top)) + 54px)}#hall #hallSay{padding:0 12px 0 66px;font-size:34px}}
 #hall #hallEyes{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex}#hall.busy #hallEyes{display:none}
 #hall #hallEyes button{padding:0 11px}#hall #hallEyes button:first-child{border-radius:6px 0 0 6px;border-right:0}#hall #hallEyes button:last-child{border-radius:0 6px 6px 0}
 #hall #hallEyes [aria-pressed=true]{color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47)}
 #hallFoot{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:11px;pointer-events:none}#hallFoot>*{pointer-events:auto}
 #hallTip{pointer-events:none!important;color:#fff;font:600 15px sign;letter-spacing:.3px;text-shadow:0 1px 5px #000,0 0 2px #000}
 #hall #hallUse{height:54px;padding:0 26px;font-size:22px;color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47);box-shadow:0 4px 0 #1a1218,0 0 26px #ffc04c}
+#hallActs{display:flex;flex-wrap:wrap-reverse;justify-content:center;align-items:center;gap:10px;padding:0 10px}
+#hall #hallEat{height:54px;padding:0 22px;font-size:20px;color:#06262b;background:radial-gradient(#e6fffb,#5fe0d0);box-shadow:0 4px 0 #1a1218,0 0 22px #4fe0d0}
 #hallSpots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:640px;padding:0 10px}
-@media(max-width:700px){#hallFoot #hallSpots{flex-wrap:nowrap;justify-content:flex-start;max-width:100%;box-sizing:border-box;overflow-x:auto;padding:0 22px 4px;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent,#000 22px calc(100% - 34px),transparent);mask:linear-gradient(90deg,transparent,#000 22px calc(100% - 34px),transparent)}#hallSpots button{flex:none}}
+/* On a phone every button fits: twelve cells, and Bowl takes the last two. */
+@media(max-width:700px){#hallFoot #hallSpots{display:grid;grid-template-columns:repeat(4,1fr);gap:7px 6px;width:100%;max-width:none;box-sizing:border-box;padding:0 8px}#hall #hallSpots button{height:38px;padding:0 2px;font-size:13px;letter-spacing:.2px;white-space:nowrap}#hall #hallSpots button:last-child{grid-column:span 2}}
+@media(max-width:350px){#hallFoot #hallSpots{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:560px) and (max-width:700px){#hallFoot #hallSpots{grid-template-columns:repeat(6,1fr)}}
+/* Choosing another alley, with the hall still in view above it. */
+#hall.picking #hallFoot{display:none}
+#hallAlley{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));margin:0 auto;width:min(760px,100% - 16px);box-sizing:border-box;padding:10px;border-radius:12px;background:#150a14c9;border:2px solid #29252c}
+#hallAlley .picks{grid-template-columns:repeat(6,1fr)}
+@media(max-width:600px){#hallAlley .picks{grid-template-columns:repeat(3,1fr);gap:7px 6px}}
+#hall #hallAlley button{height:38px;font-size:15px;letter-spacing:.3px;padding:0 6px;white-space:nowrap}
+#hall #hallAlley [aria-pressed=true]{color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47)}
+#hallAlley>div:last-child{display:flex;gap:8px;margin-top:9px}#hallAlley>div:last-child button{flex:1}
+#hallUv{display:flex;align-items:center;justify-content:center;gap:10px}
+@media(max-width:350px){#hall #hallActs button{font-size:16px;padding:0 13px}#hall #hallAlley button{font-size:13px;letter-spacing:0;padding:0 2px}#hallUv{gap:5px}}
 #hallSay{position:absolute;top:72px;left:0;right:0;text-align:center;font:40px/1.1 script;color:#fff;text-shadow:0 0 4px #1fc4ff,0 0 14px #1fc4ff,0 0 34px #1fc4ff,0 2px 6px #000;pointer-events:none;padding:0 16px}
-#hall.busy #hallSay{top:23%;font-size:33px}#hall.busy #hallSpots,#hall.busy #hallUse,#hall.busy #hallTip{display:none}
+#hall.busy #hallSay{top:23%;font-size:33px}#hall.busy #hallSpots,#hall.busy #hallActs,#hall.busy #hallTip{display:none}
 #clawPad{display:grid;grid-template-columns:repeat(3,58px) 108px;grid-template-rows:repeat(3,48px);gap:5px;align-items:center;justify-items:stretch}
 #clawPad button{height:48px;padding:0;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 #hall #clawDrop{grid-area:1/4/4/5;width:100px;height:100px;margin-left:12px;border-radius:50%;font-size:24px;background:radial-gradient(circle at 38% 30%,#ff8a80,#d8182b 55%,#8a0a18);box-shadow:0 6px 0 #4b0610,0 0 24px #ff3b4a80}
@@ -627,7 +642,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <dialog id=intro tabindex=-1 aria-labelledby=sign><button id=hush class=speaker aria-label=Sound><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=tunes aria-label="Jukebox"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="16" rx="3" ry="2.6"/></svg></button><h1 id=sign aria-label="Neon Lanes"><span aria-hidden=true>NE<svg viewBox="0 0 38 38"><circle fill="#ffb443" cx="19" cy="19" r="19"/><g fill="#100c20"><circle cx="16" cy="9" r="3"/><circle cx="25" cy="11" r="3"/><circle cx="17" cy="18" r="3"/></g></svg>N</span><span aria-hidden=true>LANES</span></h1><div id=crew aria-hidden=true></div><div id=doors><button id=rejoin hidden></button><button id=resume hidden>Resume last game</button><button class=primary id=play>Play</button><div id=roomDoors><button id=friends><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Host game</button><button id=join>Join game</button></div><button id=bigScreen><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>TV mode · Phone controllers</button><div id=alleyDoors><button id=club><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16q3-5 6 0M14 10h4M14 14h4"/></svg><span>Friends</span><b hidden></b></button><button id=stroll><svg viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12M9 21v-7h6v7"/></svg>Walk around the alley</button></div><button id=records><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7M17 5h4q0 7-5 7M12 14v6m-5 1h10"/></svg>Stats &amp; daily challenge</button><button id=rules>How to play</button></div></dialog>
 <dialog id=hall aria-label="Walk around the alley"><canvas id=hallView tabindex=0 aria-label="The alley lobby. Use the arrow keys to walk, V to change the view, or the buttons below to go somewhere."></canvas>
 <button id=hallClose><span>Main menu</span></button><button id=hallSound class=speaker aria-label=Sound><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><div id=hallEyes role=group aria-label="View"><button value=first aria-pressed=true title="See through your bowler’s eyes (V)">1st person</button><button value=third aria-pressed=false title="See your bowler from behind (V)">3rd person</button></div><div id=hallSay role=status></div>
-<div id=hallFoot><button id=hallUse hidden></button><div id=hallTip>Tap to walk · Drag to look around</div><div id=hallSpots role=group aria-label="Walk to"></div>
+<div id=hallAlley role=group aria-label="Change alley" hidden><div id=hallAlleys class=picks></div><div><button id=hallUv role=switch aria-checked=false>Black light<i></i></button><button id=hallAlleyDone>Done</button></div></div><div id=hallFoot><div id=hallActs><button id=hallEat title="Eat or drink (E)" hidden></button><button id=hallUse hidden></button></div><div id=hallTip>Tap to walk · Drag to look around</div><div id=hallSpots role=group aria-label="Walk to"></div>
 <div id=clawPad hidden><button data-x=0 data-y=-1 aria-label="Claw back">▲</button><button data-x=-1 data-y=0 aria-label="Claw left">◀</button><button data-x=1 data-y=0 aria-label="Claw right">▶</button><button data-x=0 data-y=1 aria-label="Claw forward">▼</button><button id=clawDrop>Drop</button></div><div id=clawCount></div></div>
 </dialog>
 <dialog id=arcade aria-labelledby=machineName><div id=cabinet><div id=marqueeBox><h2 id=machineName></h2></div><div id=crtBox><canvas id=crt tabindex=0></canvas><div id=highs role=region aria-labelledby=highsName hidden><h3 id=highsName></h3><ol id=highsList></ol><p id=highsNote role=status></p><label>Playing as <select id=highsWho></select></label></div></div><div id=cabinetSay role=status></div><div id=deck></div><div id=cabinetTip></div><nav><button id=leaveCabinet>Step back</button><button id=showHighs aria-expanded=false aria-controls=highs>Scores</button><button id=startGame>Start</button></nav></div>

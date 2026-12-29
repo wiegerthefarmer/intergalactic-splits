@@ -132,7 +132,42 @@ export function heldFood(f,hand,i,food){
  food.scale.setScalar(k)
 }
 
-function idle(f,t,{seed=0,ball=false,food=-1,hand=1}={}){
+// How far the lips stand out from the middle of the head.
+function lipsOf(f){
+ const p=f.mesh.geometry.attributes.position,k=f.headSize,y=['hips','spine','chest','neck','head','mouth'].reduce((sum,n)=>sum+f.rest[n][1],0);let out=0
+ for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i))<.07*k&&Math.abs(p.getY(i)-y)<.05*k)out=Math.max(out,p.getZ(i))
+ return out
+}
+// Eating: `up` brings the snack from the chest to the mouth, bite first. `tips` is
+// the place on each snack where that is.
+export const tips=[[.052,.225,0],[0,.085,-.05],[.047,.235,0],[.15,.015,0],[-.08,.01,.08],[0,.01,.135]]
+// Which way a snack without a cup points as it goes in: across, up and back.
+const entry=[,,,[.55,.2,-.8],[.35,.4,-.9],[.4,1,-.6]]
+const lips=new Vector3(),reach=new Vector3(),ahead=new Vector3(),hold=new Quaternion(),face=new Quaternion(),toward=new Quaternion(),frame=new Quaternion(),none=new Quaternion()
+function toMouth(f,hand,i,up,left=1){
+ if(!(up>0))return
+ const [a]=main(hand),s=outward(a),k=f.handSize,g=servings[i],wrist=f.bone['wrist'+a],[x,y,z]=axes
+ placeOf(f,wrist,spot,hold)
+ placeOf(f,f.bone.mouth,lips,face);ahead.set(0,0,1).applyQuaternion(face);lips.addScaledVector(ahead,(f.lips??=lipsOf(f))-f.rest.mouth[2])
+ if(entry[i])ahead.set(-s*entry[i][0],entry[i][1],entry[i][2]).normalize().applyQuaternion(face)
+ if(g.up){x.set(1,0,0);y.set(0,0,1)}else{x.set(0,0,s);y.set(-s,0,0)}
+ z.set(0,-1,0);frame.setFromRotationMatrix(basis.makeBasis(x,y,z))
+ reach.set(...tips[i]);if(!g.up)reach.multiplyScalar(left)
+ // A drink stays level. Anything else is turned until the bite faces the mouth.
+ reach.applyQuaternion(frame).applyQuaternion(hold)
+ if(g.up)hold.premultiply(toward.setFromAxisAngle(z.set(1,0,0),-(i===1?.5:.12)*up))
+ else hold.premultiply(toward.setFromUnitVectors(z.copy(reach).normalize(),ahead).slerp(none,1-up))
+ reach.set(...tips[i]);if(!g.up)reach.multiplyScalar(left)
+ reach.applyQuaternion(frame).multiplyScalar(k)
+ reach.x-=s*g.at[0]*k;reach.y-=.045+g.at[1]*k;reach.z+=g.at[2]*k
+ f.hands[a]={at:lips.sub(reach.applyQuaternion(hold)).clone(),weight:up,twist:.35};grab(f)
+ // The wrist makes up for whatever the arm did.
+ placeOf(f,f.bone['elbow'+a],spot,frame);wrist.quaternion.copy(frame.invert().multiply(hold))
+}
+// Open wide for the bite, then chew.
+const mouthful=(f,{up=0,chew=0},t)=>{if(up||chew)f.shout=Math.max(f.shout,ease((up-.5)*2)*.75,chew*(.3+.3*sin(t*17)))}
+
+function idle(f,t,{seed=0,ball=false,food=-1,hand=1,eat}={}){
  const {bone}=f,[sway,slump]=manner(f)
  // The weight rests on one leg, then passes to the other.
  const w=sin(t*.62+seed*2.1),side=Math.sign(w)*ease(Math.abs(w)*1.7),breath=sin(t*1.9+seed)
@@ -151,6 +186,7 @@ function idle(f,t,{seed=0,ball=false,food=-1,hand=1}={}){
  // Some people like a hand on the hip.
  if(seed%3===1)hip(f,hand>0?'L':'R')
  if(food>=0)carryFood(f,hand,food,t)
+ if(eat){bone.head.rotation.x+=.16*eat.up;bone.head.rotation.y*=1-eat.up;bone.head.rotation.z*=1-eat.up;mouthful(f,eat,t)}
 }
 // Each routine has three phrases. Short celebrations advance on the next
 // replay, while longer previews flow through all three in one performance.
@@ -355,6 +391,7 @@ export function act(f,move,t,options={}){
  life(f,t,options.seed,dances[move]?'joy':feelings[move])
  settle(f)
  if(holding)steady(f,options.hand??1)
+ if(options.eat&&options.food>=0)toMouth(f,options.hand??1,options.food,options.eat.up,options.eat.left)
 }
 
 // Walking. One cycle is a step with each foot.
@@ -384,7 +421,7 @@ function gait(f,phase,{length,run=0,lift=1}){
  return cos(turn)
 }
 // `phase` counts cycles. The ball is held at the waist once it is picked up.
-export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,food=-1,hand=1,seed=0}={}){
+export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,food=-1,hand=1,seed=0,eat}={}){
  rest(f);f.mode='walk'
  const run=hurry(f,speed),{bone}=f,[,slump,swing]=manner(f)
  const c=gait(f,phase,{length:length??cycleOf(f,speed),run,lift})
@@ -396,8 +433,10 @@ export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,food=-1,hand=
  }
  if(ball)carry(f,hand,t)
  else if(food>=0)carryFood(f,hand,food,t)
+ if(eat){bone.head.rotation.x+=.14*eat.up;mouthful(f,eat,t)}
  life(f,t,seed);settle(f)
  if(ball)steady(f,hand)
+ if(eat&&food>=0)toMouth(f,hand,food,eat.up,eat.left)
 }
 // Fit a whole number of steps into a walk between two spots.
 export function paces(f,far,done,speed=1){
