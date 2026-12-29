@@ -266,7 +266,7 @@ let resetPhase=-1,clearing=false,order=[0,1,2,3]
 // Someone who sees through the bowler's eyes picks the ball up from the return while the
 // pins are set, once they have seen what fell.
 let fetching=false
-const fetchTime=2.75,cutAway=.06
+const fetchTime=3.1,cutAway=.06
 const look={active:false,yaw:0,pitch:0,blend:0}
 function centerRack(){
  look.yaw=-.88;look.pitch=-.77
@@ -616,7 +616,7 @@ function roll(v=pace,seen=null,bot=false){
  const heft=1+(rackShape(full).rows-4)*.12
  const startWind=wind,
   // Seen from outside, the bowler takes four whole steps. The ball on its own is off much sooner.
-  duration=!view||!mine()?granny?1.035:filmed()||roaming()?1.75:.915:[.65,1.3,granny?1.035:1.75][person]
+  duration=!view||!mine()?granny?1.035:filmed()||roaming()?1.75:.915:[.65,1.6,granny?1.035:1.75][person]
  sfx('cry',{kind:players[current].look?.kind,how:'throw',delay:Math.max(0,duration-1)})
  v*=.895
  if(granny)v*=.78
