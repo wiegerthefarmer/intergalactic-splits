@@ -26,7 +26,7 @@ export function unlock(){
    session()
    audio=new AudioContext()
    master=audio.createGain()
-   master.gain.value=muted?0:.52
+   master.gain.value=whole()
    const limiter=audio.createDynamicsCompressor()
    // Only catch overloads. Heavier settings flatten the crack of the pins.
    limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20
@@ -76,15 +76,22 @@ export function theme(on){
 const levels={ball:5,pa:5,room:5,extra:5},levelsKey='neon-lanes.levels',bus={},heard=new Set()
 const fits=v=>Number.isInteger(v)&&v>=0&&v<=10,strength=v=>v>5?2**((v-5)/5):(v/5)**2
 try{const kept=JSON.parse(localStorage.getItem(levelsKey));for(const part in levels)if(fits(kept?.[part]))levels[part]=kept[part]}catch{}
-export const level=part=>part==='music'?volume:levels[part],hushed=()=>muted
+export const level=part=>part==='music'?volume:part==='game'?under:levels[part],hushed=()=>muted
 // Tells the panels when a volume changes or the sound goes on or off.
 export const onLevels=f=>{heard.add(f);f()}
 export function setLevel(part,value){
  value=Math.max(0,Math.min(10,Math.round(value)))
- if(part==='music')setSong(value);else{levels[part]=value;try{localStorage.setItem(levelsKey,JSON.stringify(levels))}catch{}}
- if(audio){bus[part].gain.cancelScheduledValues(audio.currentTime);bus[part].gain.setTargetAtTime(strength(value),audio.currentTime,.03)}
+ if(part==='game'){under=value;try{localStorage.setItem(underKey,value)}catch{}settle()}else if(part==='music')setSong(value);else{levels[part]=value;try{localStorage.setItem(levelsKey,JSON.stringify(levels))}catch{}}
+ if(audio&&bus[part]){bus[part].gain.cancelScheduledValues(audio.currentTime);bus[part].gain.setTargetAtTime(strength(value),audio.currentTime,.03)}
  for(const f of heard)f()
 }
+// The page cannot turn down another app. So over a bowler's own music, one more volume
+// turns the whole game down or up against it.
+const underKey='neon-lanes.own-level'
+let under=5
+try{const kept=JSON.parse(localStorage.getItem(underKey));if(fits(kept))under=kept}catch{}
+const whole=()=>muted?0:.52*(own&&!record?strength(under):1)
+function settle(){if(master)master.gain.setTargetAtTime(whole(),audio.currentTime,.03)}
 // Lets you hear a part at its new volume. Music that is on already is its own sample.
 let tasting=[],turn=0
 function spit(){for(const voice of tasting)voice?.gain.setTargetAtTime(0,audio.currentTime,.03);tasting=[]}
@@ -92,12 +99,12 @@ export async function taste(part){
  const mine=++turn
  spit()
  if(!audio||muted||!level(part)||document.hidden)return
- if(part==='ball')tasting=[play('strike',2.2,{to:'ball'})]
+ if(part==='ball'||part==='game')tasting=[play('strike',2.2,{to:'ball'})]
  else if(part==='extra')tasting=[play('lift',.55)]
  // A ball on the next lane rolls up and hits.
  else if(part==='room')tasting=[play('roll',.3,{to:'room',pan:.5,cut:900,offset:Math.max(0,(recorded.roll?.duration??0)-.8)}),play('strike',.2,{to:'room',pan:.5,cut:2400,delay:.8})]
  else if(part==='pa')tasting=[shout('spare',.95,0,true)]
- else if(!record&&!background.singing()){
+ else if(!own&&!record&&!background.singing()){
    recorded.tune??=await background.bars()
    if(mine===turn&&!record&&!background.singing()&&volume)tasting=[play('tune',loud()/strength(volume),{to:'music'})]
  }
@@ -136,7 +143,7 @@ export const delay=()=>audio?.outputLatency||audio?.baseLatency||0
 export function company(on){
  if(on===record)return
  if(on){turn++;spit()}
- record=on;session();background?.scene(tuneOn,record||own)
+ record=on;session();settle();background?.scene(tuneOn,record||own)
 }
 // Music from another app on the same device, like YouTube Music. The title music
 // makes room for it, as it does for a record.
@@ -146,13 +153,13 @@ export function setOwnMusic(value){
  own=value
  try{localStorage.setItem(ownKey,value?'on':'off')}catch{}
  if(own){turn++;spit()}
- session();background?.scene(tuneOn,record||own)
+ session();settle();background?.scene(tuneOn,record||own)
 }
 export function mute(value){
  muted=value
  for(const element of decks)element.muted=value
  session()
- if(master)master.gain.setTargetAtTime(value?0:.52,audio.currentTime,.012)
+ settle()
  for(const f of heard)f()
 }
 
