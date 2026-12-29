@@ -10,6 +10,9 @@ function stray(){
    if(Math.abs(n)<=2)return n
  }
 }
-export function release(){
- return {aim:stray()*spread.aim,spin:stray()*spread.spin,speed:1+stray()*spread.speed}
+// Two hands put more on the ball than anyone can fully steer, so it strays further.
+export const unruly=1.5
+export function release({two}={}){
+ const far=two?unruly:1
+ return {aim:stray()*spread.aim*far,spin:stray()*spread.spin*far,speed:1+stray()*spread.speed}
 }

@@ -122,7 +122,7 @@ function phone(c,side,lesson,now,at,doing){
  if(!lesson.pair)bowl(c,bx,ball+(swipe>0?0:low),17)
  c.restore()
  if(lesson.first){
-   const name=lesson.granny?'Granny':'Bumpers',on=at('first')>.5,y=foot-20
+   const name=lesson.granny?'Granny':lesson.two?'2 hands':'Bumpers',on=at('first')>.5,y=foot-20
    c.beginPath();c.roundRect(mid-36,y-12,72,24,12);c.fillStyle=on?aqua:'#24213e';c.fill();label(c,name,mid,y+1,on?'#101027':'#fff')
    if(doing('first'))finger(c,mid+16,y+4,on)
  }

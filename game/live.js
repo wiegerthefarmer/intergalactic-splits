@@ -14,7 +14,7 @@ const watchers=new Set()
 const polite=p=>unnamed(p.name)||rude(p.name)?{...p,name:nickname(p.look)}:p
 export const onNearby=action=>{watchers.add(action)}
 const tell=(id,shot)=>{for(const action of watchers)action(id,shot)}
-const pack=({name,hand,granny,skin,look})=>({name,hand,granny:!!granny,skin:skins[skin]?.name,look})
+const pack=({name,hand,granny,two,skin,look})=>({name,hand,granny:!!granny,two:!!two,skin:skins[skin]?.name,look})
 let socket,ready=false,here=null,sent='',tries=0,retry,pulse,answered=0
 const wanted=()=>club.live!==false&&!document.hidden
 function close(){

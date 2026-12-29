@@ -928,7 +928,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    // More to draw besides the mesh: `solids` are painted like it.
    solids:[],step:null,before:own?.before,mind:!!own?.mind,bow:own?.bow??0,tosses:!!own?.tosses,
    skirt:skirt?{waist:Array.from({length:panels},(_,k)=>new T.Vector3(...rest['panel'+k])),long:Math.hypot(hip+.05-knee,.14*W),open:Math.atan2(.14*W,hip+.05-knee),thigh:Math.max(.122*W,.112*W*thighs)+.012}:null,
-   height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,chestY:shoulderY,
+   height:headY+crown*B.head,headSize:B.head,reach:shoulderX,hip,headY,stance:legX,waist:.22*W+b,trunk:[.225*W+.45*b,.172*W+.72*b,.5*b],chestY:shoulderY,
    // Where a held ball sits against the palm, in the right wrist's space.
    grip:[ballSize+.05*palm-.012,-.045-.05*palm,.012],handSize:palm,
    // For the lanes in the background: all of the bowler in one faint paint.

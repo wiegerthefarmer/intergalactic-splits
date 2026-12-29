@@ -28,8 +28,8 @@ const pinGroup=2
 // Where the ball enters the simulation, just short of the head pin.
 export const entry=pins=>Math.min(...pins.map(p=>p.z))-.55
 const up = new Vec3(0,1,0)
-// The alley tour has lanes with less gravity or with ice. See tour.js.
-export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1,whirl=0,{gravity=1,slick=1}={}) {
+// The alley tour has lanes with less gravity or with ice. See tour.js. For `revs` see shots.js.
+export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1,whirl=0,{gravity=1,slick=1,revs=0}={}) {
   const world = new World({gravity:new Vec3(0,-18.6*gravity,0),allowSleep:true})
   world.broadphase.useBoundingBoxes=true
   const crowded=pins.length>10
@@ -38,7 +38,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
   const surfaces={
     maple:{friction:.22*slick,restitution:.3},
     resin:{friction:.12,restitution:.67},
-    urethane:{friction:.1,restitution:.67},
+    urethane:{friction:.1+.1*Math.abs(revs),restitution:.67},
     rubber:{friction:.3,restitution:.4}
   }
   world.solver=new ContactSolver((a,b)=>surfaces[a===resin?b.name:a.name])
@@ -102,7 +102,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
     if(ball.world){
       const {x:vx,z:vz}=ball.velocity
       // A spinner turns like a top, and its side drags each pin along.
-      ball.angularVelocity.set(vz/radius,whirl*62,-vx/radius)
+      ball.angularVelocity.set(vz/radius,(whirl||revs)*62,-vx/radius)
     }
     world.step(dt)
     const pos=ball.position

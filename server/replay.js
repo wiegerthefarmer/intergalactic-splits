@@ -3,7 +3,7 @@
 import {freshRack} from '../game/physics.js'
 import {slowest,fastest} from '../game/shots.js'
 import {bowlQuietly} from '../game/unseen.js'
-import {spread} from '../game/throw.js'
+import {spread,unruly} from '../game/throw.js'
 import {oilNamed,wornTo,loose,unproof} from '../game/oil.js'
 
 const inside=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max+.001
@@ -15,8 +15,8 @@ export function plausible(frames,lane){
  let k=0
  for(const [i,f] of frames.entries())for(const _ of f){
    const list=throws[k++]
-   if(!Array.isArray(list)||list.length!==12||!list.every(Number.isFinite))return false
-   const {offset,aim,spin,pace,snap,loft,whirl,wobble,swiped}=unproof(list),{grip,lean}=wornTo(oil,i+1),far=swiped?1:loose
+   if(!Array.isArray(list)||(list.length!==12&&list.length!==13)||!list.every(Number.isFinite))return false
+   const {offset,aim,spin,pace,snap,loft,whirl,two,wobble,swiped}=unproof(list),{grip,lean}=wornTo(oil,i+1),far=(swiped?1:loose)*(two?unruly:1)
    if(!inside(offset,.79)||!inside(aim,100)||!inside(spin,100)||pace<slowest-.001||pace>fastest+.001||!inside(snap,1)||loft<0||loft>1||![-1,0,1].includes(whirl))return false
    if(!inside(wobble.aim-lean,2*spread.aim*far)||!inside(wobble.spin-spin*grip,2*spread.spin*far)||!inside(wobble.speed-1,2*spread.speed))return false
    const mark=[wobble.aim,wobble.spin,wobble.speed].join()

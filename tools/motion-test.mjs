@@ -8,6 +8,7 @@ import {finishes} from '../game/kit.js'
 import {helpings,snack,snacks} from '../game/snacks.js'
 import {act,approachPose,cycleOf,heldBall,heldFood,pickUp,posing,soften,span,standOff,tips,walk} from '../game/moves.js'
 import {dances} from '../game/dances.js'
+import {styles} from '../game/shots.js'
 
 const at=bone=>bone.getWorldPosition(new Vector3()),dt=1/60
 const looks=[...cast.map(c=>c.look),...parts.kind.list.flatMap(k=>parts.build.list.map(b=>({...cast[0].look,kind:k.name,build:b.name})))]
@@ -79,8 +80,19 @@ for(const look of [...cast.map(c=>c.look).filter(l=>l.bottom==='Skirt'),...parts
  for(const [move,part] of routines)run(move+' '+part,span,t=>act(f,move,t,{part}),2)
  for(const move of ['Ready','Sit','Gutter','Miss','Good','Clap','Cheer','idle'])run(move,1.6,t=>act(f,move,t))
  for(const speed of [1.2,4])run('a walk',1.5,t=>walk(f,{phase:.3+t*speed/cycleOf(f,speed),speed},t))
- for(const granny of [false,true])run('a throw',1.6,t=>approachPose(f,{follow:Math.min(1,t*t*.5),length:2,wind:0,granny,busy:true,hand:1,t}))
+ for(const style of styles)run('a throw',1.6,t=>approachPose(f,{follow:Math.min(1,t*t*.5),length:2,wind:0,...style,busy:true,hand:1,t}))
  f.dispose()
+}
+// With two hands neither lets go of the ball before the line, and the other arm goes
+// around the front of the body and not through it. Tiny arms reach as far as they can.
+let away=0,around=1
+const ballAt=new Vector3()
+function both(f,hand){
+ heldBall(f,hand,ballAt)
+ for(const s of ['R','L'])away=Math.max(away,at(f.bone['fingers'+s]).distanceTo(ballAt)-.185-(f.short<1?.13:0))
+ // How far the forearm stays from the line through the hips and the neck.
+ const other=hand>0?'L':'R',hips=at(f.bone.hips),up=at(f.bone.neck).sub(hips).normalize(),from=at(f.bone['elbow'+other]),to=at(f.bone['wrist'+other])
+ for(let k=0;k<=1;k+=.1){const p=from.clone().lerp(to,k).sub(hips);around=Math.min(around,p.addScaledVector(up,-p.dot(up)).length())}
 }
 let grab=0,slip=0,sink=0,count=0,knees=1
 for(const look of looks){
@@ -111,21 +123,22 @@ for(const look of looks){
      assert.ok(lifted.distanceTo(was)<.06,`${look.kind} ${look.build} jerks the ball by ${lifted.distanceTo(was)}`);was.copy(lifted)
      if(k>.45&&k<.65&&!f.mind)for(const s of ['R','L'])grab=Math.max(grab,at(bone['fingers'+s]).distanceTo(lifted)-.185)
    }
-   assert.ok(heldBall(f,hand,false,new Vector3()).distanceTo(lifted)<.1,`${look.kind} ${look.build} swaps hands badly`)
-   // Both throws, let go at the foul line. Tiny arms cannot reach quite as low.
-   for(const granny of [false,true]){
+   assert.ok(heldBall(f,hand,new Vector3()).distanceTo(lifted)<.1,`${look.kind} ${look.build} swaps hands badly`)
+   // Every style of throw, let go at the foul line. Tiny arms cannot reach quite as low.
+   for(const style of styles){
+     const {name,granny,two}=style
      f.group.position.z=0
      for(let t=0;t<.35;t+=dt){act(f,'idle',t,{ball:true,hand});tick()}
      const p=new Vector3()
-     for(let q=0;q<1.001;q+=dt/1.75){approachPose(f,{follow:q*q*.52,length:2,wind:0,granny,busy:true,hand,t:q});tick()}
-     heldBall(f,hand,granny,p)
+     for(let q=0;q<1.001;q+=dt/1.75){approachPose(f,{follow:q*q*.52,length:2,wind:0,granny,two,busy:true,hand,t:q});tick();if(two&&!f.mind&&q>.1&&q<.9)both(f,hand)}
+     heldBall(f,hand,p)
      assert.ok(p.y>-.05&&p.y<(f.short<1?.72:.62),`${look.kind} ${look.build} lets go at ${p.y}`)
      const line=granny?0:-hand*f.reach
      assert.ok(Math.abs(p.x-line)<.2,`${look.kind} ${look.build} ball is ${p.x-line} off line`)
-     for(let i=0;i<15;i++){approachPose(f,{follow:Math.min(1,.52+i/24),wind:0,granny,busy:true,hand,t:3+i*dt});tick()}
+     for(let i=0;i<15;i++){approachPose(f,{follow:Math.min(1,.52+i/24),wind:0,granny,two,busy:true,hand,t:3+i*dt});tick()}
      // The arm finishes high and is still there while the ball rolls.
      for(let t=0;t<2;t+=dt){
-       act(f,'Watch',t,{hand,granny});tick()
+       act(f,'Watch',t,{hand,granny,two});tick()
        if(t>.35&&t<.7)assert.ok(at(bone['wrist'+(hand>0?'R':'L')]).y>at(bone['arm'+(hand>0?'R':'L')]).y,`${look.kind} ${look.build} drops the finish`)
      }
    }
@@ -150,4 +163,6 @@ assert.ok(knees>.3,`legs twist under the hips to ${knees}`)
 assert.ok(slip<.12,`planted feet slide ${slip}`)
 assert.ok(sink<.05,`toes sink ${sink}`)
 assert.ok(grab<.16,`hands miss the ball by ${grab}`)
+assert.ok(away<.15&&around>.12,`two hands come ${away} off the ball, or an arm within ${around} of the spine`)
+console.log('Two hands stay within',away.toFixed(3),'of the ball, and the arm',around.toFixed(3),'clear of the spine.')
 console.log('Snacks sit within',loose.toFixed(3),'of the thumb and fingers, and bites within',short.toFixed(3),'of the mouth.');console.log('Hands reach within',grab.toFixed(3),'of the ball.');assert.ok(closed>looked*.995,`Skirts cover the thighs only ${closed} of ${looked} times`);console.log('Skirts cover both thighs',(closed/looked*100).toFixed(2)+'% of the time.');console.log('Passed',count,'bowlers. Worst planted foot slide',(slip*100).toFixed(1)+'% of walking speed, toes sink',sink.toFixed(3))

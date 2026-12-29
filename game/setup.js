@@ -7,6 +7,7 @@ import {portrait} from './stage.js'
 import {grant,progressOf,renameProgress} from './progress.js'
 import {worn} from './unlocks.js'
 import {looksOf,renameCloset} from './closet.js'
+import {styles,heldAs} from './shots.js'
 const key='neon-lanes.players',limit=12,seats=4
 const $=s=>document.querySelector(s)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
@@ -41,7 +42,7 @@ const blank=()=>({name:'',hand:1,bumpers:false,granny:false,skin:null,look:null}
 const skinId=name=>{const i=skins.findIndex(s=>s.name===name);return i<0?null:i}
 function clean(list,max){
  return (Array.isArray(list)?list:[]).filter(p=>typeof p?.name==='string').slice(0,max)
-  .map(p=>({name:p.name.trim().slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,skin:skinId(p.skin),look:cleanLook(p.look)}))
+  .map(p=>({name:p.name.trim().slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,two:p.two===true,skin:skinId(p.skin),look:cleanLook(p.look)}))
 }
 // Storage can be blocked or hold bad data. The game still starts, without saved players.
 function load(){
@@ -89,7 +90,7 @@ export function storeBowler(bowler,was=bowler.name){
 }
 export function remember(players){
  for(const [i,p] of players.entries())if(p.nick&&i<seats)keepNick(i,p.name)
- const lineup=players.map(({name,hand,bumpers,granny,skin,look})=>({name:isDefault(name)?'':name,hand,bumpers,granny,skin,look}))
+ const lineup=players.map(({name,hand,bumpers,granny,two,skin,look})=>({name:isDefault(name)?'':name,hand,bumpers,granny,two,skin,look}))
  const known=[],before=load().known
  // Whoever dressed up before typing a name keeps what they made.
  for(const [i,p] of lineup.entries())if(p.name&&!before.some(k=>same(k.name,p.name)))renameCloset(nicknames()[i]||'Player '+(i+1),p.name)
@@ -124,7 +125,7 @@ function button(text,action){
 export function playerSetup(lineup,start,models,room=()=>seats,changed=()=>{}){
  const rows=Array.from({length:seats},(_,i)=>{
   const p=lineup[i]
-  return p?{name:isDefault(p.name)?'':p.name,hand:p.hand,bumpers:p.bumpers,granny:p.granny??false,skin:p.skin??null,look:p.look??null}:blank()
+  return p?{name:isDefault(p.name)?'':p.name,hand:p.hand,bumpers:p.bumpers,granny:p.granny??false,two:p.two??false,skin:p.skin??null,look:p.look??null}:blank()
  })
  let count=Math.max(1,lineup.length),editing=false
  // Players who have not chosen a ball or a look each get a different one.
@@ -196,8 +197,7 @@ export function playerSetup(lineup,start,models,room=()=>seats,changed=()=>{}){
    const seated='Player '+(i+1);input.setAttribute('aria-label',seated+' name')
    hand.setAttribute('aria-label',seated+' throwing hand')
    hand.add(new Option('Right','1'));hand.add(new Option('Left','-1'))
-   const style=button('',()=>{p.granny=!p.granny;show()})
-   style.setAttribute('aria-label',seated+' granny style')
+   const style=button('',()=>{const {granny=false,two=false}=styles[(styles.indexOf(heldAs(p))+1)%styles.length];Object.assign(p,{granny,two});show()})
    const rails=button('',()=>{p.bumpers=!p.bumpers;show()})
    rails.setAttribute('aria-label',seated+' bumpers')
    const ball=button('',()=>openBalls(p,{title:'Pick a ball · '+(p.name.trim()||input.placeholder),name:p.name.trim()||input.placeholder,models,done(){render();names.querySelectorAll('.ball')[i]?.focus()}}))
@@ -209,8 +209,8 @@ export function playerSetup(lineup,start,models,room=()=>seats,changed=()=>{}){
     if(models)avatar.style.backgroundImage='url('+portrait(p.look,{width:176,height:176})+')'
     ball.style.backgroundImage=pictureUrl(p.skin)
     ball.setAttribute('aria-label',seated+' ball: '+skins[p.skin].name)
-    style.textContent=p.granny?'Granny':'Standard'
-    style.setAttribute('aria-pressed',String(p.granny))
+    style.textContent=heldAs(p).name
+    style.setAttribute('aria-label',seated+' throw style: '+heldAs(p).name)
     rails.textContent=p.bumpers?'Bumpers on':'Bumpers off'
     rails.setAttribute('aria-pressed',String(p.bumpers))
    }
@@ -220,7 +220,7 @@ export function playerSetup(lineup,start,models,room=()=>seats,changed=()=>{}){
     p.name=input.value
     // Typing a saved name brings back that bowler's settings.
     const saved=load().known.find(k=>same(k.name,p.name))
-    if(saved){p.hand=saved.hand;p.bumpers=saved.bumpers;p.granny=saved.granny;p.skin=saved.skin??p.skin;p.look=saved.look??p.look;show()}
+    if(saved){p.hand=saved.hand;p.bumpers=saved.bumpers;p.granny=saved.granny;p.two=saved.two;p.skin=saved.skin??p.skin;p.look=saved.look??p.look;show()}
     renderChips()
    }
    input.onkeydown=e=>{

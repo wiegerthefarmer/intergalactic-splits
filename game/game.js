@@ -43,7 +43,7 @@ import {modeNamed,summary} from './tour.js'
 import {openTour} from './champions.js'
 import {openLessons,desk,finish as graduate,after as lessonAfter} from './pro.js'
 import {pro as teacher,look as teacherLook,needed,proShot,setPins,stands,points,settled,judge,tell,findLine} from './training.js'
-import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket} from './shots.js'
+import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket,styles,heldAs,sameStyle,revs} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
 import {controller} from './pad.js'
@@ -270,21 +270,32 @@ function changePerson(){
 }
 $('#person').onclick=changePerson
 setPerson(person)
-let granny=false
-function chooseStyle(twoHanded){
+let granny=false,two=false
+// Two hands stay out of ranked games until everyone has had a while to try them. A bowler
+// who prefers them throws with one hand there, and has them back in the next game.
+const holds=p=>({granny:!!p.granny,two:!!p.two&&!p.granny&&!ranks()})
+function chooseStyle(style){
  if(busy||drag||dlg.open||!mine())return
  if(document.activeElement.closest('.styles'))document.activeElement.blur()
- setStyle(twoHanded)
+ if(style.two&&ranks()){flash('Not in ranked games yet');return}
+ setStyle(style)
  if(own().length&&!lesson)remember(own())
 }
-function setStyle(twoHanded){
- granny=players[current].granny=twoHanded
- $('#classic').setAttribute('aria-pressed',String(!granny))
- $('#granny').setAttribute('aria-pressed',String(granny))
+// Takes a style, or anyone or anything that is thrown in one.
+function setStyle(style){
+ const p=players[current];p.granny=!!style.granny;p.two=!!style.two
+ ;({granny,two}=holds(p))
+ styles.forEach((s,i)=>styleButtons[i].setAttribute('aria-pressed',String(sameStyle(s,{granny,two}))))
+ styleButtons[1].setAttribute('aria-disabled',String(ranks()))
  draw()
 }
-$('#classic').onclick=()=>chooseStyle(false)
-$('#granny').onclick=()=>chooseStyle(true)
+const styleButtons=[...document.querySelectorAll('.styles button')]
+styleButtons.forEach((b,i)=>b.onclick=()=>chooseStyle(styles[i]))
+// The next one, for a key or a button that goes through them all.
+function nextStyle(){
+ const open=styles.filter(s=>!s.two||!ranks())
+ chooseStyle(open[(open.indexOf(heldAs({granny,two}))+1)%open.length])
+}
 let bumpers=false,returnTime=-10
 // `clearing` means that every pin goes, and a full rack comes next.
 let resetPhase=-1,clearing=false,order=[0,1,2,3]
@@ -369,7 +380,7 @@ const lastLanes=()=>recall('lanes',[{name:'house'},{name:'pro'}])===1
 let pro=false,pickedPro=lastLanes(),oil=oils[0]
 const ranks=()=>pro&&mode===modes[0]
 // Where the ball meets the head pin's row on a lane without oil, or straying.
-const meant=()=>curve(13.7,{offset,aim:+aim.value,spin:+spin.value,granny,snap,loft,whirl,pace})
+const meant=()=>curve(13.7,{offset,aim:+aim.value,spin:+spin.value,granny,two,snap,loft,whirl,pace})
 // There is no coach on Pro lanes, only the oil and what the last ball did on it.
 function laneNotes(){
  if(!pro||!mine()||ended||busy||look.active)return ''
@@ -398,7 +409,7 @@ function clearly(){
  if(t<3)return 1-Math.max(0,Math.min(1,t-2))
  return quiet()?0:.26*Math.max(0,Math.sin((t-3)*1.1))**10
 }
-const strikeLine=()=>full===10&&pins.length===10&&inPocket(path(13.7),{spin:+spin.value,whirl})
+const strikeLine=()=>full===10&&pins.length===10&&inPocket(path(13.7),{spin:+spin.value,whirl,two})
 // Someone here is about to throw, with the coach at their side.
 const advised=()=>mine()&&!ended&&!busy&&!look.active&&full===10&&!pro&&!lesson
 function showAdvice(){
@@ -413,7 +424,7 @@ let wobble=steady
 // The kind of throw being set up. See shots.js.
 let {snap,loft,whirl,pace}=plain
 function freePath(t){
- return curve(t,{offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,snap,loft,whirl,pace,ice:mode.stop?.lane.ice})
+ return curve(t,{offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,two,snap,loft,whirl,pace,ice:mode.stop?.lane.ice})
 }
 function path(t){
  const x=freePath(t)
@@ -483,7 +494,7 @@ function onAir(){
  const around=roaming()&&!ended
  if(busy&&!moment&&resetPhase<0&&!replay)feel(gutter?'Gutter':cheered?'Win':calmed?reactionTo({n:pins.filter(p=>p.down).length,up:pins.length,full}):'')
  const live=(filmed()||around)&&(!!gameId||!!show||rival())&&!moment&&resetPhase<0&&(replay?replay.instant:!ended||busy&&cheered)
- const own=!live&&watched()&&(z<5||!quiet()),shown=()=>direct({now:performance.now()/1000,key:(gameId||match)+'-'+played,roll:played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,pace].join(),
+ const own=!live&&watched()&&(z<5||!quiet()),shown=()=>direct({now:performance.now()/1000,key:(gameId||match)+'-'+played,roll:played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,two,pace].join(),
    busy,still:calm.matches&&!!view,z,gate,...felt}),
  tv=live?shown():own?{...shown(),...z<5?{shot:'behind',inset:false,own:true}:{shot:'chase',inset:true}}:react()
  // Whoever looks around sees all of it from the bench, without the cameras.
@@ -511,7 +522,7 @@ function draw(){
  const last=(pro||lesson)&&!busy&&!ended&&mine()&&!trace.length&&players[current].line,trail=last||trace
  const opacity=last?.4:resetPhase<0?1:Math.max(0,1-resetPhase*5)
  if(lesson?.drill)guideLesson()
- if(view)return view.draw({title:$('#intro').open,lesson:lesson?.path&&{line:lesson.path,ring:lesson.want.offset,stood:stands(posed(),lesson.want),faint:busy},person:eyes(),fetch:arriving??(fetching&&resetPhase>=cutAway?sinceCut():undefined),pocket:lesson?onGold():coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,clear:clearly(),gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
+ if(view)return view.draw({title:$('#intro').open,lesson:lesson?.path&&{line:lesson.path,ring:lesson.want.offset,stood:stands(posed(),lesson.want),faint:busy},person:eyes(),fetch:arriving??(fetching&&resetPhase>=cutAway?sinceCut():undefined),pocket:lesson?onGold():coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,two,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,clear:clearly(),gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -571,7 +582,7 @@ function draw(){
  const behind=filmed()&&!moment&&follow<.52&&resetPhase<0&&!ended
  if(!behind&&t<16&&(!ball||ball.y>-.5))firstPerson(x-pan(yAt(t)),y,s)
  c.restore()
- if(behind)fromBehind(c,W,H,players[current],picture(order[0],320),{hand:players[current].hand,wind,offset,granny,follow,busy,t:performance.now()/1000,seed:current})
+ if(behind)fromBehind(c,W,H,players[current],picture(order[0],320),{hand:players[current].hand,wind,offset,granny,two,follow,busy,t:performance.now()/1000,seed:current})
  if(moment&&filmed())onStage(c,W,H,players[current],moment)
  else if(tv?.inset)cutIn(c,tv.box,players[current],tv)
 }
@@ -629,7 +640,7 @@ function update(){
  }
  $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+tally(players[current])+'</div>'
  $('#board').classList.toggle('dense',mode.pins(10)>10)
- $('.stats').innerHTML='FRAME <b>'+frames.length+' / '+last(mode)+'</b><i></i>'+(!mode.single?'ROLL <b>'+Math.min(frames.at(-1).length+1,frames.length===last(mode)?3:2):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!document.body.classList.contains('keyboard')&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
+ $('.stats').innerHTML='<span>FRAME </span><b>'+frames.length+' / '+last(mode)+'</b><i></i>'+(!mode.single?'ROLL <b>'+Math.min(frames.at(-1).length+1,frames.length===last(mode)?3:2):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!document.body.classList.contains('keyboard')&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
  if(lesson?.drill)$('.stats').innerHTML=lesson.drill.name.toUpperCase()+' <b>'+Math.min(lesson.count,needed)+' / '+needed+'</b>'
  $('#skin').textContent=skins[order[0]].name
  $('#skin').style.setProperty('--ball',skins[order[0]].color)
@@ -670,7 +681,7 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
    if(drag?.held)endHold()
    if(!look.active)drag=null
    ;({offset,wind}=seen);aim.value=seen.aim;spin.value=seen.spin
-   players[current].bumpers=seen.bumpers;applyRails();setStyle(seen.granny)
+   players[current].bumpers=seen.bumpers;applyRails();setStyle(seen)
    ;({snap=0,loft=0,whirl=0}=seen)
  }
  pace=v
@@ -686,14 +697,14 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
  busy=true;document.body.classList.add('busy')
  if(watched())cv.animate([{opacity:.16},{opacity:1}],{duration:250})
  // In a lesson the ball goes exactly where it is sent, so what the pro says is true.
- wobble=seen?.wobble??(lesson?steady:release())
+ wobble=seen?.wobble??(lesson?steady:release({two}))
  if(pro&&!seen&&mine()){
    ;[offset,snap,loft,pace]=[offset,snap,loft,v].map(tidy);v=pace
    const p=players[current],goal=meant()
    wobble=oiled(wobble,{oil,frame:frames.length,hook:+spin.value,swiped})
    p.drift=Math.round((freePath(13.7)-goal)/.011)
    // The server can bowl this throw again to see whether a score is real.
-   if(ranks())thrown=proof({offset,aim:+aim.value,spin:+spin.value,pace:v,snap,loft,whirl,granny,wobble,swiped})
+   if(ranks())thrown=proof({offset,aim:+aim.value,spin:+spin.value,pace:v,snap,loft,whirl,granny,two,wobble,swiped})
  }
  if(gameId&&!seen)room?.send({type:'throw',...turn(),...pose(),v,wobble})
  v*=wobble.speed
@@ -734,7 +745,7 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl,mode.stop?.lane)
+           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl,{...mode.stop?.lane,revs:revs({two,spin:+spin.value+wobble.spin})})
          ball=simulate()
        }
        z+=v/240
@@ -923,7 +934,7 @@ function settle(start){
    clearShot()
    if(lesson)getReady(lesson.stance)
    applyRails()
-   setStyle(players[current].granny??false)
+   setStyle(players[current])
    if(!away())leaveLook()
    if(view&&!look.active)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    update()
@@ -1066,7 +1077,7 @@ function finale(){
 }
 // This shot's place in the shared game, and how the bowler is standing.
 const turn=()=>({game:gameId,seq:played,p:current})
-const pose=()=>({offset,aim:+aim.value,spin:+spin.value,wind,granny,bumpers,snap,loft,whirl,pace})
+const pose=()=>({offset,aim:+aim.value,spin:+spin.value,wind,granny,two,bumpers,snap,loft,whirl,pace})
 // Bring the next bowler on screen for a moment. A tap skips it.
 let greeting=null
 // What a tap can skip now, if anything.
@@ -1146,7 +1157,7 @@ function replayRolls(){
 }
 // Put the current bowler on the approach.
 function settleIn(){
- stockRack();clearShot();view?.wear(players[current].look);applyRails();setStyle(players[current].granny??false);update()
+ stockRack();clearShot();view?.wear(players[current].look);applyRails();setStyle(players[current]);update()
 }
 // Between shots, show whatever happened on the other devices.
 function catchUp(){
@@ -1342,7 +1353,7 @@ function tuneOut(){
  document.body.classList.remove('tv','live','acting','replaying','waiting')
  ;({players,current,mode,match,rolls,played}=kept)
  frames=players[current].frames;reel=[];ended=true;called=''
- setStyle(players[current].granny??false);applyRails();clearShot();rack();stockRack();update();watch();intro()
+ setStyle(players[current]);applyRails();clearShot();rack();stockRack();update();watch();intro()
 }
 // Someone is here. True if that ended the event, so the input does nothing else.
 function stirred(){
@@ -1457,7 +1468,7 @@ $('#lessonDoor').onclick=()=>{closeIntro();lessons()}
 const tutor=desk({models:!!view,still:()=>quiet(),ask:{show:demonstrate,list:lessons,next(){const next=lessonAfter(lesson.drill);if(next)beginLesson(next)},changed(){showAdvice();draw()}}})
 // The way somebody plays right now, unless they looked up another one.
 const teachFor=way=>{if(lesson&&tutor.use(way))showAdvice()}
-const posed=()=>({offset,aim:+aim.value,spin:+spin.value,snap,loft,whirl,granny,aiming})
+const posed=()=>({offset,aim:+aim.value,spin:+spin.value,snap,loft,whirl,granny,two,aiming})
 const onGold=()=>!!lesson.path&&stands(posed(),lesson.want)&&points(posed(),lesson.want)
 function beginLesson(drill){
  const first=!lesson
@@ -1465,12 +1476,12 @@ function beginLesson(drill){
    const {called,seat,...me}=regulars()[0]??{name:'',hand:1,bumpers:false,look:dealLook([])}
    if($('#intro').open)closeIntro()
    lesson={};mode=training;pro=opening=toured=false
-   restart([{...me,name:called??nameOf(me),granny:false},{name:teacher,hand:me.hand,granny:false,bumpers:false,look:teacherLook,skin:Math.max(0,skins.findIndex(s=>s.name==='Gold'))}])
+   restart([{...me,name:called??nameOf(me),granny:false,two:false},{name:teacher,hand:me.hand,granny:false,bumpers:false,look:teacherLook,skin:Math.max(0,skins.findIndex(s=>s.name==='Gold'))}])
    document.body.classList.add('lesson')
    tutor.use(document.body.classList.contains('pad')?'pad':document.body.classList.contains('keyboard')?'keys':clicks?'mouse':'touch')
  }else halt()
  lesson={drill,count:0,missed:0};plotLesson()
- rack();clearShot();getReady();setStyle(false)
+ rack();clearShot();getReady();setStyle(drill.starts??{})
  tutor.open(drill,players[0].hand);tutor.count(0)
  update();draw()
  if(drill.own&&!drill.line)lookFor(drill)
@@ -1523,14 +1534,14 @@ function halt(){
 }
 function stopDemo(){
  const {stance}=lesson.demo
- halt();rack();stockRack();getReady(stance);applyRails();setStyle(players[0].granny);tutor.say('Your turn.');update();draw()
+ halt();rack();stockRack();getReady(stance);applyRails();setStyle(players[0]);tutor.say('Your turn.');update();draw()
 }
 // She lines up, makes the movement for the way they play, and throws it.
 function demonstrate(){
  if(!lesson?.path||busy||drag||dlg.open||look.active||lesson.demo)return
  const {want,drill}=lesson,way=tutor.way(),listed=way==='keys'
  const self={stance:{offset,aim:+aim.value}}
- clearShot();lesson.demo=self;current=1;stockRack();applyRails();setStyle(want.granny)
+ clearShot();lesson.demo=self;current=1;stockRack();applyRails();setStyle(want)
  document.body.classList.add('demo');tutor.hint(false);tutor.say('Watch this.')
  // What happens when: on her spot, the angle, the extras on a keyboard, then the throw.
  const parts=[],add=(stage,length)=>parts.push({stage,from:parts.at(-1)?.to??500,to:(parts.at(-1)?.to??500)+length})
@@ -1562,7 +1573,10 @@ function review(){
  const down=pins.filter(p=>p.down).map(p=>p.n),far=+aim.value*.011+offset
  const said=judge(drill,{...posed(),x:path(13.7),end:gutter?ditch:far},{down,gutter},tutor.way(),hand)
  if(!said.good){lesson.missed++;tutor.say(said.say);tutor.hint(lesson.missed>1);return}
- lesson.missed=0;lesson.count++;tutor.hint(false);sfx('gleam',.4)
+ lesson.missed=0;lesson.count++
+ // Switching is what this one is about, so the next ball starts with the old style again.
+ if(drill.starts)Object.assign(players[0],{granny:false,two:false},drill.starts)
+ tutor.hint(false);sfx('gleam',.4)
  const learned=lesson.count===needed;if(learned&&!drill.own)graduate(drill.id)
  const next=lesson.count>=needed&&!drill.own?lessonAfter(drill):null
  tutor.count(lesson.count,next)
@@ -1610,10 +1624,10 @@ function restart(settings=players){
  match=newMatch()
  song(false)
  gameId=0;called='';rolls=[];played=0;throws.clear();shot=target=null
- players=settings.map(({name,hand,bumpers,granny,skin,look,bot})=>({name,hand,bumpers,granny,skin:skin??0,look:look??cast[0].look,bot,frames:[[]]}))
+ players=settings.map(({name,hand,bumpers,granny,two,skin,look,bot})=>({name,hand,bumpers,granny,two,skin:skin??0,look:look??cast[0].look,bot,frames:[[]]}))
  current=0;frames=players[0].frames;stockRack()
  view?.gather(players);view?.wear(players[0].look)
- clearShot();applyRails();setLook(false);ended=false;setStyle(players[0].granny??false);rack();update();watch();keepGame()
+ clearShot();applyRails();setLook(false);ended=false;setStyle(players[0]);rack();update();watch();keepGame()
  if(!lesson&&(players.length>1||view&&!quiet()))greet()
 }
 let refreshSetup
@@ -1783,7 +1797,7 @@ function jumpAhead(){
    if(era!==mine)return
    const until=performance.now()+24
    while(rival()&&!ended){
-     throwing??=bowlQuietly(pins,planShot(pins,players[current],full,Math.random,mode.stop?.lane.ice),{full,granny:players[current].granny,lane:mode.stop?.lane})
+     throwing??=bowlQuietly(pins,planShot(pins,{...players[current],...holds(players[current])},full,Math.random,mode.stop?.lane.ice),{full,...holds(players[current]),lane:mode.stop?.lane})
      const {done,value}=throwing.next()
      if(done){
        throwing=null
@@ -1894,7 +1908,7 @@ function mirror(pace){
  if(mine())return
  offset+=(target.offset-offset)*pace;wind+=(target.wind-wind)*pace;aim.value=target.aim;spin.value=target.spin
  ;({snap=0,loft=0,whirl=0,pace=plain.pace}=target)
- if(granny!==target.granny)setStyle(target.granny)
+ if(!sameStyle({granny,two},target))setStyle(target)
  if(bumpers!==target.bumpers){players[current].bumpers=target.bumpers;applyRails()}
 }
 // Show the other phones where the ball is set up, a few times a second.
@@ -2021,7 +2035,7 @@ window.onkeydown=e=>{
  document.body.classList.add('keyboard');teachFor('keys')
  if(k==='b'){toggleRails();return}
  if(k==='v'){changePerson();return}
- if(k==='g'){chooseStyle(!granny);return}
+ if(k==='g'){nextStyle();return}
  if(k===' '){roll();return}
  if(k==='Escape'){clearShot();if(lesson)getReady();update();return}
  if(k==='Enter'){setAim(!aiming);adjust();update();return}
@@ -2259,7 +2273,7 @@ controller({
  // The sliders hold whole numbers, so keep the fractions until they add up.
  aim(by){nudge(aim,by)},hook(by){nudge(spin,by)},
  pace(by){faster(by);update()},
- rails:toggleRails,style:()=>chooseStyle(!granny),person:changePerson,
+ rails:toggleRails,style:nextStyle,person:changePerson,
  pull(amount,lob){
    wind=amount;loft=lob;update()
    if(loft>.05)shotLine()
@@ -2381,7 +2395,7 @@ function firstPerson(x,y,s){
  c.globalAlpha=.24;c.drawImage(orb,x-s*.185,y,s*.37,s*.24);c.restore()
  function arms(front){
    if(!visible)return
-   for(const sign of granny?[-1,1]:[throwing]){
+   for(const sign of granny||two?[-1,1]:[throwing]){
      c.save()
      c.translate(bx+sign*held*open*.64,by-held*open*.65)
      c.scale(sign*held,held);c.globalAlpha=visible
@@ -2416,7 +2430,7 @@ function hand(r,front,open){
  const wristX=r*.83,wristY=r*.7
  const shade=grad(.54,.96,1.13,.32,dressed.skinDark,dressed.skin,dressed.skinLight)
  if(!front){
-   const end=granny?2.8:5
+   const end=granny||two?2.8:5
    stroke(dressed.skinDark,.79,wristX,wristY,end,4.6)
    stroke(shade,.71,wristX,wristY,end,4.6)
    const dx=(end-wristX)*.18,dy=(4.6-wristY)*.18

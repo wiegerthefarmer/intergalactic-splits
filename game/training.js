@@ -2,7 +2,7 @@
 // good for. This file holds what is taught, how each way of playing makes the throw and
 // what the pro says about a ball. pro.js shows it and game.js puts it on the lane.
 import {lessons,shot,swipePoints,mirrorPin,spots} from './lessons.js'
-import {curve,shotName} from './shots.js'
+import {curve,shotName,styles,heldAs} from './shots.js'
 import {bowlQuietly} from './unseen.js'
 
 export const pro='Rollanda'
@@ -16,9 +16,11 @@ export const ways=[{id:'touch',name:'Finger'},{id:'mouse',name:'Mouse'},{id:'key
 // where to stand and the angle, for a straight ball, and how hard if it matters. `enough`
 // is for layouts that nobody clears on purpose. `thin` is for a pin that has to slide
 // across the lane: what she says after a ball that is too soft, too full on that pin or
-// past it. {in} is the side of the other hand and {out} that of the bowling hand.
+// past it. `two` is for a spare with both hands, and `starts` for the style they come in
+// with if they have to switch. {in} is the side of the other hand and {out} that of the
+// bowling hand.
 const thrown=(name,says,after,mouse,extra)=>{const like={...lessons.find(l=>l.name===name),...extra};return {id:name,name,like,pins:like.pins,says,after,mouse,does:like.does}}
-const rack=(name,pins,line,says,after,{enough=pins.length,thin}={})=>({id:pins.join('-'),name,pins,line,says,after,enough,thin})
+const rack=(name,pins,line,says,after,{enough=pins.length,...more}={})=>({id:pins.join('-'),name,pins,line,says,after,enough,...more})
 const brush={
  soft:'Right line, but too soft. Throw it harder and the 6 slides all the way across.',
  full:'You hit the 6 too full, so it went back and not across. Move your line a hair to the right.',
@@ -34,6 +36,11 @@ export const chapters=[
    thrown('Loft','Fly it over the first boards. The ball saves its hook for the end.','It landed soft and still had its hook left.','Drag the ball well back until LOFT shows, then swing up and bend {in}.'),
    thrown('Spinner','It spins like a top, runs straight and slings the pins sideways.','Look how far the pins flew sideways.','Click the ball, then flick up in an S.'),
    thrown('Granny','Two hands, between the knees. It’s slow and steady, and it hooks half as much.','Laugh all you like. It works.','Click the ball, then flick straight up.',{place:-.15,does:['Swipe straight up.']})
+ ]},
+ {name:'Two hands',about:'Both hands on the ball, all the way to the line. More hook from less bend.',drills:[
+   thrown('Two-handed hook','Keep both hands on the ball and it turns much more. So bend half as much as you’re used to.','That’s power. A small bend, a big hook, and the pins fly.','Click the ball, then flick up and bend a little toward your {in}.',{does:['Swipe up and bend a little toward your {in}.']}),
+   rack('Two-handed spare',[2,4,5],[.45,-53],'On a spare, all that hook works against you. Swipe dead straight and let the line do the work.','No bend, no trouble. Straight is the hard part with two hands.',{id:'two-spare',two:true}),
+   rack('Change hands',[10],[-.3,87],'You threw the first ball with two hands, and the 10 is still up. You can change before any ball, so go back to one hand and pick it off.','Two hands for the strike, one for the spare. The rules are fine with it.',{id:'change-hands',starts:{two:true}})
  ]},
  {name:'Spares',about:'A good second ball is worth more than a lucky first one.',drills:[
    rack('Ten pin',[10],[-.3,87],'For a corner pin, stand on the other side and throw across the lane.','Corner to corner. That keeps the ball out of the gutter.'),
@@ -66,7 +73,7 @@ export const setPins=(drill,hand=1)=>{const up=standing(drill,hand);return spots
 export function proShot(drill,hand=1){
  if(drill.like)return shot(drill.like,hand)
  const [offset,aim,pace=10.5]=drill.line??[0,0]
- return {offset,aim,spin:0,snap:0,whirl:0,loft:0,granny:false,pace}
+ return {offset,aim,spin:0,snap:0,whirl:0,loft:0,granny:false,two:!!drill.two,pace}
 }
 export const shapeOf=(drill,hand=1)=>swipePoints(drill.like??{},hand)
 // Where the ball crosses the head pin's row, which is what has to be right.
@@ -85,18 +92,19 @@ export function settled(now,want){
 const sides=hand=>hand>0?['left','right']:['right','left']
 export function tell(text,hand=1){const [inward,outward]=sides(hand);return text.replaceAll('{in}',inward).replaceAll('{out}',outward)}
 
+// How often to press the key or the button that goes through the styles.
+const presses=(now,want)=>(styles.indexOf(heldAs(want))-styles.indexOf(heldAs(now))+styles.length)%styles.length
 // What to do next, step by step, for one way of playing. Each step says what it takes
 // and whether that is done, so that the list follows the bowler along.
-//   now    offset, aim, spin, snap, loft, whirl, granny, and `aiming` for the keys
+//   now    offset, aim, spin, snap, loft, whirl, granny, two, and `aiming` for the keys
 //   keys   what to press. `stick` is a stick on the controller and where it goes
 export function steps(drill,way,now,hand=1){
  const want=proShot(drill,hand),[inward,outward]=sides(hand),list=[],add=(id,done,text,more)=>list.push({id,done,text,...more})
  const keys=way==='keys',pad=way==='pad',free=drill.own&&!drill.line
  const side=d=>d<0?'left':'right',key=side=>side==='left'?'A':'D'
- if(now.granny!==want.granny){
-   const to=want.granny?'Granny':'Standard'
-   add('style',false,keys||pad?'Switch to '+to:(way==='mouse'?'Click ':'Tap ')+to+' under the lane',{keys:[keys?'G':'Y']})
- }else if(want.granny)add('style',true,'Granny style',{keys:[keys?'G':'Y']})
+ const {name:to,two}=heldAs(want),times=presses(now,want)
+ if(times)add('style',false,keys||pad?'Switch to '+to:(way==='mouse'?'Click ':'Tap ')+to+' under the lane',{keys:Array(times).fill(keys?'G':'Y')})
+ else if(want.granny||two)add('style',true,two?'2 hands on the ball':to+' style',{keys:[keys?'G':'Y']})
  if(!free&&(!drill.like||!stands(now,want))){
    const done=stands(now,want),d=want.offset-now.offset
    if(keys&&!done&&now.aiming)add('back',false,'Back to moving',{keys:['Enter']})
@@ -129,6 +137,11 @@ export function judge(drill,ball,{down,gutter},way,hand=1){
  const want=proShot(drill,hand),up=standing(drill,hand),all=down.length===up.length,[inward,outward]=sides(hand)
  const swipe=way==='touch'?'Swipe':'Flick',pick=list=>list[Math.floor(Math.random()*list.length)]
  const x=ball.x??curve(row,ball),far=x-curve(row,want),boards=Math.round(Math.abs(far)/(2/39)),side=far<0?'left':'right',other=far<0?'right':'left'
+ // Some lessons are about the hands. The others take any style.
+ if((want.granny||want.two||drill.starts)&&heldAs(ball)!==heldAs(want)){
+   const {name:to}=heldAs(want),times=presses(ball,want)>1?' twice':''
+   return {say:'That was '+(ball.granny?'a granny roll':ball.two?'two-handed':'one-handed')+'. '+(way==='keys'?'Press G'+times:way==='pad'?'Press Y'+times:(way==='mouse'?'Click ':'Tap ')+to)+' first.'}
+ }
  if(!drill.like){
    if(down.length>=drill.enough)return {good:true,all,say:all?up.length===1?pick(['Got it. Clean as a whistle.','That’s the one. Lovely.','One pin, one ball. Perfect.']):pick(['All of them! That’s how it’s done.','Clean lane. I’d sign that one.','Every last pin. Beautiful.']):down.length===1?'That’s one. On this leave, that’s a win.':down.length===2?'That’s the pair. Exactly what we wanted.':down.length+' of '+up.length+'. Exactly what we wanted.'}
    if(gutter)return {say:'Gutter. You went too far '+(ball.end<0?'left':'right')+'. Aim a little more to the '+(ball.end<0?'right':'left')+'.'}
@@ -142,21 +155,20 @@ export function judge(drill,ball,{down,gutter},way,hand=1){
  const kind=shotName(ball,hand),name=drill.name
  const strike=all&&up.length===10?' And a strike with it!':all?' And you cleared the pins!':''
  const well=say=>({good:true,all,say:say+strike})
- if(name==='Granny'){
-   if(!ball.granny)return {say:way==='keys'?'That was one-handed. Press G first.':way==='pad'?'That was one-handed. Press Y first.':'That was one-handed. '+(way==='mouse'?'Click':'Tap')+' Granny first.'}
-   return gutter?{say:'Good swing, but it found the gutter. Keep it straight.'}:well('That’s a proper granny roll.')
- }
- const right=name==='Loft'?ball.loft>.2:name==='Spinner'?!!ball.whirl:kind===name
+ if(name==='Granny')return gutter?{say:'Good swing, but it found the gutter. Keep it straight.'}:well('That’s a proper granny roll.')
+ const right=name==='Two-handed hook'?['Hook','Late hook','Curve'].includes(kind):name==='Loft'?ball.loft>.2:name==='Spinner'?!!ball.whirl:kind===name
  if(right&&gutter)return {say:'Right shape, but it ran off the lane. Bend it a bit less.'}
  if(right)return well(pick({
    'Straight ball':['Straight as an arrow.','Dead straight. Good.'],Hook:['That’s a hook!','Now that’s a hook. Feel the difference?'],'Late hook':['Ooh, that snapped. That’s a late hook.','You waited for it. That’s a late hook.'],
-   Curve:['What an arc. That’s a curve.','Early turn, easy finish. That’s a curve.'],'Backup ball':['There’s the backup ball!','It went the other way. Exactly.'],Loft:['Up and over. Nice loft.','Clean landing. Nice loft.'],Spinner:['Spinning like a top!','Look at it whirl. That’s a spinner.']}[name]))
+   Curve:['What an arc. That’s a curve.','Early turn, easy finish. That’s a curve.'],'Backup ball':['There’s the backup ball!','It went the other way. Exactly.'],'Two-handed hook':['Look at it turn! That’s two hands for you.','Both hands, one big hook. Lovely.'],Loft:['Up and over. Nice loft.','Clean landing. Nice loft.'],Spinner:['Spinning like a top!','Look at it whirl. That’s a spinner.']}[name]))
  // What to change, for the way they play.
  const got='That was a '+kind.toLowerCase()+'. ',bends=Math.abs(ball.spin)>=8,mine=ball.spin*hand<0
  const fix={
    'Straight ball':{keys:'Leave A and D alone, and just press Space.',pad:'Push the stick straight forward.'},
    Hook:ball.whirl?{keys:'Leave X alone for this one.',pad:'Let go of the right trigger.',swipe:'One smooth bend to the '+inward+', without swinging back.'}
      :bends&&mine?{keys:'Leave Q and E alone for this one.',pad:'Bend it evenly, all the way.',swipe:'Bend it evenly, from start to finish.'}:{keys:'Hold '+(inward==='left'?'A':'D')+' until it says 50%.',pad:'Bend the flick more to the '+inward+'.',swipe:'Bend it more to the '+inward+'.'},
+   'Two-handed hook':ball.whirl?{keys:'Leave X alone for this one.',pad:'Let go of the right trigger.',swipe:'One smooth bend to the '+inward+', without swinging back.'}
+     :{keys:'Hold '+(inward==='left'?'A':'D')+' until it says 40%.',pad:'Bend the flick a little to the '+inward+'.',swipe:'Bend it a little to the '+inward+'.'},
    'Late hook':bends&&mine?{keys:'Press E three times so it breaks later.',pad:'Go straight for longer, then finish '+inward+'.',swipe:'Go straight for longer. Bend only at the very end.'}:{keys:'Hold '+(inward==='left'?'A':'D')+' for hook, then press E three times.',pad:'Finish the flick to the '+inward+'.',swipe:'Finish with a clear flick to the '+inward+'.'},
    Curve:bends&&mine?{keys:'Press Q three times so it breaks earlier.',pad:'Start the bend sooner, then finish straight.',swipe:'Start the bend sooner, then finish straight.'}:{keys:'Hold '+(inward==='left'?'A':'D')+' for hook, then press Q three times.',pad:'Start the flick to the '+inward+'.',swipe:'Set off to the '+inward+', then straighten up.'},
    'Backup ball':{keys:'Hold '+(outward==='left'?'A':'D')+' until it says 50%.',pad:'Bend the flick more to the '+outward+'.',swipe:way==='touch'?'Bend it far to the '+outward+'. A small bend still counts as straight.':'Bend it more to the '+outward+'.'},

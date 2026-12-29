@@ -30,10 +30,12 @@ const palmTurn=new Quaternion(),shoulderAt=new Vector3(),shoulderTurn=new Quater
 // Where the ball sits against a hand, in the wrist's space.
 const gripAt=(f,side,out)=>out.set(-outward(side)*f.grip[0],f.grip[1],f.grip[2])
 // Put a hand on the side of a ball at `at`, reaching from its own shoulder.
-function beside(f,side,at,{weight=1,apart=0,under=.02,twist=.12}={}){
+// `way` points from the ball to the hand, for a hand that is not on its own side.
+function beside(f,side,at,{weight=1,apart=0,under=.02,twist=.12,way}={}){
  placeOf(f,f.bone['arm'+side],shoulderAt,shoulderTurn)
  aim.copy(at).sub(shoulderAt).normalize().multiplyScalar(-.1*f.handSize).add(at)
- aim.x+=outward(side)*(f.grip[0]+apart);aim.y-=under
+ if(way)aim.addScaledVector(way.normalize(),f.grip[0]);else aim.x+=outward(side)*(f.grip[0]+apart)
+ aim.y-=under
  f.hands[side]={at:aim.clone(),weight,twist}
  curl(f,side,mix(.26,.3,weight),.35)
 }
@@ -153,11 +155,11 @@ function idle(f,t,{seed=0,ball=false,food=-1,hand=1,eat}={}){
 const others={
  // Body english: the finish is held while the ball leaves, then the bowler
  // straightens up and leans to steer it.
- Watch(f,t,{lean=0,hand=1,granny=false}={}){
+ Watch(f,t,{lean=0,hand=1,granny=false,two=false}={}){
    const up=ease((t-.75)/.75),finish=Math.min(1,(f.finish??1)+t/followTime)
    if(up<1){
      if(granny)scoop(f,{p:1,finish})
-     else bowl(f,{p:1,finish,gone:1,length:1,hand,t})
+     else bowl(f,{p:1,finish,gone:1,length:1,hand,two,t})
    }
    const held=up<1&&capture(f)
    if(up>0){
@@ -354,7 +356,9 @@ const follows=u=>{u=Math.max(0,Math.min(1,u));return 1.4*(u-2*u*u+u**3)+u*u*(3-2
 // The one-handed delivery. `p` runs from 0, ball held in front, to 1, letting go
 // at the foul line. `finish` carries the arm up and through, and `recover` stands
 // back up. `gone` is how much of the `length` of the approach is behind the bowler.
-function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,t=0}){
+// With `two` hands the body bends further over the ball and turns further away from the
+// pins, because the other hand has to come along. See `cradle`.
+function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,two=false,t=0}){
  // Tiny arms are made up for by getting down lower.
  const {bone}=f,[a,b]=main(hand),s=outward(a),long=f.hip-.15,late=ease((p-.62)/.38),stub=1-f.short
  // Four steps, the first with the foot on the ball side and the last a slide on
@@ -377,11 +381,11 @@ function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,t=0}){
  const swing=p<.24?mix(.5,.78,ease(p/.24)):p<.7?mix(.78,-1.42,ease((p-.24)/.46)):mix(-1.42,.14,((p-.7)/.3)**2)
  const after=follows(finish)
  const back=ease((p-.3)/.35)*(1-ease((p-.72)/.28))
- const lean=mix(mix(.08,.3,back),.66+.6*stub-.16*after,late)*(1-recover)
+ const lean=mix(mix(two?.16:.08,two?.62:.3,back),(two?.84:.66)+.6*stub-(two?.3:.16)*after,late)*(1-recover)
  // The ball side opens in the backswing and squares up to the pins at release.
- bone.hips.rotation.set(.12*down,bone.hips.rotation.y*(1-late)-s*.1*back+s*.1*down*after,bone.hips.rotation.z*(1-late)-s*.05*down)
- bone.chest.rotation.set(lean,s*.34*back-s*.2*down*after,s*.27*down*(1-.15*after))
- bone.head.rotation.set(-lean*.8,-s*.24*back+s*.1*down*after,-s*.2*down)
+ bone.hips.rotation.set(.12*down,bone.hips.rotation.y*(1-late)-s*(two?.24:.1)*back+s*.1*down*after,bone.hips.rotation.z*(1-late)-s*.05*down)
+ bone.chest.rotation.set(lean,s*(two?.85:.34)*back-s*.2*down*after,s*(two?.2*back+.38*down:.27*down)*(1-.15*after))
+ bone.head.rotation.set(-lean*.8,-s*(two?.7:.24)*back+s*.1*down*after,-s*.2*down)
  // The arm stays straight until the ball is gone, then finishes high above the shoulder.
  // Big heads need the arm to pass further out.
  const holds=1-ease(p/.22),room=ease((f.headSize-.7)/.25),short=ease((f.headSize/f.chestY-.8)/.4)
@@ -391,15 +395,60 @@ function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,t=0}){
  hang(f,b,mix(.45,-.42-.12*after,spread)*(1-recover),mix(.12,1.12,spread),mix(mix(1.2,.22,ease(p/.3)),.2,recover),0)
  // The palm stays behind the ball, opens as it rolls off, and turns in on the way up.
  palm(f,a,(1-.75*after)*(1-recover));curl(f,a,p<1?.42:mix(mix(.42,.05,ease(finish/.12)),.5,ease((finish-.2)/.6)),p<1?.5:.15)
+ // Two hands leave the ball together. The bowling arm folds as it comes up past the ear
+ // and the other one opens to the side.
+ if(two&&!f.mind){
+   const up=after*(1-recover)
+   hang(f,a,mix(.15,2.5,up),mix(.05,.3+.3*short,up),mix(.15,1.25,up)+.1*recover,-.25*up)
+   hang(f,b,mix(.5,.25,up)*(1-recover),mix(.15,1.2,up),mix(.35,.5,up),0)
+ }
  f.quick=recover<.3;f.holding=p<1
  if(f.mind)orbit(f,{p,after,recover,hand,t})
  return holds
 }
-export function deliver(f,{t,seed=0,hand=1,...throwing}){
+export function deliver(f,{t,seed=0,hand=1,two=false,...throwing}){
  rest(f);f.mode='throw'
- const holds=bowl(f,{...throwing,hand,t})
+ const holds=bowl(f,{...throwing,hand,two,t})
  life(f,t,seed,'aim');settle(f)
- if(holds>0)steady(f,hand,holds)
+ if(two){if(!f.mind)cradle(f,throwing.p,throwing.finish??0,hand)}
+ else if(holds>0)steady(f,hand,holds)
+}
+// Both hands on the ball for the whole swing: from the chest down to the hip, back as far
+// as the other arm can follow around the front, and forward past the ankle. The bowling
+// hand is behind the ball and the other one ahead of it, until both let go at the line.
+const behind=new Vector3(),before=new Vector3()
+// Keeps a ball at `at` out of the shirt, however round the bowler is.
+function around(f,at,weight){
+ placeOf(f,f.bone.hips,shoulderAt,palmTurn);placeOf(f,f.bone.neck,aim,palmTurn)
+ weight*=ease((at.y-shoulderAt.y+.3)/.25)
+ shoulderAt.lerp(aim,Math.max(0,Math.min(1,(at.y-shoulderAt.y)/(aim.y-shoulderAt.y))))
+ placeOf(f,f.bone.spine,aim,palmTurn);aim.set(0,0,1).applyQuaternion(palmTurn)
+ const turn=Math.atan2(aim.x,aim.z),[wide,deep,front]=f.trunk,x=at.x-shoulderAt.x,z=at.z-shoulderAt.z,c=cos(turn),s=sin(turn)
+ const u=c*x-s*z,v=s*x+c*z-front,k=Math.hypot(u/(wide+.18),v/(deep+.18))
+ if(k<1){const out=(1/Math.max(k,.3)-1)*weight,du=u*out,dv=v*out;at.x+=c*du+s*dv;at.z+=c*dv-s*du}
+}
+function cradle(f,p,finish,hand){
+ const [a,b]=main(hand),s=outward(a),free=ease(finish/.16)
+ if(free>=1)return
+ const long=(-f.rest.elbowR[1]-f.rest.wristR[1])*.97+.07*f.handSize
+ const back=p<.25?0:p<.66?ease((p-.25)/.41):1-((p-.66)/.34)**1.8,last=ease((p-.72)/.28),side=Math.max(ease((p-.16)/.24),last)
+ const angle=mix(mix(.45,-.48,back),.12,p>.66?1-back:0),reach=long*mix(.72,1,last)
+ placeOf(f,f.bone['arm'+a],spot,palmTurn)
+ const y=spot.y-reach*cos(angle),z=spot.z+reach*sin(angle),x=s*mix(mix(f.reach*.55,f.waist+.27,side),f.reach,last)
+ // It starts where they were holding it.
+ placeOf(f,f.bone['wrist'+a],spot,palmTurn);spot.add(gripAt(f,a,aim).applyQuaternion(palmTurn))
+ const go=ease(p/.3);spot.set(mix(spot.x,x,go),mix(spot.y,Math.max(.2,y),go),mix(spot.z,z,go))
+ // Nobody lets go to get it further back.
+ placeOf(f,f.bone['arm'+b],shoulderAt,palmTurn)
+ const far=aim.copy(spot).sub(shoulderAt).length(),most=long+.1*f.handSize
+ if(far>most)spot.addScaledVector(aim,(most/far-1)*(1-ease((p-.84)/.16)))
+ around(f,spot,1-last)
+ const at=(f.ballAt=new Vector3()).copy(spot)
+ palm(f,a,1-.4*side);f.bone['wrist'+b].rotation.y=outward(b)*-1.1*back
+ beside(f,a,at,{weight:1-free,twist:.2,way:behind.set(s,-.45*side,-.75*side)})
+ // Its elbow stays out in front of the belly, and it opens a moment before the other.
+ beside(f,b,at,{weight:(1-free)*(1-ease((p-.9)/.1)),twist:mix(.12,1.25,back),way:before.set(-s,.5*back,1.9*back+.5*last)})
+ grab(f)
 }
 // The two-handed roll. Feet stay planted wide while the ball swings back between
 // the knees and out again, then the whole body rises after it. Both hands stay
@@ -444,16 +493,16 @@ export function underhand(f,{p,finish=0,wind=0,t,seed=0}){
 }
 // TV cameras share the phone's release clock. At follow=.52 the ball
 // leaves the hands and the existing simulation takes over.
-export function approachPose(f,{follow,wind,granny,busy,hand,t,seed,length=1}){
+export function approachPose(f,{follow,wind,granny,two,busy,hand,t,seed,length=1}){
  if(!granny&&!busy){act(f,'idle',t,{seed,hand,ball:true});return}
  const p=Math.sqrt(Math.min(1,follow/.52)),finish=letGo(f,p,t)
  if(granny)underhand(f,{p,finish,wind:busy?0:wind,t,seed})
- else deliver(f,{p,finish,gone:length*covered(p),length,t,seed,hand})
+ else deliver(f,{p,finish,gone:length*covered(p),length,t,seed,hand,two})
 }
 // Where the ball is while a hand, or both, has hold of it.
-export function heldBall(f,hand,granny,out){
+export function heldBall(f,hand,out){
  if(f.mind&&f.floats)return f.group.localToWorld(out.copy(f.floats))
- if(granny&&f.ballAt)return f.group.localToWorld(out.copy(f.ballAt))
+ if(f.ballAt)return f.group.localToWorld(out.copy(f.ballAt))
  const [a]=main(hand)
  return f.bone['wrist'+a].localToWorld(gripAt(f,a,out))
 }

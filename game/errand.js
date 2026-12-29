@@ -57,6 +57,6 @@ export function errand(f,kind,t,{x:from=0,seed,hand,felt,from:seat}){
 export function errandBall(f,kind,t,hand,out){
  const arrive=arrival[kind]
  if(t<arrive)return out.set(rest[0],rest[1],hoodZ+rollIn(t-rolls))
- heldBall(f,hand,false,out)
+ heldBall(f,hand,out)
  return f.lifting?out.lerp(point.copy(f.lifting),1-smooth((t-arrive)/1.05,.85,1)):out
 }

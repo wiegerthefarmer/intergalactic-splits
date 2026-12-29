@@ -9,10 +9,10 @@ export function nameKey(name){
 export const number=(v,max)=>Number.isFinite(v)?Math.max(-max,Math.min(max,v)):0
 export const cleanLook=look=>Object.fromEntries(Object.entries(look&&typeof look==='object'?look:{}).slice(0,24).map(([k,v])=>[k.slice(0,12),text(v,20)]))
 export const cleanPlayer=p=>({
- name:text(p?.name,12)||'Player',hand:p?.hand===-1?-1:1,bumpers:p?.bumpers===true,granny:p?.granny===true,skin:text(p?.skin,20),look:cleanLook(p?.look)
+ name:text(p?.name,12)||'Player',hand:p?.hand===-1?-1:1,bumpers:p?.bumpers===true,granny:p?.granny===true,two:p?.two===true,skin:text(p?.skin,20),look:cleanLook(p?.look)
 })
 // How a bowler stands, and how the ball left the hand.
-export const cleanAim=m=>({offset:number(m.offset,9),aim:number(m.aim,100),spin:number(m.spin,100),wind:number(m.wind,2),granny:m.granny===true,bumpers:m.bumpers===true,
+export const cleanAim=m=>({offset:number(m.offset,9),aim:number(m.aim,100),spin:number(m.spin,100),wind:number(m.wind,2),granny:m.granny===true,two:m.two===true,bumpers:m.bumpers===true,
  snap:number(m.snap,1),loft:Math.max(0,number(m.loft,1)),whirl:number(m.whirl,1),...m.pace===undefined?{}:{pace:number(m.pace,30)}})
 export const cleanThrow=m=>({...cleanAim(m),v:number(m.v,30),wobble:{aim:number(m.wobble?.aim,10),spin:number(m.wobble?.spin,20),speed:number(m.wobble?.speed,2)}})
 export function cleanRoll(m){

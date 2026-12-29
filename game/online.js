@@ -37,8 +37,8 @@ function keyFor(code,role){
  return key
 }
 // Skins travel by name, and everything from another device is checked.
-const pack=list=>list.map(({name,hand,bumpers,granny,skin,look})=>({name,hand,bumpers,granny:!!granny,skin:skins[skin].name,look}))
-export const unpack=p=>({...p,name:String(p.name).slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look})
+const pack=list=>list.map(({name,hand,bumpers,granny,two,skin,look})=>({name,hand,bumpers,granny:!!granny,two:!!two,skin:skins[skin].name,look}))
+export const unpack=p=>({...p,name:String(p.name).slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,two:p.two===true,skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look})
 
 export async function createRoom(){
  const reply=await fetch(server+'/rooms',{method:'POST',signal:AbortSignal.timeout?.(10000)})
