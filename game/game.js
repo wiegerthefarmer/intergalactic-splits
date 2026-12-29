@@ -17,7 +17,7 @@ import {keepsakes} from './keepsakes.js'
 import {joinPicker} from './join.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
-import {playerSetup,lastLineup,savedBowler,remember,keepBowler,nameOf} from './setup.js'
+import {playerSetup,lastLineup,savedBowler,regulars,remember,keepBowler,nameOf} from './setup.js'
 import {unnamed} from './names.js'
 import {hall,inHall} from './hall.js'
 import {openJukebox} from './jukebox.js'
@@ -33,7 +33,7 @@ import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPo
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
 import {controller} from './pad.js'
-import {cast,cleanLook,dealLook} from './looks.js'
+import {cast,cleanLook,dealLook,sameLook} from './looks.js'
 import {palette} from './figure.js'
 import {stage,portrait} from './stage.js'
 import {openFriends,closeFriends} from './friends.js'
@@ -501,7 +501,7 @@ function faceNeighbor(lane){
  look.yaw=-(Math.atan(x/4)*near+Math.atan(x/26)*(1-near));look.pitch=-.17
  draw()
 }
-const inRoom=o=>!!room&&room.members.some(m=>m.n!==room.you&&m.players.some(p=>p.name===o.name&&JSON.stringify(p.look)===JSON.stringify(o.look)))
+const inRoom=o=>!!room&&room.members.some(m=>m.n!==room.you&&m.players.some(p=>p.name===o.name&&sameLook(p.look,o.look)))
 const besides=view&&neighbors({view:{...view,face:l=>portrait(l,{width:72,height:72})},face:faceNeighbor,skip:inRoom,
  teams:()=>inLeague()?{own:room.game.team,lanes:room.lanes}:null})
 function update(){
@@ -1188,6 +1188,13 @@ $('#records').onclick=()=>{
    pickedMode=index;showChoices()
  })
 }
+// The character designer: the pro shop without a game, for anyone who bowls here.
+function design(at=0){
+ const all=regulars(),{seat,called,...saved}=all[at]??{},p={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved.skin??0,look:saved.look??dealLook([])},name=called??nameOf(p)
+ openLocker(p,{title:'Character designer',name,others:all.length>1?all.map(o=>o.called):[],sfx,swap:design,
+   done(){keepBowler(p,seat);featured[0]={name:'',hand:p.hand,look:p.look};showCrew();$('#design').focus({preventScroll:true})}})
+}
+$('#design').onclick=()=>design()
 $('#stroll').onclick=()=>{
  const saved=lastLineup()[0],player={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved?.skin??0,look:saved?.look??cast[0].look}
  stage().close()

@@ -246,11 +246,11 @@ function makeHall(){
    const [part,item]=id.split(':'),out=document.createElement('canvas'),c=out.getContext('2d');out.width=out.height=size
    if(id==='Stars'){c.font=size*.8+'px sign';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffd75e';c.fillText('★',size/2,size*.54);return out}
    if(part==='skin'){c.drawImage(picture(skins.findIndex(s=>s.name===item),size>150?280:140),size*.06,size*.06,size*.88,size*.88);return out}
-   const view=part==='hat'||part==='glasses'?'head':part==='shoes'?'feet':'body',clothes=view==='body'&&part!=='move',small=clothes&&size<150,img=new Image()
+   const key=part==='color'?'main':part,view=part==='hat'||part==='glasses'?'head':part==='shoes'?'feet':part==='bottom'?'legs':'body',clothes=view==='body'&&part!=='move',small=clothes&&size<150,img=new Image()
    // Clothes are seen close up, without the legs. A capsule has room for the chest
    // alone, and there a plain fabric tells one top from the next.
    const [w,h]=small?[size*1.6,size*3]:[size,clothes?size*1.9:size]
-   img.src=portrait({...player.look,...small&&part==='top'?{pattern:'Solid'}:{},[part]:item},{view,move:part==='move'?item:undefined,width:w,height:h});await img.decode()
+   img.src=portrait({...player.look,...small&&(part==='top'||part==='color')?{pattern:'Solid'}:{},[key]:item},{view,move:part==='move'?item:undefined,width:w,height:h});await img.decode()
    c.drawImage(img,(size-w)/2,small?-size*.8:0);return out
  }
  let drawing=false,rested=0,dressedAs=''
@@ -270,7 +270,7 @@ function makeHall(){
    const wear=$('#clawWear');wear.hidden=stars;wear.textContent=part==='skin'?'Bowl with it':part==='move'?'Use it now':'Wear it now'
    wear.onclick=()=>{
      if(part==='skin')player.skin=skins.findIndex(s=>s.name===item)
-     else player.look={...player.look,[part]:item}
+     else player.look={...player.look,[part==='color'?'main':part]:item}
      dress();call.keep(player);call.sfx('click');playOn()
    }
    won=$('#clawWon');won.hidden=false;modal.classList.add('won');$('#clawOn').focus({preventScroll:true})

@@ -20,7 +20,7 @@ function studio(preserve){
  return {renderer,scene,cam:new T.PerspectiveCamera(26,1,.1,40)}
 }
 
-// Pictures. `view` is head, body or feet, and `move` strikes a pose.
+// Pictures. `view` is head, chest, legs, feet or body, and `move` strikes a pose.
 let booth
 const album=new Map()
 export function portrait(look,{view='head',move,width=112,height=112}={}){
@@ -36,6 +36,12 @@ export function portrait(look,{view='head',move,width=112,height=112}={}){
    // Leave room below a man's or woman's chin, which sits lower in the picture.
    const k=f.headSize,low=k<.8?.1:0
    cam.fov=13.8*k*(1+low);cam.position.set(0,f.headY+(.16-low)*k,5.6);cam.lookAt(0,f.headY+(.05-low)*k,0)
+ }
+ else if(view==='chest'||view==='legs'){
+   // A shirt without the pants, or the pants without the shirt.
+   f.group.updateMatrixWorld(true)
+   const hip=f.rest.hips[1],top=view==='chest'?f.bone.neck.getWorldPosition(new T.Vector3()).y+.12:hip+.16,low=view==='chest'?hip-.16:-.03,tall=Math.max(top-low,(view==='chest'?1.2:.8)/cam.aspect),mid=(top+low)/2
+   cam.fov=2*Math.atan(tall/2/6)*180/Math.PI;cam.position.set(0,mid+.5,6);cam.lookAt(0,mid,0)
  }
  else if(view==='feet'){
    f.group.rotation.y=-.75;cam.fov=8.6;cam.position.set(0,1.25,3.6);cam.lookAt(.02,.1,.04)

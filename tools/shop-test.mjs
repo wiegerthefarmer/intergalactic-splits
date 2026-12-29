@@ -1,0 +1,52 @@
+// What is free in the pro shop, what has to be earned, and who keeps what they had.
+import assert from 'node:assert/strict'
+const kept=new Map()
+globalThis.localStorage={getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,String(v)),removeItem:k=>kept.delete(k)}
+globalThis.location={origin:'',search:'',hash:''};globalThis.document={querySelector:()=>null};globalThis.ResizeObserver=class{observe(){}}
+Date.now=()=>Date.UTC(2030,0,5,12)
+const {parts,tabs,people,characters,locals,cleanLook,sameLook,itemOf,ownOf,originOf,fitted,randomLook}=await import('../game/looks.js')
+const {unlocked,wearable,countOpen,total,priceOf,worn,missing}=await import('../game/unlocks.js')
+const {progressOf,grant,buy,clearRecord,keepOpened,winPrize}=await import('../game/progress.js')
+const {skins}=await import('../game/skins.js')
+
+const goods=['glasses','hat','top','pattern','main','trim','bottom','legs','hem','shoes','move'],plain=['None','Solid','Match']
+const nobody=progressOf('New'),free=unlocked(nobody),ready=[...people,...characters]
+assert.equal(countOpen(nobody),0,'a new bowler starts with nothing from the shop')
+for(const key of goods)for(const {name} of parts[key].list){
+ const id=itemOf(key,name);assert.equal(free(id),plain.includes(name),id+(plain.includes(name)?' is not a thing to buy':' has a price'))
+ if(!plain.includes(name))assert.ok(priceOf(id).full>0&&priceOf(id).price>0,id)
+}
+for(const key of Object.keys(parts).filter(key=>!goods.includes(key)))for(const {name} of parts[key].list)assert.ok(free(itemOf(key,name)),'bodies, faces and hair are free: '+name)
+assert.deepEqual(skins.filter(s=>free('skin:'+s.name)).map(s=>s.name),['Violet','Galaxy','Lava','Ocean'],'one house ball for each of four players')
+assert.deepEqual(tabs.flatMap(t=>t.keys).sort(),Object.keys(parts).sort(),'every part has a tab')
+
+// Everybody has their own clothes, and nobody else's.
+for(const {name,look} of ready){
+ const fit=wearable(nobody,look);assert.equal(originOf(look).name,name);assert.deepEqual(cleanLook(look),look)
+ for(const key in parts)assert.ok(fit(itemOf(key,look[key])),name+' wears '+look[key])
+ assert.ok(sameLook(fitted(look,fit),look))
+}
+const pin=characters.find(c=>c.name==='Kingpin').look,maya=people[0].look
+assert.equal(wearable(nobody,maya)('hat:Crown'),false);assert.equal(wearable(nobody,{...pin,kind:'Man'})('hat:Crown'),true)
+assert.ok(sameLook(fitted({...maya,hat:'Crown',top:'Tuxedo'},wearable(nobody,maya)),maya),'what was never earned comes off')
+for(let i=0;i<300;i++){const look=randomLook(free),fit=wearable(nobody,look);for(const key in parts)assert.ok(fit(itemOf(key,look[key])),'a surprise costs nothing: '+look[key]);assert.notEqual(look.main,look.trim)}
+// One dye does for everything made of cloth.
+grant('Dee',['color:Lime']);for(const key of ['main','trim','legs','hem'])assert.ok(wearable(progressOf('Dee'),maya)(itemOf(key,'Lime')))
+
+// Shirts and pants came in one piece before.
+const old=(top,bottom)=>{const {from,hem,...look}=people[1].look,{top:t,bottom:b}=cleanLook({...look,top,bottom});return t+', '+b}
+assert.equal(old('Overalls','Trousers'),'T-shirt, Overalls');assert.equal(old('Tuxedo','Trousers'),'Tuxedo, Suit pants');assert.equal(old('Tuxedo','Jeans'),'Tuxedo, Jeans');assert.equal(old('Polo','Trousers'),'Polo, Trousers')
+assert.equal(cleanLook({...pin,top:'Tuxedo',bottom:'Trousers'}).bottom,'Trousers','and now they are picked one by one')
+grant('Tux',['top:Tuxedo','top:Overalls']);keepOpened();let tux=unlocked(progressOf('Tux'));assert.ok(tux('bottom:Suit pants')&&tux('bottom:Overalls'))
+grant('Late',['top:Tuxedo']);keepOpened();assert.equal(unlocked(progressOf('Late'))('bottom:Suit pants'),false,'only suits from before come with pants')
+
+// Someone from before keeps what they wear. Their bowler's own things are not part of that.
+const had=worn({look:{...pin,hat:'Beanie',legs:'Lime'},skin:4})
+assert.deepEqual(had.sort(),['color:Lime','hat:Beanie','skin:Gold']);assert.deepEqual(worn({look:pin,skin:0}),[]);assert.deepEqual(worn({look:null,skin:null}),[])
+
+// A reset takes everything back, and nothing opens by itself after it.
+for(const [id] of missing(progressOf('Rae')))winPrize('Rae',id);assert.equal(countOpen(progressOf('Rae')),total)
+clearRecord('Rae',9);kept.delete('neon-lanes.stars');keepOpened();assert.equal(countOpen(progressOf('Rae')),0,'nothing is left after a reset')
+assert.equal(buy('Rae','color:Ink'),false,'and there are no stars to buy it back')
+for(const {look} of locals)assert.ok(cleanLook(look))
+console.log('Passed the pro shop: '+total+' things to earn.')
