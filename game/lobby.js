@@ -18,6 +18,7 @@ import {texture} from './paint.js'
 import {wings,cafe} from './wings.js'
 import {hallWide as W,deep,rugEdge} from './plan.js'
 import {fuse,kit} from './kit.js'
+import {bulbs,tubeSign} from './marquee.js'
 import {settees,settleZ,street,island,boards,planters,arcadeEdge,snackEdge,roomOf,stone,carpet,checks,shadow,pool,bay,fluorescent,shell,roof,floorLight,settee,banquette,grow,planter,entrance,fame,doorWide,doorHigh} from './lounge.js'
 
 export const clawAt=[-13.05,deep-.85],shopAt=[10.95,deep-1.75],ballsAt=[7.95,deep-.55],mirrorAt=[13.45,deep-.12],prizeAt=[6.42,deep-.85]
@@ -26,15 +27,15 @@ function neon(c,text,x,y,size,color,font='script'){
  c.shadowColor=color;c.fillStyle='#fff';for(const blur of [46,24,10]){c.shadowBlur=blur;c.fillText(text,x,y)}
  c.shadowBlur=0
 }
-// A letter board like the full-size one, with a few lines on it.
+// Where the bulbs of a letter board sit in its picture, once around the edge.
+const rim=[],across=21,down=18
+for(const [n,x,y,dx,dy] of [[across,42,202,816,0],[down,858,202,0,756],[across,858,958,-816,0],[down,42,958,0,-756]])for(let i=0;i<n;i++)rim.push([x+dx*i/n,y+dy*i/n])
+// A letter board like the full-size one, with a few lines on it. Its bulbs are real.
 function board(c,w,h,{title,color,head,rows}){
  c.clearRect(0,0,w,h);neon(c,title,w/2,92,130,color)
  const y0=180,x0=20
  c.fillStyle='#e9e2d6';c.fillRect(x0-6,y0-6,w-2*x0+12,h-y0-8);c.fillStyle='#7c1420';c.fillRect(x0,y0,w-2*x0,h-y0-20)
- const bulb=(x,y,i)=>{c.fillStyle=i%3?'#fff0b3':'#8a4b1c';c.shadowColor='#ffb02e';c.shadowBlur=i%3?16:0;c.beginPath();c.arc(x,y,11,0,7);c.fill();c.shadowBlur=0}
- const nx=22,ny=15,x1=x0+22,x2=w-x0-22,y1=y0+22,y2=h-42
- for(let i=0;i<=nx;i++){bulb(x1+(x2-x1)*i/nx,y1,i);bulb(x1+(x2-x1)*i/nx,y2,i+1)}
- for(let i=1;i<ny;i++){bulb(x1,y1+(y2-y1)*i/ny,i);bulb(x2,y1+(y2-y1)*i/ny,i+1)}
+ c.fillStyle='#3c0910';for(const [x,y] of rim){c.beginPath();c.arc(x,y,14,0,7);c.fill()}
  const g=c.createRadialGradient(w/2,h*.6,50,w/2,h*.6,w*.6);g.addColorStop(0,'#fffdf0');g.addColorStop(1,'#efd79c')
  const px=x0+46,py=y0+46,pw=w-2*px,ph=h-y0-112
  c.fillStyle=g;c.fillRect(px,py,pw,ph)
@@ -114,7 +115,6 @@ export function lobby({pinGeo,mats,skin,reflect}){
  // What can be seen through the front doors.
  const outside=new T.MeshBasicMaterial({color:0xd6d6e4});mesh(new T.PlaneGeometry(doorWide,doorHigh),outside,0,doorHigh/2,deep-.05).rotation.y=pi
  flat(texture(256,96,(c,w,h)=>{c.fillStyle='#120a18';c.fillRect(0,0,w,h);neon(c,'EXIT',w/2,h/2,72,'#ff2b3d','sign')}),0,3.07,deep-.24,.78,.3,pi)
- glow(tube('Neon Lanes','#ff4fae',190,1100,300),0,4.86,deep-.12,5.4,1.47)
  // The signs share a wall with the friends corkboard.
  const signs=['scores','stats'].map(name=>{const [x,w]=boards[name],map=texture(900,1000,()=>{});flat(map,x,2.44,deep-.17,w,w/.9,pi,true);return map})
  const repaint=(i,what)=>{const map=signs[i];board(map.image.getContext('2d'),900,1000,what);map.needsUpdate=true}
@@ -160,6 +160,11 @@ export function lobby({pinGeo,mats,skin,reflect}){
  flat(texture(640,150,(c,w,h)=>{c.fillStyle='#1b0d26';c.fillRect(0,0,w,h);c.strokeStyle='#ffb52e';c.lineWidth=8;c.strokeRect(8,8,w-16,h-16);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffd36b';c.font='600 34px sign';c.fillText('COSTUME OF THE MONTH',w/2,42,w-50);c.fillStyle='#fff';c.font='64px script';c.fillText(prize.name,w/2,98,w-50)}),px,.52,pz-.56,.98,.23,pi)
  for(const x of [-.38,.38])box(chrome,px+x,.26,pz-.54,.03,.5,.03)
  for(const g of [middle,east]){fuse(g,Object.values(mats));pack(g)}
+ // The sign on top of the canopy of the front doors, a row of bulbs under it, and the
+ // bulbs around the two letter boards. Everything in here has its back to the wall.
+ const front=new T.Group(),name=tubeSign(5.8,.6),calm=matchMedia('(prefers-reduced-motion: reduce)');front.position.z=deep;front.rotation.y=pi;middle.add(front)
+ const chasing=bulbs([Array.from({length:25},(_,i)=>[-3.36+i*.28,doorHigh+.35,1.085,.042]),...[boards.scores,boards.stats].map(([x,w])=>rim.map(([a,b])=>[(a/900-.5)*w-x,2.44+(.5-b/1000)*w/.9,.18,.032]))])
+ name.group.position.set(0,doorHigh+1.1,.98);front.add(name.group,chasing.group)
  const rooms=wings(west,east,middle)
  const model=figure({...cast[1].look,costume:prize.name},{detail:.6});model.group.position.set(px,.285,pz);model.group.rotation.y=pi;east.add(model.group)
  const regulars=[[locals[0],[sx+.5,deep-.95],pi,east],[locals[1],[cafe[0][0]-.95,cafe[0][1]-.55],.9,guests],[locals[2],[settees[1]-.7,settleZ-.53],pi,guests,true]].map(([who,[x,z],turn,parent,seated])=>{
@@ -192,7 +197,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
    clear(eye,gap=1.55){for(const f of people){f.group.getWorldPosition(spot);f.group.visible=Math.hypot(spot.x-eye.x,spot.z-eye.z)>gap}},
    // The sides move out when the lanes widen.
    widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=1+shift/W},
-   animate(t,dt){act(model,'idle',t+9,{seed:8});soften(model,dt);regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt)},
+   animate(t,dt){act(model,'idle',t+9,{seed:8});soften(model,dt);regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt);chasing.step(t,calm.matches);name.step(t,calm.matches)},
    async hang(name){
      frame()
      repaint(1,{title:'My Stats',color:'#1fc4ff',head:name,rows:career(name)})
