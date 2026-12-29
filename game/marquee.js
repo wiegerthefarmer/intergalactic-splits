@@ -13,6 +13,17 @@ export function chase(time,k,still){
  const p=((time/.96-k/3)%1+1)%1
  return p<.54?1:p<.66?1-(p-.54)/.12*.94:p<.88?.06:.06+(p-.88)/.12*.94
 }
+// A glass tube full of light: nearly white where it is thick, and the color of its gas
+// toward the edges. `lit` goes from dark glass to full light.
+const glass=(color,core)=>new T.ShaderMaterial({
+ uniforms:{gas:{value:new T.Color(color)},core:{value:new T.Color(core)},dead:{value:new T.Color('#57536e')},lit:{value:1}},
+ vertexShader:'varying vec3 out_,eye;void main(){vec4 p=modelViewMatrix*vec4(position,1.);out_=normalMatrix*normal;eye=-p.xyz;gl_Position=projectionMatrix*p;}',
+ fragmentShader:`uniform vec3 gas,core,dead;uniform float lit;varying vec3 out_,eye;void main(){
+   float deep=dot(normalize(out_),normalize(eye));
+   gl_FragColor=vec4(mix(dead*(1.5-deep),mix(gas,core,smoothstep(.45,.97,deep)),lit),1.);
+   #include <colorspace_fragment>
+   gl_FragColor.a=1.-.5*lit;}`
+})
 const additive=map=>new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
 const cold=new T.Color('#351706'),hot=new T.Color('#ffe9a6')
 let halo
@@ -34,30 +45,26 @@ export function bulbs(strings){
 }
 // The sign from the title screen, on one line and `wide` meters long. It stands on a
 // frame, with its feet `low` under its middle.
-const dead=new T.Color('#57536e')
 export function tubeSign(wide,low){
  const off=.09
  const group=new T.Group(),[w,h]=rowSize,s=wide/w,fixed=kit(),tubes=[]
  for(const [name,x,y,slant] of row){
    const lean=Math.tan(slant*Math.PI/180),at=([a,b])=>[(x+a+lean*b-w/2)*s,(h/2-y-b)*s,0],[color,core]=gas[name],pieces=bends(name,8)
-   const pipes=radius=>{
-     const k=kit()
-     for(const p of pieces){
-       const line=p.map(at);k.pipe(0xffffff,line,radius*s,{smooth:false,steps:1,n:8,kind:'plain'})
-       for(const end of [line[0],line.at(-1)])k.ball(0xffffff,end,[radius*s],{n:8,kind:'plain'})
-     }
-     return k.parts().plain
+   const k=kit()
+   for(const p of pieces){
+     const line=p.map(at),radius=p.thick/2*s;k.pipe(0xffffff,line,radius,{smooth:false,steps:1,n:10,kind:'plain'})
+     for(const end of [line[0],line.at(-1)])k.ball(0xffffff,end,[radius],{n:10,kind:'plain'})
    }
-   const middle=new T.Mesh(pipes(3),glowing(new T.MeshBasicMaterial())),sleeve=new T.Mesh(pipes(5.8),additive(null))
+   const tube=new T.Mesh(k.parts().plain,glass(color,core))
    // The light around the tube.
    const air=new T.Mesh(new T.PlaneGeometry(wide*1.16,h*s*1.8),additive(texture(1024,Math.round(1024*h*1.8/(w*1.16)),(c,cw,ch)=>{
      const q=cw/(w*1.16);c.translate(cw/2,ch/2);c.scale(q/s,-q/s);c.lineJoin=c.lineCap='round';c.lineWidth=7*s;c.strokeStyle=c.shadowColor=color
      for(const blur of [70,34,12]){c.shadowBlur=blur;c.globalAlpha=name==='Ball'?.12:.5;for(const p of pieces){c.beginPath();for(const q of p)c.lineTo(...at(q));c.stroke()}}
    })))
-   air.position.z=-off;sleeve.renderOrder=air.renderOrder=2;group.add(air,middle,sleeve)
+   air.position.z=-off;air.renderOrder=2;group.add(air,tube)
    // The ends are painted black and go back into the frame.
    if(name!=='Ball')for(const p of pieces)for(const end of [at(p[0]),at(p.at(-1))])fixed.pipe(0x14101f,[end,[end[0],end[1],-off]],3.4*s,{smooth:false,n:6})
-   tubes.push({name,middle,sleeve,air,core:new T.Color(core).lerp(new T.Color(color),name==='Ball'?.6:.22),color:new T.Color(color)})
+   tubes.push({name,tube,air})
  }
  for(const y of [-.24,.26])fixed.box(0x14101f,[0,y*h*s,-off-.02],[wide*.95,.035,.035])
  for(let i=0;i<7;i++)fixed.box(0x14101f,[(i/6-.5)*wide*.9,(.3*h*s-low)/2,-off-.05],[.035,low+.3*h*s,.035])
@@ -66,9 +73,9 @@ export function tubeSign(wide,low){
  // in template.html.
  const loose=time=>{const p=time%13/.62;return p<.05?0:p<.13?.8:p<.18?0:p<.25?.8:p<.32?.1:1}
  return {group,step(time,still){
-   for(const {name,middle,sleeve,air,core,color} of tubes){
+   for(const {name,tube,air} of tubes){
      const lit=name==='Ball'&&!still?loose(time):1
-     middle.material.color.lerpColors(dead,core,lit);sleeve.material.color.copy(color).multiplyScalar(.8*lit);air.material.color.setScalar(lit)
+     tube.material.uniforms.lit.value=lit;air.material.color.setScalar(lit)
    }
  }}
 }

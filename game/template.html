@@ -29,16 +29,21 @@ header,footer,nav,section,button,.logo,#board,.stats{display:flex;align-items:ce
 header,footer{position:absolute;width:100%}header{top:0;justify-content:space-between;padding:18px 3%;background:linear-gradient(#080817 65%,transparent);padding-bottom:44px;pointer-events:none}
 .logo{font-size:clamp(26px,2.8vw,48px)}
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
-/* The sign, bent out of glass tubes. The light of each tube is a layer of its own over
-   the dark glass, and `ignite` is how gas catches: two false starts, then it stays.
-   `game/sign.js` lays the layers. */
-.tubes{position:relative;isolation:isolate;flex:none;width:2.5em;aspect-ratio:420/282}.tubes.flat{width:6.3em;aspect-ratio:660/124}
+/* The sign, bent out of glass tubes. The light of each tube is laid over the dark glass:
+   first what falls around it, then the tube itself, nearly white in the middle. `ignite`
+   is how gas catches: two false starts, then it stays. `game/sign.js` lays the layers. */
+.tubes{position:relative;isolation:isolate;flex:none;width:2.5em;aspect-ratio:420/282}.tubes.flat{width:6.5em;aspect-ratio:680/130}
 .tubes svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.tubeBoard{fill:#0d0822;stroke:#3f3760;stroke-width:3}.tubeShade{stroke:#0009;stroke-width:11}.tubeClip{stroke:#77729a;stroke-width:15;stroke-linecap:butt;stroke-dasharray:3 58;stroke-dashoffset:-19}
-.tubeGlass{stroke:#5b5774;stroke-width:9}.tubeShine{stroke:#aaa6c4;stroke-width:1.8}
-.tubeBody{stroke:var(--gas);stroke-width:9}.tubeCore{stroke:var(--core);stroke-width:3.8}
-.flat :is(.tubeGlass,.tubeBody){stroke-width:11}.flat .tubeCore{stroke-width:5}
-.tubes .tubeLit{mix-blend-mode:screen;filter:drop-shadow(0 0 .012em var(--gas)) drop-shadow(0 0 .05em var(--gas)) drop-shadow(0 0 .16em var(--gas));animation:ignite .62s steps(1) backwards}
+/* `--w` is how thick a tube is, and `--k` how much of that a layer covers. */
+.bent{stroke-width:calc(var(--k,1)*var(--w)*1px)}
+.tubeBoard{fill:#0b071c;stroke:#3f3760;stroke-width:3}.tubeShade{--k:1.15;stroke:#000a}.tubeLink{stroke:#2a2444;stroke-width:5}
+.tubeGlass{stroke:#56516f}.tubeHollow{--k:.72;stroke:#3a3552}.tubeShine{--k:.16;stroke:#c9c5de;opacity:.8}
+.tubeCast{--k:1.2;stroke:var(--gas);opacity:.34;filter:blur(3px)}.tubeBody{stroke:var(--gas)}.tubeMid{--k:.76;stroke:var(--mid);filter:blur(.8px)}.tubeCore{--k:.5;stroke:var(--core);filter:blur(1px)}
+.tubes .tubeGlow{mix-blend-mode:screen;filter:drop-shadow(0 0 .02em var(--gas)) drop-shadow(0 0 .07em var(--gas)) drop-shadow(0 0 .2em var(--gas))}
+.tubes .tubeLit{animation:ignite .62s steps(1) backwards}
+/* Words bent out of one long tube, by `bendText` in `game/letters.js`. */
+.bentWord{height:1.14em;max-width:100%;vertical-align:-.32em;overflow:visible;stroke-width:3.1;stroke:var(--gas);filter:drop-shadow(0 0 .03em var(--gas)) drop-shadow(0 0 .12em var(--gas)) drop-shadow(0 0 .36em var(--gas))}
+.bentWord path+path{stroke-width:2.3;stroke:var(--core);opacity:.62}.bentWord path+path+path{stroke-width:1.5;opacity:1}
 @keyframes ignite{0%,13%{opacity:0}5%,18%{opacity:.8}25%{opacity:.1}32%{opacity:1}}
 /* No power: before the doors open, and at the top of the screen until a game starts. */
 #entrance:not(.powered) .tubeLit,#intro.dark .tubeLit,.title header .tubeLit,body:has(dialog[open] #setup:not([hidden])) header .tubeLit{animation:none;opacity:0}
@@ -345,10 +350,10 @@ dialog{--side:28px;--edge:28px}
 #career button{font:600 15px sign;letter-spacing:.8px;text-transform:uppercase}
 #career #careerClose{position:fixed;right:12px;top:12px;width:38px;height:38px;padding:0;font-size:24px;border-radius:50%;background:#1a0d16d9;z-index:3}
 #marquee{position:relative;padding:0 46px}
-#neonSign{font:58px/1.15 script;color:var(--core);margin:4px 0 0;padding:0 12px;white-space:nowrap;transform:rotate(-4deg);text-shadow:0 0 3px var(--glow),0 0 9px var(--glow),0 0 22px var(--glow),0 0 46px var(--glow);animation:strike 1.1s steps(1)}
+#neonSign{--gas:var(--glow);font:58px/1.15 script;margin:4px 0 0;padding:0 12px;white-space:nowrap;transform:rotate(-4deg);animation:strike 1.1s steps(1)}
 @keyframes strike{0%,12%,22%,46%{opacity:.18}8%,18%,40%,54%{opacity:1}}
-#marquee svg{position:absolute;width:38px;height:38px;left:4px;top:2px;fill:none;stroke:#fff6cf;stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 0 3px #ffc21f) drop-shadow(0 0 8px #ff9d00);animation:wink 1.6s infinite}
-#marquee svg+svg{left:auto;right:4px;top:44px;width:28px;height:28px;animation-delay:-.8s}
+#marquee>svg{position:absolute;width:38px;height:38px;left:4px;top:2px;fill:none;stroke:#fff6cf;stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 0 3px #ffc21f) drop-shadow(0 0 8px #ff9d00);animation:wink 1.6s infinite}
+#marquee>svg+svg{left:auto;right:4px;top:44px;width:28px;height:28px;animation-delay:-.8s}
 @keyframes wink{0%,45%{opacity:1}55%,90%{opacity:.22}100%{opacity:1}}
 #hang{width:min(62%,330px);height:18px;margin-top:4px;border:solid #8d8894;border-width:0 3px;filter:drop-shadow(0 2px 1px #000)}
 #lightbox{position:relative;width:100%;max-width:580px;padding:23px;border-radius:12px;border:2px solid #e9e2d6;background:linear-gradient(#96202c,#5f0d17);box-shadow:0 0 0 3px #4d484c,inset 0 0 12px #2a0307,0 0 70px #ffd98a66,0 18px 30px #000b}
@@ -408,7 +413,7 @@ dialog{--side:28px;--edge:28px}
 #poster #dailyPlay[hidden]{display:none}
 #goalReset{font-size:14px;color:#6d5550}
 /* Achievements are sewn league patches. Empty ones are chalked outlines. */
-#patchHead{width:100%;max-width:560px;margin:34px 0 10px;text-align:center;font:44px/1.1 script;color:#fff8dc;text-shadow:0 0 3px #ffb52e,0 0 9px #ff9d00,0 0 24px #ff9d00}
+#patchHead{width:100%;max-width:560px;margin:34px 0 10px;text-align:center;font:44px/1.1 script;--gas:#ff9d12;--core:#fff3cf;color:#fff8dc}
 #earnedCount{font:600 20px sign;margin-left:10px;letter-spacing:1px}
 #badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 8px;width:100%;max-width:560px;text-align:center}
 #badges b{display:grid;place-items:center;width:86px;height:86px;margin:0 auto 8px;border-radius:50%;font:600 27px sign;color:#b9a6ab;border:2px dashed #b9a6ab80}
@@ -422,7 +427,7 @@ dialog{--side:28px;--edge:28px}
 #honors .empty,#frames .empty .photo{background:repeating-linear-gradient(45deg,#ffffff08 0 2px,#0000 2px 6px),#241420}
 #honors .photo{max-height:250px;margin:0 auto 9px}
 #honors small{display:block;font:600 14px/1.2 sign;letter-spacing:.8px;color:#ffce6b;text-transform:uppercase}#honors strong{display:block;font:27px/1.15 script;color:#fff8dc;text-shadow:0 0 9px #ff9d00;overflow-wrap:anywhere}#honors span{display:block;font:600 14px/1.3 sign;color:#d8c8cc}#honors .next{margin-top:3px;color:#fff3dc}
-#wall{width:100%;max-width:560px;margin-top:28px;text-align:center}#wall h3{margin:0 0 12px;font:44px/1.1 script;color:#fff8dc;text-shadow:0 0 3px #ffb52e,0 0 9px #ff9d00,0 0 24px #ff9d00}
+#wall{width:100%;max-width:560px;margin-top:28px;text-align:center}#wall h3{margin:0 0 12px;font:44px/1.1 script;--gas:#ff9d12;--core:#fff3cf}
 #frames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 9px;margin:0;padding:0;list-style:none}@media(min-width:700px){#frames{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #frames .photo{border-width:4px;box-shadow:0 5px 10px #000a,inset 0 0 0 2px #fff6df}#frames .latest .photo{box-shadow:0 0 16px #ffc04c,inset 0 0 0 2px #fff6df}
 #frames b{display:block;width:fit-content;margin:5px auto 2px;padding:1px 6px;border-radius:2px;background:linear-gradient(#f3cf7a,#b98529);color:#2a1605;font:600 12px/15px sign}#frames span:not(.spoken){display:block;font:600 14px/1.2 sign;color:#fff3dc;overflow-wrap:anywhere}
@@ -460,12 +465,12 @@ dialog{--side:28px;--edge:28px}
 #rewards nav{position:sticky;bottom:-20px;z-index:1;display:flex;justify-content:center;gap:10px;margin:12px -18px -20px;padding:14px 18px 18px;background:linear-gradient(#1a0c3a00,#1a0c3a 26%)}#rewards nav button{height:50px;margin:0}#rewards nav .primary{width:auto;min-width:170px;padding:0 20px}
 @keyframes land{from{opacity:0;transform:scale(2.4) rotate(-14deg)}}@keyframes thump{40%{transform:scale(1.22)}}
 @media(prefers-reduced-motion:reduce){#rewards *{animation:none!important;transition:none!important}}
-#medal{text-align:center;background:radial-gradient(circle at 50% 36%,#7a35d8,#150a2e 74%)}#medal small{font:44px/1.1 script;color:#fff;text-shadow:0 0 4px #ff5bb5,0 0 16px #ff5bb5,0 0 34px #ff5bb5}#medalArt{height:min(320px,42dvh);background:center/contain no-repeat;margin:6px 0}#medalArt[hidden]{display:none}#medal p{margin:6px 0 0;font-size:16px;line-height:1.4}#medal nav{display:flex;gap:12px;justify-content:center;margin-top:18px}#medal nav button{height:50px;min-width:120px;margin:0}
+#medal{text-align:center;background:radial-gradient(circle at 50% 36%,#7a35d8,#150a2e 74%)}#medal small{font:44px/1.1 script;--gas:#ff2f95;--core:#ffe3f1}#medalArt{height:min(320px,42dvh);background:center/contain no-repeat;margin:6px 0}#medalArt[hidden]{display:none}#medal p{margin:6px 0 0;font-size:16px;line-height:1.4}#medal nav{display:flex;gap:12px;justify-content:center;margin-top:18px}#medal nav button{height:50px;min-width:120px;margin:0}
 #progressNote{max-width:440px;margin-top:20px;text-align:center;font:600 14px/1.35 sign;color:#cbb9bd}
-@media(max-width:350px){.letters{font-size:22px}#marquee{padding:0 34px}#neonSign{font-size:44px}#marquee svg{width:28px;height:28px}#marquee svg+svg{width:22px;height:22px;top:38px}#plate{padding:15px 14px}#career #plate button{font-size:13px;letter-spacing:.2px;white-space:nowrap}#badges b{transform:scale(.92)}}
-@media(min-width:700px){#neonSign{font-size:76px}.letters{font-size:29px}#marquee svg{width:52px;height:52px}#marquee svg+svg{width:38px;height:38px;top:58px}#signHead,#ranks li>div,#career #ranks button{grid-template-columns:40px minmax(0,1fr) 58px 58px 58px}}
+@media(max-width:350px){.letters{font-size:22px}#marquee{padding:0 34px}#neonSign{font-size:44px}#marquee>svg{width:28px;height:28px}#marquee>svg+svg{width:22px;height:22px;top:38px}#plate{padding:15px 14px}#career #plate button{font-size:13px;letter-spacing:.2px;white-space:nowrap}#badges b{transform:scale(.92)}}
+@media(min-width:700px){#neonSign{font-size:76px}.letters{font-size:29px}#marquee>svg{width:52px;height:52px}#marquee>svg+svg{width:38px;height:38px;top:58px}#signHead,#ranks li>div,#career #ranks button{grid-template-columns:40px minmax(0,1fr) 58px 58px 58px}}
 /* With Reduce Motion the lights breathe slowly and nothing blinks. */
-@media(prefers-reduced-motion:reduce){#neonSign,#marquee svg{animation:none}#bulbs>div{animation:breathe 6s ease-in-out infinite}#bulbs>div:nth-last-child(2){animation-delay:-4s}#bulbs>div:last-child{animation-delay:-2s}}
+@media(prefers-reduced-motion:reduce){#neonSign,#marquee>svg{animation:none}#bulbs>div{animation:breathe 6s ease-in-out infinite}#bulbs>div:nth-last-child(2){animation-delay:-4s}#bulbs>div:last-child{animation-delay:-2s}}
 @keyframes breathe{50%{opacity:.55}}
 /* The lobby fills the screen. Its controls look like the alley's own signs. */
 #hall{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#150a14;overflow:hidden}
@@ -506,7 +511,7 @@ dialog{--side:28px;--edge:28px}
 #clawPad [data-y="-1"]{grid-area:1/2}#clawPad [data-x="-1"]{grid-area:2/1}#clawPad [data-x="1"]{grid-area:2/3}#clawPad [data-y="1"]{grid-area:3/2}
 #clawCount{color:#fff;font:600 16px/1.25 sign;text-shadow:0 1px 5px #000;text-align:center;text-wrap:balance;padding:5px 16px;border-radius:18px;background:#150a2ed9;max-width:calc(100% - 24px);box-sizing:border-box}#clawCount:empty{display:none}#clawDrop[aria-disabled=true]{filter:saturate(.25) brightness(.75)}
 #clawWon{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 44%,#7a35d8e0,#150a2ef2 68%)}#clawWon[hidden]{display:none}
-#clawWon small{font:44px/1.1 script;color:#fff;text-shadow:0 0 4px #ff5bb5,0 0 16px #ff5bb5,0 0 34px #ff5bb5}#clawArt{width:min(280px,42dvh);height:min(280px,42dvh);margin:6px}#hall #clawArt canvas{position:static;display:block;width:100%;height:100%;filter:drop-shadow(0 8px 18px #0008)}
+#clawWon small{font:44px/1.1 script;--gas:#ff2f95;--core:#ffe3f1}#clawArt{width:min(280px,42dvh);height:min(280px,42dvh);margin:6px}#hall #clawArt canvas{position:static;display:block;width:100%;height:100%;filter:drop-shadow(0 8px 18px #0008)}
 #clawName{font:34px/1.1 race;color:#ffd75e}#clawWon span{font-size:17px;color:#e6dcff}#clawWon>div:last-child{display:flex;gap:12px;margin-top:18px}#hall #clawWon button{height:52px;min-width:138px;font-size:18px}#hall #clawWon .primary{color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47)}#hall #clawWon [hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){#clawWon #clawArt{animation:prizeIn .5s cubic-bezier(.2,1.5,.5,1)}}@keyframes prizeIn{from{transform:scale(.2) rotate(-25deg)}}
 #hall.won #hallFoot,#hall.won #hallSay{visibility:hidden}
@@ -530,7 +535,7 @@ dialog{--side:28px;--edge:28px}
 #highs{position:absolute;inset:0;margin:auto;width:min(100%,380px);height:max-content;max-height:100%;box-sizing:border-box;overflow:auto;padding:14px 16px;border-radius:12px;background:#0a0620f2;border:2px solid var(--glow);box-shadow:0 0 26px color-mix(in srgb,var(--glow) 50%,transparent);touch-action:pan-y;color:#efe9ff;font:600 17px/1.2 sign}#highs[hidden]{display:none}#highs h3{font:26px/1 race;text-align:center;color:#fff;margin:0 0 10px;text-shadow:0 0 12px var(--glow)}
 #highsList{list-style:none;margin:0;padding:0}#highsList li{display:grid;grid-template-columns:30px 1fr auto;padding:4px 6px;border-radius:5px;font-variant-numeric:tabular-nums}#highsList li:nth-child(odd){background:#ffffff0d}#highsList li:first-child{color:var(--glow)}#highsList .you{color:#2b1200;background:#ffcf3f!important}#highsNote{margin:10px 4px;text-align:center;font-size:15px;color:#c9c0ea}#highsNote:empty{display:none}#highs label{width:auto;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font-size:16px;color:#c9c0ea}#arcade #highsWho{height:36px;min-width:120px;font:600 16px sign;color:#fff;background:#2a2146;border:1px solid #ffffff40;border-radius:8px;padding:0 8px}
 #arcadeList{display:none;box-sizing:border-box;height:100%;max-width:720px;margin:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));flex-direction:column;gap:12px}#arcade.list{background:radial-gradient(circle at 50% 0,#3a1a7a,#0a0620 70%)}#arcade.list #cabinet{display:none}#arcade.list #arcadeList{display:flex}
-#arcadeList h2{font:56px/1 script;text-align:center;color:#fff;text-shadow:0 0 6px #25e6ff,0 0 24px #25e6ff,0 0 50px #1f8fff}#machines{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;padding:4px;touch-action:pan-y}
+#arcadeList h2{font:56px/1 script;text-align:center;--gas:#12c4ff;--core:#e4fbff}#machines{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;padding:4px;touch-action:pan-y}
 #arcade #machines button{height:auto;min-height:92px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:10px 8px;border-radius:12px;text-align:center;line-height:1.15;border:2px solid var(--glow);background:linear-gradient(var(--deep),color-mix(in srgb,var(--deep) 70%,var(--glow)));box-shadow:0 0 16px color-mix(in srgb,var(--glow) 36%,transparent)}#machines b{font:24px/1 race;color:#fff;text-shadow:0 2px 0 #0007,0 0 12px var(--glow)}#machines span{font:600 14px sign;color:#ffffffe0;text-shadow:0 1px 3px #000c}#arcade #leaveArcade{flex:none}#arcade #machines .wide{grid-column:1/-1;min-height:64px;--glow:#b9a7ff;--deep:#2a1c5a}
 @media(min-height:740px) and (max-width:520px){#arcade #deck button{width:88px;height:78px;font-size:28px}#arcade #deck .round{width:auto;min-width:124px;height:84px;border-radius:42px;font-size:22px}#deck .cross{grid-template-columns:repeat(3,84px)}#arcade #deck .cross button{width:84px;height:62px}#arcade #deck.steps button{height:96px}#deck{padding:12px 16px}}
 @media(max-height:620px){#marqueeBox{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}#crtBox{margin:9px 10px 4px}#arcade #deck button{height:46px}#arcade #deck .round{height:50px}#deck .cross button{height:40px}#arcade #deck.steps button{height:52px}#cabinetTip{padding-top:4px;font-size:13px}#cabinet nav{margin-top:5px}#arcade nav button{height:36px}#deck{padding:5px 12px}}
@@ -539,7 +544,7 @@ dialog{--side:28px;--edge:28px}
 #jukebox::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,#ff4fa0,#ff9a2e 14%,#ffe04a 27%,#ff9a2e 50%,#ffe04a 73%,#ff9a2e 86%,#ff4fa0);box-shadow:0 0 34px #ff8a2e90,0 0 90px #ff4fa050,inset 0 0 12px #fff8}
 #jukebox.on::before{animation:juke 5s linear infinite}@keyframes juke{to{filter:hue-rotate(360deg)}}
 #jukeCase{position:relative;margin:13px;max-height:calc(min(96dvh,860px) - 26px);display:flex;flex-direction:column;border-radius:calc(min(38vw,190px) - 13px) calc(min(38vw,190px) - 13px) 12px 12px;border:4px solid #d8dbe6;background:radial-gradient(circle at 50% 0,#6b2411,#2a0d12 46%,#160810);box-shadow:inset 0 0 40px #000b,0 0 0 2px #1a0c10;overflow:hidden;padding:12px 14px max(14px,env(safe-area-inset-bottom));box-sizing:border-box}
-#jukeTitle{font:min(60px,9dvh)/1 script;text-align:center;color:#fff3d6;text-shadow:0 0 6px #ffb52e,0 0 18px #ff8a1e,0 0 44px #ff5a1e;margin:4px 0 6px}
+#jukeTitle{font:min(60px,9dvh)/1 script;text-align:center;--gas:#ff8a12;--core:#fff0c8;margin:4px 0 6px}
 #jukeNow{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;margin:0 32px 12px;padding:9px 14px 11px;border-radius:10px;background:#0b0a14;border:1px solid #ffffff2a;box-shadow:inset 0 0 14px #000}
 #jukeSong{font:600 19px sign;letter-spacing:.4px;color:#6ff3ff;text-shadow:0 0 10px #1fc4ff90;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#jukeSong.trouble{white-space:normal;font-size:15px;color:#ffc98a;text-shadow:none;grid-column:1/-1}#jukeTime{font:600 15px sign;color:#bfb9d6;font-variant-numeric:tabular-nums}
 #jukeNow i{grid-column:1/-1;height:4px;width:auto;border-radius:2px;background:#ffffff20;overflow:hidden}#jukeBar{display:block;height:100%;background:#6ff3ff;transform-origin:left;transform:scaleX(0)}
@@ -705,8 +710,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #entrance article{z-index:1;text-align:center;transition:opacity .24s,transform .35s}
 #entrance.entering article{opacity:0;transform:scale(1.16)}
 #entrance .tubes{font-size:min(33vw,27vh);margin:auto;transform:rotate(-3deg)}
-#entrance em{display:block;font:min(7vw,6.5vh)/1.2 script;color:#ffd9a0;margin-top:.7em;background:radial-gradient(closest-side,#0d0822 55%,transparent);text-shadow:0 0 .1em #ff9d1c,0 0 .4em #ff9d1c;transition:color .3s .9s,text-shadow .3s .9s}
-#entrance:not(.powered) em{color:#8d89a6;text-shadow:none}
+#entrance em{display:block;font:min(7vw,6.5vh)/1.2 script;--gas:#ff8a12;--core:#fff0c8;margin-top:.7em;background:radial-gradient(closest-side,#0d0822 55%,transparent)}
+#entrance em path{transition:stroke .3s .9s}#entrance em .bentWord{transition:filter .3s .9s}#entrance:not(.powered) em{--gas:#56516f;--core:#8d89a6}#entrance:not(.powered) .bentWord{filter:none}
 #entrance button{margin:6vh auto 0;padding:0 1.6em;height:clamp(40px,9vh,62px);background:#aff;color:#110926;font:clamp(17px,4vmin,26px) race;letter-spacing:.06em;border-radius:40px;box-shadow:0 0 22px #03eaff77}
 /* Lessons with the pro: her card, the movement to make and the board. */
 #doors #learnDoors{display:flex;gap:10px}#doors #learnDoors button{flex:1 1 0;min-width:0;height:42px;font-size:15px;padding:0 6px;gap:6px;white-space:nowrap}#doors #learnDoors #lessonDoor{flex-grow:1.8;color:#ffb9a3;border-color:#ff7d5c}#doors #learnDoors #rules{border:0;background:none;color:#efebff}
@@ -778,17 +783,20 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 }
 </style>
 <body class=loading><div id=opening role=status aria-label="Loading Neon Lanes"><div class=tubes aria-hidden=true><svg viewBox="0 0 420 282"><defs id=tubing>
-<g id=tubeFrame><path d="M44 16H376A28 28 0 0 1 404 44V238A28 28 0 0 1 376 266H44A28 28 0 0 1 16 238V44A28 28 0 0 1 44 16Z"/></g>
-<g id=tubeNeon><path d="M4 92C-8 104 6 118 17 101C28 82 28 40 35 14C37 8 40 8 41 14C48 46 56 80 66 106C68 111 71 111 72 105C74 74 77 34 90 10C95 1 107 3 104 13"/><path d="M92 90C112 86 130 74 126 60C121 48 101 57 101 82C101 108 122 113 137 97"/><path d="M203 90C210 80 214 68 213 57C213 74 209 92 205 108C211 84 223 58 235 60C247 62 235 88 236 99C237 113 251 108 259 95"/></g>
-<g id=tubeBall><path d="M171 53C155.5 53 143 65.5 143 81C143 96.5 155.5 109 171 109C186.5 109 199 96.5 199 81C199 65.5 186.5 53 171 53Z"/><path d="M164 66H164.1M179 68H179.1M169 80H169.1"/></g>
-<g id=tubeLanes><path d="M2 2V80C2 86 5 88 10 88H42"/><path d="M58 90L83 5C85 -1 87 -1 89 5L114 90M70 60H102"/><path d="M134 90V8C134 0 139 0 142 5L178 84C181 90 186 89 186 82V0"/><path d="M252 2H216C210 2 208 5 208 10V80C208 86 210 88 216 88H252M208 45H244"/><path d="M326 16C318 -5 274 -5 274 22C274 48 328 40 328 67C328 96 278 96 270 72"/></g>
-<g id=tubePin><path d="M9 104C0 86 -4 68 2 52C6 40 9 36 8 28C5 20 4 4 17 4C30 4 29 20 26 28C25 36 28 40 32 52C38 68 34 86 25 104Z"/></g>
-<g id=tubeStripes><path d="M9 29H25M8 38H26"/></g>
+<g id=tubeFrame class=bent style="--w:8"><path d="M196 266H44A28 28 0 0 1 16 238V44A28 28 0 0 1 44 16H376A28 28 0 0 1 404 44V238A28 28 0 0 1 376 266H216"/></g>
+<g id=tubeNeon class=bent style="--w:11"><path d="M0 94C-4 109 14 115 20 97C27 74 27 44 29 18C30 3 44 2 47 15C53 45 61 76 69 99C74 112 86 110 86 97C86 68 86 42 90 21C93 5 107 2 113 14"/><path d="M101 88C119 87 135 75 132 62C128 49 109 53 106 74C103 98 119 110 137 99"/><path d="M213 107C213 92 213 84 216 76C221 58 247 57 248 76C248 86 244 95 246 102C249 111 261 108 266 97"/></g>
+<g id=tubeBall class=bent style="--w:10"><path d="M190.1 105.7C182.3 109.9 173 110.1 165 106.3C157 102.5 151.3 95.2 149.5 86.5C147.8 77.8 150.3 68.8 156.2 62.3C162.1 55.7 170.8 52.3 179.6 53.1C188.4 53.9 196.3 58.9 200.9 66.4C205.5 74 206.3 83.3 203 91.5"/><g class=bent style="--w:5"><path d="M172.3 72C170.9 72.8 169.1 72.8 167.7 72C166.3 71.2 165.4 69.6 165.4 68C165.4 66.4 166.3 64.8 167.7 64C169.1 63.2 170.9 63.2 172.3 64C173.7 64.8 174.6 66.4 174.6 68.0"/><path d="M181 72.3C180.2 70.9 180.2 69.1 181 67.7C181.8 66.3 183.4 65.4 185 65.4C186.6 65.4 188.2 66.3 189 67.7C189.8 69.1 189.8 70.9 189 72.3C188.2 73.7 186.6 74.6 185 74.6"/><path d="M178 79.7C178.8 81.1 178.8 82.9 178 84.3C177.2 85.7 175.6 86.6 174 86.6C172.4 86.6 170.8 85.7 170 84.3C169.2 82.9 169.2 81.1 170 79.7C170.8 78.3 172.4 77.4 174 77.4"/></g></g>
+<g id=tubeLanes class=bent style="--w:11"><path d="M4 4V74C4 84 8 88 18 88H40"/><path d="M56 89L78 14C82 1 96 1 100 14L122 89"/><path d="M79 63H99"/><path d="M140 89V16C140 0 153 -1 159 11L186 77C192 91 205 89 205 74V3"/><path d="M263 4H236C226 4 222 8 222 18V74C222 84 226 88 236 88H263"/><path d="M240 46H257"/><path d="M334 20C328 -2 286 -2 286 23C286 48 336 42 336 67C336 94 290 96 281 74"/></g>
+<g id=tubePin class=bent style="--w:9"><path d="M10 29C3 17 5 2 18 2C31 2 33 17 26 29"/><path d="M9 59C-1 71 -4 86 2 101C5 111 9 114 18 114C27 114 31 111 34 101C40 86 37 71 27 59"/></g>
+<g id=tubeStripes class=bent style="--w:8"><path d="M9 38.5H27"/><path d="M8 50H28"/></g>
+<g id=linkLanes><path d="M40 88L56 89"/><path d="M122 89L140 89"/><path d="M263 88C272 88 276 82 281 74"/></g>
+<g id=linkNeon><path d="M113 14C116 40 98 60 101 88"/><path d="M137 99C160 120 190 120 213 107"/></g>
 <g id=darkSign><rect class=tubeBoard x=2 y=2 width=416 height=278 rx=38 />
-<g transform="translate(3 6)"><use href="#tubeFrame" class=tubeShade /><use href="#tubeNeon" transform="translate(64 24) skewX(-10)" class=tubeShade /><use href="#tubeBall" transform="translate(64 24) skewX(-10)" class=tubeShade /><use href="#tubePin" transform="translate(334 20) rotate(16)" class=tubeShade /><use href="#tubeStripes" transform="translate(334 20) rotate(16)" class=tubeShade /><use href="#tubeLanes" transform="translate(52 156) skewX(-6)" class=tubeShade /></g>
-<use href="#tubeFrame" class=tubeClip /><use href="#tubeNeon" transform="translate(64 24) skewX(-10)" class=tubeClip /><use href="#tubeBall" transform="translate(64 24) skewX(-10)" class=tubeClip /><use href="#tubePin" transform="translate(334 20) rotate(16)" class=tubeClip /><use href="#tubeLanes" transform="translate(52 156) skewX(-6)" class=tubeClip />
-<use href="#tubeFrame" class=tubeGlass /><use href="#tubeNeon" transform="translate(64 24) skewX(-10)" class=tubeGlass /><use href="#tubeBall" transform="translate(64 24) skewX(-10)" class=tubeGlass /><use href="#tubePin" transform="translate(334 20) rotate(16)" class=tubeGlass /><use href="#tubeStripes" transform="translate(334 20) rotate(16)" class=tubeGlass /><use href="#tubeLanes" transform="translate(52 156) skewX(-6)" class=tubeGlass />
-<use href="#tubeFrame" class=tubeShine /><use href="#tubeNeon" transform="translate(64 24) skewX(-10)" class=tubeShine /><use href="#tubeBall" transform="translate(64 24) skewX(-10)" class=tubeShine /><use href="#tubePin" transform="translate(334 20) rotate(16)" class=tubeShine /><use href="#tubeStripes" transform="translate(334 20) rotate(16)" class=tubeShine /><use href="#tubeLanes" transform="translate(52 156) skewX(-6)" class=tubeShine /></g></defs><use href="#darkSign"/></svg></div><i></i></div>
+<g transform="translate(4 8)"><use href="#tubeFrame" class=tubeShade /><use href="#tubeNeon" transform="translate(66 22) skewX(-10)" class=tubeShade /><use href="#tubeBall" transform="translate(66 22) skewX(-10)" class=tubeShade /><use href="#tubePin" transform="translate(354 20) rotate(14)" class=tubeShade /><use href="#tubeStripes" transform="translate(354 20) rotate(14)" class=tubeShade /><use href="#tubeLanes" transform="translate(48 156) skewX(-6)" class=tubeShade /></g>
+<use href="#linkNeon" transform="translate(66 22) skewX(-10)" class=tubeLink /><use href="#linkLanes" transform="translate(48 156) skewX(-6)" class=tubeLink />
+<use href="#tubeFrame" class=tubeGlass /><use href="#tubeNeon" transform="translate(66 22) skewX(-10)" class=tubeGlass /><use href="#tubeBall" transform="translate(66 22) skewX(-10)" class=tubeGlass /><use href="#tubePin" transform="translate(354 20) rotate(14)" class=tubeGlass /><use href="#tubeStripes" transform="translate(354 20) rotate(14)" class=tubeGlass /><use href="#tubeLanes" transform="translate(48 156) skewX(-6)" class=tubeGlass />
+<use href="#tubeFrame" class=tubeHollow /><use href="#tubeNeon" transform="translate(66 22) skewX(-10)" class=tubeHollow /><use href="#tubeBall" transform="translate(66 22) skewX(-10)" class=tubeHollow /><use href="#tubePin" transform="translate(354 20) rotate(14)" class=tubeHollow /><use href="#tubeStripes" transform="translate(354 20) rotate(14)" class=tubeHollow /><use href="#tubeLanes" transform="translate(48 156) skewX(-6)" class=tubeHollow />
+<g transform="translate(-1.5 -2)"><use href="#tubeFrame" class=tubeShine /><use href="#tubeNeon" transform="translate(66 22) skewX(-10)" class=tubeShine /><use href="#tubeBall" transform="translate(66 22) skewX(-10)" class=tubeShine /><use href="#tubePin" transform="translate(354 20) rotate(14)" class=tubeShine /><use href="#tubeStripes" transform="translate(354 20) rotate(14)" class=tubeShine /><use href="#tubeLanes" transform="translate(48 156) skewX(-6)" class=tubeShine /></g></g></defs><use href="#darkSign"/></svg></div><i></i></div>
 <canvas></canvas><canvas id=ink></canvas><canvas id=pattern></canvas><div id=roster></div><div id=standings hidden></div>
 <header><div class=logo role=img aria-label="Neon Lanes"></div>
 <div id=board></div><nav><button id=help aria-label="How to play">?</button><button id=music aria-label="Jukebox"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="16" rx="3" ry="2.6"/></svg></button><button id=sound class=speaker aria-label=Sound><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class=waves d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button><button id=reset aria-label="Quit to main menu"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg></button></nav></header>
