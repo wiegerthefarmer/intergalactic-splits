@@ -852,7 +852,7 @@ function settle(start){
    says=verdict({n,strikes:st?mode.single?1:streak():0,spare:sp,split,gutter,open:f.length===2&&f[0]<full})
    if(show)$('#caption span').textContent=says;else watch()
  }
- if(lesson)review(n)
+ if(lesson)review()
  update()
  const {nextFrame,finished}=turnOver(n),next=nextFrame||finished
  if(finished)saveResult(players[current])
@@ -1537,7 +1537,7 @@ function demonstrate(){
  requestAnimationFrame(step)
 }
 // What she says about the ball that has just been thrown.
-function review(n){
+function review(){
  const hand=players[0].hand,{drill}=lesson
  if(lesson.demo){document.body.classList.remove('demo');lesson.stance=lesson.demo.stance;tutor.say(tell(drill.after,hand)+' Your turn.');return}
  const down=pins.filter(p=>p.down).map(p=>p.n),far=+aim.value*.011+offset
