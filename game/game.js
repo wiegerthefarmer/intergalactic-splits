@@ -8,13 +8,15 @@ import {record,honor,observe,specials,showResults,openProgress,goal,claimPrizes,
 import {photographer,photo} from './fame.js'
 import {prizeOf} from './costumes.js'
 import {monthOf} from './season.js'
+import {oils,oilNamed,oilAt,oiled,tidy,proof} from './oil.js'
 import {gesture} from './trails.js'
 import {skins,picture,warm} from './skins.js'
 import {sfx,celebrate,callUp,slowCrash,unlock,tryEntrance,theme as song} from './effects.js'
 import {call} from './caller.js'
 import {flair} from './flair.js'
 import {liveMatch,lineUp,remark,verdict,patience} from './attract.js'
-import {levelOf,plan as planShot,bowlQuietly,seatBots} from './bots.js'
+import {levelOf,plan as planShot,seatBots} from './bots.js'
+import {bowlQuietly} from './unseen.js'
 import {botSetup} from './rivals.js'
 import {coaching,learn as coached,advice,words} from './coach.js'
 import {keepsakes} from './keepsakes.js'
@@ -225,9 +227,10 @@ function showChoices(){
  const always=!!themes[pickedTheme]?.cosmic,uv=$('#uv')
  uv.setAttribute('aria-checked',String(always||pickedCosmic));uv.disabled=always
  $('#pro').setAttribute('aria-checked',String(pickedPro))
+ $('#oil').textContent=(pickedMode?'Harder. A':'For ranked games. A')+' short aim line, and '+oilAt(Date.now()).name+' oil that moves the ball'
 }
 $('#uv').onclick=()=>{pickedCosmic=!pickedCosmic;showChoices()}
-$('#pro').onclick=()=>{pickedPro=!pickedPro;showChoices()}
+$('#pro').onclick=()=>{pickedPro=!pickedPro;store('lanes',pickedPro?'pro':'house');showChoices()}
 // The light switch also works in the middle of a game.
 function flipCosmic(){
  if(!view||theme<0||themes[theme].cosmic)return
@@ -339,17 +342,28 @@ function applyRails(){
 }
 $('#bumper').onclick=toggleRails
 let boundary=.81
-// Pro lanes hide most of the line and change under the ball. Fresh oil lets it
-// slide, and by the last frame a dry lane makes it hook a good deal more.
-let pro=false,pickedPro=recall('lanes',[{name:'house'},{name:'pro'}])===1
-const grip=()=>-.2+.6*Math.min(1,(frames.length-1)/9)
+// Pro lanes hide most of the line, and their oil pushes the ball around. Ranked games
+// are bowled there. A game keeps the oil it started on. See oil.js.
+const lastLanes=()=>recall('lanes',[{name:'house'},{name:'pro'}])===1
+let pro=false,pickedPro=lastLanes(),oil=oils[0]
+const ranks=()=>pro&&mode===modes[0]
+// Where the ball meets the head pin's row on a lane without oil, or straying.
+const meant=()=>curve(13.7,{offset,aim:+aim.value,spin:+spin.value,granny,snap,loft,whirl,pace})
+// There is no coach on Pro lanes, only the oil and what the last ball did on it.
+function laneNotes(){
+ if(!pro||!mine()||ended||busy||look.active)return ''
+ const {drift}=players[current]
+ if(drift===undefined)return '<b>'+oil.name+' oil.</b> '+oil.about
+ return 'Last ball '+(Math.abs(drift)<3?'held <b>its line</b>.':'finished <b>'+Math.abs(drift)+'% '+(drift<0?'left':'right')+'</b> of its line.')
+}
 const strikeLine=()=>full===10&&pins.length===10&&inPocket(path(13.7),{spin:+spin.value,whirl})
 // Someone here is about to throw, with the coach at their side.
 const advised=()=>mine()&&!ended&&!busy&&!look.active&&full===10&&!pro
 function showAdvice(){
  const ways=document.body.classList.contains('pad')?words.pad:document.body.classList.contains('keyboard')?words.keys:clicks?words.mouse:words.touch
- const text=advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):'',el=$('#coach')
+ const text=advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):laneNotes(),el=$('#coach')
  if(el.innerHTML!==text)el.innerHTML=text
+ el.classList.toggle('oil',pro)
  el.hidden=!text;document.body.classList.toggle('coached',!!text)
 }
 // How far this throw strays from the chosen line. Zero while aiming.
@@ -450,8 +464,10 @@ function onAir(){
 const sinceCut=()=>(resetPhase-cutAway)*fetchTime()
 function draw(){
  const tv=onAir()
- const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,person:mine()?person:-1,fetch:fetching&&resetPhase>=cutAway?sinceCut():undefined,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
+ // On Pro lanes the line of the last ball stays while its bowler sets up the next one.
+ const last=pro&&!busy&&!ended&&mine()&&!trace.length&&players[current].line,trail=last||trace
+ const opacity=last?.4:resetPhase<0?1:Math.max(0,1-resetPhase*5)
+ if(view)return view.draw({title:$('#intro').open,person:mine()?person:-1,fetch:fetching&&resetPhase>=cutAway?sinceCut():undefined,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -495,9 +511,9 @@ function draw(){
  for(let t=.5;t<(pro?5.4:13);t+=.16+t*.041)oval(path(t)*scale(t)-pan(yAt(t)),yAt(t),scale(t)*.012,scale(t)*.008,line)
  let x=path(13)*scale(13)-pan(yAt(13)),y=yAt(13);if(!pro)poly(line,x,y-9,x-8,y+5,x,y+2,x+8,y+5)
  }
- if(trace.length&&opacity){
+ if(trail.length&&opacity){
    c.save();c.globalAlpha=opacity;c.beginPath()
-   for(const p of trace)c.lineTo(p.x*scale(p.z)-pan(yAt(p.z)),yAt(p.z))
+   for(const p of trail)c.lineTo(p.x*scale(p.z)-pan(yAt(p.z)),yAt(p.z))
    c.strokeStyle='#58fffe';c.lineWidth=3;glow('#b632ff');c.stroke();c.restore()
  }
  const t=ball?.z??z,s=scale(Math.max(0,t))
@@ -590,9 +606,10 @@ function pulse(hit){
 // Like requestAnimationFrame, but the live event can drop what is under way.
 let era=0
 const soon=step=>{const mine=era;return requestAnimationFrame(now=>{if(mine===era)step(now)})}
-let gutter=false,ditch,ball,simulate,follow=0,wind=0
+let gutter=false,ditch,ball,simulate,follow=0,wind=0,thrown
 // `seen` is a shot from another device. It plays the same way as our own.
-function roll(v=pace,seen=null,bot=false){
+// `swiped` says that a finger, a mouse or a stick drew all of it, without buttons.
+function roll(v=pace,seen=null,bot=false,swiped=false){
  if(busy||!seen&&!show&&!bot&&(ended||dlg.open||$('#lobby').open||drag||look.active||!mine()))return
  unlock()
  let bank=0,rolling=false,tapped=false
@@ -614,7 +631,14 @@ function roll(v=pace,seen=null,bot=false){
  busy=true;document.body.classList.add('busy')
  if(watched())cv.animate([{opacity:.16},{opacity:1}],{duration:250})
  wobble=seen?.wobble??release()
- if(pro&&!seen&&mine())wobble={aim:wobble.aim*1.5,spin:wobble.spin*1.5+spin.value*grip(),speed:wobble.speed}
+ if(pro&&!seen&&mine()){
+   ;[offset,snap,loft,pace]=[offset,snap,loft,v].map(tidy);v=pace
+   const p=players[current],goal=meant()
+   wobble=oiled(wobble,{oil,frame:frames.length,hook:+spin.value,swiped})
+   p.drift=Math.round((freePath(13.7)-goal)/.011)
+   // The server can bowl this throw again to see whether a score is real.
+   if(ranks())thrown=proof({offset,aim:+aim.value,spin:+spin.value,pace:v,snap,loft,whirl,granny,wobble,swiped})
+ }
  if(gameId&&!seen)room?.send({type:'throw',...turn(),...pose(),v,wobble})
  v*=wobble.speed
  let last=performance.now(),carry=0,elapsed=0,after=0,fallen=0,clear=0,lastFall=0
@@ -727,7 +751,7 @@ const playerKey=i=>(gameId?room.code+'-'+gameId:match)+'-'+i
 function saveResult(p){
  if(!own().includes(p)||p.frames.length!==10)return
  const id=playerKey(players.indexOf(p))
- return record(id,p.name,p.frames,mode,specials(id),!!p.railed,undefined,p.look)
+ return record(id,p.name,p.frames,mode,specials(id),!!p.railed,undefined,p.look,ranks()&&{oil:oil.name,throws:p.proof})
 }
 function settle(start){
  const bot=rival()
@@ -751,7 +775,9 @@ function settle(start){
    standing=roll.standing.map(([x,z])=>({x,z}))
    rolls[played]=roll
    room?.send({type:'result',...turn(),...roll})
- }else rolls[played]={n,standing:standing.map(({x,z})=>[x,z])}
+ }else rolls[played]={n,standing:standing.map(({x,z})=>[x,z]),...thrown&&{thrown}}
+ if(pro&&mine()){players[current].line=[...trace];(players[current].proof??=[]).push(thrown)}
+ thrown=undefined
  if(mine()&&full===10&&pins.length===10&&!gutter)coached({strike:n===10,x:path(13.7)})
  feel(reactionTo({n,up:pins.length,full,gutter}))
  played++
@@ -902,9 +928,9 @@ function keepGame(){
  if(gameId||room||show)return
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
-   else localStorage.setItem(saved,JSON.stringify({match,pro,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
-     players:players.map(({frames,skin,...p})=>({...p,skin:skins[skin].name})),
-     rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n})}))
+   else localStorage.setItem(saved,JSON.stringify({match,pro,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
+     players:players.map(({frames,skin,line,drift,proof,...p})=>({...p,skin:skins[skin].name})),
+     rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n,thrown:r.thrown})}))
  }catch{}
 }
 function keptGame(){
@@ -921,7 +947,7 @@ function resume(){
  gameId=0;called='';throws.clear();shot=target=null;opening=false
  mode=modes.find(m=>m.name===g.mode)??modes[0]
  const [i,black]=findAlley(g.theme);if(i>=0)dress(i,black)
- match=g.match??newMatch();pro=g.pro===true
+ match=g.match??newMatch();pro=g.pro===true;oil=oilNamed(g.oil)??oilAt(Date.now())
  rolls=g.rolls;players=g.players;replayRolls()
  view?.gather(players);settleIn()
  if(ended){finale();return}
@@ -1016,11 +1042,11 @@ function restoreGame(){
 }
 // Play the agreed rolls through the score sheet to find whose turn it is.
 function replayRolls(){
- players=players.map(p=>({...p,frames:[[]]}))
+ players=players.map(p=>({...p,frames:[[]],proof:[]}))
  current=played=0;ended=false;frames=players[0].frames;rack();skipQuitters()
  for(const roll of rolls){
    if(ended)break
-   frames.at(-1).push(roll.n);played++
+   frames.at(-1).push(roll.n);players[current].proof.push(roll.thrown);played++
    const {nextFrame,finished}=turnOver(roll.n)
    if(nextFrame||finished){if(passTurn())rack()}
    else if(roll.n<full&&roll.standing?.length)pins=roll.standing.map(([x,z])=>({x,z}))
@@ -1239,16 +1265,16 @@ function closeIntro(){
 }
 function leaveIntro(inviting){
  const saved=lastLineup()
- closeIntro()
+ closeIntro();pickedPro=lastLanes()
  setup(saved.length?inviting?saved.slice(0,1):saved:[{name:'',hand:1,bumpers:false}],inviting)
 }
 $('#records').onclick=()=>{
  const saved=lastLineup()
- openProgress(saved.length?saved.map(nameOf):[nameOf()],modes[0],(index,name)=>{
+ openProgress(saved.length?saved.map(nameOf):[nameOf()],modes[0],(index,name,ranked=false)=>{
    closeIntro()
    const profile=savedBowler(name)
    setup([profile??{name,hand:1,bumpers:false}])
-   pickedMode=index;showChoices()
+   pickedMode=index;pickedPro=ranked;showChoices()
  })
 }
 // The character designer: the pro shop without a game, for anyone who bowls here.
@@ -1283,7 +1309,7 @@ $('#entrance').addEventListener('close',trophy)
 $('#stroll').onclick=()=>{
  const saved=lastLineup()[0],player={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved?.skin??0,look:saved?.look??cast[0].look}
  stage().close()
- const setUp=(index,name)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;showChoices()}
+ const setUp=(index,name,ranked=false)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;pickedPro=ranked;showChoices()}
  hall({player,theme:lit(),sfx,keep:keepBowler,
    shop:(p,done,start)=>openLocker(p,{title:'Pro Shop',name:nameOf(p),done,sfx,start}),
    balls:(p,done)=>openBalls(p,{title:'Pick a ball',name:nameOf(p),done,sfx}),
@@ -1362,7 +1388,7 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false){
    mode=modes[pickedMode]
    // The alley behind the first start screen is already a random one.
    dress(pickedTheme<0?opening?theme:randomTheme():pickedTheme,pickedCosmic)
-   opening=toured=false;pro=pickedPro;store('lanes',pro?'pro':'house')
+   opening=toured=false;pro=pickedPro;oil=oilAt(Date.now())
    const {names,level}=rivals.read()
    restart([...chosen,...seatBots(names,level,chosen,skins.length)])
  })
@@ -1787,7 +1813,7 @@ function follows(){
 const flicked=()=>drag.swing&&drag.points.at(-1).y>=80
 // Throw, or keep hold of the ball after a movement too small to be a throw.
 function letGo(){
- if(flicked()){endHold();roll();return}
+ if(flicked()){const drawn=!drag.spin;endHold();roll(pace,null,false,drawn);return}
  const {x,y}=drag.now
  spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind);wind=0
  ink.clear();document.body.classList.remove('swinging','pulling')
@@ -1920,11 +1946,11 @@ cv.onpointerup=e=>{
  }
  if(e.pointerType==='mouse'&&!drag.mode){pickUp(e);return}
  ink.release()
- const release=drag.swing&&drag.y-e.clientY>44
+ const release=drag.swing&&drag.y-e.clientY>44,drawn=!drag.spin
  if(!release){spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind)}
  drag=null
  document.body.classList.remove('swinging','pulling')
- if(release)roll()
+ if(release)roll(pace,null,false,drawn)
  else{wind=0;update()}
 }
 cv.onpointercancel=e=>{
@@ -1970,11 +1996,11 @@ controller({
  hint(aiming){$('#padHint').innerHTML=aiming?'Left stick: ← → <b>angle</b>, ↑ ↓ <b>power</b> · <b>A</b> to go back · Flick right stick to <b>throw</b>':'Left stick: <b>move</b> · <b>A</b> for angle and power · Flick right stick to <b>throw</b>'},
  // The left stick sets the power, so the speed of the flick does not matter.
  fling(points,lob,top){
-   const power=(pace-slowest)/(fastest-slowest)
+   const power=(pace-slowest)/(fastest-slowest),drawn=!+spin.value
    loft=Math.max(loft,lob)
    shape(points,power,{spin:+spin.value,kind:{snap,whirl}})
    if(top&&!whirl)twirl()
-   roll()
+   roll(pace,null,false,drawn)
  }
 })
 let part=0

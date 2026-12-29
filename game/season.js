@@ -1,8 +1,8 @@
 // Ranked seasons. Every calendar month in UTC is one, and the first is January 2027.
 // The game and the server both read the rules from here.
 export const first=Date.UTC(2027,0,1)
-// Finished Classic games count by themselves, unless the bumpers were up. The
-// rating is the average of the best five, so there is no rank before the fifth.
+// Finished Classic games on Pro lanes count by themselves, unless the bumpers were up.
+// The rating is the average of the best five, so there is no rank before the fifth.
 export const counted=5
 export const seasonMode='Classic'
 // Games that were waiting for a connection can still arrive for two days.

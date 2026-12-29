@@ -143,7 +143,8 @@ export function renameProgress(from,to){
  save(data)
 }
 // `railed` games had the bumpers up. They count here, but not on the leaderboard.
-export function record(id,name,frames,mode,special=[],railed=false,day=today(),look){
+// `lane` is the oil and the throws of a ranked game. Other games have none.
+export function record(id,name,frames,mode,special=[],railed=false,day=today(),look,lane){
  const result=summarize(frames,mode)
  if(!result)return
  const data=read(),before=progressOf(name)
@@ -152,7 +153,7 @@ export function record(id,name,frames,mode,special=[],railed=false,day=today(),l
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
  const index=modes.indexOf(mode),stats=player.stats[index],daily=goal(day)
- const row={id,name,earned:[],railed,best:result.score>before.stats[index].best&&before.stats[index].games>0}
+ const row={id,name,earned:[],railed,ranked:!!lane&&!railed,best:result.score>before.stats[index].best&&before.stats[index].games>0}
  stats.games++;stats.sum+=result.score;stats.best=Math.max(result.score,stats.best)
  for(const field of ['racks','strikes','attempts','spares'])stats[field]+=result[field]
  function award(code){
@@ -183,7 +184,7 @@ export function record(id,name,frames,mode,special=[],railed=false,day=today(),l
  row.stars=starsOf(now)-starsOf(before);row.purse=balance(now)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
- if(!railed)submit(id,name,frames,mode.name,player.generation,look)
+ if(!railed)submit(id,name,frames,mode.name,player.generation,look,lane)
  changed()
  return row
 }
@@ -223,8 +224,8 @@ export function showResults(rows,mode){
  const button=node('button','Stats & achievements')
  button.onclick=()=>openProgress(rows.filter(Boolean).map(r=>r.name),mode)
  box.append(button)
- const ranked=rows.filter(r=>r&&!r.railed)
- if(mode===modes[0]&&ranked.length&&sharing()&&seasonAt(Date.now()))seasonBoard().then(({season,mine})=>{
+ const ranked=rows.filter(r=>r?.ranked)
+ if(ranked.length&&sharing()&&seasonAt(Date.now()))seasonBoard().then(({season,mine})=>{
    if(!button.isConnected)return
    for(const r of ranked){
      const s=mine.find(m=>normalize(m.name)===normalize(r.name))
@@ -401,7 +402,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    }))
    if(!rows.length)notices(!current?['Starts January 1','in '+days(first-now)]:race?['No games yet',n===current?'Be the first':'']:failed?['Sign is offline','Try again later']:['Loading'])
    $('#signTotal').replaceChildren(...!current?[letters('Bowl 5 games for a rank')]:race?[letters(race.left>0?'Ends in':race.left>-grace?'Ended':'Final'),letters(race.left>0?days(race.left):race.bowlers+(race.bowlers===1?' bowler':' bowlers'))]:[letters('-')])
-   $('#progressNote').textContent='A new season starts on the 1st of every month at midnight UTC, and everyone starts over. Every Classic game you finish counts, unless you use bumpers. Your rating is the average of your '+counted+' best games, so another game never lowers it. The top 3 win the costume of the month and its move two days after the season ends, when late games are in. '+
+   $('#progressNote').textContent='A new season starts on the 1st of every month at midnight UTC, and everyone starts over. Every Classic game you finish on Pro lanes counts, unless you use bumpers. Everybody bowls on the same oil, and it changes on the 1st, 8th, 15th and 22nd. Swipes stray the least, because buttons and sliders could repeat the same shot all night. Your rating is the average of your '+counted+' best games, so another game never lowers it. The top 3 win the costume of the month and its move two days after the season ends, when late games are in. '+
      'Ranks: Bronze, Silver from 120, Gold from 150, Platinum from 180, Diamond from 210 and Legend from 240.'+(sharing()?'':' Your games do not count while sharing is off.')
  }
  function notices(lines){
@@ -499,7 +500,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
  const browse=by=>{if(!race)return;wanted=race.season+by;if(wanted===race.current)wanted=undefined;load();render()}
  $('#seasonBack').onclick=()=>browse(-1)
  $('#seasonOn').onclick=()=>browse(1)
- $('#seasonPlay').onclick=()=>{modal.close();start(0,profiles[selector.selectedIndex].name)}
+ $('#seasonPlay').onclick=()=>{modal.close();start(0,profiles[selector.selectedIndex].name,true)}
  $('#shareScores').onchange=async e=>{await share(e.target.checked);if(board)load()}
  selector.onchange=render
  $('#careerClose').onclick=()=>modal.close()

@@ -30,7 +30,7 @@ function sync(){
      state.forget=false;save()
    }
    while(!state.off&&state.waiting.length){
-     const batch=state.waiting.slice(0,12)
+     const batch=state.waiting.slice(0,6)
      // How long ago, because the clock of a device can be wrong.
      await post('/scores',{games:batch.map(({at,...g})=>({...g,age:Date.now()-at}))})
      state.waiting=state.waiting.filter(g=>!batch.includes(g));save()
@@ -60,10 +60,11 @@ export function clearPending(name){
  state.waiting=state.waiting.filter(g=>!same(g.name,name));state.arcade=state.arcade.filter(s=>!same(s.name,name))
  save()
 }
-// `look` is what they wear, for the photo if they win a season.
-export function submit(id,name,frames,mode,generation,look){
+// `look` is what they wear, for the photo if they win a season. `lane` is the oil and
+// the throws of a ranked game, so the server can bowl it again.
+export function submit(id,name,frames,mode,generation,look,lane){
  if(state.off||!published)return
- state.waiting.push({id,name,mode,generation,look,at:Date.now(),frames:frames.map(f=>[...f])})
+ state.waiting.push({id,name,mode,generation,look,...lane&&{lane},at:Date.now(),frames:frames.map(f=>[...f])})
  state.waiting=state.waiting.slice(-100);save();sync()
 }
 // Sends an arcade score if it is this player's best, and returns its place in the
