@@ -849,7 +849,7 @@ function finale(){
    const best=stayed.length?total(stayed[0]):-1
    $('#podium').hidden=false
    // A league celebrates the winning team, or your own if it shares the win.
-   const top=results&&ranked(room.lanes),first=top?.filter(l=>l.average!==null&&l.average===top[0].average),team=first?.find(l=>l.team===room.game.team)??first?.[0]
+   const top=results?ranked(room.lanes):null,first=top?.filter(l=>l.average!==null&&l.average===top[0].average),team=first?.find(l=>l.team===room.game.team)??first?.[0]
    stage().podium(team?team.players.filter(p=>p.done).sort((a,b)=>b.score-a.score).map(p=>({...p,winner:true})):order.map(p=>({...p,winner:!gaveUp(p)&&total(p)===best})),displayOnly());stage().open($('#podium'))
  }
 }
