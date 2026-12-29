@@ -40,13 +40,16 @@ function fit(points,tall){
  }
  return m.map(r=>r[3])
 }
-// What the swipe so far is asking for.
-export function readSwipe(points){
+// What the swipe so far is asking for. `thumb` is 1 for a finger on glass that bowls
+// right-handed and -1 for a left-handed one. A thumb turns around its own base in the
+// corner of the phone, so a swipe that is meant to go straight up bends outwards, the
+// way of a backup ball. Such a bend counts as straight. See `outward`.
+export function readSwipe(points,thumb=0){
  const tall=points.at(-1).y,x=points.at(-1).x,mid=tall*.55
  const i=Math.max(1,points.findIndex(p=>p.y>=mid)),a=points[i-1],b=points[i]
  const halfway=a.x+(b.x-a.x)*(mid-a.y)/((b.y-a.y)||1)
  const late=x-halfway/.55
- if(tall<60)return {spin:hook(late,tall),snap:0,whirl:0}
+ if(tall<60)return {spin:hook(late,tall,thumb),snap:0,whirl:0}
  // An S swings out to both sides of the straight line between its ends.
  let left=0,right=0
  for(const p of points){const out=p.x-x*p.y/tall;left=Math.max(left,-out);right=Math.max(right,out)}
@@ -57,13 +60,19 @@ export function readSwipe(points){
  }
  const [,sq,cu]=fit(points,tall),start=2*sq,end=2*sq+6*cu
  const whole=.45*(sq+cu),bend=Math.abs(whole)>Math.abs(late)?whole:late
- const spin=hook(bend,tall)
+ const spin=hook(bend,tall,thumb)
  const lean=(Math.abs(end)-Math.abs(start))/(Math.abs(end)+Math.abs(start)||1)
  // Ordinary bends stay ordinary. Only a clear lean moves the break.
  const snap=start*end<0?(Math.abs(end)>Math.abs(start)?1:-1):lean
  return {spin,snap:Math.abs(spin)<6?0:Math.sign(snap)*clamp((Math.abs(snap)-.35)/.5,0,1),whirl:0}
 }
-const hook=(bend,tall)=>clamp(Math.round(Math.sign(bend)*Math.max(0,Math.abs(bend)-4)*100/Math.max(38,tall*.33)),-100,100)
+// How far a thumb of 340 pixels or longer swings out by itself over a swipe this tall.
+// Most are about 380. Past that it takes less to reach a full backup ball, so that a
+// clear bend still gets there.
+const outward=tall=>Math.min(.27,.00095*tall)*tall
+const hook=(bend,tall,thumb=0)=>thumb&&bend*thumb>0
+ ?Math.round(thumb*Math.min(100,Math.max(0,Math.abs(bend)-4-outward(tall))*250/Math.max(38,tall*.33)))
+ :clamp(Math.round(Math.sign(bend)*Math.max(0,Math.abs(bend)-4)*100/Math.max(38,tall*.33)),-100,100)
 // Pulling the ball back a long way before the swipe lofts it.
 export const readPull=pull=>clamp((pull-70)/55,0,1)
 export function shotName({spin,snap,loft,whirl},hand=1){

@@ -34,8 +34,8 @@ export const lessons=[
   does:['Swipe straight up, then flick {in} at the very end.','Hold {inKey} for hook, tap E three times to break later, then press Space.','Flick the right stick straight forward and finish to the {in}.'],keys:['{inKey}','E','Space']},
  {name:'Curve',swipe:early(-.5,.5),power:.3,place:.45,when:'A wide arc that starts turning early and comes in from the side.',
   does:['Bend {in} early, then finish in a straight line.','Hold {inKey} for hook, tap Q three times to break earlier, then press Space.','Start the right stick flick to the {in}, then finish straight.'],keys:['{inKey}','Q','Space']},
- {name:'Backup ball',swipe:bend(.4),power:.4,place:-.15,pins:[3,6,10],when:'Hooks the opposite way, for spares on your throwing side.',
-  does:['Swipe up and bend toward your {out}.','Hold {outKey} to add hook, then press Space.','Flick the right stick forward, bending {out}. Or hold {outBumper} first, then flick straight.'],keys:['{outKey}','Space']},
+ {name:'Backup ball',swipe:bend(.78),power:.4,place:-.15,pins:[3,6,10],when:'Hooks the opposite way, for spares on your throwing side.',
+  does:['Swipe up and bend far toward your {out}. A small bend that way still counts as straight.','Hold {outKey} to add hook, then press Space.','Flick the right stick forward, bending {out}. Or hold {outBumper} first, then flick straight.'],keys:['{outKey}','Space']},
  {name:'Loft',hold:'Left trigger',swipe:bend(-.4),loft:1,power:.4,place:.55,when:'Flies over the first part of the lane and saves its hook for the end.',
   does:['Pull the ball well back until LOFT shows, then swipe up. Bend the swipe to add hook.','Press F once for half loft or twice for full, then Space. Hold {inKey} first to add hook.','Hold the left trigger while you flick the right stick.'],keys:['{inKey}','F','F','Space']},
  {name:'Spinner',hold:'Right trigger',swipe:u=>.13*Math.sin(2*Math.PI*u),power:.5,place:-.1,when:'Spins like a top, runs straight and slings pins sideways.',
@@ -53,9 +53,9 @@ const spots=[...freshRack()].sort((a,b)=>a.z-b.z||a.x-b.x)
 export function swipePoints({swipe=straight},hand=1){
  return Array.from({length:61},(_,i)=>({x:swipe(i/60)*swipeTall*hand,y:swipeTall*i/60}))
 }
-// The throw a lesson makes, as the game would read it.
+// The throw a lesson makes, as the game would read it from a finger.
 export function shot(lesson,hand=1){
- const {spin,snap,whirl}=readSwipe(swipePoints(lesson,hand))
+ const {spin,snap,whirl}=readSwipe(swipePoints(lesson,hand),hand)
  return {offset:(lesson.place??0)*.78*hand,aim:(lesson.angle??0)*hand,spin,snap,whirl,loft:lesson.loft??0,granny:!!lesson.granny,
   pace:lesson.power===undefined?plain.pace:slowest+lesson.power*(fastest-slowest)}
 }
