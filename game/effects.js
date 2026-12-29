@@ -78,15 +78,22 @@ export function setLevel(part,value){
  if(audio){bus[part].gain.cancelScheduledValues(audio.currentTime);bus[part].gain.setTargetAtTime(strength(value),audio.currentTime,.03)}
  for(const f of heard)f()
 }
-// Lets you hear a part at its new volume. The room and the music play all the time.
-let tasting
-export function taste(part){
- tasting?.gain.setTargetAtTime(0,audio.currentTime,.03);tasting=null
+// Lets you hear a part at its new volume. Music that is on already is its own sample.
+let tasting=[],turn=0
+function spit(){for(const voice of tasting)voice?.gain.setTargetAtTime(0,audio.currentTime,.03);tasting=[]}
+export async function taste(part){
+ const mine=++turn
+ spit()
  if(!audio||muted||!level(part)||document.hidden)return
- if(part==='ball')tasting=play('strike',2.2,{to:'ball'})
- else if(part==='extra')tasting=play('lift',.55)
- else if(part==='room')tasting=play('strike',.12,{to:'room',pan:.5,cut:2400})
- else if(part==='pa')tasting=shout('spare',.95,0,true)
+ if(part==='ball')tasting=[play('strike',2.2,{to:'ball'})]
+ else if(part==='extra')tasting=[play('lift',.55)]
+ // A ball on the next lane rolls up and hits.
+ else if(part==='room')tasting=[play('roll',.3,{to:'room',pan:.5,cut:900,offset:Math.max(0,(recorded.roll?.duration??0)-.8)}),play('strike',.2,{to:'room',pan:.5,cut:2400,delay:.8})]
+ else if(part==='pa')tasting=[shout('spare',.95,0,true)]
+ else if(!record&&!background.singing()){
+   recorded.tune??=await background.bars()
+   if(mine===turn&&!record&&!background.singing()&&volume)tasting=[play('tune',loud()/strength(volume),{to:'music'})]
+ }
 }
 // The jukebox plays through the same speakers. Opened as a file, the page may not
 // touch the sound of another file, so there the song plays by itself.
@@ -121,6 +128,7 @@ export const delay=()=>audio?.outputLatency||audio?.baseLatency||0
 // While a song plays, the title music stops and the room gets quieter.
 export function company(on){
  if(on===record)return
+ if(on){turn++;spit()}
  record=on;background?.scene(tuneOn,record)
 }
 export function mute(value){
