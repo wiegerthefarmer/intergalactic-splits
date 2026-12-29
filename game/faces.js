@@ -91,7 +91,7 @@ export function express(f,t,{seed=0,part='',shout=0}={}){
  const b=(t+seed*1.7)%3.7,shut=b<.17?1-Math.abs(b-.085)/.085:0,again=b>.32&&b<.46&&dice(Math.floor((t+seed*1.7)/3.7))>.7?1:0,blink=Math.min(1,Math.max(shut,again)*1.4)
  for(const side of ['R','L']){
    const s=side==='R'?-1:1,odd=side==='L'?1:-1
-   const lid=e.lid+(-.62-e.lid)*blink+y*.35,low=Math.min(1,e.low+.35*blink)
+   const lid=e.lid+(rig.alert??0)*(1-blink)+(-.62-e.lid)*blink+y*.35,low=Math.min(1,e.low+.35*blink)
    const c=bone['corner'+side].position
    const pull=Math.max(-1.1,Math.min(1.2,e.smile+odd*e.skew*.5))
    // A shut mouth needs more of a curve to read as a smile.
@@ -115,5 +115,5 @@ export function express(f,t,{seed=0,part='',shout=0}={}){
  // Most mouths are modelled open, and the rest shut.
  bone.jaw.position.y+=((rig.shut?0:1)-e.open)*rig.deep*.95*rig.scale
  if(rig.chin)bone.jaw.position.z+=Math.max(0,1-e.open)*rig.chin*rig.scale
- if(rig.hinge)bone.jaw.rotation.x=e.open*rig.hinge
+ if(rig.hinge)bone.jaw.rotation.set(e.open*rig.hinge,0,e.skew*.1)
 }

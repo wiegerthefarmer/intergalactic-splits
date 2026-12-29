@@ -40,7 +40,7 @@ const skulls={
  Woman:[[-.4,.035,.04,.1],[-.385,.09,.085,.095,2.1],[-.32,.175,.185,.07,2.1],[-.19,.272,.28,.03,2.1],[-.03,.318,.318,.005,2.1],[.12,.33,.338,-.015],[.25,.285,.3,-.025],[.34,.17,.185,-.025],[.385,.05,.05,-.025]],
  Human:[[-.37,.05,.06,.05],[-.345,.15,.15,.05,2.1],[-.26,.262,.25,.03,2.2],[-.11,.336,.315,.01,2.3],[.05,.345,.335,0,2.3],[.2,.325,.32,-.01,2.2],[.32,.22,.22,-.01],[.385,.05,.05,-.01]],
  Cat:[[-.31,.06,.06,.03],[-.29,.2,.18,.03],[-.2,.345,.29,.02,2.2],[-.05,.415,.335,0,2.3],[.1,.39,.32,0,2.3],[.23,.29,.25],[.31,.08,.08]],
- Robot:[[-.33,.27,.24,0,5],[-.31,.31,.28,0,6],[0,.335,.3,0,6],[.28,.32,.285,0,6],[.33,.27,.24,0,5]],
+ Robot:[[-.125,.246,.256,.006,2.5],[-.11,.262,.273,.005,2.5],[-.02,.283,.292,0,2.45],[.1,.303,.305,-.003,2.4],[.22,.305,.302,-.008,2.35],[.315,.268,.265,-.012,2.25],[.37,.198,.197,-.015,2.2],[.393,.12,.12,-.015],[.398,.05,.05,-.015]],
  Alien:[[-.4,.03,.04,.06],[-.36,.1,.1,.05],[-.22,.2,.2,.03],[-.02,.36,.31,0,2.1],[.16,.43,.36,0,2.1],[.31,.35,.31,-.01],[.41,.16,.15,-.01],[.44,.03,.03,-.01]],
  Skeleton:[[-.35,.12,.12,.05,2.6],[-.32,.19,.19,.05,2.8],[-.2,.225,.24,.03,2.7],[-.12,.3,.29,.01,2.3],[.05,.35,.335,0,2.2],[.2,.335,.325,-.01],[.33,.21,.21,-.01],[.385,.05,.05,-.01]],
  Yeti:[[-.37,.12,.1,.02],[-.32,.27,.23,.02],[-.12,.4,.335,0,2.2],[.08,.39,.335,0,2.2],[.26,.29,.27,-.01],[.38,.13,.13,-.01],[.42,.03,.03]],
@@ -52,7 +52,7 @@ const covering=['Cap','Beanie','Cowboy','Propeller']
 function colors(look){
  const skin=colorOf(tones,look.tone),main=colorOf(dyes,look.main),trim=colorOf(dyes,look.trim),legs=colorOf(dyes,look.legs),dye=colorOf(dyes,look.dye)
  const hide={color:skin,gloss:0,pattern:look.kind==='Yeti'||look.kind==='Cat'?patterns.fur:patterns.felt}
- if(look.kind==='Robot')Object.assign(hide,{gloss:.85,hard:true,pattern:0})
+ if(look.kind==='Robot')Object.assign(hide,{gloss:.85,hard:true,pattern:patterns.brushed})
  return {skin,main,trim,legs,dye,hide,
    cloth:{color:main,tone:trim,gloss:.1,pattern:patterns[look.pattern]},
    plain:{color:main,gloss:.1},edge:{color:trim,gloss:.14},
@@ -111,7 +111,7 @@ function headOf(s,look,c,crown){
  const {hide,dark,white}=c,f=face?.f??((x,y)=>front(rings,x,y)),seg=36
  const on=(bone,fn)=>{s.joint(id[bone]);fn();s.joint(id.head)}
  const mood=look.mood,patch=(x0,x1,low,high,paint,more)=>s.patch(rings,x0,x1,low,high,paint,{...more,depth:face?.f})
- const covered=covering.includes(look.hat),hatEdge=kind==='Pin'?.27:face?.215:kind==='Robot'?.19:.17
+ const covered=covering.includes(look.hat),hatEdge=kind==='Pin'?.27:face?.215:kind==='Robot'?.25:.17
  s.joint(id.head)
  // A layer over the scalp. Where the thickness is negative it sinks out of sight.
  const shell=(thick,paint,options)=>s.loft(options?.from?locks.filter(r=>r[0]>options.from):locks,paint,{segs:44,swell:thick,...options,...(face&&{segs:88})})
@@ -126,8 +126,8 @@ function headOf(s,look,c,crown){
  let eyeY=.03,eyeX=.142,mouthY=-.17
  // Two ball eyes side by side with felt lids. Everything is modelled wide awake,
  // and game/faces.js moves it.
- let rig=null,flesh=face?.flesh
- const balls=(ex,ey,ez,er,her,white={color:'#fbf8f0',gloss:.55,hard:true})=>{
+ let rig=null,flesh=face?.flesh,beardOn=null
+ const balls=(ex,ey,ez,er,her,{white={color:'#fbf8f0',gloss:.55,hard:true},pupil=[.3,.25],lid={...hide,color:shade(c.skin,-.16)}}={})=>{
    const goofy=mood==='Goofy'
    rig={eye:[ex,ey,ez]}
    for(const side of [-1,1]){
@@ -138,9 +138,8 @@ function headOf(s,look,c,crown){
        return [at[0]+r*(q[0]*Math.cos(across)+z*Math.sin(across)),at[1]+r*y,at[2]+r*(z*Math.cos(across)-q[0]*Math.sin(across))]
      },paint)
      s.joint(id.head);s.orb(...at,er,er,er,white,{segs:24})
-     own('look');cap(er+.0016,goofy?.25:.3,{color:'#100c10',gloss:.6,hard:true},across,up)
+     own('look');cap(er+.0016,pupil[+goofy],{color:'#100c10',gloss:.6,hard:true},across,up)
      cap(er+.003,.075,{color:'#ffffff',glow:.8},across-.1,up+.13)
-     const lid={...hide,color:shade(c.skin,-.16)}
      const rim=(t,e,r)=>[at[0]+r*Math.cos(t),at[1]+r*Math.sin(t)*Math.sin(e),at[2]+r*Math.sin(t)*Math.cos(e)]
      for(const [name,edge,back,r] of [['lid',.95,3.3,er+.011],['low',-1.35,-3.3,er+.007]]){
        own(name);s.sheet(8,18,(v,u)=>rim((edge>0?u:1-u)*Math.PI,mix(edge,back,v),r),lid)
@@ -193,44 +192,100 @@ function headOf(s,look,c,crown){
    }
    for(const x of [-.075,0,.075])s.tube([[x,.215,f(x,.215)],[x*1.05,.29,f(x,.285)-.004]],[.02,.01],{color:shade(c.skin,-.45)},{flat:.6})
  }else if(kind==='Robot'){
-   // A tin toy: a visor with two lamps for eyes, and a jaw that hinges at the back
-   // and hides a row of lights.
-   const lamp={color:shade(c.trim,.28),glow:1.1},steel={color:shade(c.skin,-.42),gloss:1,hard:true},pale={...hide,color:shade(c.skin,.22)},black={color:'#15171f',gloss:.1}
-   s.loft([[-.14,.29,.258],[-.13,.318,.286],[-.11,.327,.294],[.1,.335,.3],[.27,.33,.295],[.305,.318,.283],[.325,.29,.255],[.33,.25,.215]].map(r=>[...r,0,7]),hide,{segs:56})
-   s.loft([[-.33,.27,.24],[-.1,.29,.262]].map(r=>[...r,0,6]),black,{segs:40})
-   for(let i=0;i<7;i++){const x=(i-3)*.066,y=-.2+1.1*x*x,z=front([[-.33,.27,.24,0,6],[-.1,.29,.262,0,6]],x,y);s.tube([[x,y-.034,z],[x,y+.034,z]],[.022,.022],lamp,{segs:8,flat:.6})}
-   // The jaw is a tray around the box, with its rim curved like a smile.
-   const side=(a,out)=>{const e=v=>Math.sign(v)*Math.abs(v)**(2/7);return [(.335+out)*e(Math.sin(a)),(.3+out)*e(Math.cos(a))]}
-   const rim=(x,z)=>-.128+.05*Math.min(1,(x/.3)**2)-.03*smooth(-z,-.1,.25)
-   const held=([px,py,pz])=>{const k=.55*smooth(Math.abs(px),.08,.29)*smooth(pz,.02,.24)*smooth(py,-.3,-.13);return [[id.jaw,1-k],[id[px<0?'cornerR':'cornerL'],k]]}
-   flesh=p=>p[1]>-.15?[[id.head,1]]:held(p);s.joint((x,y,z,p)=>held(p))
-   const tray=[[0,-.3],[0,-.07],[0,-.035],[.06,-.008],[.16,.016],[.5,.022],[.94,.022],[1,.016],[1,-.002],[.7,-.004],[.2,-.012]]
-   s.sheet(tray.length-1,64,(_,u,i)=>{const a=(u-.5)*Math.PI*2,[h,out]=tray[i],[x,z]=side(a,out);return [x,mix(-.37,rim(x,z),h),z]},hide,{wrap:true})
-   s.tube(Array.from({length:49},(_,i)=>{const [x,z]=side((i/48-.5)*Math.PI*2,.02);return [x,rim(x,z),z]}),[.0125,.0125],steel,{segs:8,steps:96})
-   for(const q of [-1,1])s.orb(q*.285,-.315,front([[-.4,.352,.317,0,7],[0,.352,.317,0,7]],q*.285,-.3),.016,.016,.012,steel,{segs:8})
-   s.joint(id.head)
-   // The visor.
-   const vy=.035,vw=.262,vh=.122,visor=Array.from({length:41},(_,i)=>{const a=i/40*Math.PI*2,e=(v,p)=>Math.sign(v)*Math.abs(v)**p,x=vw*e(Math.sin(a),.62),y=vy+vh*e(Math.cos(a),.62);return [x,y,f(x,y)]})
-   s.sheet(3,40,(v,u,i,j)=>[visor[j][0]*v,mix(vy,visor[j][1],v),f(visor[j][0]*v,vy)+.008],{color:'#1b1d27',pattern:patterns.felt})
-   s.tube(visor.map(([x,y,z])=>[x,y,z+.012]),[.03,.03],pale,{segs:10,steps:80})
-   const er=.103,ex=.113,ez=f(ex,vy)+.012
-   eyeX=ex;eyeY=vy;mouthY=-.16
-   balls(ex,vy,ez,er,false,{color:shade(c.trim,.4),glow:.5,gloss:.8,hard:true})
-   const browY=covered||look.hat==='Headband'?.165:.2,browZ=f(ex,.2)+.062
-   for(const q of [-1,1])on(q<0?'browR':'browL',()=>{
-     s.tube([[q*(ex-.075),browY-.004,browZ],[q*(ex+.085),browY-.004,browZ-.012]],[.019,.019],steel,{segs:8,flat:.8})
-   })
-   Object.assign(rig,{shut:true,hinge:.17,deep:.05,brow:[ex,browY,browZ],room:covered?.05:.11,w:1,bulge:ez+er+.012,jaw:[0,-.14,-.3]})
+   // A steel mask over wires and works, with round holes for big white eyes, a full
+   // set of teeth and a chin that swings on pistons.
+   const metal=(by,more)=>({...hide,color:shade(c.skin,by),...more}),steel=metal(-.08),dull=metal(-.42,{pattern:0,gloss:1}),pale=metal(.25,{pattern:0,gloss:1}),seam=metal(-.72,{pattern:0,gloss:.3})
+   const black={color:'#0c0d13',gloss:.1},enamel={color:'#f8f4ea',gloss:.6,hard:true},gum={color:'#e2573d',gloss:.5,hard:true}
+   const rivet=(x,y,r=.0095,z=f(x,y))=>s.orb(x,y,z+.001,r,r,r*.7,dull,{segs:8})
+   // The mask ends in a grin at the front and reaches down behind the jaw.
+   const lip=a=>{const q=Math.abs(a);return .035*Math.sin(Math.min(q,Math.PI/2))**2*(1-smooth(q,1.45,1.9))-.15*smooth(q,1.6,2.3)}
+   s.loft([[-.33,.13,.13,.02],[-.27,.18,.185,.02],[-.11,.212,.22,.015],[-.05,.19,.2,0]].map(q=>[...q,2.4]),black,{segs:36})
+   const fine=rounded(skulls[kind],14);s.loft(rounded(skulls[kind],4),steel,{segs:56,swell:(a,y,v)=>{v[1]+=lip(a)*(1-smooth(y,-.125,.04));return 0}})
+   s.tube(Array.from({length:41},(_,i)=>{const a=(i/40-.5)*3.1;return [.25*Math.sin(a),-.125+lip(a),.262*Math.cos(a)+.006]}),[.0085,.0085],dull,{segs:8,steps:60})
+   // A ridge down the middle, seams and rivets.
+   patch(-.028,.028,()=>-.119,()=>.36,metal(.06),{cols:4,rows:24,lift:.007})
+   const line=(points,size=.0036)=>s.tube(points.map(([x,y])=>[x,y,f(x,y)+.001]),[size,size],seam,{segs:5,steps:points.length*3})
    for(const q of [-1,1]){
-     s.tube([[q*.31,.05,0],[q*.375,.05,0]],[.09,.076],c.edge,{blunt:false,segs:16});s.orb(q*.378,.05,0,.035,.048,.048,c.glow)
-     s.tube([[q*.33,-.19,-.2],[q*.372,-.19,-.2]],[.04,.036],steel,{blunt:false,segs:14});s.orb(q*.372,-.19,-.2,.01,.018,.018,pale,{segs:8})
-     s.orb(q*.283,.27,f(.283,.27),.016,.016,.012,steel,{segs:8})
+     line([.365,.3,.22,.13,.04,-.04,-.119].map(y=>[q*.0295,y]),.0045)
+     line([[q*.112,.296],[q*.107,.33],[q*.097,.362]]);line([[q*.135,-.02],[q*.137,-.06],[q*.14,-.11]]);line([[q*.248,.105],[q*.275,.12],[q*.294,.128]])
+     for(const [x,y] of [[.064,.335],[.185,.3],[.112,-.092],[.16,-.088],[.262,.2],[.262,.02],[.05,-.097],[.165,-.045]])rivet(q*x,y)
    }
-   if(!covered)on('dangle',()=>{
-     s.tube([[0,crown-.02,0],[0,crown+.03,0]],[.075,.05],steel,{blunt:false,segs:16})
-     s.tube(Array.from({length:41},(_,i)=>{const a=i/40*Math.PI*10;return [Math.sin(a)*.026,crown+.03+i/40*.125,Math.cos(a)*.026]}),[.0085,.0085],pale,{segs:5,steps:70})
-     s.orb(0,crown+.195,0,.047,.047,.047,{color:'#ff3b5c',glow:.85})
+   // Eyes in dark round holes with a raised rim.
+   const ex=.131,ey=.108,er=.099,hole=.118,ez=f(ex,ey)-.034
+   eyeX=ex;eyeY=ey;mouthY=-.225
+   for(const q of [-1,1]){
+     const at=(a,k)=>{const x=q*ex+Math.sin(a)*hole*k,y=ey+Math.cos(a)*hole*k;return [x,y,f(x,y)]}
+     s.sheet(4,32,(v,u)=>{const [x,y,z]=at(u*Math.PI*2,v);return [x,y,z+.0045]},black)
+     s.tube(Array.from({length:33},(_,i)=>{const [x,y,z]=at(i/32*Math.PI*2,1.03);return [x,y,z+.003]}),[.0125,.0125],metal(.1),{segs:8,steps:64})
+   }
+   balls(ex,ey,ez,er,false,{white:{color:'#fbf7ea',gloss:.7,hard:true},pupil:[.21,.17],lid:dull})
+   // Brows are two bent bars of black iron.
+   const browY=covered||['Headband','Crown'].includes(look.hat)?.218:.268,browZ=f(ex,browY)+.03
+   const bar=(path,wide,thick)=>{
+     const rows=[path[0],...path,path.at(-1)],size=[0,...wide,0],edge=[[-1,-1],[1,-1],[1,-1],[1,1],[1,1],[-1,1],[-1,1],[-1,-1]]
+     s.sheet(rows.length-1,7,(_,u,i,j)=>{const [p,n]=[rows[Math.max(0,i-1)],rows[Math.min(rows.length-1,i+1)]],l=Math.hypot(n[0]-p[0],n[1]-p[1])||1,[a,b]=edge[j],k=size[i],[x,y,z]=rows[i];return [x-(n[1]-p[1])/l*a*k,y+(n[0]-p[0])/l*a*k,z+b*(k?thick:0)]},{color:'#131419',gloss:.16,hard:true})
+   }
+   for(const q of [-1,1])on(q<0?'browR':'browL',()=>{
+     const at=(x,y,out=.026)=>[q*x,browY+y,f(x,browY+y*.5)+out]
+     bar([at(ex-.098,-.036),at(ex+.05,.03)],[.021,.019],.013);bar([at(ex+.036,.034,.034),at(ex+.148,.004,.03)],[.018,.007],.01)
    })
+   // Teeth in two rows. The ends of the rows follow the corners of the mouth.
+   const bend=(x,to,most)=>{const k=most*smooth(Math.abs(x),.05,.22);return [[id[to],1-k],[id[x<0?'cornerR':'cornerL'],k]]}
+   const arc=(a,rx=.226)=>[rx*Math.sin(a),lip(a),(rx+.012)*Math.cos(a)+.008]
+   const row=(to,most,top,low,sizes)=>{
+     const whole=sizes.reduce((n,v)=>n+v,0);let at=-whole/2
+     for(const wide of sizes){
+       const a=at+wide/2,[x,y,z]=arc(a),half=wide*.226*.485;at+=wide
+       s.joint(()=>bend(x,to,most))
+       s.loft([[0,.8,.7],[.12,.96,.95],[.5,1,1],[.88,.96,.9],[1,.78,.6]].map(([h,w,d])=>[mix(low,top,h)+y,half*w,.017*d,0,3.2]),enamel,{segs:14,swell:(_,h,v)=>{const [vx,vz]=[v[0],v[2]];v[0]=x+vx*Math.cos(a)+vz*Math.sin(a);v[2]=z-vx*Math.sin(a)+vz*Math.cos(a);return 0}})
+     }
+     s.joint((_x,_y,_z,p)=>bend(p[0],to,most))
+   }
+   const upper=[.2,.21,.22,.24,.29,.29,.24,.22,.21,.2],lower=[.2,.2,.21,.21,.22,.22,.21,.21,.2,.2]
+   const gums=y=>s.tube(Array.from({length:25},(_,i)=>{const [x,h,z]=arc((i/24-.5)*2.5,.219);return [x,y+h,z]}),[.021,.021],gum,{segs:8,steps:44})
+   row('head',.27,-.136,-.214,upper);gums(-.137)
+   row('jaw',.3,-.218,-.284,lower);gums(-.288)
+   // The chin, open at the back, and the arms it swings on.
+   s.joint(id.jaw)
+   const chin=(a,k,y)=>[k*.248*Math.sin(a),y,k*.266*Math.cos(a)+.006],profile=[[-.02,.9],[0,.94],[.004,.98],[-.01,1],[-.06,.995],[-.1,.96],[-.127,.88],[-.147,.7],[-.156,.4],[-.158,0]]
+   s.sheet(profile.length-1,40,(_,u,i)=>{const a=(u-.5)*3,[h,k]=profile[i];return chin(a,k,-.29+h+lip(a)*(1-i/9))},steel)
+   s.tube(Array.from({length:33},(_,i)=>{const a=(i/32-.5)*3;return chin(a,.985,-.288+lip(a))}),[.007,.007],dull,{segs:6,steps:48})
+   s.tube([[-.292,.998],[-.35,.998],[-.394,.95],[-.42,.86]].map(([y,k])=>chin(.0,k,y)).map(([x,y,z])=>[x,y,z+.001]),[.0036,.0036],seam,{segs:5,steps:12})
+   for(const q of [-1,1]){for(const a of [.17,.95]){const [x,y,z]=chin(q*a,1,-.365);s.orb(x,y,z,.0095,.0095,.0095,dull,{segs:8})}
+     s.tube([[q*.24,-.335,.035],[q*.264,-.23,.0],[q*.286,-.05,-.055]],[.034,.024,.03],steel,{segs:10,flat:1.2})
+     s.tube([[q*.279,-.1,.052],[q*.255,-.32,.075]],[.0085,.0085],pale,{segs:8})
+   }
+   beardOn=hair=>{if(['Full beard','Goatee','Stubble'].includes(look.beard)){
+     // A wire-wool beard on the chin.
+     const wide={'Full beard':1.3,Goatee:.45,Stubble:1.25}[look.beard],deep={'Full beard':.05,Goatee:.05,Stubble:.004}[look.beard]
+     s.sheet(16,56,(v,u)=>{const a=(u-.5)*2*(wide+.12),h=-.012-.16*v,k=Math.min(1,.98+.02*Math.min(1,v*5))*(v<.55?1:Math.sqrt(1-((v-.55)/.47)**2)*.9+.1),edge=smooth(wide+.1-Math.abs(a),0,.16)*smooth(v,0,.12),t=deep*edge*(1+.22*Math.sin(a*21+v*3)*Math.sin(v*17))+(edge-.5)*.012,[x,y,z]=chin(a,k,-.29+h+lip(a)*(1-v));return [x+Math.sin(a)*t,y-t*1.1*smooth(v,.3,.9),z+Math.cos(a)*t]},look.beard==='Stubble'?{color:mixHex(c.skin,shade(c.dye,-.2),.45),gloss:.1,pattern:patterns.fur}:{...hair,pattern:patterns.fur})
+   }}
+   s.joint(id.head)
+   for(const q of [-1,1]){
+     s.tube([[q*.288,-.02,.045],[q*.277,-.145,.057]],[.0165,.0165],dull,{blunt:false,segs:10});s.orb(q*.288,-.015,.045,.02,.02,.02,dull,{segs:10})
+     s.tube([[q*.27,-.05,-.055],[q*.32,-.05,-.055]],[.05,.043],dull,{blunt:false,segs:18});s.orb(q*.321,-.05,-.055,.012,.027,.027,c.glow,{segs:14})
+     // A slot over each ear.
+     const ear=(a,k,out=.002)=>{const y=.135+.078*k*Math.cos(a),z=-.045+.042*k*Math.sin(a),[,w,d,mid,p]=fine.reduce((m,r)=>Math.abs(r[0]-y)<Math.abs(m[0]-y)?r:m);return [q*(w*(1-Math.abs((z-mid)/d)**p)**(1/p)+out),y,z]}
+     s.sheet(2,24,(v,u)=>ear(u*Math.PI*2,v),black);s.tube(Array.from({length:25},(_,i)=>ear(i/24*Math.PI*2,1,.001)),[.0095,.0095],metal(.1),{segs:7,steps:40})
+   }
+   Object.assign(rig,{shut:true,hinge:.3,deep:.035,alert:.3,brow:[ex,browY,browZ],room:covered?.03:.085,w:1,bulge:ez+er+.012,jaw:[0,-.05,-.055]})
+   flesh=p=>p[1]>-.215?[[id.head,1]]:[[id.jaw,1]]
+   // The lid is long gone, and the wiring shows. One wire still ends in a bulb.
+   if(!covered&&look.hair==='None'){
+     s.loft([[crown-.022,.155,.155],[crown+.004,.135,.135],[crown+.007,.1,.1]].map(q=>[...q,-.015]),black,{segs:28})
+     s.tube(Array.from({length:29},(_,i)=>{const a=i/28*Math.PI*2;return [Math.sin(a)*.158,crown-.018,Math.cos(a)*.156-.015]}),[.0095,.0095],dull,{segs:7,steps:48})
+     const paints=['#17181f','#17181f','#a3202c','#2546a8','#d08a2a','#17181f'].map(color=>({color,gloss:.45,hard:true})),copper={color:'#e8a25a',gloss:1,hard:true}
+     on('dangle',()=>{
+       for(let i=0;i<17;i++){
+         const chance=k=>{const v=Math.sin((i+1)*(k+3)*12.9898)*43758.5453;return v-Math.floor(v)},a=i*2.4,out=.03+.095*Math.sqrt((i+.5)/17),x=Math.sin(a)*out,z=Math.cos(a)*out-.015,tall=.07+.13*chance(1),lean=.05+.1*chance(2),turn=a+(chance(3)-.5)*1.4,paint=paints[i%6]
+         if(i%4===1){const b=a+1.1+chance(4);s.tube([[x,crown-.01,z],[x*1.5,crown+tall*.75,z*1.5],[(x+Math.sin(b)*.09)*.9,crown+tall*1.05,(z+Math.cos(b)*.09)*.9],[Math.sin(b)*.14,crown+tall*.6,Math.cos(b)*.13-.015],[Math.sin(b)*.105,crown-.01,Math.cos(b)*.1-.015]],[.0078,.0078],paint,{segs:6,steps:18});continue}
+         const tip=[x+Math.sin(turn)*lean*1.5,crown+tall*(i%3?1:.72),z+Math.cos(turn)*lean*1.5]
+         s.tube([[x,crown-.01,z],[x+Math.sin(a)*lean*.3,crown+tall*.55,z+Math.cos(a)*lean*.3],[x+Math.sin(turn)*lean,crown+tall*1.02,z+Math.cos(turn)*lean],tip],[.0078,.0068],paint,{segs:6,steps:12});s.orb(...tip,.0075,.0075,.0075,copper,{segs:6})
+       }
+       s.tube([[.02,crown-.01,0],[.035,crown+.09,.01],[-.005,crown+.16,0],[.015,crown+.215,.005]],[.0085,.0085],paints[0],{segs:7,steps:18})
+       s.tube([[.013,crown+.205,.005],[.018,crown+.235,.005]],[.018,.018],dull,{blunt:false,segs:10});s.orb(.02,crown+.258,.005,.031,.034,.031,{color:'#ff3b5c',glow:.85})
+     })
+   }
  }else if(kind==='Alien'){
    puppet(false,shade(c.skin,-.4))
    if(!covered)on('dangle',()=>{for(const side of [-1,1]){
@@ -396,7 +451,8 @@ function headOf(s,look,c,crown){
  // Beards follow the jaw.
  if(flesh)s.joint((x,y,z,p)=>flesh(p))
  const beard=look.beard,low=mouthY,wool=face?{...hair,pattern:patterns.fur}:hair
- if(beard==='Full beard'||beard==='Goatee'||beard==='Stubble'&&!face){
+ beardOn?.(hair)
+ if(kind!=='Robot'&&(beard==='Full beard'||beard==='Goatee'||beard==='Stubble'&&!face)){
    const shadow=beard==='Stubble',full=shadow||beard==='Full beard'
    const pelt=face?(swell,paint)=>s.clay(finer(face.clay,p=>!(Math.abs(p[0])<face.mouth.w&&p[1]<face.line(p[0])+.012&&p[1]>face.line(p[0])-face.mouth.deep*Math.max(0,1-(p[0]/face.mouth.w)**2)**.5-.02)&&swell(Math.atan2(p[0],p[2]),p[1])>-.011,k=>face.clay.weights[k][2]>.05),paint,{swell}):shell
    pelt((a,y)=>{
@@ -411,7 +467,7 @@ function headOf(s,look,c,crown){
  if(!['None','Goatee','Stubble'].includes(beard)){
    const curl=beard==='Handlebar'
    for(const side of [-1,1]){
-     const y=low+.045
+     const y=kind==='Robot'?-.085:low+.045
      s.tube([[side*.008,y+.018,f(0,y)+.02],[side*.075,y+.006,f(.075,y)+.02],[side*.145,y-.03,f(.145,y)+.012],...(curl?[[side*.205,y-.012,f(.2,y)+.014],[side*.205,y+.042,f(.2,y)+.02]]:[])],(curl?[.028,.036,.026,.015,.005]:[.03,.042,.012]).map(r=>r*(adult(look)?.66:1)),wool)
    }
  }
@@ -475,14 +531,14 @@ function headOf(s,look,c,crown){
  }
  if(hat==='Headband'){band(hatEdge-.015,.075,style==='Afro'?.09:style==='None'?.022:.06,c.edge);band(hatEdge+.008,.02,style==='Afro'?.096:style==='None'?.028:.066,{color:white});for(const k of [-1,1])s.tube([[0,hatEdge+.02,-.38],[k*.08,hatEdge-.09,-.45],[k*.1,hatEdge-.23,-.44]],[.035,.045,.035],c.edge,{flat:.35})}
  if(hat==='Cowboy'){
-   const r=[...wide(hatEdge)],square=kind==='Robot',felt={color:c.main,gloss:.1},y0=hatEdge-.005
+   const r=[...wide(hatEdge)],square=false,felt={color:c.main,gloss:.1},y0=hatEdge-.005
    s.sheet(8,48,(v,u)=>{const a=u*Math.PI*2,x=Math.sin(a),z=Math.cos(a),out=(square?-.02:.01)+v*.27;return [x*(r[1]+out*1.05),y0+.17*v**1.6*Math.abs(x)**2.4-.05*v*v*Math.abs(z)**2,r[3]+z*(r[2]+out*.95)]},felt,{wrap:true})
    s.tube(Array.from({length:33},(_,i)=>{const a=i/32*Math.PI*2,x=Math.sin(a),z=Math.cos(a);return [x*(r[1]+.294),y0+.17*Math.abs(x)**2.4-.05*z*z,r[3]+z*(r[2]+.266)]}),[.013,.013],c.edge,{segs:6,steps:64})
    s.loft(rounded([[y0,r[1]+.03,r[2]+.03,r[3],r[4]],[y0+.13,r[1]*(square?1.06:.92),r[2]*(square?1.06:.95),0,square?5:2.2],[y0+.27,r[1]*.8,r[2]*.86,0,square?4:2.4],[y0+.35,r[1]*.55,r[2]*.7],[y0+.33,.04,.12]],5),felt,{segs:40,swell:(a,y)=>-.05*smooth(y,y0+.16,y0+.34)*Math.exp(-(((Math.abs(a)-.55)/.35)**2))})
    s.loft([0,.03,.06].map(k=>[y0+k,r[1]*(1-k*(square?0:.55))+.038,r[2]*(1-k*(square?0:.4))+.038,r[3],r[4]]),c.edge,{open:true,segs:40});s.orb(0,y0+.035,r[3]+r[2]+.045,.036,.036,.014,{color:'#ffd66b',gloss:1.4})
  }
  if(hat==='Crown'){
-   const lift=style==='None'?0:.07,square=kind==='Robot',y=crown-(square?.01:.115)+lift*.5,r=square?.25:Math.max(.2,wide(Math.min(crown-.1,.28))[1]+.02),gold={color:'#ffc53d',gloss:1.5}
+   const lift=style==='None'?0:.07,square=false,y=crown-(square?.01:.115)+lift*.5,r=square?.25:Math.max(.2,wide(Math.min(crown-.1,.28))[1]+.02),gold={color:'#ffc53d',gloss:1.5}
    s.sheet(3,60,(v,u)=>{const a=u*Math.PI*2,point=Math.abs(((u*6)%1)-.5)*2;return [Math.sin(a)*r*(1+v*.14),y+v*(.12+.13*point),Math.cos(a)*r*(1+v*.14)]},gold,{wrap:true})
    s.tube(Array.from({length:25},(_,i)=>{const a=i/24*Math.PI*2;return [Math.sin(a)*r,y,Math.cos(a)*r]}),[.026,.026],gold,{segs:8,steps:48})
    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;s.orb(Math.sin(a)*r*1.16,y+.262,Math.cos(a)*r*1.16,.03,.03,.03,gold,{segs:8});s.orb(Math.sin(a+.52)*r*1.05,y+.055,Math.cos(a+.52)*r*1.05,.03,.034,.03,i%2?{color:'#ff3568',gloss:1.5,glow:.4}:{color:'#36d6ff',gloss:1.5,glow:.4},{segs:8})}
@@ -500,7 +556,7 @@ const longSleeves=['Varsity','Hoodie','Tuxedo','Tracksuit','Space suit','Shirt',
 // Thickness of the bare forearm for each kind of bowler.
 // Half the width of the neck, how deep it is for its width, and how much of it
 // shows between the collar and the head.
-const necks={Man:[.107,1,.062],Woman:[.09,1,.066],Human:[.14,.84,.036],Cat:[.14,.84,.032],Yeti:[.18,.8,.026],Alien:[.09,.95,.062],Skeleton:[.074,1,.085],Pumpkin:[.12,.9,.034],Pin:[.15,1,0],Robot:[.1,1,.07]}
+const necks={Man:[.107,1,.062],Woman:[.09,1,.066],Human:[.14,.84,.036],Cat:[.14,.84,.032],Yeti:[.18,.8,.026],Alien:[.09,.95,.062],Skeleton:[.074,1,.085],Pumpkin:[.12,.9,.034],Pin:[.15,1,0],Robot:[.1,1,.1]}
 const thin={Skeleton:.58,Alien:.74,Robot:.9,Yeti:1.3}
 function hand(s,c,look,x,y,z,side,k,gloved,[palm,fingers,tip,thumb]){
  const paint=look.top==='Space suit'&&look.kind!=='Robot'?{color:white,gloss:.4}:gloved?{color:c.trim,gloss:.3}:c.hide,tips=gloved&&look.top!=='Space suit'?c.hide:paint
@@ -548,7 +604,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const [slim,deep,shown]=necks[look.kind],round=faceOf(look),pinned=look.kind==='Pin'
  const nw=slim*(pinned?1:grown?{Strong:1.24,Stout:1.1,Tall:.96,Small:.92}[look.build]??1:.45+.55*W),nd=nw*deep,nz=grown?-.034:pinned?0:-.02
  // The head rests on the neck, whatever shape its underside is.
- const chin=round?.low??(look.kind==='Robot'?-.37:-.35),headY=pinned?neck+.4*B.head:neck+shown*(grown?1:Math.min(1,tall))-chin*B.head,seat=headY+chin*B.head
+ const chin=round?.low??(look.kind==='Robot'?-.42:-.35),headY=pinned?neck+.4*B.head:neck+shown*(grown?1:Math.min(1,tall))-chin*B.head,seat=headY+chin*B.head
  // Joints in the rest pose, arms straight down.
  const at={hips:[0,hip,0],spine:[0,hip+.08*tall,0],chest:[0,hip+.26*tall,0],neck:[0,neck-.03,0],head:[0,neck+(grown?.12:.05),0],eyes:[0,headY+(faceOf(look)?.eye?.[1]??.03)*B.head,0],mouth:[0,headY+(faceOf(look)?.mouth.y??-.18)*B.head,.26*B.head],rotor:[0,headY+(crown+.165)*B.head,0],dangle:[0,headY+.05,-.05],tail:[0,hip-.02,-.16*W],skirt:[0,hip+.06,0]}
  for(const [side,x] of [['R',-1],['L',1]]){
@@ -664,7 +720,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const cloth=c.cloth,patch=(...a)=>s.patch(shirt,...a),up=y=>()=>y
  if(metal){
    s.loft(box,c.hide,{segs:44})
-   const plate=(...a)=>s.patch(box,...a),bw=.17*W,y0=mid-.13*tall,y1=mid+.115*tall,z=(x,y)=>front(box,x,y)
+   const plate=(x0,x1,low,high,paint,o)=>s.patch(box,x0,x1,low,high,paint,{...o,lift:o.lift+.011}),bw=.17*W,y0=mid-.13*tall,y1=mid+.115*tall,z=(x,y)=>front(box,x,y)+.011
    // The control panel: a dial, three lamps and a grille.
    plate(-bw,bw,()=>y0,()=>y1,{color:'#15171f'},{lift:.006,cols:12,rows:8});plate(-bw+.012,bw-.012,()=>y0+.012,()=>y1-.012,{color:c.main,gloss:.7,hard:true},{lift:.012,cols:12,rows:8})
    const dx=-.075*W,dy=mid+.035*tall,dr=.058*W,face=z(dx,dy)
@@ -674,7 +730,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    for(const [i,color] of ['#ffd23b','#46e08a','#ff4d5e'].entries()){const x=(.03+i*.052)*W;s.orb(x,dy+.022,z(x,dy)+.012,.024*W,.024*W,.008,steel,{segs:12});s.orb(x,dy+.022,z(x,dy)+.016,.018*W,.018*W,.015,{color,glow:.75},{segs:12})}
    plate(.012*W,.152*W,()=>dy-.05,()=>dy-.022,{color:'#15171f'},{lift:.017,cols:8,rows:1});plate(.018*W,.11*W,()=>dy-.045,()=>dy-.027,c.glow,{lift:.021,cols:8,rows:1})
    for(let i=0;i<4;i++){const y=y0+.03+i*.02;plate(-bw+.035,bw-.035,()=>y,()=>y+.009,{color:'#15171f'},{lift:.017,cols:10,rows:1})}
-   for(const q of [-1,1])for(const y of [y0-.024,y1+.03])s.orb(q*(bw-.004),y,z(bw,y),.011,.011,.009,steel,{segs:8})
+   for(const q of [-1,1])for(const y of [y0-.024,y1+.03])s.orb(q*(bw-.004),y,front(box,bw,y),.011,.011,.009,steel,{segs:8})
    // A key in the back winds the robot up.
    s.joint(id.chest)
    const back=-(.172*W+b*.25),ky=mid+.06*tall
