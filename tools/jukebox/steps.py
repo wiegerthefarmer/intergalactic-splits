@@ -26,6 +26,8 @@ def steps(name):
         near = [b for b in top if beat - 1.6 < b < beat + 2.6]
         if not near and s.time(beat) > 2: top[beat] = 0
         beat += 1
+    # Nobody can dance to every note of a banjo roll.
+    if len(top) > 290: top = {b: n for b, n in top.items() if b * 2 % 4 != 1}
     out, then, lane, before, fill, held = [], 0, 1, 0, 0, 0
     for b in sorted(top):
         t = round(s.time(b) * 100) + 1; note = top[b]
