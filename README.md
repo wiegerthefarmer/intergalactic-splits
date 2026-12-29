@@ -39,7 +39,7 @@ With a game controller, push the left stick sideways to move, then press **A** a
 
 ## Bots
 
-Under **Bots** on the start screen, pick **Easy**, **Normal** or **Hard** and bowl against up to three of the regulars. Tap a face to swap that bot for another regular. In test games easy bots averaged about 95 points, normal ones about 150 and hard ones about 190. Bots bowl in all three games, also when several people share the device. The TV cameras film their turns, and **Skip** or the space bar jumps to the result. Their throws run through the same pin physics as yours.
+Under **Bots** on the start screen, pick **Easy**, **Normal** or **Hard** and bowl against up to three of the regulars. Tap a face to swap that bot for another regular. In test games easy bots averaged about 90 points, normal ones about 145 and hard ones about 200. Bots bowl in all three games, also when several people share the device. The TV cameras film their turns, and **Skip** or the space bar jumps to the result. Their throws run through the same pin physics as yours.
 
 A game with bots counts for your stats and the leaderboard like any other, and the bots' scores go nowhere. Beating every bot in a Classic game earns an achievement, and beating three hard ones another. Bots play on one device only, not in online rooms. `game/bots.js` holds how well each level aims and how each regular throws, and `game/rivals.js` the choices on the start screen.
 
