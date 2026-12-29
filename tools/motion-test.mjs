@@ -5,8 +5,8 @@ import {Vector3,Triangle} from 'three'
 import {figure} from '../game/figure.js'
 import {cast,parts} from '../game/looks.js'
 import {finishes} from '../game/kit.js'
-import {snack,snacks} from '../game/snacks.js'
-import {act,approachPose,cycleOf,heldBall,heldFood,pickUp,soften,standOff,walk} from '../game/moves.js'
+import {helpings,snack,snacks} from '../game/snacks.js'
+import {act,approachPose,cycleOf,heldBall,heldFood,pickUp,soften,standOff,tips,walk} from '../game/moves.js'
 
 const at=bone=>bone.getWorldPosition(new Vector3()),dt=1/60
 const looks=[...cast.map(c=>c.look),...parts.kind.list.flatMap(k=>parts.build.list.map(b=>({...cast[0].look,kind:k.name,build:b.name})))]
@@ -18,7 +18,7 @@ for(const {name:kind} of parts.kind.list)if(kind!=='Pin')for(const {name:top} of
 }
 // Every snack is held between the thumb and the fingers of one hand, and drinks stay upright.
 const foods=snacks.map((_,i)=>snack(i,finishes()))
-let loose=0
+let loose=0,short=0
 for(const {name:kind} of parts.kind.list)for(const hand of [1,-1])for(const [i,food] of foods.entries()){
  const f=figure({...cast[0].look,kind},{hand,detail:.3}),{skinIndex,skinWeight}=f.mesh.geometry.attributes,side=hand>0?'R':'L',point=new Vector3(),near=new Vector3(),up=new Vector3()
  const place=()=>{soften(f,dt);f.group.updateMatrixWorld(true);heldFood(f,hand,i,food);food.updateMatrixWorld(true);if(i<3)assert.ok(up.set(0,1,0).applyQuaternion(food.quaternion).y>.96,`${kind} spills the ${snacks[i]}`)}
@@ -29,6 +29,16 @@ for(const {name:kind} of parts.kind.list)for(const hand of [1,-1])for(const [i,f
    const bone=f.mesh.skeleton.bones.indexOf(f.bone[part+side]);let gap=1
    for(let v=0;v<skinIndex.count;v+=2)if(skinIndex.getX(v)===bone&&skinWeight.getX(v)>.5){f.mesh.getVertexPosition(v,point).applyMatrix4(f.mesh.matrixWorld);for(const t of skin)gap=Math.min(gap,t.closestPointToPoint(point,near).distanceTo(point))}
    loose=Math.max(loose,gap);assert.ok(gap<.014,`${kind} ${part} ${gap} away from the ${snacks[i]}`)
+ }
+ // The hand brings every bite to the mouth, standing or walking.
+ const lips=new Vector3(),bite=new Vector3(),bone=f.bone.mouth
+ for(let eaten=0;eaten<helpings;eaten+=eaten?1:helpings-1)for(const go of [act,walk]){
+   const eat={up:1,chew:0,left:1-.28*eaten}
+   for(let t=0;t<.8;t+=dt){go===act?act(f,'idle',t,{hand,food:i,eat}):walk(f,{phase:t*1.4,speed:4.4},t,{hand,food:i,eat});soften(f,dt)}
+   f.group.updateMatrixWorld(true);heldFood(f,hand,i,food);food.updateMatrixWorld(true)
+   bone.localToWorld(lips.set(0,0,f.lips-f.rest.mouth[2]));food.localToWorld(bite.set(...tips[i]).multiplyScalar(i<3?1:eat.left))
+   const far=lips.distanceTo(bite);short=Math.max(short,far);assert.ok(far<.05,`${kind} stops ${far} short of a bite of the ${snacks[i]}`)
+   if(i<3)assert.ok(up.set(0,1,0).applyQuaternion(food.quaternion).y>.8,`${kind} spills the ${snacks[i]} while eating`)
  }
  f.dispose()
 }
@@ -97,4 +107,4 @@ assert.ok(knees>.3,`legs twist under the hips to ${knees}`)
 assert.ok(slip<.12,`planted feet slide ${slip}`)
 assert.ok(sink<.05,`toes sink ${sink}`)
 assert.ok(grab<.16,`hands miss the ball by ${grab}`)
-console.log('Snacks sit within',loose.toFixed(3),'of the thumb and fingers.');console.log('Hands reach within',grab.toFixed(3),'of the ball.');console.log('Passed',count,'bowlers. Worst planted foot slide',(slip*100).toFixed(1)+'% of walking speed, toes sink',sink.toFixed(3))
+console.log('Snacks sit within',loose.toFixed(3),'of the thumb and fingers, and bites within',short.toFixed(3),'of the mouth.');console.log('Hands reach within',grab.toFixed(3),'of the ball.');console.log('Passed',count,'bowlers. Worst planted foot slide',(slip*100).toFixed(1)+'% of walking speed, toes sink',sink.toFixed(3))

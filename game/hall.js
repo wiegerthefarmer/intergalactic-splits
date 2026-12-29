@@ -2,7 +2,7 @@
 // and balls in the pro shop, and play the claw machine.
 import * as T from 'three'
 import {figure,seeThrough} from './figure.js'
-import {snacks,snack,raise} from './snacks.js'
+import {snacks,snack,raise,helpings,drinks,inCup} from './snacks.js'
 import {act,walk,soften,cycleOf} from './moves.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
@@ -150,19 +150,47 @@ function makeHall(){
  function leaveArcade(){closeWaiting();document.body.append($('#sheet'))}
  // One of everything on the menu, in turn. It stays in hand until the next one.
  // `sip` is the same snack in the hand that the bowler's own eyes see. The mirror leaves it out.
- let treat=null,sip=null,menu=0
+ // `bite` runs from the moment the hand starts to rise, and `eaten` counts what is gone.
+ let treat=null,sip=null,menu=0,eaten=0,bite=Infinity,bitten=true,sipping=false
+ const biteAt=.5,lowered=1.05,chewed=1.9
  function lift(){
    if(sip){scene.remove(sip);sip.dispose()}
    sip=raise(treat,treat.kind,player,skin);sip.traverse(o=>o.layers.set(1));scene.add(sip)
  }
  function putAway(){
    if(!treat)return
-   scene.remove(treat,sip);sip.dispose();treat=sip=null
+   scene.remove(treat,sip);sip.dispose();treat.dispose();treat=sip=null;offer()
  }
+ function offer(){
+   const b=$('#hallEat');if(!treat&&document.activeElement===b)canvas.focus({preventScroll:true})
+   b.hidden=!treat;if(treat)b.textContent=drinks(treat.kind)?'Take a sip':'Take a bite'
+ }
+ function fill(kind){
+   if(treat){scene.remove(treat);treat.dispose()}
+   treat=snack(kind,shiny,eaten);treat.kind=kind;treat.traverse(o=>o.layers.set(own));scene.add(treat)
+ }
+ function eat(){
+   if(!treat||playing||bite<lowered||eaten>=helpings)return
+   bite=0;bitten=false;sipping=drinks(treat.kind)
+ }
+ // How far up the hand is, and how busy the mouth.
+ function chew(dt){
+   if(bite>chewed)return
+   bite+=dt
+   if(!bitten&&bite>=biteAt){
+     bitten=true;eaten++;const {kind}=treat,gone=eaten===helpings
+     call.sfx(drinks(kind)?'slurp':'bite')
+     if(gone&&!inCup(kind))putAway();else{fill(kind);sip.fill(treat);sip.traverse(o=>o.layers.set(1))}
+     if(gone){say('All gone!');quiet=elapsed+2.4}
+   }
+   // The empty cup goes once the hand is down again.
+   if(treat&&eaten===helpings&&bite>=lowered)putAway()
+ }
+ const swing=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},risen=()=>bite<lowered?Math.min(swing(bite/.42),swing((lowered-bite)/.4)):0
  function order(){
-   putAway()
+   putAway();eaten=0;bite=Infinity
    const i=menu++%snacks.length
-   treat=snack(i,shiny);treat.kind=i;treat.traverse(o=>o.layers.set(own));scene.add(treat);lift();serve(performance.now()/1000);say(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
+   fill(i);lift();offer();serve(performance.now()/1000);say(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
  }
  function look(through){
    first=through;looked=true;try{localStorage.setItem(viewKey,first?'first':'third')}catch{}
@@ -187,13 +215,27 @@ function makeHall(){
      else say(what==='slip'?'So close! It slipped.':'Nothing this time. Try again.')
    })
  }
+ // Another alley, or its black light, while walking around in it.
+ let picking=false,alley=0,black=false
+ function pick(on=!picking){
+   if(on===picking||playing)return
+   picking=on;modal.classList.toggle('picking',on);$('#hallAlley').hidden=!on
+   if(on){[alley,black]=call.alleys.at();showAlleys();$('#hallAlleys').children[alley].focus({preventScroll:true})}
+   else{call.alleys.keep(alley,black);canvas.focus({preventScroll:true})}
+ }
+ function showAlleys(){
+   const always=call.alleys.always(alley),uv=$('#hallUv')
+   call.alleys.choices($('#hallAlleys'),alley,i=>{alley=i;repaint();say($('#hallAlleys').children[i].textContent);quiet=elapsed+1.8})
+   uv.setAttribute('aria-checked',String(always||black));uv.disabled=always
+ }
+ function repaint(){call.sfx('click');showAlleys();redecorate(call.alleys.shown(alley,black))}
  function say(text){$('#hallSay').textContent=text}
  function close(){
-   if(playing)play(false);if(waitingOpen())leaveArcade()
+   if(picking)pick(false);if(playing)play(false);if(waitingOpen())leaveArcade()
    putAway()
    running=false;keys.clear();goal=null;modal.close()
  }
- function back(){if(waitingOpen())leaveArcade();else if(playing)play(false);else{close();call.done()}}
+ function back(){if(waitingOpen())leaveArcade();else if(picking)pick(false);else if(playing)play(false);else{close();call.done()}}
  function move(dt){
    let ax=held('right')-held('left'),ay=held('down')-held('up')
    // Through the bowler's own eyes the left and right arrows turn, and A and D step sideways.
@@ -237,7 +279,7 @@ function makeHall(){
    const found=goal?null:spots.filter(s=>Math.hypot(s.at[0]-x,s.at[1]-z)<(s.use==='bowl'?1.7:1.25)).sort((a,b)=>Math.hypot(a.at[0]-x,a.at[1]-z)-Math.hypot(b.at[0]-x,b.at[1]-z))[0]??null
    if(found!==near){near=found;if(!near&&document.activeElement===$('#hallUse'))canvas.focus({preventScroll:true});$('#hallUse').hidden=!near;if(near)$('#hallUse').textContent=near.say}
  }
- const from=new T.Vector3(),to=new T.Vector3(),aimAt=new T.Vector3(),eyes=()=>me.headY+.03*me.headSize
+ const tipped=new T.Quaternion(),across=new T.Vector3(1,0,0),from=new T.Vector3(),to=new T.Vector3(),aimAt=new T.Vector3(),eyes=()=>me.headY+.03*me.headSize
  function shoot(dt,jump){
    const narrow=cam.aspect<.85
    view+=((playing?1:0)-view)*(jump||calm.matches?1:Math.min(1,dt*5))
@@ -272,7 +314,9 @@ function makeHall(){
    if(view>.001){
      from.lerp(aimAt.set(clawAt[0],2.3,clawAt[1]-(narrow?3.5:2.7)),view);to.lerp(aimAt.set(clawAt[0],narrow?1.55:1.8,clawAt[1]),view)
    }
-   cam.fov=(narrow?62:52)+(narrow?10:12)*k*(1-view);cam.updateProjectionMatrix()
+   cam.fov=(narrow?62:52)+(narrow?10:12)*k*(1-view)
+   // On a phone the walker stands clear of the buttons at the bottom.
+   cam.setViewOffset(innerWidth,innerHeight,0,narrow?innerHeight*.075*(1-k)*(1-view):0,innerWidth,innerHeight)
    // Eyes do not trail behind the head they are in.
    cam.position.lerp(from,jump?1:Math.max(k*k,Math.min(1,dt*9)));cam.lookAt(to)
    if(view<.5&&aimAt.set(x,eyes(),z).distanceTo(cam.position)>.9)cam.layers.enable(own);else cam.layers.disable(own)
@@ -280,7 +324,9 @@ function makeHall(){
      sip.visible=first&&k>.9&&view<.1
      // Small and close, so that it does not reach into the walls.
      const small=.5,sway=calm.matches?0:.014*pace*Math.sin(stride*2*Math.PI),side=clamp(.36*cam.aspect,.17,.8)*(player.hand<0?-1:1)+sway
-     cam.updateMatrixWorld();cam.localToWorld(sip.position.set(side,narrow?-.2:-.25,narrow?-1.05:-.95).multiplyScalar(small));sip.quaternion.copy(cam.quaternion);sip.scale.setScalar(small)
+     // Eyes only see a snack go in under them.
+     const up=calm.matches?0:risen(),near=(a,b)=>a+(b-a)*up
+     cam.updateMatrixWorld();cam.localToWorld(sip.position.set(near(side,side*.1),near(narrow?-.2:-.25,inCup(treat.kind)?drinks(treat.kind)?-.52:-.42:-.3),near(narrow?-1.05:-.95,-.62)).multiplyScalar(small));sip.quaternion.copy(cam.quaternion).multiply(tipped.setFromAxisAngle(across,.45*up));sip.scale.setScalar(small)
    }
  }
  function frame(now){
@@ -303,8 +349,9 @@ function makeHall(){
  function tick(dt,t){
    if(waitingOpen()||$('#jukebox').open)keys.clear();else move(dt)
    if(elapsed>quiet){quiet=Infinity;say('')}
-   const food=treat?.kind??-1
-   if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,food});else act(me,'idle',t,{hand:player.hand,food})
+   chew(dt)
+   const food=treat?.kind??-1,up=risen(),meal=bite<chewed?{up,chew:bite>biteAt&&!sipping?1-swing((bite-chewed+.4)/.4):0,left:1-.28*Math.min(eaten,helpings-1)}:undefined
+   if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,food,eat:meal});else act(me,'idle',t,{hand:player.hand,food,eat:meal})
    soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading
    if(treat){me.group.updateWorldMatrix(true,true);heldFood(me,player.hand,food,treat)}
    shade.position.set(x,.03,z);shade.visible=view<.5
@@ -351,6 +398,7 @@ function makeHall(){
    if(!running||covered()||e.target.closest?.('input,textarea'))return
    if(walkKeys[keyId(e)]){if(e.metaKey||e.ctrlKey||e.altKey)return;keys.add(keyId(e));e.preventDefault()}
    else if(e.key.toLowerCase()==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){if(!playing)look(!first)}
+   else if(e.key.toLowerCase()==='e'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)eat()
    else if((e.key===' '||e.key==='Enter')&&!e.target.closest?.('button')){e.preventDefault();if(!e.repeat)use()}
  })
  // A Mac sends no keyup for a key that is let go while Command is down.
@@ -359,8 +407,10 @@ function makeHall(){
  document.addEventListener('visibilitychange',()=>keys.clear())
  modal.oncancel=e=>{e.preventDefault();back()}
  $('#hallClose').onclick=back;for(const b of $('#hallEyes').children)b.onclick=()=>{look(b.value==='first');canvas.focus({preventScroll:true})}
- $('#hallUse').onclick=()=>use()
+ $('#hallUse').onclick=()=>use();$('#hallEat').onclick=()=>eat()
+ $('#hallAlleyDone').onclick=()=>pick(false);$('#hallUv').onclick=()=>{black=!black;repaint()}
  $('#hallSpots').replaceChildren(...spots.filter(s=>!s.extra).map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.name;b.onclick=()=>{go(s,false);canvas.focus({preventScroll:true})};return b}))
+ {const b=document.createElement('button');b.type='button';b.textContent='Change alley';b.onclick=()=>pick(true);$('#hallSpots').lastChild.before(b)}
  const thumb={x:0,y:0}
  for(const b of $('#clawPad').querySelectorAll('[data-x]')){
    const set=on=>{thumb.x=on?+b.dataset.x:0;thumb.y=on?+b.dataset.y:0}
@@ -374,18 +424,21 @@ function makeHall(){
    if(!elapsed)bowlers.fill([options.player.look])
    extra.deal()
    call=options;player=options.player;x=2.3;z=5.6;heading=yaw=Math.PI;pitch=tilt=0;goal=null;near=null;pace=0;view=0;arrived=false;showView()
-   theme=options.theme
-   // The pictures are smaller here, because the lanes stay further away.
-   floors.dress(theme,.5);mural.dress(theme,.5);signs.dress(theme);room.dress(theme);works.dress(theme,toneOf(theme));decorate(theme,toneOf(theme))
-   porcelain.emissive.set(theme.cosmic?0x6a68a0:0x141218)
+   redecorate(options.theme)
    works.work({phase:-1,deep:0,crowd:0,spots:[]})
-   mats.plaster.color.set(theme.plaster);navy.color.set(theme.body);mats.cyan.color.set(theme.glowA);mats.pink.color.set(theme.glowB);scene.background=new T.Color(theme.background)
-   sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]
-   lamps.forEach((l,i)=>{l.color.set(theme.lamps[i][0]);l.intensity=theme.lamps[i][1]})
    dress();hang();say('');quiet=Infinity;$('#hallUse').hidden=true;$('#clawPad').hidden=true;modal.classList.remove('busy')
    modal.showModal();canvas.focus({preventScroll:true});resize();shoot(0,true);running=true;last=0;requestAnimationFrame(frame)
  }
- return Object.assign(open,{back,use,close,steer(a,b,c,d=0){pad[0]=a;pad[1]=b;pad[2]=c;pad[3]=d},flip(){if(!playing)look(!first)},
+ function redecorate(look){
+   theme=look
+   // The pictures are smaller here, because the lanes stay further away.
+   floors.dress(theme,.5);mural.dress(theme,.5);signs.dress(theme);room.dress(theme);works.dress(theme,toneOf(theme));decorate(theme,toneOf(theme))
+   porcelain.emissive.set(theme.cosmic?0x6a68a0:0x141218)
+   mats.plaster.color.set(theme.plaster);navy.color.set(theme.body);mats.cyan.color.set(theme.glowA);mats.pink.color.set(theme.glowB);scene.background=new T.Color(theme.background)
+   sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]
+   lamps.forEach((l,i)=>{l.color.set(theme.lamps[i][0]);l.intensity=theme.lamps[i][1]})
+ }
+ return Object.assign(open,{back,use,close,steer(a,b,c,d=0){pad[0]=a;pad[1]=b;pad[2]=c;pad[3]=d},flip(){if(!playing)look(!first)},eat,pick,picking:()=>picking,
    // For tests: jump somewhere and run the clock without waiting for frames.
    peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,first,yaw,tilt,heading,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},from(...a){cam.position.set(...a.slice(0,3));cam.lookAt(...a.slice(3));renderer.info.reset();render()},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
 }

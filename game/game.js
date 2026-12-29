@@ -184,7 +184,9 @@ function randomTheme(){
 }
 // Cosmic bowling puts any alley under black light. The choice stays on this device.
 let cosmic=recall('cosmic',[{name:'off'},{name:'on'}])===1,pickedCosmic=cosmic
-const lit=()=>theme<0?null:cosmic?underBlacklight(themes[theme]):themes[theme]
+const shown=(i,black)=>black?underBlacklight(themes[i]):themes[i],lit=()=>theme<0?null:shown(theme,cosmic)
+// Whether the picked alley was chosen while walking around it.
+let toured=false
 function dress(i,black=cosmic){
  if(!view||i===theme&&black===cosmic)return
  theme=i;cosmic=black
@@ -1143,7 +1145,11 @@ $('#stroll').onclick=()=>{
    shop:(p,done)=>openLocker(p,{title:'Pro Shop',name:p.name||'Player 1',done,sfx}),
    balls:(p,done)=>openBalls(p,{title:'Pick a ball',name:p.name||'Player 1',done,sfx}),
    sign:(scores,done)=>openProgress([player.name||'Player 1'],modes[0],setUp,scores,done),
-   friends:()=>friendsBoard(),bowl:()=>leaveIntro(false),done:showCrew})
+   friends:()=>friendsBoard(),
+   // The hall changes at once, and the lanes and the next game follow when the walker is done choosing.
+   alleys:{at:()=>[theme,cosmic],always:i=>!!themes[i].cosmic,shown,choices:(el,chosen,choose)=>choices(el,themes,chosen,choose),
+     keep(i,black){dress(i,black);store('cosmic',black?'on':'off');pickedTheme=i;pickedCosmic=black;toured=true}},
+   bowl:()=>leaveIntro(false),done:showCrew})
 }
 $('#play').onclick=()=>leaveIntro(false)
 $('#resume').onclick=resume
@@ -1190,7 +1196,7 @@ function setup(lineup=players,inviting=false){
  const host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
  const firstPhone=room?.role==='remote'&&!host
  const guest=!!room&&!room.running&&!firstPhone
- pickedTheme=room&&pickedTheme>=0?pickedTheme:-1;if(!room)pickedCosmic=cosmic;pickedMode=ended||room?recall('mode',modes):modes.indexOf(mode);showChoices()
+ pickedTheme=(room||toured)&&pickedTheme>=0?pickedTheme:-1;if(!room)pickedCosmic=cosmic;pickedMode=ended||room?recall('mode',modes):modes.indexOf(mode);showChoices()
  const read=playerSetup(lineup,()=>$('#ok').click(),!!view,openSeats)
  refreshSetup=read.refresh
  const title=firstPhone?'Set up the lane':guest?'Join the game':inviting?'Invite friends':ended?'Who’s bowling?':'Players'
@@ -1202,7 +1208,7 @@ function setup(lineup=players,inviting=false){
    mode=modes[pickedMode]
    // The alley behind the first start screen is already a random one.
    dress(pickedTheme<0?opening?theme:randomTheme():pickedTheme,pickedCosmic)
-   opening=false
+   opening=toured=false
    restart(chosen)
  })
  $('#shareNote').hidden=!sharing()

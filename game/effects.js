@@ -152,11 +152,28 @@ function strike(out,at,modes,level=1,pitch=1){
    for(let i=0;i<n;i++){out[first+i]+=y1;const y=k*y1-q*y2;y2=y1;y1=y}
  }
 }
+// Noise through one narrow band. `band(p)` is its middle and `loud(p)` its level, for p from 0 to 1.
+function rush(seconds,width,band,loud){
+ const out=empty(seconds);let low=0,mid=0
+ for(let i=0;i<out.length;i++){
+   const p=i/out.length,f=2*Math.sin(Math.PI*band(p)/rate)
+   low+=f*mid;mid+=f*(rand(-1,1)-low-width*mid);out[i]=mid*loud(p)
+ }
+ return out
+}
 const recipes={
  ...cues(rate),
- tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out},
  // Hard, heavy and hollow: a dull knock with a short click on top.
- clunk(){const out=empty(.3);strike(out,0,[[168,1,.034],[342,.7,.022],[735,.42,.011],[1480,.26,.005],[2650,.12,.003]],.62);return out}
+ clunk(){const out=empty(.3);strike(out,0,[[168,1,.034],[342,.7,.022],[735,.42,.011],[1480,.26,.005],[2650,.12,.003]],.62);return out},
+ // A bite is a handful of small cracks that come quickly and die away.
+ bite(){
+   const cracks=Array.from({length:9},(_,i)=>[(i*.09+rand(0,.05)),rand(.5,1)*(1-i*.085)])
+   const out=rush(.2,.9,p=>1500-700*p,p=>.55*cracks.reduce((sum,[at,k])=>p<at?sum:sum+k*Math.exp(-(p-at)*34),0))
+   strike(out,.004,[[170,1,.022],[320,.5,.012]],.22);return out
+ },
+ // The last of a drink through a straw: a rising hiss that bubbles.
+ slurp(){return rush(.55,.32,p=>620+900*p+160*Math.sin(p*70),p=>.3*Math.min(1,p*9,(1-p)*7)*(.55+.45*Math.sin(p*92+3*Math.sin(p*23))))},
+ tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out}
 }
 const made={}
 function stereo(channels){
@@ -339,6 +356,8 @@ export function sfx(type,arg=0){
    case 'clunk':play('clunk',.75,{to:'ball'});play('clunk',.2,{delay:.055,pitch:1.12,to:'ball'});break
    case 'botClunk':play('clunk',.16*far,{pan,cut:1800,to:'room'});break
    case 'botHit':play('strike',.12*far,{pan,cut:2400,to:'room'});break
+   case 'bite':play('bite',.5,{pitch:rand(.9,1.1)});break
+   case 'slurp':play('slurp',.45,{pitch:rand(.92,1.06)});break
    case 'pop':play('ping',.22,{pitch:1.5});break
    case 'gleam':for(const [i,n] of [0,4,7,12].entries())play('ping',.2,{delay:i*.07,pitch:2**(n/12)});break
    case 'score':play('tick',.4,{pitch:.7});break
