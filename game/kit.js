@@ -34,9 +34,9 @@ export function spreading(mat,spread){
 // `tone` can recolor everything, which is how the black light works.
 export function kit(tone=(color,kind)=>color){
  const data={}
- for(const kind of ['matte','gloss','plain','glow','haze'])data[kind]={position:[],normal:[],color:[],index:[]}
+ for(const kind of ['matte','gloss','plain','glow','haze','shade'])data[kind]={position:[],normal:[],color:[],index:[]}
  let base=new T.Matrix4()
- const colorOf=(c,kind)=>tone(tint.set(c),kind).clone()
+ const colorOf=(c,kind)=>kind==='shade'?new T.Color(c):tone(tint.set(c),kind).clone()
  // `points` and `normals` are flat arrays. `to` is the color at the top.
  function add({position,normal,index},matrix,color,{to,kind='matte',flat=false,across='y'}={}){
    const out=data[kind],from=colorOf(color,kind),end=to===undefined?from:colorOf(to,kind),axis='xyz'.indexOf(across)
@@ -125,7 +125,7 @@ export function kit(tone=(color,kind)=>color){
    },
    // The finished meshes. Give them the same materials every time.
    meshes(mats){
-     return Object.entries(k.parts()).map(([kind,geo])=>{const m=new T.Mesh(geo,mats[kind]);m.frustumCulled=false;if(kind==='haze')m.renderOrder=2;return m})
+     return Object.entries(k.parts()).map(([kind,geo])=>{const m=new T.Mesh(geo,mats[kind]);m.frustumCulled=false;if(kind==='haze')m.renderOrder=2;if(kind==='shade')m.renderOrder=1;return m})
    }
  }
  return k
@@ -138,7 +138,9 @@ export function finishes(spread){
    gloss:new T.MeshPhongMaterial({vertexColors:true,shininess:70,specular:0x5d6274,side}),
    plain:new T.MeshBasicMaterial({vertexColors:true,side}),
    glow:glowing(new T.MeshBasicMaterial({vertexColors:true,side})),
-   haze:new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side})
+   haze:new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side}),
+   // Soft shadows on the floor: white leaves it alone, darker colors darken it.
+   shade:new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.MultiplyBlending,premultipliedAlpha:true})
  }
  if(spread)for(const m of Object.values(mats))spreading(m,spread)
  return mats

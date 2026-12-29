@@ -16,6 +16,8 @@ import {recorder} from './replay.js'
 import {alley} from './alley.js'
 import {playerSetup,lastLineup,savedBowler,remember,keepBowler} from './setup.js'
 import {hall,inHall} from './hall.js'
+import {openJukebox} from './jukebox.js'
+import {playing as atMachine,stepBack} from './arcade.js'
 import {openLocker} from './locker.js'
 import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
 import {themes,underBlacklight,alleyName,findAlley} from './themes.js'
@@ -1433,6 +1435,7 @@ function learn(){
 $('#help').onclick=learn
 $('#sound').onclick=()=>{muted=!muted;mute(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
 $('#hush').onclick=()=>$('#sound').click()
+$('#music').onclick=$('#tunes').onclick=openJukebox
 $('#wipe').onclick=()=>{leaveLook();wipe(nextUp()?.skin??0)}
 $('#games').onclick=()=>{leaveLook();minigames()}
 $('#roam').onclick=roam
@@ -1478,6 +1481,7 @@ window.onkeydown=e=>{
  if(displayOnly()&&k!=='m'&&k!=='Home')return
  if(k==='h'||k==='?'){e.preventDefault();$('#help').click();return}
  if(k==='m'){$('#sound').click();return}
+ if(k==='j'){openJukebox();return}
  if(k==='c'){flipCosmic();return}
  if(k==='p'){$('#players').click();return}
  if(k==='Home'){e.preventDefault();$('#reset').click();return}
@@ -1705,9 +1709,10 @@ controller({
  used:unlock,stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
-   if($('#joinGame').open){$('#joinGame').close();return}
+   if($('#arcade').open)return stepBack()
+   for(const id of ['#jukebox','#joinGame'])if($(id).open){$(id).close();return}
    const menu=['#locker','#clubhouse','#career','#school','dialog','#lobby'].map($).find(d=>d.open)
    if(greeting)greeting()
    else if(menu)[...menu.querySelectorAll('#clubClose,#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
@@ -1716,6 +1721,7 @@ controller({
    else if(look.active)faceLane()
    else document.dispatchEvent(new Event('skip'))
  },
+ arcade:atMachine,
  strolling:()=>$('#hall').open&&inHall().walking()&&inHall(),
  look:lookButton,pause:()=>$('#players').click(),
  looking:()=>look.active&&(!busy||roaming()),

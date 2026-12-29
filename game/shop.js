@@ -26,6 +26,8 @@ export function mirror(w=1.3,h=2.5,size=512){
  // Size 0 is plain silver, for places where a real reflection costs too much.
  const glass=!size?new T.Mesh(face,paint(0x8d93ad,{shininess:140,emissive:0x2a2d40})):new Reflector(face,{color:0xd4d0dc,textureWidth:size,textureHeight:Math.round(size*h/w),clipBias:.002,multisample:0})
  glass.position.set(0,h/2+.22,.05);g.add(glass)
+ // Drawing the room a second time is only worth it for somebody close by.
+ if(size&&glass.onBeforeRender){const draw=glass.onBeforeRender;let drawn=false;g.userData.near=true;glass.onBeforeRender=(...a)=>{if(!drawn||g.userData.near){drawn=true;draw.apply(glass,a)}}}
  slab(g,paint(0x5d1522,{shininess:70}),0,h/2+.22,-.01,w+.3,h+.3,.09)
  const lit=new T.MeshBasicMaterial({color:0xffe7a8}),bulb=(x,y)=>{const b=new T.Mesh(bulbGeo,lit);b.position.set(x,y,.07);g.add(b)}
  const across=Math.round(w/.26),up=Math.round(h/.26)

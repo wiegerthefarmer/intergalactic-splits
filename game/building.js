@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {kit,finishes} from './kit.js'
 import {texture} from './paint.js'
-import {laneSpacing as S,sides,near,lanes,hallWide as W,hallBack,hallFront,maskZ,maskLow,maskTop,returnLines} from './plan.js'
+import {laneSpacing as S,sides,near,lanes,hallWide as W,hallBack,hallFront,beam,maskZ,maskLow,maskTop,returnLines} from './plan.js'
 
 const pi=Math.PI,range=(a,b,by=1)=>Array.from({length:Math.floor((b-a)/by+1.001)},(_,i)=>a+i*by)
 const both=make=>{make(-1);make(1)}
@@ -58,9 +58,10 @@ function lanesAndMasks(k,mid,t,style){
 // Rafters that follow a roof line.
 const rib=(k,color,roof,z,r,drop=0,o={})=>{const n=o.points??26;k.pipe(color,range(0,n).map(i=>{const x=(i/n*2-1)*(W-.05);return [x,roof(x)-drop,z]}),r,{smooth:false,steps:n,...o})}
 const vault=(k,color,roof,to,o={})=>k.sheet(color,(u,v)=>{const x=(u*2-1)*W;return [x,roof(x),hallFront+(hallBack-hallFront)*v]},32,1,{to,shade:u=>Math.sin(u*pi),...o})
-// The wall above the lobby.
-const gable=(k,color,roof,to=color)=>k.sheet(color,(u,v)=>{const x=(u*2-1)*W;return [x,Math.min(6,roof(x))+Math.max(0,roof(x)-6)*v,hallFront]},24,1,{to})
-const walls=(k,color,top,to=color,o={})=>both(s=>k.sheet(color,(u,v)=>[s*W,top*v,hallFront+7.2+(hallBack-hallFront-7.2)*u],1,3,{to,...o}))
+// The wall between the roof and the opening of the lobby. Near the sides the
+// roof is lower than the opening, and the wall is seen from the lobby instead.
+const gable=(k,color,roof,to=color)=>k.sheet(color,(u,v)=>{const x=(u*2-1)*W;return [x,beam+(roof(x)-beam)*v,hallFront]},36,1,{to})
+const walls=(k,color,top,to=color,o={})=>both(s=>k.sheet(color,(u,v)=>[s*W,top*v,hallFront+(hallBack-hallFront)*u],1,3,{to,...o}))
 // Open sky. `high` is the color at the top of the picture on the back wall.
 const openAir=(k,low,high,top=15)=>{
  both(s=>k.sheet(low,(u,v)=>[s*(W+1.4),top*v,14-37*u],1,8,{kind:'plain',to:high,shade:(u,v)=>v*top/8.9}))
@@ -77,7 +78,7 @@ function truss(k,color,z,y,w=2*W){
  const n=Math.round(w/.8);for(let i=0;i<n;i++)both(s=>k.box(color,[-w/2+(i+.5)*w/n,y+.15,z+s*.085],[.03,.42,.03],{kind:'gloss',turn:[s*.5,0,i%2?.85:-.85]}))
 }
 const cone=(k,color,at,r,h,strength,o={})=>k.sheet(0x000000,(u,v)=>{const a=u*pi*2,q=r*(.12+.88*(1-v));return [at[0]+Math.cos(a)*q,at[1]-h*(1-v),at[2]+Math.sin(a)*q]},14,3,{kind:'haze',to:color,shade:(u,v)=>strength*v*v,...o})
-function palm(k,[x,y,z],h,lean,seed){
+export function palm(k,[x,y,z],h,lean,seed){
  const r=chance(seed),top=[x+lean*h*.32,y+h,z];k.pipe(0x8a5c36,[[x,y,z],[x+lean*h*.05,y+h*.45,z],top],.15,{n:7,to:0xb08048})
  for(let i=0;i<9;i++){
    const a=i/9*pi*2+r()*.4,len=1.9+r()*.7
@@ -85,7 +86,7 @@ function palm(k,[x,y,z],h,lean,seed){
  }
  for(let i=0;i<3;i++)k.ball(0x5a3518,[top[0]+Math.cos(i*2.1)*.17,top[1]-.12,top[2]+Math.sin(i*2.1)*.17],[.13],{n:8})
 }
-function pine(k,x,y,z,h,snow){for(let i=0;i<4;i++){const r=h*(.3-i*.055);k.post(0x1d5a4a,[x,y+h*(.24+i*.2),z],[.01,r,h*.36],{n:9,to:0x2f7d62});if(snow)k.post(0xf4fbff,[x,y+h*(.3+i*.2),z],[.01,r*.62,h*.25],{n:9})}k.post(0x5a3a22,[x,y+h*.05,z],[.09,.12,h*.14],{n:6})}
+export function pine(k,x,y,z,h,snow){for(let i=0;i<4;i++){const r=h*(.3-i*.055);k.post(0x1d5a4a,[x,y+h*(.24+i*.2),z],[.01,r,h*.36],{n:9,to:0x2f7d62});if(snow)k.post(0xf4fbff,[x,y+h*(.3+i*.2),z],[.01,r*.62,h*.25],{n:9})}k.post(0x5a3a22,[x,y+h*.05,z],[.09,.12,h*.14],{n:6})}
 // Letters on a sign. The text is painted once per building.
 function sign(text,{font='sign',color='#fff',halo=color,back,wide=512,tall=160,size=110,down=false}){
  return texture(wide,tall,c=>{
@@ -115,11 +116,11 @@ const styles={
    const roof=x=>Math.abs(x)<17?7.4:Math.abs(x)<21?6.7:6
    const cream=0xfbeed2,red=0xc93a34,aqua=0x7fd8c8
    k.box(cream,[0,7.5,-8.3],[34,.2,29]);both(s=>{k.box(aqua,[s*19,6.8,-8.3],[4,.2,29]);k.box(cream,[s*23.4,6.1,-8.3],[4.9,.2,29]);k.box(red,[s*17,7.1,-8.3],[.12,.72,29]);k.box(red,[s*21,6.4,-8.3],[.12,.72,29]);k.box(0xffd9a0,[s*17.2,6.94,-8.3],[.16,.05,29],{kind:'glow'});k.box(0xffd9a0,[s*21.2,6.24,-8.3],[.16,.05,29],{kind:'glow'})})
-   k.box(cream,[0,6.7,hallFront],[2*W,1.6,.1]);walls(k,cream,6,cream)
+   gable(k,cream,roof);walls(k,cream,6,cream)
    both(s=>{
-     for(const [y,h,c] of [[.95,.1,steel],[1.9,.07,steel],[2.05,.07,steel],[4.9,.1,steel]])k.box(c,[s*(W-.05),y,-5],[.08,h,36],{kind:'gloss'})
-     k.box(red,[s*(W-.03),5.5,-5],[.06,1.1,36]);k.box(red,[s*(W-.03),1.45,-5],[.05,.9,36])
-     for(let i=0;i<72;i++)for(let j=0;j<2;j++)k.box((i+j)%2?0x2b2430:cream,[s*(W-.04),.24+j*.45,13-i*.5],[.06,.44,.49])
+     for(const [y,h,c] of [[.95,.1,steel],[1.9,.07,steel],[2.05,.07,steel],[4.9,.1,steel]])k.box(c,[s*(W-.05),y,-8.4],[.08,h,29],{kind:'gloss'})
+     k.box(red,[s*(W-.03),5.5,-8.4],[.06,1.1,29]);k.box(red,[s*(W-.03),1.45,-8.4],[.05,.9,29])
+     for(let i=0;i<58;i++)for(let j=0;j<2;j++)k.box((i+j)%2?0x2b2430:cream,[s*(W-.04),.24+j*.45,5.85-i*.5],[.06,.44,.49])
      for(const z of range(-20,4,6)){k.ring(steel,[s*(W-.08),3.4,z],[.86,.1],{turn:[0,pi/2,0],kind:'gloss'});k.post(0x9fe8ff,[s*(W-.05),3.4,z],[.8,.8,.04],{turn:[0,0,pi/2],n:24,kind:'plain',to:0x4aa7d8})}
      // Jukeboxes against the wall.
      for(const z of [-17,-11])k.at([s*(W-.5),0,z],-s*pi/2,1.15,j=>{
@@ -142,7 +143,7 @@ const styles={
    const roof=x=>Math.min(8.3,4+(W-Math.abs(x))*.68),shell=0x39457c,r=chance(9)
    const hex=[[-W,-.1],[-W,4],[-19.4,8.3],[19.4,8.3],[W,4],[W,-.1]]
    k.sheet(0x1a2348,(u,v)=>[(u-.5)*38.8,8.35,hallFront+(hallBack-hallFront)*v],1,1);gable(k,shell,roof,0x1b2450)
-   both(s=>{k.sheet(0x02030d,(u,v)=>[s*(W+2.5),-1+13*v,14-37*u],1,2,{kind:'plain',to:0x14123f});k.box(shell,[s*W,.5,-5],[.3,1.1,37],{kind:'gloss'});k.box(t.glowA,[s*(W-.17),1.08,-5],[.04,.05,37],{kind:'glow'})
+   both(s=>{k.sheet(0x02030d,(u,v)=>[s*(W+2.5),-1+13*v,14-37*u],1,2,{kind:'plain',to:0x14123f});k.box(shell,[s*W,.5,-8.4],[.3,1.1,29],{kind:'gloss'});k.box(t.glowA,[s*(W-.17),1.08,-8.4],[.04,.05,29],{kind:'glow'})
      for(let i=0;i<190;i++){const q=.02+r()*.045;k.box(i%7?0xffffff:0x9fdcff,[s*(W+2.3),1+r()*10.5,14-r()*37],[.02,q,q],{kind:'glow'})}})
    range(-21.4,4.6,5.2).forEach((z,i)=>{k.pipe(shell,hex.map(([a,b])=>[a,b,z]),.3,{smooth:false,n:6,kind:'gloss',to:0x55649f});k.pipe(i%2?t.glowB:t.glowA,hex.map(([a,b])=>[a*.982,Math.min(b,8.05),z]),.045,{smooth:false,n:5,kind:'glow'})})
    for(const q of range(-15,15,5)){k.box(0x55649f,[q,8.1,-8.3],[1.1,.3,29],{kind:'gloss'});k.box(q%10?t.glowA:0xffffff,[q,7.93,-8.3],[.3,.05,28],{kind:'glow'})}
@@ -156,7 +157,7 @@ const styles={
  // A pavilion on the sand, open to the sky and the sea.
  Beach(k,t,x){
    openAir(k,0xbfeaf2,0x2f9fe0);const wood=0xa87442,light=0xd2a06a
-   both(s=>{k.sheet(0x18a7bd,(u,v)=>[s*(W+1.35),.4+1.5*v,14-37*u],1,2,{kind:'plain',to:0x66dcd4});k.sheet(0xffe2a6,(u,v)=>[s*(24.6+1.9*u),.02+.35*u,14-37*v],2,1);
+   both(s=>{k.sheet(0x18a7bd,(u,v)=>[s*(W+1.35),.4+1.5*v,14-37*u],1,2,{kind:'plain',to:0x66dcd4});k.sheet(0xffe2a6,(u,v)=>[s*(24.6+1.9*u),.02+.35*u,6-29*v],2,1);
      for(const z of range(-20,5,5))k.post(wood,[s*25,3.4,z],[.15,.19,6.8],{n:9,to:light})
      k.pipe(wood,[[s*25,1.05,6],[s*25,1.05,-20]],.06,{smooth:false});k.pipe(0xf4e7c8,[[s*25,.6,6],[s*25,.6,-20]],.035,{smooth:false})
      // Boards leaning on the fence.
@@ -193,7 +194,7 @@ const styles={
  // A log lodge in the snow.
  Winter(k,t){
    const roof=q=>9.6-Math.abs(q)*.2,log=0x8a5a36,pale=0xb67e4c;vault(k,0x274a70,roof,0x3f6d99,{shade:u=>1-Math.abs(u*2-1)});gable(k,log,roof,pale)
-   both(s=>{for(let i=0;i<11;i++)k.pipe(i%2?log:0x9b6840,[[s*(W-.05),.22+i*.42,13],[s*(W-.05),.22+i*.42,-22.6]],.23,{smooth:false,n:7})
+   both(s=>{for(let i=0;i<11;i++)k.pipe(i%2?log:0x9b6840,[[s*(W-.05),.22+i*.42,6],[s*(W-.05),.22+i*.42,-22.6]],.23,{smooth:false,n:7})
      for(const z of range(-18,3,7)){k.box(0xffd98a,[s*(W-.32),2.5,z],[.05,1.3,1.7],{kind:'glow',to:0xffa84a});for(const q of [-.9,0,.9])k.box(0xe6d2b4,[s*(W-.36),2.5,z+q],[.06,1.5,.1]);for(const q of [-.7,0,.7])k.box(0xe6d2b4,[s*(W-.36),2.5+q,z],[.06,.09,1.9]);k.ball(0xffffff,[s*(W-.4),1.83,z],[.16,.1,1],{n:8})}
      for(const z of range(-20,5,3))k.ball(0xf3faff,[s*(W-.1),0,z],[.85,.4+.2*Math.sin(z*3),1.9],{n:9})
      pine(k,s*22.6,0,-21.2,6.6,true);pine(k,s*18.9,2.2,-22.1,4.2,true);pine(k,s*15.6,2.4,-22.3,3.4,true);pine(k,s*24.6,0,-15,4.6,true)
@@ -263,7 +264,7 @@ const styles={
      x.plate(sign(name,{color:'#fff0c8',halo:'#0000',back:'#5a2f1c'}),b,[0,h*.47+1.1,.3],[w*.62,.75])
    })
    both(s=>{front(s,-15.5,6.4,4.4,0x9a4e34,s<0?'SALOON':'BANK',true);front(s,-8.6,5.6,3.9,0x6f7f6a,s<0?'HOTEL':'SHERIFF',false);front(s,-2.2,6.2,4.6,0xb07a3e,s<0?'STABLES':'TRADING',true)
-     k.sheet(0xe0a060,(u,v)=>[s*(24.5+2.4*u),.02+.06*u,14-37*v],1,1);cactus(s*24.4,0,-19.8,1.7);cactus(s*22.4,maskTop,-21.8,1.3);cactus(s*17.2,maskTop,-22,1);k.rock(0xb06a3e,[s*19.6,maskTop,-22],[1.4,.8,.7],{to:0xe0a060});k.rock(0xb06a3e,[s*15.4,maskTop,-22.1],[.9,.5,.5],{to:0xe0a060})
+     k.sheet(0xe0a060,(u,v)=>[s*(24.5+2.4*u),.02+.06*u,6-29*v],1,1);cactus(s*24.4,0,-19.8,1.7);cactus(s*22.4,maskTop,-21.8,1.3);cactus(s*17.2,maskTop,-22,1);k.rock(0xb06a3e,[s*19.6,maskTop,-22],[1.4,.8,.7],{to:0xe0a060});k.rock(0xb06a3e,[s*15.4,maskTop,-22.1],[.9,.5,.5],{to:0xe0a060})
      // The ranch gate.
      k.post(wood,[s*13,4.9,-21.6],[.2,.26,4.8],{n:8,to:pale});k.box(wood,[s*13,6.4,-21.6],[1.5,.16,.2],{turn:[0,0,s*.7]})})
    k.pipe(pale,[[-14.6,7.3,-21.6],[0,7.45,-21.6],[14.6,7.3,-21.6]],.24,{n:8,to:wood});both(s=>k.at([s*9,7.3,-21.3],0,1,c=>wheel(c,[0,0,0],.75)))
@@ -298,8 +299,8 @@ const styles={
    const cane=(list,q)=>{const c=new T.CatmullRomCurve3(list.map(p=>new T.Vector3(...p))),n=Math.round(c.getLength()/.34);for(let i=0;i<n;i++)k.pipe(i%2?0xff3f62:0xffffff,[i/n,(i+.5)/n,(i+1)/n].map(u=>c.getPointAt(u).toArray()),q,{n:9,steps:2,kind:'gloss'})}
    both(s=>{cane([[s*13.4,maskTop-.2,-21.8],[s*13.4,6.2,-21.8],[s*12.4,7.7,-21.8],[s*10.9,7.8,-21.8],[s*10.3,6.9,-21.8]],.3);cane([[s*22,maskTop-.2,-21.8],[s*22,4.9,-21.8],[s*21.1,6,-21.8],[s*19.9,5.9,-21.8],[s*19.6,5.2,-21.8]],.24)
      // Wafer walls with piped edges.
-     for(let i=0;i<26;i++)for(let j=0;j<4;j++)k.box((i+j)%2?0xe7b06a:0xd99a52,[s*(W-.05),.5+j,13-i*1.4],[.16,.94,1.34],{to:0xf2c886})
-     for(const z of range(-20,4,3))k.ball(sweets[Math.abs(z)%6|0],[s*(W-.15),4.2,z],[.34,.34,.34],{n:10,kind:'gloss'});for(let i=0;i<62;i++)k.ball(0xffffff,[s*(W-.12),4.0+.06*Math.sin(i),13-i*.58],[.2,.24+.12*Math.abs(Math.sin(i*1.7)),.32],{n:7,kind:'gloss'})
+     for(let i=0;i<21;i++)for(let j=0;j<4;j++)k.box((i+j)%2?0xe7b06a:0xd99a52,[s*(W-.05),.5+j,5.4-i*1.4],[.16,.94,1.34],{to:0xf2c886})
+     for(const z of range(-20,4,3))k.ball(sweets[Math.abs(z)%6|0],[s*(W-.15),4.2,z],[.34,.34,.34],{n:10,kind:'gloss'});for(let i=0;i<50;i++)k.ball(0xffffff,[s*(W-.12),4.0+.06*Math.sin(i),5.9-i*.58],[.2,.24+.12*Math.abs(Math.sin(i*1.7)),.32],{n:7,kind:'gloss'})
      for(const z of range(-19,3,4.4))lolly(k,[s*24.9,0,z],2.7,.62,sweets[Math.abs(z*7)%6|0],s*-1.2);lolly(k,[s*16.9,maskTop,-21.7],2,.75,0xb98aff,0);lolly(k,[s*18.4,maskTop,-22],1.3,.5,0xff9a4a,0);lolly(k,[s*24.1,maskTop,-21.7],2.2,.7,0x5fd8ff,0)
    })
    range(-21,4,5).forEach(z=>rib(k,0xffffff,roof,z,.17,.1,{kind:'gloss'}))
@@ -308,15 +309,15 @@ const styles={
    dividers.forEach((a,i)=>{for(const z of i%2?[-10,-19]:[-14.5]){const y=5.7+(i*7%5)*.1,c=sweets[(i+z*2|0)%6+(((i+z*2|0)%6)<0?6:0)];k.box(0xffffff,[a,(y+roof(a))/2,z],[.015,roof(a)-y,.015]);k.ball(c,[a,y,z],[.24,.24,.24],{kind:'glow',n:12,to:0xffffff});both(s=>k.post(c,[a+s*.33,y,z],[.17,.03,.24],{turn:[0,0,s*-pi/2],n:7,kind:'gloss'}))}})
  }
 }
-function leaf(k,[x,y,z],len,a,r){
+export function leaf(k,[x,y,z],len,a,r){
  const q=r()<.5?0x2f8a44:0x47a552
  for(let i=-1;i<=1;i++){const b=a+i*.6;k.sheet(q,(u,v)=>{const w=(v-.5)*.55*Math.sin(Math.min(1,u*1.1+.05)*pi)*len*.55,d=len*(.75*u);return [x+Math.sin(b)*d+Math.cos(b)*w,y+len*(1.25*u-.85*u*u)-Math.abs(w)*.3,z+Math.cos(b)*d-Math.sin(b)*w]},6,2,{to:0x9ad46a,shade:u=>u*.55})}
 }
-function lolly(k,[x,y,z],h,r,color,ry){
+export function lolly(k,[x,y,z],h,r,color,ry){
  k.post(0xffffff,[x,y+h/2,z],[.05,.05,h],{n:8,kind:'gloss'})
  k.at([x,y+h+r*.8,z],ry,1,c=>{c.post(color,[0,0,0],[r,r,.16],{turn:[pi/2,0,0],n:26,kind:'gloss'});both(s=>c.pipe(0xffffff,range(0,34).map(i=>{const a=i*.42,q=r*.95*i/34;return [Math.cos(a)*q,Math.sin(a)*q,s*.085]}),.035,{n:4,smooth:false,steps:34}))})
 }
-function idol(k,stone,pale,moss,glow){
+export function idol(k,stone,pale,moss,glow){
  k.box(stone,[0,.75,0],[1.3,1.5,.7],{to:pale});k.box(pale,[0,1.62,0],[1.6,.3,.85]);k.box(stone,[0,1.86,0],[1.1,.24,.7]);k.box(pale,[0,.62,.42],[.26,.5,.24]);k.box(0x2a2a1c,[0,.2,.36],[.8,.2,.03]);for(let i=-2;i<=2;i++)k.box(pale,[i*.16,.24,.38],[.1,.12,.04])
  both(s=>{k.box(0x2a2a1c,[s*.36,.98,.35],[.38,.28,.03]);k.ball(glow,[s*.36,.98,.37],[.08],{kind:'glow',n:8});k.box(pale,[s*.36,1.2,.4],[.46,.12,.16],{turn:[0,0,s*-.15]});k.ring(pale,[s*.78,.6,0],[.17,.06],{turn:[0,pi/2,0],n:10})})
  k.box(moss,[0,1.8,.1],[1.63,.07,.88])

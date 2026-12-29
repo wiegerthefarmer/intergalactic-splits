@@ -1,40 +1,23 @@
+// The hall behind the lanes, shared by the bowling view and the lobby you can
+// walk around in, so both are the same alley: seats along the lanes, a wide
+// street behind them, and the arcade, the front doors, the pro shop and the
+// snack bar side by side at the back.
 import {dressBall} from './glass.js'
-// The building around the lanes, shared by the bowling view and the lobby you
-// can walk around in, so both are the same alley.
 import * as T from 'three'
 import {figure} from './figure.js'
 import {act,soften} from './moves.js'
-import {people,characters} from './looks.js'
+import {locals} from './looks.js'
 import {skins} from './skins.js'
 import {clawMachine} from './claw.js'
 import {shoeShelf,mirror} from './shop.js'
 import {leaders,career} from './progress.js'
 import {texture} from './paint.js'
-import {wings} from './wings.js'
-import {hallWide} from './plan.js'
-import {fuse} from './kit.js'
+import {wings,cafe} from './wings.js'
+import {hallWide as W,deep,rugEdge} from './plan.js'
+import {fuse,kit} from './kit.js'
+import {settees,settleZ,street,island,boards,planters,arcadeEdge,snackEdge,roomOf,stone,carpet,checks,shadow,pool,bay,fluorescent,shell,roof,floorLight,settee,banquette,grow,planter,entrance,fame,doorWide,doorHigh} from './lounge.js'
 
-// The lobby's own coordinates start `offset` behind the foul line: its back wall
-// is at z = deep and the carpet ends at z = rugEdge. The lobby itself is `wide`
-// on each side, up to the walls that the arcade and the snack bar share with it.
-export const wide=13.1,deep=6,offset=7.2,rugEdge=-1.1,wallEnd=-1.75
-export const clawAt=[3.7,deep-.85],benches=[-7.4,-3.7,0,3.7,7.4],benchZ=1.21,shopZ=1.2,mirrorZ=4.65,ballsZ=-2.5,signsZ=[0,4],tables=[[-8.4,4.1],[7.6,4.1]],plants=[[-12.3,5.3],[11.2,5.35]]
-// The loud carpet every alley seems to have.
-function carpet(c,w,h){
- c.fillStyle='#1b1040';c.fillRect(0,0,w,h);c.lineCap='round'
- const hues=['#ff3fa5','#25d9e8','#ffd23b','#8d5bff','#ff7b2e'],spot=(i,n)=>((i*n)%97)/97*w
- for(let i=0;i<46;i++){
-   const x=spot(i+1,37),y=spot(i+1,61),r=10+i%4*5
-   for(const [dx,dy] of [[0,0],[w,0],[-w,0],[0,h],[0,-h]]){
-     c.save();c.translate(x+dx,y+dy);c.rotate(i*1.9);c.strokeStyle=c.fillStyle=hues[i%5];c.lineWidth=6;c.beginPath()
-     if(i%4===0){c.moveTo(-r*1.6,0);c.bezierCurveTo(-r,-r*2,r,r*2,r*1.6,0);c.stroke()}
-     else if(i%4===1){for(let k=0;k<10;k++){const a=k*Math.PI/5,q=k%2?r*.45:r;c.lineTo(Math.cos(a)*q,Math.sin(a)*q)}c.fill()}
-     else if(i%4===2){c.arc(0,0,r*.8,0,7);c.stroke()}
-     else{c.moveTo(-r,r*.8);c.lineTo(r,r*.8);c.lineTo(0,-r);c.closePath();c.stroke()}
-     c.restore()
-   }
- }
-}
+export const clawAt=[-13.05,deep-.85],shopAt=[10.95,deep-1.75],ballsAt=[7.95,deep-.55],mirrorAt=[13.45,deep-.12]
 function neon(c,text,x,y,size,color,font='script'){
  c.font=size+'px '+font;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
  c.shadowColor=color;c.fillStyle='#fff';for(const blur of [46,24,10]){c.shadowBlur=blur;c.fillText(text,x,y)}
@@ -77,7 +60,6 @@ function corkboard(c,w,h){
  })
 }
 const cube=new T.BoxGeometry(),round=new T.SphereGeometry(1,24,16)
-const lit=color=>new T.MeshBasicMaterial({color})
 export const paint=(color,extra)=>new T.MeshPhongMaterial({color,shininess:30,...extra})
 // Draw everything that shares a shape and a material in one call.
 function pack(group){
@@ -96,85 +78,45 @@ function pack(group){
 // Everything behind the bowlers. `mats` are the shell's materials, `skin` gives
 // the material of a ball, and `reflect` turns the dressing mirror into a real one.
 export function lobby({pinGeo,mats,skin,reflect}){
- const group=new T.Group(),span=new T.Group(),roof=new T.Group(),west=new T.Group(),middle=new T.Group(),east=new T.Group(),guests=new T.Group()
- group.add(span,roof,west,middle,east,guests)
- const {plaster,oak,darkOak,cyan:glowA,pink:glowB}=mats,chrome=paint(0xb9bcc8,{shininess:110}),black=paint(0x17121e),cream=lit(0xffefc4),red=paint(0xe04a36),leaf=paint(0x2f9a54),pot=paint(0xc8643a),cloth=paint(0xf2e3c3)
- let into=span
+ const pi=Math.PI,group=new T.Group(),span=new T.Group(),west=new T.Group(),middle=new T.Group(),east=new T.Group(),guests=new T.Group()
+ group.add(span,west,middle,east,guests)
+ const {oak,darkOak,cyan:glowA,pink:glowB}=mats,chrome=paint(0xb9bcc8,{shininess:110}),black=paint(0x17121e)
+ let into=middle
  const mesh=(geo,mat,x,y,z,parent=into)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m}
  const box=(mat,x,y,z,w,h,d,parent)=>{const m=mesh(cube,mat,x,y,z,parent);m.scale.set(w,h,d);return m}
  const flat=(map,x,y,z,w,h,ry=0,see=false)=>{const m=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:see}),x,y,z);m.rotation.y=ry;return m}
  const tube=(text,color,size,w,h)=>texture(w,h,c=>neon(c,text,w/2,h/2,size,color))
- // Carpet and the back wall.
- const rug=texture(512,512,carpet);rug.wrapS=rug.wrapT=T.RepeatWrapping;rug.repeat.set(12.8,1.8)
- const carpeting=new T.MeshPhongMaterial({map:rug,emissiveMap:rug,emissive:0,shininess:4}),ground=mesh(new T.PlaneGeometry(2*hallWide,deep-rugEdge),carpeting,0,.004,(deep+rugEdge)/2);ground.rotation.x=-Math.PI/2
- box(chrome,0,.01,rugEdge,2*hallWide,.03,.07)
- box(plaster,0,2.9,deep+.1,2*hallWide+.2,6.3,.2);box(oak,0,.55,deep-.02,2*hallWide,1.1,.08);box(darkOak,0,1.13,deep-.05,2*hallWide,.08,.12)
- // A lower ceiling, and the beam that faces the lanes.
- into=roof
- const above=paint(0x2a1a36),edge=rugEdge-.07
- box(above,0,5.95,(deep+rugEdge)/2,2*hallWide,.1,deep-rugEdge+.1)
- box(plaster,0,5.62,edge,2*hallWide,.76,.16);box(darkOak,0,5.24,edge,2*hallWide,.08,.22);box(glowA,0,5.32,edge-.1,2*hallWide,.035,.03);box(glowB,0,5.93,edge-.1,2*hallWide,.035,.03)
- for(const x of [-10,-5,0,5,10])for(const z of [1,4]){box(cream,x,5.84,z,1.7,.05,.34);box(chrome,x,5.87,z,1.84,.05,.48)}
- into=middle
- box(glowA,0,4.72,deep-.03,2*wide,.05,.05);box(glowB,0,4.56,deep-.03,2*wide,.05,.05)
- // Benches face the lanes.
- for(const x of benches){
-   box(red,x,.57,benchZ,2.5,.19,.87);box(red,x,1,benchZ+.52,2.5,.75,.16)
-   for(const s of [-1,1])box(chrome,x+s*1.05,.24,benchZ+.1,.09,.48,.6)
- }
- // Doors to the street.
- box(darkOak,-1.2,1.5,deep-.04,2.7,3,.12)
- const pane=new T.MeshPhongMaterial({color:0x27466f,emissive:0x142a4a,shininess:140})
- for(const s of [-1,1]){box(pane,-1.2+s*.62,1.5,deep-.12,1.1,2.7,.05);box(chrome,-1.2+s*.12,1.4,deep-.2,.05,.7,.06)}
- flat(texture(256,96,(c,w,h)=>{c.fillStyle='#120a18';c.fillRect(0,0,w,h);neon(c,'EXIT',w/2,h/2,72,'#ff2b3d','sign')}),-1.2,3.35,deep-.08,.95,.36,Math.PI)
- // The friends corkboard, with score slips and name tags pinned to it.
- flat(texture(780,600,corkboard),-4.4,2.7,deep-.06,2.6,2,Math.PI)
- const glow=(...a)=>{flat(...a,Math.PI,true).material.blending=T.AdditiveBlending}
- glow(tube('Friends','#1fe88a',140,600,200),-4.4,4.05,deep-.08,1.9,.63)
- glow(tube('Neon Lanes','#ff4fae',190,1100,300),8.6,3.1,deep-.08,4.4,1.2)
- glow(tube('Let’s bowl','#ffb52e',190,1100,300),-9,3.1,deep-.08,3.9,1.06)
- // The claw machine and a drinks machine beside it.
- const claw=clawMachine(pinGeo,texture(640,176,(c,w,h)=>{c.fillStyle='#2b0a3a';c.fillRect(0,0,w,h);neon(c,'Lucky Claw',w/2,h/2,120,'#25e6ff')}))
- claw.group.position.set(clawAt[0],0,clawAt[1]);claw.group.rotation.y=Math.PI;group.add(claw.group)
- box(paint(0xc3162a),1.75,1.35,deep-.5,1.15,2.7,.8)
- flat(texture(256,560,(c,w,h)=>{
-   c.fillStyle='#fff3da';c.fillRect(0,0,w,h);c.fillStyle='#c3162a';c.beginPath();c.arc(w/2,150,96,0,7);c.fill();c.fillStyle='#fff';c.font='76px script';c.textAlign='center';c.fillText('Fizz',w/2,176)
-   for(let i=0;i<8;i++){c.fillStyle=['#ff7b2e','#1f8a5a','#7a3fb0','#2456c9'][i%4];c.fillRect(24+i%4*54,300+(i/4|0)*120,42,90);c.fillStyle='#fff8';c.fillRect(30+i%4*54,306+(i/4|0)*120,7,78)}
- }),1.75,1.55,deep-.905,.95,2.05,Math.PI)
- // Tables with stools, and plants.
- const top=new T.CylinderGeometry(.6,.6,.06,32),leg=new T.CylinderGeometry(.06,.3,1,16),stool=new T.CylinderGeometry(.24,.24,.1,24),cup=new T.CylinderGeometry(.14,.1,.3,16),bowl=new T.CylinderGeometry(.3,.22,.5,18),drink=paint(0xff4f6d)
- for(const [x,z] of tables){
-   mesh(top,cloth,x,1,z);mesh(leg,chrome,x,.5,z);mesh(cup,drink,x+.15,1.18,z+.1)
-   for(const s of [-1,1]){mesh(stool,red,x+s*.95,.66,z);mesh(leg,chrome,x+s*.95,.31,z).scale.set(.7,.62,.7)}
- }
- for(const [x,z] of plants){
-   mesh(bowl,pot,x,.25,z)
-   for(let i=0;i<9;i++){const l=mesh(round,leaf,x+Math.cos(i*2.4)*.3,.95+i%3*.2,z+Math.sin(i*2.4)*.3);l.scale.set(.08,.5,.2);l.rotation.set(Math.sin(i*2.4)*.6,i,-Math.cos(i*2.4)*.6)}
- }
- // The walls between the lobby and the rooms on each side.
- const partition=side=>{
-   const mid=(deep+wallEnd)/2,long=deep-wallEnd,x=side*(wide+.1)
-   box(plaster,x,2.95,mid,.2,5.9,long);box(oak,x,.55,mid,.28,1.1,long);box(darkOak,x,1.13,mid,.34,.08,long)
-   box(darkOak,x,2.9,wallEnd,.4,5.8,.3);box(glowA,x,2.9,wallEnd-.165,.05,5,.03)
- }
- // The two signs share a wall.
- into=west;partition(-1)
- const signs=signsZ.map(z=>{const map=texture(900,1000,()=>{});flat(map,-wide+.13,2.95,z,3.05,3.39,Math.PI/2,true);return map})
+ const glow=(...a)=>{flat(...a,pi,true).material.blending=T.AdditiveBlending}
+ // The floor: stone everywhere, felt by the seats, the loud carpet in the arcade
+ // and checkers in the snack bar.
+ const tiled=(paint,size,w,h=w)=>{const t=texture(w,h,paint);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/size,1/size);t.anisotropy=8;return t}
+ const ground=(mat,outline,y,parent)=>{const g=new T.ShapeGeometry(new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z))));g.rotateX(-pi/2);return mesh(g,mat,0,y,0,parent)}
+ const floors=[new T.MeshPhongMaterial({shininess:60,specular:0x3a3a4a}),new T.MeshPhongMaterial({shininess:4}),new T.MeshPhongMaterial({map:tiled(carpet,4,512),shininess:4}),new T.MeshPhongMaterial({map:tiled(checks,1.3,256),shininess:70,specular:0x444444})]
+ ground(floors[0],[[-W,rugEdge],[W,rugEdge],[W,deep],[-W,deep]],.003,span);ground(floors[1],[[-W,rugEdge],[W,rugEdge],[W,street[0]],[-W,street[0]]],.008,span)
+ ground(floors[2],[...bay(-1,arcadeEdge),[-W,deep]],.008,west);ground(floors[3],[...bay(1,snackEdge),[W,deep]],.008,east)
+ // What can be seen through the front doors.
+ const outside=new T.MeshBasicMaterial({color:0xd6d6e4});mesh(new T.PlaneGeometry(doorWide,doorHigh),outside,0,doorHigh/2,deep-.05).rotation.y=pi
+ flat(texture(256,96,(c,w,h)=>{c.fillStyle='#120a18';c.fillRect(0,0,w,h);neon(c,'EXIT',w/2,h/2,72,'#ff2b3d','sign')}),0,3.07,deep-.24,.78,.3,pi)
+ glow(tube('Neon Lanes','#ff4fae',190,1100,300),0,4.86,deep-.12,5.4,1.47)
+ // The signs share a wall with the friends corkboard.
+ const signs=['scores','stats'].map(name=>{const [x,w]=boards[name],map=texture(900,1000,()=>{});flat(map,x,2.44,deep-.17,w,w/.9,pi,true);return map})
  const repaint=(i,what)=>{const map=signs[i];board(map.image.getContext('2d'),900,1000,what);map.needsUpdate=true}
+ flat(texture(780,600,corkboard),boards.friends[0],2.2,deep-.17,boards.friends[1],boards.friends[1]/1.3,pi);glow(tube('Friends','#1fe88a',140,600,200),boards.friends[0],3.55,deep-.18,1.7,.57)
+ // The claw machine stands at the front of the arcade.
+ const claw=clawMachine(pinGeo,texture(640,176,(c,w,h)=>{c.fillStyle='#2b0a3a';c.fillRect(0,0,w,h);neon(c,'Lucky Claw',w/2,h/2,120,'#25e6ff')}))
+ claw.group.position.set(clawAt[0],0,clawAt[1]);claw.group.rotation.y=pi;west.add(claw.group)
  // Pro shop: a striped awning over a counter, shoes in cubbyholes, balls on a rack.
- into=east;partition(1)
- // A low wall behind the balls.
- box(darkOak,wide+.02,.95,ballsZ,.14,1.9,2.1);box(glowB,wide+.02,1.92,ballsZ,.16,.03,2.12)
- const z0=shopZ,stripes=[paint(0xc9202f),paint(0xf8ecd0)]
- box(paint(0x8a2a3a),wide-.12,2.35,z0,.12,2.4,4.3)
- const shelves=shoeShelf();shelves.position.set(wide-.3,0,z0);shelves.rotation.y=-Math.PI/2;east.add(shelves)
- const looking=mirror(1.35,2.5,reflect?512:0);looking.position.set(wide-.12,0,mirrorZ);looking.rotation.y=-Math.PI/2;east.add(looking)
- box(oak,wide-1.75,.5,z0,.6,1,3.9);box(darkOak,wide-1.75,1.03,z0,.74,.07,4.05);box(glowB,wide-2.06,.86,z0,.02,.03,3.9)
- for(let k=0;k<9;k++)box(stripes[k%2],wide-.72,3.55,z0-2+k*.5,1.35,.05,.5).rotation.z=.34
- flat(tube('Pro Shop','#ffb52e',190,900,240),wide-.13,4.12,z0,2.7,.72,-Math.PI/2,true).material.blending=T.AdditiveBlending
+ into=east
+ const [sx,sz]=shopAt,stripes=[paint(0xc9202f),paint(0xf8ecd0)],long=3.5
+ box(paint(0x8a2a3a),sx,2.35,deep-.1,long+.3,2.6,.12)
+ const shelves=shoeShelf(6);shelves.position.set(sx,0,deep-.3);shelves.rotation.y=pi;east.add(shelves)
+ const looking=mirror(1.35,2.5,reflect?512:0);looking.position.set(mirrorAt[0],0,mirrorAt[1]);looking.rotation.y=pi;east.add(looking)
+ box(oak,sx,.5,sz,long,1,.6);box(darkOak,sx,1.03,sz,long+.15,.07,.74);box(glowB,sx,.86,sz-.31,long,.03,.02)
+ for(let k=0;k<8;k++)box(stripes[k%2],sx-long/2+.22+k*.436,3.55,deep-.72,.436,.05,1.35).rotation.x=-.34
+ glow(tube('Pro Shop','#ffb52e',190,900,240),sx,4.35,deep-.13,2.9,.77)
  // The till and a bell.
- box(black,wide-1.75,1.22,z0+1.4,.36,.3,.42);box(glowA,wide-1.94,1.27,z0+1.4,.01,.1,.26);mesh(round,paint(0xffc53d,{shininess:140}),wide-1.8,1.1,z0-.7).scale.set(.08,.06,.08)
- const ballRack=new T.Group();ballRack.position.set(wide-.55,0,ballsZ);east.add(ballRack)
+ box(black,sx-1.2,1.22,sz,.42,.3,.36);box(glowA,sx-1.2,1.27,sz-.19,.26,.1,.01);mesh(round,paint(0xffc53d,{shininess:140}),sx+.7,1.1,sz-.05).scale.set(.08,.06,.08)
+ const ballRack=new T.Group();ballRack.position.set(ballsAt[0],0,ballsAt[1]);ballRack.rotation.y=-pi/2;east.add(ballRack)
  for(const [y,x] of [[.38,-.12],[.8,-.04],[1.22,.04],[1.64,.12]]){box(chrome,x-.16,y,0,.05,.05,1.75,ballRack);box(chrome,x+.14,y,0,.05,.05,1.75,ballRack)}
  for(const z of [-.88,.88])box(darkOak,0,.85,z,.62,1.7,.07,ballRack)
  skins.forEach((s,i)=>{
@@ -182,16 +124,38 @@ export function lobby({pinGeo,mats,skin,reflect}){
    dressBall(m,i,m.material)
    m.scale.setScalar(.16);m.rotation.set(.3,i,0)
  })
- for(const g of [span,roof,west,middle,east]){fuse(g,[...Object.values(mats),above]);pack(g)}
- const rooms=wings(west,east)
- const regulars=[[people[3],[wide-.95,z0+.65],-Math.PI/2,east],[characters[1],[tables[0][0]-.95,tables[0][1]-.75],.9,guests],[people[4],[benches[1]-.4,benchZ-.53],Math.PI,guests,true]].map(([who,[x,z],turn,parent,seated])=>{
+ for(const g of [middle,east]){fuse(g,Object.values(mats));pack(g)}
+ const rooms=wings(west,east,middle)
+ const regulars=[[locals[0],[sx+.5,deep-.95],pi,east],[locals[1],[cafe[0][0]-.95,cafe[0][1]-.55],.9,guests],[locals[2],[settees[1]-.7,settleZ-.53],pi,guests,true]].map(([who,[x,z],turn,parent,seated])=>{
    const f=figure(who.look,{detail:.5});f.group.position.set(x,seated?.42*f.hip:0,z);f.group.rotation.y=turn;parent.add(f.group);return {f,seated}
  })
- return {group,roof,claw,serve:rooms.serve,mats:rooms.mats,
-   // Under the black light the carpet glows.
-   dress(theme,tone){rooms.dress(theme,tone);carpeting.emissive.set(theme.cosmic?0x8f86c8:0);above.color.set(theme.plaster).multiplyScalar(.45)},
-   // The side walls move out when the lanes widen.
-   widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=roof.scale.x=1+shift/hallWide},
+ let built=[]
+ const people=[...rooms.people,...regulars.map(r=>r.f)],spot=new T.Vector3()
+ return {group,claw,serve:rooms.serve,mats:rooms.mats,looking,
+   // Each alley paints and plants this room in its own way.
+   dress(theme,tone){
+     for(const m of built){m.geometry.dispose();m.removeFromParent()}
+     built=[]
+     const room=roomOf(theme),black=!!theme.cosmic,put=(parent,make,shade=tone)=>{const k=kit(shade);make(k);const list=k.meshes(rooms.mats);for(const m of list){m.frustumCulled=true;m.geometry.computeBoundingSphere()}parent.add(...list);built.push(...list)}
+     put(span,k=>{shell(k,theme,room);roof(k,theme,room);floorLight(k,room)})
+     put(middle,k=>{
+       for(const x of settees)k.at([x,0,settleZ],pi,1,q=>settee(q,room,theme.glowB))
+       k.at([island[0],0,island[1]],0,1,q=>{banquette(q,room,theme.glowA);q.at([0,1.1,0],0,1,p=>grow(p,theme,true))})
+       for(const at of planters)planter(k,theme,room,at)
+     },fluorescent(tone))
+     put(middle,k=>k.at([0,0,deep],pi,1,q=>{entrance(q,theme,room);fame(q,theme,room)}))
+     put(east,k=>{shadow(k,sx,sz-.1,4.4,1.6);shadow(k,ballsAt[0],ballsAt[1]-.1,2.3,1.5);pool(k,0xffd9a0,sx-.6,deep-3,7.5,4,.35)})
+     put(west,k=>shadow(k,clawAt[0],clawAt[1],2.4,2.4))
+     floors[0].map?.dispose();floors[0].map=tiled((c,w,h)=>stone(c,w,h,room,black),4,1024);floors[0].needsUpdate=true
+     floors[1].color.set(room.felt);if(tone)floors[1].color.copy(tone(floors[1].color.clone(),'matte'))
+     for(const [i,f] of floors.entries()){f.emissiveMap=i===1?null:f.map;f.emissive.set(black&&i!==1?i===3?0x4a40a0:0x6058a0:0);if(i===3)f.color.set(black?0x6a5ad0:0xffffff);f.needsUpdate=true}
+     outside.map?.dispose();outside.map=texture(768,434,c=>{c.scale(.5,.5);c.translate(-1280,-40);theme.wall(c,4096,1024)});outside.needsUpdate=true
+     rooms.dress(theme,tone)
+   },
+   // Nobody stands right in front of the lens.
+   clear(eye){for(const f of people){f.group.getWorldPosition(spot);f.group.visible=Math.hypot(spot.x-eye.x,spot.z-eye.z)>1.55}},
+   // The sides move out when the lanes widen.
+   widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=1+shift/W},
    animate(t,dt){regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt)},
    async hang(name){
      repaint(1,{title:'My Stats',color:'#1fc4ff',head:name,rows:career(name)})

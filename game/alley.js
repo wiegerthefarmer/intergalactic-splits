@@ -9,14 +9,14 @@ import {errand,errandBall} from './errand.js'
 import {act,deliver,soften,approachPose,heldBall,heldTurn,handoff,letGo,covered} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {themes} from './themes.js'
-import {lobby,offset} from './lobby.js'
+import {lobby} from './lobby.js'
 import {texture} from './paint.js'
 import {building,toneOf} from './building.js'
 import {machines} from './machines.js'
 import {glowing,spreadOf} from './kit.js'
 import {bloom} from './glow.js'
 import {flooring,backdrop,laneSigns} from './surfaces.js'
-import {laneSpacing,sides,near} from './plan.js'
+import {laneSpacing,sides,near,offset} from './plan.js'
 import * as T from 'three'
 
 const mix=T.MathUtils.lerp, smooth=x=>T.MathUtils.smoothstep(x,0,1)
@@ -532,8 +532,7 @@ export function alley(canvas,context){
      if(seen&&!lounge.group.parent)scene.add(lounge.group)
      else if(!seen)lounge.group.removeFromParent()
      if(seen){
-       // One camera looks in over the lobby, from above its ceiling.
-       lounge.roof.visible=filming?.shot!=='alley';lounge.animate(now/1000,pace/2.6)
+       lounge.animate(now/1000,pace/2.6)
        if(!greeted&&(look.active||approach)){greeted=true;lounge.hang(owner)}
      }
    }
