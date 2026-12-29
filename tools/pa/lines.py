@@ -52,12 +52,17 @@ LINES={
  'highfive':'If your neighbor gets a strike, give them a high five. House rules.',
  'towels':'Lane sixteen, please stop juggling the bowling balls.',
 }
-# Calls for special shots, in game/audio/calls/. The number tells apart calls for the same shot.
+# Calls for strikes, spares and perfect games, in game/audio/calls/. The number tells apart calls for the same shot.
 CALLS={
  'strike1':"It's a strike!",
  'strike2':'Strike! Down they all go!',
+ 'strike3':'Boom! Strike!',
+ 'strike4':"That's a strike, folks!",
+ 'strike5':'Every last pin! Strike!',
  'double1':'Double strike!',
  'double2':"That's two in a row!",
+ 'double3':'Back to back strikes!',
+ 'double4':"Another strike! That's a double!",
  'turkey1':'Turkey!',
  'turkey2':"That's a turkey, folks!",
  'turkey3':"Three in a row! That's a turkey!",
@@ -67,8 +72,13 @@ CALLS={
  'fire4':'The pins never had a chance!',
  'spare1':'Nice spare!',
  'spare2':'What a pickup!',
- 'spare3':'Split? What split?',
- 'spare4':'You made the split! Beautiful!',
+ 'spare3':"That's a spare, folks!",
+ 'spare4':'Picked them all up! Spare!',
+ 'spare5':'Cleaned it right up!',
+ 'spare6':'Spare! Nicely done!',
+ 'split1':'Split? What split?',
+ 'split2':'You made the split! Beautiful!',
+ 'split3':'Now that is how you pick up a split!',
  'perfect1':'Perfect game!',
  'perfect2':"That's a perfect game, folks! Unbelievable!",
 }

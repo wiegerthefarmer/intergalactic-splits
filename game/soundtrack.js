@@ -40,11 +40,12 @@ function choose(){
  }catch{return names[Math.floor(Math.random()*names.length)]}
 }
 
-export function soundtrack(audio,master,canAnnounce,duck){
+// Each part of the sound goes out through its own volume.
+export function soundtrack(audio,out,canAnnounce,duck){
  const decode=data=>audio.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer).catch(()=>null)
  const room=audio.createGain()
  room.gain.value=0
- room.connect(master)
+ room.connect(out.room)
  let menu=false,record=false,started=false,music,ready=false,callAt
  // How loud the room is under the jukebox, on the title screen and in a game.
  const bustle=()=>record?.2:menu?.52:.26
@@ -58,12 +59,12 @@ export function soundtrack(audio,master,canAnnounce,duck){
  function announce(){
    // Audio time pauses with the tab. Never catch up missed announcements.
    if(audio.currentTime<callAt||!canAnnounce())return
-   callAt=audio.currentTime+55+Math.random()*40
+   callAt=audio.currentTime+150+Math.random()*75
    decode(calls[nextCall()]).then(buffer=>{
      if(!buffer||!canAnnounce())return
      const gain=audio.createGain(),src=play(buffer,gain)
-     // Over a song the PA goes past the quiet room, and the song goes down for it.
-     if(record){gain.gain.value=.8;gain.connect(master);duck(buffer.duration)}else gain.connect(room)
+     // The PA is as loud as the room, except over a song, which goes down for it.
+     gain.gain.value=record?.8:bustle();gain.connect(out.pa);if(record)duck(buffer.duration)
      speaking=gain.gain
      src.onended=()=>gain.disconnect()
      src.start()
@@ -87,7 +88,7 @@ export function soundtrack(audio,master,canAnnounce,duck){
    const offset=name==='original'?original.lead:0
    const duration=name==='original'?original.length:song.duration
    const gain=audio.createGain()
-   gain.connect(master)
+   gain.connect(out.music)
    const src=play(song,gain)
    music={src,gain}
    src.onended=()=>{music=null;gain.disconnect()}

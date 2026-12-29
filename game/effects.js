@@ -25,6 +25,7 @@ export function unlock(){
    limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20
    limiter.attack.value=.002;limiter.release.value=.08
    master.connect(limiter).connect(audio.destination)
+   for(const part of [...Object.keys(levels),'music']){bus[part]=audio.createGain();bus[part].gain.value=strength(level(part));bus[part].connect(master)}
    for(const name in clips){
      const bytes=atob(clips[name]),buffer=audio.createBuffer(1,bytes.length/2,clipRate)
      const out=buffer.getChannelData(0)
@@ -41,7 +42,7 @@ export function unlock(){
      waiting=[]
      for(const v of due)play(...v.args)
    }
-   background=soundtrack(audio,master,()=>!muted&&!document.hidden&&audio.state==='running'&&
+   background=soundtrack(audio,bus,()=>!muted&&levels.pa>0&&!document.hidden&&audio.state==='running'&&
      // The PA leaves the beat alone on the dance machine.
      !document.body.matches('.busy,.acting,.replaying')&&!document.querySelector('#arcade[open] #deck.steps')&&audio.currentTime>=quietUntil,duck)
    background.scene(tuneOn,record)
@@ -63,17 +64,40 @@ export function theme(on){
  tuneOn=on
  background?.scene(on,record)
 }
+// Every part of the alley has its own volume from 0 to 10. At 5 a part is as loud
+// as the game was mixed, and at 10 it is twice that.
+const levels={ball:5,pa:5,room:5,extra:5},levelsKey='neon-lanes.levels',bus={},heard=new Set()
+const fits=v=>Number.isInteger(v)&&v>=0&&v<=10,strength=v=>v>5?2**((v-5)/5):(v/5)**2
+try{const kept=JSON.parse(localStorage.getItem(levelsKey));for(const part in levels)if(fits(kept?.[part]))levels[part]=kept[part]}catch{}
+export const level=part=>part==='music'?volume:levels[part],hushed=()=>muted
+// Tells the panels when a volume changes or the sound goes on or off.
+export const onLevels=f=>{heard.add(f);f()}
+export function setLevel(part,value){
+ value=Math.max(0,Math.min(10,Math.round(value)))
+ if(part==='music')setSong(value);else{levels[part]=value;try{localStorage.setItem(levelsKey,JSON.stringify(levels))}catch{}}
+ if(audio){bus[part].gain.cancelScheduledValues(audio.currentTime);bus[part].gain.setTargetAtTime(strength(value),audio.currentTime,.03)}
+ for(const f of heard)f()
+}
+// Lets you hear a part at its new volume. The room and the music play all the time.
+let tasting
+export function taste(part){
+ tasting?.gain.setTargetAtTime(0,audio.currentTime,.03);tasting=null
+ if(!audio||muted||!level(part)||document.hidden)return
+ if(part==='ball')tasting=play('strike',2.2,{to:'ball'})
+ else if(part==='extra')tasting=play('lift',.55)
+ else if(part==='room')tasting=play('strike',.12,{to:'room',pan:.5,cut:2400})
+ else if(part==='pa')tasting=shout('spare',.95,0,true)
+}
 // The jukebox plays through the same speakers. Opened as a file, the page may not
 // touch the sound of another file, so there the song plays by itself.
 const decks=[],volumeKey='neon-lanes.music'
 // The jukebox's own volume runs from 0 to 10. Equal steps sound equal, and 10 is
 // as loud as the speakers go.
 let volume=5
-try{const kept=JSON.parse(localStorage.getItem(volumeKey));if(Number.isInteger(kept)&&kept>=0&&kept<=10)volume=kept}catch{}
+try{const kept=JSON.parse(localStorage.getItem(volumeKey));if(fits(kept))volume=kept}catch{}
 const loud=()=>(volume/10)**2*.85,alone=()=>(volume/10)**2*.36
-export const songVolume=()=>volume
-export function setSongVolume(value){
- volume=Math.max(0,Math.min(10,Math.round(value)))
+function setSong(value){
+ volume=value
  try{localStorage.setItem(volumeKey,volume)}catch{}
  for(const element of decks)if(element.level){element.level.gain.cancelScheduledValues(audio.currentTime);element.level.gain.setTargetAtTime(loud(),audio.currentTime,.03)}else element.volume=alone()
 }
@@ -104,6 +128,7 @@ export function mute(value){
  for(const element of decks)element.muted=value
  session()
  if(master)master.gain.setTargetAtTime(value?0:.52,audio.currentTime,.012)
+ for(const f of heard)f()
 }
 
 // A tap is a sum of decaying modes: [frequency, level, decay].
@@ -163,13 +188,14 @@ function prepare(){
 setTimeout(prepare,60)
 
 // cut is a low-pass for distant lanes. hold is a length in seconds for a loop.
-function play(name,level,{delay=0,pan=0,pitch=1,cut=0,hold=0,offset=0}={}){
+// to is the part of the alley whose volume it follows.
+function play(name,level,{delay=0,pan=0,pitch=1,cut=0,hold=0,offset=0,to='extra'}={}){
  if(!audio||muted)return
  // Hold sounds briefly while the first tap or a return to the game wakes the audio.
  if(audio.state!=='running'){
    const at=performance.now()
    waiting=waiting.filter(v=>at-v.at<400)
-   waiting.push({at,args:[name,level,{delay,pan,pitch,cut,hold,offset}]})
+   waiting.push({at,args:[name,level,{delay,pan,pitch,cut,hold,offset,to}]})
    return
  }
  const buffer=sample(name)
@@ -180,7 +206,7 @@ function play(name,level,{delay=0,pan=0,pitch=1,cut=0,hold=0,offset=0}={}){
  gain.gain.value=level;side.pan.value=pan
  let end=src
  if(cut){end=audio.createBiquadFilter();end.type='lowpass';end.frequency.value=cut;src.connect(end)}
- end.connect(gain).connect(side).connect(master)
+ end.connect(gain).connect(side).connect(bus[to])
  src.onended=()=>{side.disconnect()}
  src.start(start,offset)
  if(hold){src.loop=true;src.stop(start+hold)}
@@ -194,14 +220,14 @@ function rollBall(speed){
  // Aim for the back row. An earlier impact cuts the roll short.
  const time=16.1/speed,pitch=Math.max(.85,Math.min(1,length/time))
  const skip=length-time*pitch
- const level=1.6,voice=play('roll',level,{pitch})
+ const level=1.6,voice=play('roll',level,{pitch,to:'ball'})
  if(!voice)return
  rolling=voice
  if(skip>.05){
    const {gain,start}=voice
    gain.setValueAtTime(level,start+.14)
    gain.linearRampToValueAtTime(0,start+.26)
-   rolling=play('roll',0,{pitch,offset:skip})
+   rolling=play('roll',0,{pitch,offset:skip,to:'ball'})
    rolling.gain.setValueAtTime(0,start+.14)
    rolling.gain.linearRampToValueAtTime(level,start+.26)
  }
@@ -219,7 +245,7 @@ function pinContact(){
  if(now-lastPin>1500){
    contacts=0
    stopRoll(.02)
-   const voice=play('strike',2.2)
+   const voice=play('strike',2.2,{to:'ball'})
    if(voice)setTimeout(()=>{
      if(contacts>=9)return
      const time=audio.currentTime
@@ -234,32 +260,37 @@ let lastCrash=0
 function bigCrash({count,total}){
  if(!audio||total<=10||count<=12||audio.currentTime-lastCrash<=.32)return
  lastCrash=audio.currentTime
- play('strike',.8,{offset:.05,pan:Math.random()*.8-.4})
+ play('strike',.8,{offset:.05,pan:Math.random()*.8-.4,to:'ball'})
 }
-// One of the PA's calls for a special shot, never the same one twice running.
+// One of the PA's calls for a shot, never the same one twice running. The live
+// event on the menu goes without, as it does without names.
 const lastCall={}
-function shout(kind,level,delay){
+let callsEnd=0
+function shout(kind,level,delay,always=false){
+ if(!always&&document.body.matches('.live'))return
  const count=calls[kind].length,last=lastCall[kind]
  const pick=last===undefined?Math.floor(Math.random()*count):(last+1+Math.floor(Math.random()*(count-1)))%count
  lastCall[kind]=pick
  const key='say-'+kind+pick
- play(key,level,{delay})
- hold(delay+(recorded[key]?.duration??0),delay)
+ const voice=play(key,level,{delay,to:'pa'}),seconds=delay+(recorded[key]?.duration??0)
+ callsEnd=audio.currentTime+seconds
+ hold(seconds,delay)
+ return voice
 }
 // Keeps announcements out of the way of a call to the bowlers.
 function hold(seconds,wait=0){
+ if(!levels.pa)return
  background?.hush();duck(seconds-wait,wait)
  quietUntil=audio.currentTime+seconds+.5
 }
-// Each strike in a row lifts the fanfare a whole tone, up to three times. The
-// PA speaks only for special shots.
-export function celebrate(kind,streak=1,special=false){
+// Each strike in a row lifts the fanfare a whole tone, up to three times.
+export function celebrate(kind,streak=1,split=false){
  if(!audio||muted||document.hidden)return
  if(kind==='strike'){
    play('fanfare',.62,{pitch:2**(Math.min(3,streak-1)/6)})
-   if(special)shout(['strike','double','turkey'][streak-1]??'fire',.95,.3)
+   shout(['strike','double','turkey'][streak-1]??'fire',.95,.3)
  }else if(kind==='spare'){
-   play('lift',.55);if(special)shout('spare',.95,.16)
+   play('lift',.55);shout(split?'split':'spare',.95,.16)
  }else if(kind==='good'){
    play('good',.45)
  }else{
@@ -269,19 +300,21 @@ export function celebrate(kind,streak=1,special=false){
 }
 // Calls a player up by name.
 export async function callUp(name){
- const key='call-'+name,data=await call(name)
+ const key='call-'+name,data=levels.pa&&await call(name)
  if(!data||!audio||document.hidden||document.body.matches('.title,.live'))return
  if(!recorded[key]){
    recorded[key]=audio.createBuffer(1,data.length,callRate)
    recorded[key].getChannelData(0).set(data)
  }
- hold(recorded[key].duration)
- play(key,.8)
+ // Let the call for the last shot finish.
+ const delay=Math.max(0,callsEnd-audio.currentTime)
+ hold(delay+recorded[key].duration,delay)
+ play(key,.8,{delay,to:'pa'})
 }
 // The same crash at half speed for the replay. Returns a way to cut it short.
 export function slowCrash(){
  if(!audio||muted||document.hidden)return
- const voice=play('strike',1.5,{pitch:.5,cut:2600})
+ const voice=play('strike',1.5,{pitch:.5,cut:2600,to:'ball'})
  return ()=>voice?.gain.setTargetAtTime(0,audio.currentTime,.06)
 }
 // A plain tone for the arcade, or a hiss.
@@ -289,7 +322,7 @@ let hiss
 export function blip({f=880,to=f,long=.08,level=.1,type='square',delay=0}){
  if(!audio||muted||audio.state!=='running')return
  const at=audio.currentTime+delay,gain=audio.createGain();let src
- gain.gain.setValueAtTime(level,at);gain.gain.exponentialRampToValueAtTime(.0008,at+long);gain.connect(master)
+ gain.gain.setValueAtTime(level,at);gain.gain.exponentialRampToValueAtTime(.0008,at+long);gain.connect(bus.extra)
  if(type==='noise'){
    if(!hiss){hiss=audio.createBuffer(1,rate,rate);const d=hiss.getChannelData(0);for(let i=0;i<rate;i++)d[i]=Math.random()*2-1}
    src=audio.createBufferSource();src.buffer=hiss;src.loop=true;const cut=audio.createBiquadFilter();cut.type='lowpass';cut.frequency.value=f;src.connect(cut).connect(gain)
@@ -307,9 +340,9 @@ export function sfx(type,arg=0){
    case 'pinDown':bigCrash(arg);break
    case 'gutter':stopRoll(.35);break
    // Fallen pins knock together: the loose end of the strike recording.
-   case 'sweep':play('strike',1.1,{offset:.7});break
-   case 'botRoll':play('roll',.2*far,{pan,cut:900});break
-   case 'botHit':play('strike',.12*far,{pan,cut:2400});break
+   case 'sweep':play('strike',1.1,{offset:.7,to:'ball'});break
+   case 'botRoll':play('roll',.2*far,{pan,cut:900,to:'room'});break
+   case 'botHit':play('strike',.12*far,{pan,cut:2400,to:'room'});break
    case 'bite':play('bite',.5,{pitch:rand(.9,1.1)});break
    case 'slurp':play('slurp',.45,{pitch:rand(.92,1.06)});break
    case 'pop':play('ping',.22,{pitch:1.5});break

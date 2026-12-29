@@ -1,6 +1,7 @@
 // The jukebox up close: a wall of title strips to pick a song from.
 import {songs,shelves,play,pause,resume,skip,state,listen} from './songs.js'
-import {songVolume,setSongVolume} from './effects.js'
+import {setLevel,onLevels} from './effects.js'
+import {openMixer,show as showLevel} from './mixer.js'
 
 const $=s=>document.querySelector(s),dialog=$('#jukebox'),clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 const strips=songs.map((song,i)=>{
@@ -23,18 +24,25 @@ function show(){
  dialog.classList.toggle('on',on)
 }
 listen(show)
-// The strips hang under the name of their shelf.
-$('#jukeList').replaceChildren(...shelves.flatMap(name=>{
- const head=Object.assign(document.createElement('h3'),{textContent:name}),own=strips.filter((_,i)=>songs[i].shelf===name)
- return [head,...own]
-}))
-const volume=$('#jukeVolume')
-function level(){
- const v=songVolume();volume.value=v;volume.style.setProperty('--at',v*10+'%');volume.setAttribute('aria-valuetext',v?v+' of 10':'Off')
- $('#jukeLevel').textContent=v||'Off'
+// The strips hang under the name of their shelf. A tab for each shelf jumps there.
+const list=$('#jukeList'),heads=shelves.map(name=>Object.assign(document.createElement('h3'),{textContent:name}))
+list.replaceChildren(...shelves.flatMap((name,n)=>[heads[n],...strips.filter((_,i)=>songs[i].shelf===name)]))
+const still=matchMedia('(prefers-reduced-motion: reduce)'),tabs=heads.map(head=>{
+ const b=document.createElement('button');b.type='button';b.textContent=head.textContent
+ b.onclick=()=>list.scrollTo({top:head.offsetTop-8,behavior:still.matches?'auto':'smooth'})
+ return b
+})
+$('#jukeShelves').replaceChildren(...tabs)
+// The tab of the shelf in view is lit. At the very end that is the last one.
+function shelve(){
+ const at=list.scrollTop,end=at+list.clientHeight>=list.scrollHeight-4,now=end?heads.length-1:Math.max(0,heads.findLastIndex(h=>h.offsetTop<=at+60))
+ tabs.forEach((b,i)=>b.setAttribute('aria-current',String(i===now)))
 }
-volume.oninput=()=>{setSongVolume(+volume.value);level()}
-level()
+list.onscroll=shelve
+const volume=$('#jukeVolume')
+volume.oninput=()=>setLevel('music',+volume.value)
+onLevels(()=>showLevel(volume,$('#jukeLevel'),'music'))
+$('#jukeMix').onclick=openMixer
 $('#jukePlay').onclick=()=>state().wanted?pause():resume()
 $('#jukeNext').onclick=()=>skip(1)
 $('#jukeDone').onclick=()=>dialog.close()
@@ -43,5 +51,5 @@ dialog.onclose=()=>clearInterval(timer)
 export function openJukebox(){
  if(dialog.open)return
  dialog.showModal();show();clearInterval(timer);timer=setInterval(show,500)
- const strip=strips[Math.max(0,state().index)];strip.focus({preventScroll:true});strip.scrollIntoView({block:'nearest'})
+ const strip=strips[Math.max(0,state().index)];strip.focus({preventScroll:true});strip.scrollIntoView({block:'nearest'});shelve()
 }

@@ -6,7 +6,7 @@ import {sharing} from './leaderboard.js'
 import {record,observe,specials,showResults,openProgress} from './progress.js'
 import {gesture} from './trails.js'
 import {skins,picture} from './skins.js'
-import {sfx,celebrate,callUp,slowCrash,unlock,tryEntrance,mute,theme as song} from './effects.js'
+import {sfx,celebrate,callUp,slowCrash,unlock,tryEntrance,theme as song} from './effects.js'
 import {call} from './caller.js'
 import {flair} from './flair.js'
 import {liveMatch,lineUp,remark,verdict,patience} from './attract.js'
@@ -17,6 +17,7 @@ import {alley} from './alley.js'
 import {playerSetup,lastLineup,savedBowler,remember,keepBowler} from './setup.js'
 import {hall,inHall} from './hall.js'
 import {openJukebox} from './jukebox.js'
+import {openMixer,toggleSound} from './mixer.js'
 import {playing as atMachine,stepBack} from './arcade.js'
 import {openLocker,openBalls} from './locker.js'
 import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
@@ -122,7 +123,7 @@ function resize(){
  c=cv.getContext('2d')
  draw()
 }
-let pins=[],frames=[[]],busy=false,z=0,offset=0,muted=false,raf,ended=true
+let pins=[],frames=[[]],busy=false,z=0,offset=0,raf,ended=true
 let players=[{name:'Player 1',frames,hand:1,bumpers:false,skin:0,look:cast[0].look}],current=0
 let mode=modes[0],full=10,gate=13.45,half=1
 function rack(frame=frames.length){
@@ -633,7 +634,7 @@ function cheer(n){
  cheered=true
  const f=[...frames.at(-1),n],row=streak(n)
  if(mark(f,f.length-1)==='X'){
-   celebrate('strike',row,row>2||full>10)
+   celebrate('strike',row)
    announce(['STRIKE!','DOUBLE!','TURKEY!'][row-1]??row+' IN A ROW!',2+row)
  }else{celebrate('spare',1,split);announce(split?'SPLIT MADE!':'SPARE!',2)}
 }
@@ -1440,8 +1441,7 @@ function learn(){
  openSchool((titled?lastLineup()[0]:players[current])?.hand??1,()=>{if($('#intro').open)showCrew()})
 }
 $('#help').onclick=learn
-$('#sound').onclick=()=>{muted=!muted;mute(muted);for(const el of [$('#sound'),$('#hush')])el.setAttribute('aria-pressed',String(muted));for(const el of document.querySelectorAll('.waves'))el.style.opacity=muted?0:1}
-$('#hush').onclick=()=>$('#sound').click()
+for(const el of document.querySelectorAll('.speaker'))el.onclick=openMixer
 $('#music').onclick=$('#tunes').onclick=openJukebox
 $('#wipe').onclick=()=>{leaveLook();wipe(nextUp()?.skin??0)}
 $('#games').onclick=()=>{leaveLook();minigames()}
@@ -1473,6 +1473,8 @@ document.addEventListener('click',e=>{
 window.onkeydown=e=>{
  if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return
  if(!e.repeat&&['Enter','Tab','h','?'].includes(e.key))document.body.classList.add('keyboard')
+ // M turns the sound off and on from anywhere but a text box.
+ if(e.key?.toLowerCase()==='m'&&!e.target.closest('input:not([type=range]),select,textarea')){if(!e.repeat)toggleSound();return}
  if(document.querySelector('dialog[open]'))return
  if(greeting&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
  if(waitingOpen()){if(e.key==='Escape')closeWaiting();return}
@@ -1485,9 +1487,8 @@ window.onkeydown=e=>{
    if(k==='Enter'||k===' '&&e.target.closest('button')||arrow&&e.target.matches('input,select'))return
  }
  if(e.repeat&&!arrow&&!['a','d','w','s','q','e'].includes(k))return
- if(displayOnly()&&k!=='m'&&k!=='Home')return
+ if(displayOnly()&&k!=='Home')return
  if(k==='h'||k==='?'){e.preventDefault();$('#help').click();return}
- if(k==='m'){$('#sound').click();return}
  if(k==='j'){openJukebox();return}
  if(k==='c'){flipCosmic();return}
  if(k==='p'){$('#players').click();return}
@@ -1716,8 +1717,9 @@ controller({
  used:unlock,stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#mixer','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
+   if($('#mixer').open)return $('#mixer').close()
    if($('#arcade').open)return stepBack()
    for(const id of ['#jukebox','#joinGame'])if($(id).open){$(id).close();return}
    const menu=['#locker','#clubhouse','#career','#school','dialog','#lobby'].map($).find(d=>d.open)
