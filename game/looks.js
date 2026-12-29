@@ -24,29 +24,31 @@ export const parts={
  beard:{label:'Beard',list:named('None, Moustache, Handlebar, Goatee, Full beard, Stubble')},
  dye:{label:'Hair color',list:dyes},
  hat:{label:'Hat',list:named('None, Cap, Beanie, Headband, Cowboy, Crown, Headphones, Propeller')},
- top:{label:'Outfit',list:named('Bowling shirt, Varsity, Hoodie, Overalls, Tank top, Tuxedo, Tracksuit, Space suit, T-shirt, Polo, Shirt, Sweater')},
+ top:{label:'Shirt or jacket',list:named('T-shirt, Bowling shirt, Polo, Shirt, Tank top, Hoodie, Sweater, Varsity, Tracksuit, Tuxedo, Space suit')},
  pattern:{label:'Pattern',list:named('Solid, Panels, Stripes, Aloha, Plaid, Flames, Leopard, Stars, Checks')},
- main:{label:'Main color',list:dyes},
+ main:{label:'Shirt color',list:dyes},
  trim:{label:'Second color',list:dyes},
- bottom:{label:'Bottoms',list:named('Trousers, Flares, Shorts, Skirt, Jeans')},
- legs:{label:'Bottoms color',list:dyes},
+ bottom:{label:'Pants, shorts or skirt',list:named('Trousers, Jeans, Shorts, Skirt, Flares, Track pants, Suit pants, Overalls, Space pants')},
+ legs:{label:'Color',list:dyes},
  move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle, Power punch, Drum solo, Moon bounce, Surf, Windmill, Victory march')},
  // Rental shoes take the shirt's colors unless a pair is picked.
- shoes:{label:'Bowling shoes',list:[{name:'Match',label:'Match outfit'},...dyes]}
+ shoes:{label:'Bowling shoes',list:[{name:'Match',label:'Match shirt'},...dyes]},
+ hem:{label:'Stripe and hem color',list:[{name:'Match',label:'Match shirt'},...dyes]}
 }
 export const tabs=[
- {name:'Bowlers',keys:[]},
+ {name:'Who',keys:[]},
  {name:'Body',keys:['kind','build','tone']},
  {name:'Face',keys:['mood','glasses','beard']},
  {name:'Hair',keys:['hair','dye','hat']},
- {name:'Outfit',keys:['top','pattern','main','trim','bottom','legs']},
+ {name:'Shirt',keys:['top','pattern','main','trim']},
+ {name:'Pants',keys:['bottom','legs','hem']},
  {name:'Shoes',keys:['shoes']},
  {name:'Move',keys:['move']}
 ]
 const order=Object.keys(parts)
 const bowler=(name,text)=>{
  const picks=text.split(', ')
- return {name,look:Object.fromEntries(order.map((key,i)=>[key,picks[i]??'Match']))}
+ return {name,look:{...Object.fromEntries(order.map((key,i)=>[key,picks[i]??'Match'])),from:name}}
 }
 // Everyday people.
 export const people=[
@@ -65,12 +67,12 @@ export const characters=[
  bowler('Dolores','Human, Stout, Porcelain, Fierce, Round, Curls, None, Lilac, None, Bowling shirt, Leopard, Hot pink, Sunshine, Skirt, Ink, Shuffle'),
  bowler('Disco Ray','Human, Classic, Umber, Happy, Stars, Afro, Handlebar, Ink, None, Tuxedo, Solid, Violet, Sunshine, Flares, Violet, Disco'),
  bowler('Kiki','Human, Classic, Honey, Fierce, None, Mohawk, None, Lime, None, Tank top, Flames, Ink, Tangerine, Trousers, Cherry, Air guitar'),
- bowler('Big Mo','Human, Strong, Peach, Happy, None, None, Full beard, Tangerine, None, Overalls, Plaid, Cherry, Ink, Trousers, Cobalt, Flex'),
+ bowler('Big Mo','Human, Strong, Peach, Happy, None, None, Full beard, Tangerine, None, T-shirt, Plaid, Cherry, Ink, Overalls, Cobalt, Flex'),
  bowler('Zuzu','Human, Small, Bronze, Cool, None, Braids, None, Hot pink, Propeller, Hoodie, Stars, Sunshine, Cobalt, Shorts, Cobalt, Spin'),
  bowler('Biscuit','Cat, Stout, Marmalade, Sleepy, None, None, None, Ink, None, Bowling shirt, Aloha, Cobalt, Coral, Shorts, Cream, Shuffle'),
- bowler('Bolt','Robot, Classic, Steel, Happy, None, None, None, Ink, None, Space suit, Solid, Tangerine, Turquoise, Trousers, Silver, Robot'),
+ bowler('Bolt','Robot, Classic, Steel, Happy, None, None, None, Ink, None, Space suit, Solid, Tangerine, Turquoise, Space pants, Silver, Robot'),
  bowler('Glorp','Alien, Small, Slime, Goofy, None, None, None, Ink, Headphones, Hoodie, Checks, Violet, Hot pink, Trousers, Ink, Disco'),
- bowler('Slim Bones','Skeleton, Tall, Bone, Happy, None, None, None, Ink, Cowboy, Tuxedo, Solid, Ink, Cherry, Trousers, Ink, Robot'),
+ bowler('Slim Bones','Skeleton, Tall, Bone, Happy, None, None, None, Ink, Cowboy, Tuxedo, Solid, Ink, Cherry, Suit pants, Ink, Robot'),
  bowler('Brrnard','Yeti, Strong, Frost, Goofy, None, None, None, Cream, Beanie, Varsity, Stripes, Cherry, Cream, Shorts, Cobalt, Flex'),
  bowler('Kingpin','Pin, Classic, Bone, Cool, None, None, Moustache, Ink, Crown, Varsity, Solid, Cherry, Sunshine, Trousers, Ink, Spin')
 ]
@@ -80,10 +82,10 @@ export const locals=[
  bowler('Rosa','Woman, Classic, Umber, Happy, None, Curls, None, Ink, None, T-shirt, Stripes, Sunshine, Navy, Jeans, Denim, Disco'),
  bowler('Theo','Man, Tall, Peach, Cool, None, Waves, Stubble, Auburn, None, Hoodie, Solid, Cobalt, Cream, Jeans, Ink, Shuffle'),
  bowler('Nina','Woman, Small, Honey, Goofy, Stars, Bun, None, Hot pink, None, Tank top, Solid, Violet, Sunshine, Skirt, Ink, Spin'),
- bowler('Ivy','Woman, Tall, Porcelain, Happy, None, Bob, None, Auburn, None, Tracksuit, Panels, Cherry, Cream, Trousers, Cherry, Spin'),
+ bowler('Ivy','Woman, Tall, Porcelain, Happy, None, Bob, None, Auburn, None, Tracksuit, Panels, Cherry, Cream, Track pants, Cherry, Spin'),
  bowler('Frankie','Man, Small, Honey, Goofy, Shades, Pompadour, None, Ink, None, Varsity, Solid, Cobalt, Sunshine, Jeans, Navy, Air guitar'),
  bowler('Omar','Man, Stout, Bronze, Happy, None, Crop, Full beard, Ink, None, Shirt, Stripes, Cherry, Cream, Trousers, Ink, Flex'),
- bowler('Penny','Woman, Classic, Peach, Happy, Round, Braids, None, Blonde, None, Overalls, Checks, Turquoise, Cream, Trousers, Denim, Disco'),
+ bowler('Penny','Woman, Classic, Peach, Happy, Round, Braids, None, Blonde, None, T-shirt, Checks, Turquoise, Cream, Overalls, Denim, Disco'),
  bowler('Leon','Man, Classic, Umber, Happy, Shades, Afro, None, Ink, None, Shirt, Aloha, Tangerine, Sunshine, Flares, Cream, Disco'),
  bowler('Gia','Woman, Classic, Bronze, Happy, None, Long, None, Brown, None, T-shirt, Stars, Hot pink, Cream, Flares, Violet, Shuffle'),
  bowler('June','Woman, Stout, Porcelain, Happy, Round, Curls, None, Silver, None, Sweater, Solid, Lilac, Cream, Skirt, Navy, Shuffle'),
@@ -92,15 +94,33 @@ export const locals=[
 ]
 // The regulars nobody plays as bowl on the lanes next door, a mix of both.
 export const cast=characters.flatMap((c,i)=>people[i]?[c,people[i]]:[c])
+export const sameLook=(a,b)=>!!a&&!!b&&order.every(key=>a[key]===b[key])
+// `from` names the ready-made bowler a look started as. Without it, it is the one
+// who has the most in common.
+const ready=[...people,...characters],alike=(a,b)=>order.filter(key=>a[key]===b[key]).length
+export const originOf=look=>ready.find(c=>c.name===look.from)??ready.reduce((best,c)=>alike(c.look,look)>alike(best.look,look)?c:best)
+// Shirts and pants used to come in one piece.
+const sets={Tuxedo:'Suit pants',Tracksuit:'Track pants','Space suit':'Space pants'}
+const apart=look=>look.top==='Overalls'?{...look,top:'T-shirt',bottom:'Overalls'}:look.bottom==='Trousers'&&sets[look.top]?{...look,bottom:sets[look.top]}:look
 // Anything missing or unknown falls back, so an old or damaged save still works.
 export function cleanLook(look){
  if(!look||typeof look!=='object')return null
- return Object.fromEntries(order.map(key=>[key,parts[key].list.some(o=>o.name===look[key])?look[key]:cast[0].look[key]]))
+ const {from}=look,now=typeof from==='string'?look:apart(look)
+ const clean=Object.fromEntries(order.map(key=>[key,parts[key].list.some(o=>o.name===now[key])?now[key]:cast[0].look[key]]))
+ return {...clean,from:originOf({...clean,from}).name}
 }
-export const sameLook=(a,b)=>!!a&&!!b&&order.every(key=>a[key]===b[key])
+// What the pro shop calls a part of a look. One dye does for shirts, pants and trims.
+const dyed=['main','trim','legs','hem']
+export const itemOf=(key,name)=>(dyed.includes(key)&&name!=='Match'?'color':key)+':'+name
+// The clothes, shoes and move that come with the bowler a look started as.
+export const ownOf=look=>{const {look:own}=originOf(look);return new Set(order.map(key=>itemOf(key,own[key])))}
+// The same bowler without what they may not wear. Their own clothes take its place.
+export const fitted=(look,may)=>{const {look:own}=originOf(look);return {...look,...Object.fromEntries(order.filter(key=>!may(itemOf(key,look[key]))).map(key=>[key,own[key]]))}}
 const pick=list=>list[Math.floor(Math.random()*list.length)]
+// Someone new in the clothes of a ready-made bowler, mixed with whatever else is `open`.
 export function randomLook(open=()=>true){
- const look=Object.fromEntries(order.map(key=>[key,pick(parts[key].list.filter(o=>open(key+':'+o.name))).name]))
+ const from=pick(ready).name,own=ownOf({from}),choice=key=>parts[key].list.filter(o=>own.has(itemOf(key,o.name))||open(itemOf(key,o.name)))
+ const look={...Object.fromEntries(order.map(key=>[key,pick(choice(key)).name])),from}
  // Most are people, in human skin tones. Creatures rarely wear hair.
  if(Math.random()<.6)look.kind=pick(['Man','Woman','Human'])
  if(['Man','Woman','Human'].includes(look.kind)){
@@ -113,7 +133,7 @@ export function randomLook(open=()=>true){
  if(look.kind==='Pumpkin')look.tone='Marmalade'
  if(Math.random()<.5)look.glasses='None'
  if(Math.random()<.45)look.hat='None'
- while(look.trim===look.main)look.trim=pick(dyes).name
+ look.trim=pick(choice('trim').filter(o=>o.name!==look.main)).name
  return look
 }
 // A regular nobody else in the group is using.

@@ -1,5 +1,5 @@
 import {modes,scores} from './modes.js'
-import {starsOf,balance,unlocked,priceOf,openedBefore,countOpen,total as allUnlocks,starRules} from './unlocks.js'
+import {starsOf,balance,unlocked,priceOf,openedBefore,pantsFor,countOpen,total as allUnlocks,starRules} from './unlocks.js'
 import {submit,standings,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
@@ -278,15 +278,16 @@ function spend(name,price,id){
  return true
 }
 export const buy=(name,id)=>!unlocked(progressOf(name))(id)&&spend(name,priceOf(id).price,id)
-// Once per device: nobody loses what had opened before stars could be spent.
+// Once per device: nobody loses what had opened before stars could be spent, or the
+// pants of a suit from when it was sold in one piece.
 export function keepOpened(){
  try{
-   if(localStorage.getItem('neon-lanes.stars'))return
+   const done=localStorage.getItem('neon-lanes.stars');if(done==='pants')return
    for(const name of new Set([...read().profiles.map(p=>p.name),linked.name].filter(Boolean))){
-     const ids=openedBefore(progressOf(name))
-     if(ids.length)grant(name,ids)
+     const ids=done?[]:openedBefore(progressOf(name)),pants=pantsFor([...ids,...progressOf(name).unlocked])
+     if(ids.length||pants.length)grant(name,[...ids,...pants])
    }
-   localStorage.setItem('neon-lanes.stars','shop')
+   localStorage.setItem('neon-lanes.stars','pants')
  }catch{}
 }
 // The claw machine is free. A bowler starts with three goes and gets one more every

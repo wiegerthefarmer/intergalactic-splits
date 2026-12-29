@@ -27,7 +27,7 @@
  <label class=switch><input type=checkbox id=sideBySide><span>Share the alley<small>People playing at the same time see each other’s name, look and throws on the lanes beside them.</small></span></label>
  <form id=addFriend><label for=friendCode>Got a friend’s code?</label><div><input id=friendCode maxlength=9 autocomplete=off autocapitalize=characters spellcheck=false placeholder="ABCD-2345"><button>Add</button></div></form>
  <div id=plateRow><button id=rename>Change name</button><button id=linkOut>Link a device</button></div>
- <button type=button id=resetCard hidden>Reset my progress</button>
+ <details id=cardMore hidden><summary>More options</summary><p>Start over from nothing. Clears your scores, stars, achievements and everything you bought or won.</p><button type=button id=resetCard>Reset my progress</button></details>
 </div>
 <form id=claim hidden><label for=cardCode>On your other device, open Friends and tap <b>Link a device</b>. Then enter its code here.</label><div><input id=cardCode maxlength=9 autocomplete=off autocapitalize=characters spellcheck=false placeholder="ABCD-2345"><button>Link</button></div><button type=button id=claimBack>Back</button></form>
 </dialog>

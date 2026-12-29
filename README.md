@@ -102,14 +102,14 @@ Names that strangers see go through `game/names.js`. A rude one shows as a nickn
 
 ## Unlocks
 
-Every character is open from the start, with a basic set of clothes, colors and balls. Another 48 outfits, hats, patterns, moves, shoes and balls are for sale in the pro shop, and stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two. Things of one kind cost about the same, from 2 stars for turquoise shoes to 9 for the space suit, and each has a one in six chance of being on sale on any day. The [claw machine](#walk-around-the-alley) gives the same things away for nothing. Tapping something with a price tries it on. Anyone who played before unlocks keeps what they were wearing. Prices and sales are in `game/unlocks.js`.
+Every bowler and character is open from the start, in their own clothes and with their own victory move. Bodies, faces, hair and four house balls are free too. Everything else in the pro shop has to be earned: 122 shirts, pants, patterns, dyes, hats, glasses, shoes, moves and balls. What a bowler comes with stays with that bowler, so Kingpin's crown does not fit Maya until you earn one. Stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two. Things of one kind cost about the same, from 1 star for a plain dye to 8 for the space suit, and each has a one in six chance of being on sale on any day. The [claw machine](#walk-around-the-alley) gives the same things away for nothing. Tapping something with a price tries it on. One dye does for shirts, pants and stripes. Anyone who played before these things had a price keeps what they were wearing and what is in the bowlers they made, unless they started over since. `tools/shop-test.mjs` checks all of this. Prices and sales are in `game/unlocks.js`.
 
 ## Resetting your bowling card
 
-To start over, open **Friends** and choose **Reset my progress** below **Link a device**. The button shows only on a card that owns its name, and you must be online. Type the bowler's exact name to confirm. Cancel or type anything else and nothing changes. A reset cannot be undone.
+To start over, open **Friends**, then **More options** at the bottom, and choose **Reset my progress**. It shows only on a card that owns its name, and you must be online. Type the bowler's exact name to confirm. Cancel or type anything else and nothing changes. A reset cannot be undone.
 
 - **Cleared:** scores, achievements, daily progress, stars, purchases, claw machine prizes and goes, the bowler's look and ball, the unfinished solo game and the card's scores on the online leaderboard.
-- **Kept:** the card and its name, friends, shared games and the other bowlers on the device.
+- **Kept:** the card and its name, friends, shared games and the other bowlers on the device. Bowlers under **Made by you** stay too, and get each thing back once it is earned again.
 
 Linked devices reset the next time they are online with the game open. Let each one catch up before playing on it, because games it finished before the reset no longer count.
 
@@ -189,7 +189,7 @@ Every ball return also has a few house balls, different ones each game. On your 
 
 ## Choosing a bowler
 
-Tap a player's picture on the start screen to open the pro shop. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, outfit, pattern, colors, shoes and victory move. Drag the bowler to turn them around. Looks are saved with the player on that device. A bowler you change stays in the shop under **Made by you**, up to twelve for each player, so you can try somebody else and come back. `game/closet.js` keeps them.
+Choose **Character designer** on the title screen, or tap a player's picture on the start screen, to open the pro shop. On the title screen the name at the top switches between the bowlers saved on the device. Start from one of eight everyday people or twelve characters, or change the character, build, face, hair, hat, shirt, pants, pattern, colors, shoes and victory move. Shirts and pants have their own tabs and go together in any way, overalls included. Drag the bowler to turn them around. Looks are saved with the player on that device. A bowler you change stays in the shop under **Made by you**, up to twelve for each player, so you can try somebody else and come back. `game/closet.js` keeps them.
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move, one of twelve with three variations each, while the pins reset. Eight or nine pins on the first ball get a fist pump, fewer than half of them or a missed spare gets despair, and a gutter ball gets a sulk. Every mood has its own way of showing it, and even the fierce ones smile when it goes well. `reaction` in `game/moves.js` decides which it is. During the game the players on the bench clap or wince, and the whole team celebrates on the podium at the end. These need WebGL 2, and the reactions are off when the device asks for reduced motion. The regulars nobody plays bowl on the lanes next door.
 
@@ -247,6 +247,8 @@ node tools/league-test.mjs
 node tools/bots-test.mjs
 # The claw machine's free goes and prizes
 node tools/claw-test.mjs
+# What is free in the pro shop, and what has to be earned
+node tools/shop-test.mjs
 ```
 
 Commit the regenerated `index.html` and `version.txt` alongside the source changes. The online title screen checks for a newer build on launch and when the window regains focus. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.

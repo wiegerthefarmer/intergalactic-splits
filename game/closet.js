@@ -17,7 +17,7 @@ function store(name,looks){
  memory=[...looks.length?[{name:slot(name),looks}]:[],...load().filter(e=>e.name!==slot(name))].slice(0,names)
  try{localStorage.setItem(key,JSON.stringify(memory))}catch{}
 }
-const looksOf=name=>(load().find(e=>e.name===slot(name))?.looks??[]).map(cleanLook).filter(Boolean).slice(-most)
+export const looksOf=name=>(load().find(e=>e.name===slot(name))?.looks??[]).map(cleanLook).filter(Boolean).slice(-most)
 const ready=look=>[...people,...characters].some(c=>sameLook(c.look,look))
 // `worn` is the look the bowler has on when the shop opens.
 export function closet(name,worn){
