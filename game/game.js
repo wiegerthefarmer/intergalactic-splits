@@ -231,9 +231,9 @@ function flipCosmic(){
  dress(theme,!cosmic);store('cosmic',cosmic?'on':'off');draw();keepGame()
 }
 $('#cosmic').onclick=flipCosmic
-// What you see of your own bowler while you bowl: nobody, their hands through their own
-// eyes, or all of them from behind once they throw. Kept on this device.
-const persons=[{name:'No person'},{name:'1st person'},{name:'3rd person'}]
+// What you see of your own bowler once they throw: their hands through their own eyes,
+// or all of them from behind. Kept on this device.
+const persons=[{name:'1st person'},{name:'3rd person'}]
 let person=recall('person',persons)
 function setPerson(i){
  person=i;store('person',persons[i].name)
@@ -266,7 +266,10 @@ let resetPhase=-1,clearing=false,order=[0,1,2,3]
 // Someone who sees through the bowler's eyes picks the ball up from the return while the
 // pins are set, once they have seen what fell.
 let fetching=false
-const fetchTime=3.1,cutAway=.06
+// In seconds: with their own hands, and as seen from the bench.
+const fetchTime=()=>person?3.1:2.66,cutAway=.06
+// Ends the fetching at once.
+let hasten=null
 const look={active:false,yaw:0,pitch:0,blend:0}
 function centerRack(){
  look.yaw=-.88;look.pitch=-.77
@@ -415,7 +418,7 @@ function react(){
 }
 // In third person the bowler shows from the moment they set off with the ball, and
 // steers it from the corner picture once the camera has gone after it.
-const watched=()=>person===2&&!!view&&busy&&mine()&&!ended&&!look.active&&!moment&&!replay&&resetPhase<0&&!$('#intro').open
+const watched=()=>person===1&&!!view&&busy&&mine()&&!ended&&!look.active&&!moment&&!replay&&resetPhase<0&&!$('#intro').open
 function onAir(){
  const around=roaming()&&!ended
  if(busy&&!moment&&resetPhase<0&&!replay)feel(gutter?'Gutter':cheered?'Win':calmed?reactionTo({n:pins.filter(p=>p.down).length,up:pins.length,full}):'')
@@ -441,10 +444,11 @@ function onAir(){
  }
  return tv
 }
+const sinceCut=()=>(resetPhase-cutAway)*fetchTime()
 function draw(){
  const tv=onAir()
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,person:mine()?person:-1,fetch:fetching&&resetPhase>=cutAway?(resetPhase-cutAway)*fetchTime:undefined,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
+ if(view)return view.draw({title:$('#intro').open,person:mine()?person:-1,fetch:fetching&&resetPhase>=cutAway?sinceCut():undefined,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -616,7 +620,7 @@ function roll(v=pace,seen=null,bot=false){
  const heft=1+(rackShape(full).rows-4)*.12
  const startWind=wind,
   // Seen from outside, the bowler takes four whole steps. The ball on its own is off much sooner.
-  duration=!view||!mine()?granny?1.035:filmed()||roaming()?1.75:.915:[.65,1.6,granny?1.035:1.75][person]
+  duration=!view||!mine()?granny?1.035:filmed()||roaming()?1.75:.915:[1.6,granny?1.035:1.75][person]
  sfx('cry',{kind:players[current].look?.kind,how:'throw',delay:Math.max(0,duration-1)})
  v*=.895
  if(granny)v*=.78
@@ -784,39 +788,44 @@ function settle(start){
  // The TV celebrates in the corner picture. Then the bowler fetches the ball
  // or makes way for the next player.
  const again=!next||!ended&&following()?.i===current
- // Elsewhere that follows a replay, if the same bowler is up again.
  const replayed=cheered&&view&&clip.play&&!quiet()&&!roaming()&&!bot
- // In first person they turn to the return for it, as the pins are set.
- fetching=person===1&&!!view&&!shot&&!tv&&again&&!ended&&!quiet()&&!look.active
- const errand=!view?undefined:tv?again?'Fetch':'Leave':replayed&&again&&!ended&&!fetching?'Fetch':undefined
+ // Whoever is up again on this device fetches the ball as the pins are set. In third
+ // person you see them do it. In first person you do it yourself. Someone on another phone
+ // is seen after a replay.
+ const goes=!!view&&!shot&&!tv&&again&&!ended&&!quiet()&&!look.active
+ fetching=goes&&person===0
+ const errand=!view?undefined:tv?again?'Fetch':'Leave':(goes||replayed)&&again&&!ended&&!fetching?'Fetch':undefined
  const caption=bowler.name+'  ·  '+$('#result').textContent
  function reset(now){
    const prev=resetPhase
    // Start the TV shot clock on its first rendered frame. A slow GPU
    // may still have been presenting the pin impact when the result arrived.
    if(tv&&prev<0)start=now
-   resetPhase=Math.max(0,(now-start-530)/(fetching?fetchTime*1000:2140))
-  if(fetching&&prev<cutAway&&resetPhase>=cutAway)cv.animate([{opacity:.16},{opacity:1}],{duration:250})
-   if(errand){
+   const whole=530+(goes?fetchTime()*1000:2140)
+   if(goes&&prev<0)hasten=()=>{hasten=null;start=performance.now()-whole}
+   resetPhase=Math.max(0,1-(whole-now+start)/(whole-530))
+   // Nothing is heard of what a tap skips.
+   const skipped=prev>=0&&resetPhase>prev+.4,cue=(at,...sound)=>{if(prev<at&&resetPhase>=at&&!skipped)sfx(...sound)}
+   if(goes&&prev<cutAway&&resetPhase>=cutAway)cv.animate([{opacity:.16},{opacity:1}],{duration:250})
+   if(errand&&!(goes&&resetPhase<cutAway)){
      // The big caption would hide the bowler from someone who looks around.
      if(!moment&&tv&&!roaming())announce(caption,0)
-     moment={errand,t:(now-start)/1000}
+     moment={errand,t:goes?sinceCut():(now-start)/1000}
    }
-   if((!errand||roaming())&&resetPhase>.03)$('#result').textContent=''
+   if((!errand||goes||roaming())&&resetPhase>.03)$('#result').textContent=''
    document.body.classList.toggle('acting',!!moment)
-   if(prev<.14&&resetPhase>=.14)sfx('motor',true)
-   if(prev<.31&&resetPhase>=.31)sfx('sweep')
+   cue(.14,'motor',true)
+   cue(.31,'sweep')
    if(prev<.56&&resetPhase>=.56){
      if(ended)pins=[]
      else if(fresh)rack(next?following().frame:frames.length)
      else pins=standing
    }
    // Out of sight, the ball can still be heard coming home.
-   if(prev<.82&&resetPhase>=.82&&!ended&&view&&!errand&&!fetching)sfx('clunk')
+   if(!ended&&view&&!errand&&!fetching)cue(.82,'clunk')
    draw()
    if(resetPhase<1){soon(reset);return}
-   const fetched=fetching
-   resetPhase=-1;moment=null;fetching=false
+   resetPhase=-1;moment=hasten=null;fetching=false
    document.body.classList.remove('acting');$('#result').textContent=''
    // Someone may have quit while the pins were being set.
    if(next&&!ended){
@@ -827,7 +836,7 @@ function settle(start){
    applyRails()
    setStyle(players[current].granny??false)
    if(!away())leaveLook()
-   if(view&&!look.active&&!fetched)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
+   if(view&&!look.active)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    update()
    if(caughtUp()){handOver();return}
    if(next&&players.filter(p=>!out(p)).length>1)greet()
@@ -950,13 +959,15 @@ const turn=()=>({game:gameId,seq:played,p:current})
 const pose=()=>({offset,aim:+aim.value,spin:+spin.value,wind,granny,bumpers,snap,loft,whirl,pace})
 // Bring the next bowler on screen for a moment. A tap skips it.
 let greeting=null
+// What a tap can skip now, if anything.
+const skippable=()=>roaming()?null:greeting??(resetPhase<0?null:hasten)
 // Whoever on this device bowls soonest.
 const nextUp=()=>players.map((_,i)=>players[(current+i)%players.length]).find(p=>own().includes(p))
 function greet(){
  if(show||rival())caption()
  watch()
- // Anyone looking around sees them get up from the bench and fetch their ball.
- const errand=!view?undefined:displayOnly()?'Arrive':roaming()?'Rise':undefined
+ // They come for their ball. Anyone looking around sees them get up from the bench.
+ const errand=!view?undefined:displayOnly()||mine()?'Arrive':roaming()?'Rise':undefined
  const bowler=players[current],text=players.length>1&&own().length===1&&own()[0]===bowler?'YOUR TURN':bowler.name
  if((!view&&!displayOnly())||quiet()){flash(text);return}
  busy=true;document.body.classList.add('busy','acting')
@@ -1293,7 +1304,7 @@ function restart(settings=players){
  current=0;frames=players[0].frames;stockRack()
  view?.gather(players);view?.wear(players[0].look)
  clearShot();applyRails();setLook(false);ended=false;setStyle(players[0].granny??false);rack();update();watch();keepGame()
- if(players.length>1)greet()
+ if(players.length>1||view&&!quiet())greet()
 }
 let refreshSetup
 // Says who else gets to see these names, for as long as anyone does.
@@ -1660,7 +1671,7 @@ window.onkeydown=e=>{
  // M turns the sound off and on from anywhere but a text box.
  if(e.key?.toLowerCase()==='m'&&!e.target.closest('input:not([type=range]),select,textarea')){if(!e.repeat)toggleSound();return}
  if(document.querySelector('dialog[open]'))return
- if(greeting&&!roaming()&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
+ if(skippable()&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();skippable()();return}
  if(waitingOpen()){if(e.key==='Escape')closeWaiting();return}
  if(e.key===' '&&rival()&&!ended&&!e.target.closest('button,input,select')){e.preventDefault();if(!e.repeat)skipBots();return}
  if(drag?.held&&!['Shift','Control','Alt','Meta'].includes(e.key)){putDown(e.key==='Escape');if(e.key==='Escape')return}
@@ -1860,7 +1871,7 @@ function shape(points,power,{spin:start,kind}){
 }
 cv.onpointerdown=e=>{
  if(e.pointerType==='touch')document.body.classList.remove('keyboard')
- if(greeting&&!roaming()){greeting();return}
+ if(skippable()){skippable()();return}
  if(busy&&!roaming()||drag||dlg.open||e.button!==0||!look.active&&!mine())return
  ink.clear()
  cv.setPointerCapture(e.pointerId)
@@ -1909,7 +1920,7 @@ controller({
    if($('#arcade').open)return stepBack()
    for(const id of ['#jukebox','#joinGame'])if($(id).open){$(id).close();return}
    const menu=['#locker','#clubhouse','#career','#school','dialog','#lobby'].map($).find(d=>d.open)
-   if(greeting&&!roaming())greeting()
+   if(skippable())skippable()()
    else if(menu)[...menu.querySelectorAll('#clubClose,#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
    else if($('#hall').open)inHall().back()
    else if(waitingOpen())closeWaiting()
