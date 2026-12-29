@@ -96,6 +96,8 @@ export function sheet(f,{rings,paint,hem,fine}){
          speed[o]=(speed[o]+(goal[o]-p.x)*firm*h)*keep;speed[o+1]=(speed[o+1]+(goal[o+1]-p.y)*firm*h)*keep;speed[o+2]=(speed[o+2]+(goal[o+2]-p.z)*firm*h)*keep
          p.x+=speed[o]*h;p.y+=speed[o+1]*h;p.z+=speed[o+2]*h
        }
+       // A quick turn may twist the sheet, but not wring it out.
+       const far=hypot(p.x-neck.x,p.z-neck.z),least=.82*hypot(goal[o]-neck.x,goal[o+2]-neck.z);if(far<least&&far>1e-4){p.x=neck.x+(p.x-neck.x)*least/far;p.z=neck.z+(p.z-neck.z)*least/far}
        pos[at]=p.x;pos[at+1]=max(.015,p.y);pos[at+2]=p.z
      }
    }

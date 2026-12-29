@@ -102,7 +102,11 @@ export const locals=[
  bowler('Bea','Woman, Small, Honey, Happy, None, Ponytail, None, Brown, Headband, Hoodie, Solid, Coral, Cream, Jeans, Navy, Spin')
 ]
 // The regulars nobody plays as bowl on the lanes next door, a mix of both.
-export const cast=characters.flatMap((c,i)=>people[i]?[c,people[i]]:[c])
+// Everybody, with old and new characters and people taking turns.
+export const cast=characters.map((_,i)=>characters[i*7%characters.length]).flatMap((c,i)=>people[i]?[c,people[i]]:[c])
+// What some characters have no place for. A sheet hides a shirt, but not its pattern.
+const smooth=['Frog','Mummy','Ghost','Fishbowl','Gumball machine']
+export const shows=(key,{kind})=>!(smooth.includes(kind)&&['hair','beard','dye'].includes(key)||kind==='Ghost'&&key==='top')
 export const sameLook=(a,b)=>!!a&&!!b&&order.every(key=>a[key]===b[key])
 // `from` names the ready-made bowler a look started as. Without it, it is the one
 // who has the most in common.
@@ -126,6 +130,8 @@ export const ownOf=look=>{const {look:own}=originOf(look);return new Set(order.m
 // The same bowler without what they may not wear. Their own clothes take its place.
 export const fitted=(look,may)=>{const {look:own}=originOf(look);return {...look,...Object.fromEntries(order.filter(key=>!may(itemOf(key,look[key]))).map(key=>[key,own[key]]))}}
 const pick=list=>list[Math.floor(Math.random()*list.length)]
+// Colors that suit the newer characters.
+const suits={Octopus:['Bubblegum','Grape','Candy red'],Dinosaur:['Fern','Slime','Marmalade'],Dragon:['Grape','Candy red','Fern'],Frog:['Slime','Fern'],Mummy:['Linen','Bone'],Ghost:['Snow','Linen'],Fishbowl:['Marmalade','Candy red','Frost'],'Gumball machine':['Candy red','Steel','Frost']}
 // Someone new in the clothes of a ready-made bowler, mixed with whatever else is `open`.
 export function randomLook(open=()=>true){
  const from=pick(ready).name,own=ownOf({from}),choice=key=>parts[key].list.filter(o=>own.has(itemOf(key,o.name))||open(itemOf(key,o.name)))
@@ -140,6 +146,8 @@ export function randomLook(open=()=>true){
  else{look.hair=Math.random()<.75?'None':look.hair;look.beard=Math.random()<.8?'None':look.beard}
  if(look.kind==='Skeleton'||look.kind==='Pin')look.tone='Bone'
  if(look.kind==='Pumpkin')look.tone='Marmalade'
+ if(suits[look.kind]&&Math.random()<.7)look.tone=pick(suits[look.kind])
+ if(smooth.includes(look.kind))look.hair=look.beard='None'
  if(Math.random()<.5)look.glasses='None'
  if(Math.random()<.45)look.hat='None'
  look.trim=pick(choice('trim').filter(o=>o.name!==look.main)).name

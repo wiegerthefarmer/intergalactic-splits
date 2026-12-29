@@ -1,7 +1,7 @@
 import {onStage,fromBehind,cutIn} from './tv.js'
 import {director,corner} from './director.js'
 import {errandTime} from './errand.js'
-import {reaction as reactionTo} from './moves.js'
+import {reaction as reactionTo,feelingOf} from './moves.js'
 import {watchBuild} from './updates.js'
 import {sharing} from './leaderboard.js'
 import {record,honor,observe,specials,showResults,openProgress,goal} from './progress.js'
@@ -381,7 +381,10 @@ const quiet=()=>calm.matches&&!displayOnly()
 // How the last throw went, and since when. The bowler and the bench both show it.
 let felt={how:'',move:'',since:0},calmed=false
 function feel(how){
- if(how!==felt.how)felt={how,move:how==='Win'?players[current].look.move:how,since:performance.now()/1000}
+ if(how===felt.how)return
+ const before=feelingOf(felt.how),now=feelingOf(how)
+ felt={how,move:how==='Win'?players[current].look.move:how,since:performance.now()/1000}
+ if(now&&now!==before)sfx('cry',{kind:players[current].look?.kind,how:now,delay:.1})
 }
 let reaction,reacting=0
 function react(){
@@ -591,6 +594,7 @@ function roll(v=pace,seen=null,bot=false){
  const startWind=wind,
   // The TV shows the whole four-step approach. A phone only sees the arm.
   duration=granny?1.035:filmed()||roaming()?1.75:.915
+ sfx('cry',{kind:players[current].look?.kind,how:'throw',delay:Math.max(0,duration-1)})
  v*=.895
  if(granny)v*=.78
  function tick(now){

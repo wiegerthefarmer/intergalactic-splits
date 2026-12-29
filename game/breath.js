@@ -19,8 +19,8 @@ const material=()=>paint??=new T.ShaderMaterial({uniforms:{tall:{value:600}},tra
    vec3 hot=mix(vec3(1.,.93,.55),mix(vec3(1.,.5,.06),vec3(.75,.1,.02),smoothstep(.4,.85,t+d*.2)),smoothstep(.05,.45,t+d*.35));
    float fire=vPuff.z,fade=smoothstep(0.,.08,t)*(1.-smoothstep(.45,1.,t));
    vec3 grey=mix(vec3(.5,.49,.55),vec3(.8,.79,.85),n)*(.75+.25*p.y*c);
-   float k=a*fade*mix(.72,1.,fire);
-   gl_FragColor=vec4(mix(grey,hot*1.15,fire)*k,k*mix(1.,.35,fire));
+   float k=a*fade*mix(.55,.9,fire);
+   gl_FragColor=vec4(mix(grey,hot*1.15,fire)*k,k*mix(1.,.62,fire));
    #include <colorspace_fragment>
   }`})
 export function breath(){
