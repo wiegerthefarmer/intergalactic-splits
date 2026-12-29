@@ -1,7 +1,7 @@
 // The lobby: walk around the alley, read the signs on the wall, change clothes
 // and balls in the pro shop, and play the claw machine.
 import * as T from 'three'
-import {figure} from './figure.js'
+import {figure,forearm,wristAt,seeThrough} from './figure.js'
 import {act,walk,soften,cycleOf} from './moves.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
@@ -31,6 +31,8 @@ import {glowing} from './kit.js'
 
 const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion: reduce)')
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
+// Whether the walk is seen through the bowler's eyes or from behind them. Kept on this device.
+const viewKey='neon-lanes.view',recallView=()=>{try{return localStorage.getItem(viewKey)!=='third'}catch{return true}}
 let shared
 export async function hall(options){
  // The painted signs need the lettering before they are drawn.
@@ -87,12 +89,15 @@ function makeHall(){
  const targets=spots.map(s=>{const m=new T.Mesh(cube,new T.MeshBasicMaterial());const [x,y,z,w,h,d]=s.hit;m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrixWorld();m.spot=s;return m})
  const marker=mesh(new T.RingGeometry(.16,.24,32),new T.MeshBasicMaterial({color:0xffe04a,transparent:true,opacity:.9,depthWrite:false}),0,.02,0);marker.rotation.x=-Math.PI/2
  const shade=mesh(new T.CircleGeometry(.42,32),new T.MeshBasicMaterial({color:0x05030f,transparent:true,opacity:.45,depthWrite:false}),0,.012,0);shade.rotation.x=-Math.PI/2
+ // The bowler's own body is on a layer that the mirror always sees, and the camera only from behind.
+ const skin=seeThrough(),own=2;looking.traverse(o=>o.camera?.layers.enable(own))
  let drawn=0,theme;renderer.info.autoReset=false
- let me,player,call,lean=0,running=false,last=0,x=2.3,z=5.6,heading=Math.PI,yaw=Math.PI,pitch=0,goal=null,stride=.3,pace=0,brisk=0,playing=false,view=0,seen=null,near=null,drag=null,looked=false,stuck=0
+ let me,player,call,lean=0,running=false,last=0,x=2.3,z=5.6,heading=Math.PI,yaw=Math.PI,pitch=0,goal=null,stride=.3,pace=0,brisk=0,playing=false,view=0,seen=null,near=null,drag=null,looked=false,stuck=0,first=recallView(),inside=first?1:0,tilt=0,arrived=false
  const keys=new Set(),pad=[0,0,0]
  function dress(){
    if(me){scene.remove(me.group);me.dispose()}
-   me=figure(player.look,{name:player.name,hand:player.hand});scene.add(me.group)
+   me=figure(player.look,{name:player.name,hand:player.hand});me.group.traverse(o=>o.layers.set(own));scene.add(me.group)
+   if(treat){lower();sip=raise(treat);scene.add(sip)}
  }
  const hang=()=>letter(known())
  const blocked=(a,b)=>Math.abs(a)>hallWide-.45||b>deep-.45||b<-6||Math.hypot(a-island[0],b-island[1])<island[2]+.28||solids.some(([sx,sz,w,d])=>Math.abs(a-sx)<w+.28&&Math.abs(b-sz)<d+.28)
@@ -114,7 +119,7 @@ function makeHall(){
    if(!blocked(tx,tz))path.push([tx,tz])
    return path
  }
- function head(tx,tz,spot,then){const path=route(tx,tz),end=path.at(-1);goal=end?{x:end[0],z:end[1],path,spot,then}:null;stuck=0}
+ function head(tx,tz,spot,then){arrived=false;const path=route(tx,tz),end=path.at(-1);goal=end?{x:end[0],z:end[1],path,spot,then}:null;stuck=0}
  function go(spot,then){head(spot.at[0],spot.at[1],spot,then)}
  function use(spot=near){
    if(playing){
@@ -139,16 +144,37 @@ function makeHall(){
  function arcade(){keys.clear();modal.append($('#sheet'));minigames()}
  function leaveArcade(){closeWaiting();document.body.append($('#sheet'))}
  // One of everything on the menu, in turn. It stays in hand until the next one.
- let treat=null,menu=0
+ // `sip` is the same snack in the hand that the bowler's own eyes see. The mirror leaves it out.
+ let treat=null,sip=null,menu=0
+ // Flat food is tipped up to be seen.
+ const tips=[[0,0,0],[0,0,0],[0,0,0],[.5,-.5,0],[1,0,.3],[.6,-.6,0]]
+ function raise(food){
+   const all=new T.Group(),arm=new T.Group(),{hand,sleeve,axis,hold}=forearm(player.look,skin),cup=food.clone()
+   hold('cup',1);hand.rotation.set(0,.85,0);cup.scale.setScalar(1.4);cup.position.set(.05,-.02,.05);cup.rotation.set(...tips[food.kind])
+   sleeve.position.copy(wristAt).applyQuaternion(hand.quaternion)
+   sleeve.quaternion.setFromUnitVectors(axis,new T.Vector3(.3,-.6,.6).sub(sleeve.position).normalize())
+   arm.scale.x=player.hand<0?-1:1;arm.add(hand,sleeve,cup);all.add(arm);all.traverse(o=>o.layers.set(1))
+   return all
+ }
+ function putAway(){
+   if(!treat)return
+   scene.remove(treat);lower();treat=sip=null
+ }
+ function lower(){scene.remove(sip);for(const m of sip.children[0].children.slice(0,2))m.geometry.dispose()}
  function order(){
-   if(treat)scene.remove(treat)
+   putAway()
    const i=menu++%snacks.length
-   treat=snack(i,shiny);scene.add(treat);serve(performance.now()/1000);say(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
+   treat=snack(i,shiny);treat.kind=i;treat.traverse(o=>o.layers.set(own));sip=raise(treat);scene.add(treat,sip);serve(performance.now()/1000);say(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
  }
  function choose(on){
    $('#ballRack').hidden=!on;if(on)stock();if(on)$('#ballRack .picked')?.focus()
    modal.classList.toggle('busy',on||playing)
  }
+ function look(through){
+   first=through;looked=true;try{localStorage.setItem(viewKey,first?'first':'third')}catch{}
+   tilt=0;arrived=false;showView()
+ }
+ function showView(){for(const b of $('#hallEyes').children)b.setAttribute('aria-pressed',(b.value==='first')===first)}
  const known=()=>player.name||'Player 1'
  function count(){
    const won=prizesOf(known()),n=prizes.filter(p=>won[p]).length
@@ -170,17 +196,20 @@ function makeHall(){
  function say(text){$('#hallSay').textContent=text}
  function close(){
    if(playing)play(false);choose(false);if(waitingOpen())leaveArcade()
-   if(treat){scene.remove(treat);treat=null}
+   putAway()
    running=false;keys.clear();goal=null;modal.close()
  }
  function back(){if(waitingOpen())leaveArcade();else if(!$('#ballRack').hidden)choose(false);else if(playing)play(false);else{close();call.done()}}
  function move(dt){
    let ax=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0),ay=(keys.has('ArrowDown')||keys.has('s')?1:0)-(keys.has('ArrowUp')||keys.has('w')?1:0)
+   // Through the bowler's own eyes the left and right arrows turn, and A and D step sideways.
+   let turn=pad[2]
+   if(first&&!playing){const by=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0);turn+=by;ax=(keys.has('d')?1:0)-(keys.has('a')?1:0)}
    ax=clamp(ax+pad[0],-1,1);ay=clamp(ay+pad[1],-1,1)
    if(playing){if(!thumb.x&&!thumb.y)claw.steer(ax,ay);else claw.steer(thumb.x,thumb.y);return}
    let vx=0,vz=0
    if(ax||ay){
-     goal=null
+     goal=null;arrived=false
      // Up walks away from the camera.
      const s=Math.sin(yaw),c=Math.cos(yaw);vx=-ay*s-ax*c;vz=-ay*c+ax*s
    }else if(goal){
@@ -188,7 +217,7 @@ function makeHall(){
      const [tx,tz]=goal.path[0],dx=tx-x,dz=tz-z,far=goal.path.length>1?1:Math.hypot(dx,dz),long=Math.hypot(dx,dz)||1
      if(far<.12||stuck>.5){
        const {spot,then}=goal;goal=null
-       if(spot&&far<1.2){heading=Math.atan2(spot.face[0]-x,spot.face[1]-z);if(then)use(spot)}
+       if(spot&&far<1.2){arrived=true;heading=Math.atan2(spot.face[0]-x,spot.face[1]-z);if(then)use(spot)}
      }else{const v=Math.min(1,far*2.2+.25);vx=dx/long*v;vz=dz/long*v}
    }
    const size=Math.hypot(vx,vz)
@@ -198,15 +227,23 @@ function makeHall(){
      const by=dt*4.4,nx=x+vx*by,nz=z+vz*by,ox=x,oz=z
      if(!blocked(nx,z))x=nx
      if(!blocked(x,nz))z=nz
-     const went=Math.hypot(x-ox,z-oz);stuck=went<by*size*.3?stuck+dt:0;stride+=went/cycleOf(me,brisk=size*4.4)
-     heading=turnTo(heading,Math.atan2(vx,vz),Math.min(1,dt*11))
-     if(goal||ay<=0)yaw=turnTo(yaw,heading,Math.min(1,dt*(goal?2:.9)))
-   }else if(near&&!drag&&!looked)yaw=turnTo(yaw,Math.atan2(near.face[0]-x,near.face[1]-z),Math.min(1,dt*2.4))
-   if(pad[2]){yaw-=pad[2]*dt*2.2;looked=true}
+     const went=Math.hypot(x-ox,z-oz);stuck=went<by*size*.3?stuck+dt:0;stride+=went/cycleOf(me,brisk=size*4.4)*(first&&!goal&&ay>0?-1:1)
+     if(!first||goal)heading=turnTo(heading,Math.atan2(vx,vz),Math.min(1,dt*11))
+     if(first){if(goal&&!drag){yaw=turnTo(yaw,heading,Math.min(1,dt*4));tilt-=tilt*Math.min(1,dt*3)}}
+     else if(goal||ay<=0)yaw=turnTo(yaw,heading,Math.min(1,dt*(goal?2:.9)))
+   }else if(near&&!drag&&!looked&&(!first||arrived)){
+     const dx=near.face[0]-x,dz=near.face[1]-z,k=Math.min(1,dt*(first?4:2.4))
+     yaw=turnTo(yaw,Math.atan2(dx,dz),k)
+     if(first&&near.use!=='bowl')tilt+=(Math.atan2((near.look??near.hit[1])-eyes(),Math.hypot(dx,dz))-tilt)*k
+   }
+   if(turn){yaw-=clamp(turn,-1,1)*dt*2.2;looked=true}
+   if(pad[3]&&first){tilt=clamp(tilt-pad[3]*dt*1.6,-1.2,1.1);looked=true}
+   // The body faces where its eyes look.
+   if(first&&!goal)heading=turnTo(heading,yaw,Math.min(1,dt*11))
    const found=goal?null:spots.filter(s=>Math.hypot(s.at[0]-x,s.at[1]-z)<(s.use==='bowl'?1.7:1.25)).sort((a,b)=>Math.hypot(a.at[0]-x,a.at[1]-z)-Math.hypot(b.at[0]-x,b.at[1]-z))[0]??null
    if(found!==near){near=found;$('#hallUse').hidden=!near;if(near)$('#hallUse').textContent=near.say}
  }
- const from=new T.Vector3(),to=new T.Vector3(),aimAt=new T.Vector3()
+ const from=new T.Vector3(),to=new T.Vector3(),aimAt=new T.Vector3(),eyes=()=>me.headY+.03*me.headSize
  function shoot(dt,jump){
    const narrow=cam.aspect<.85
    view+=((playing?1:0)-view)*(jump||calm.matches?1:Math.min(1,dt*5))
@@ -232,10 +269,25 @@ function makeHall(){
      from.lerp(aimAt.set(ax,seen.eye?2.2:side?2.5:3.45,az),lean)
      to.lerp(aimAt.set(fx+sx*.45,seen.look??seen.hit[1]-(side?.3:.55),fz+sz*.45),lean)
    }
+   inside=jump||calm.matches?+first:clamp(inside+(first?1:-1)*dt*2.2,0,1)
+   const k=inside*inside*(3-2*inside)
+   if(k){
+     const bob=calm.matches?0:.016*pace*Math.cos(stride*4*Math.PI)
+     from.lerp(aimAt.set(x,eyes()+bob,z),k);to.lerp(aimAt.set(x+s*3*Math.cos(tilt),eyes()+bob+3*Math.sin(tilt),z+c*3*Math.cos(tilt)),k)
+   }
    if(view>.001){
      from.lerp(aimAt.set(clawAt[0],2.3,clawAt[1]-(narrow?3.5:2.7)),view);to.lerp(aimAt.set(clawAt[0],narrow?1.55:1.8,clawAt[1]),view)
    }
-   cam.fov=narrow?62:52;cam.updateProjectionMatrix();cam.position.lerp(from,jump?1:Math.min(1,dt*9));cam.lookAt(to)
+   cam.fov=(narrow?62:52)+(narrow?10:12)*k*(1-view);cam.updateProjectionMatrix()
+   // Eyes do not trail behind the head they are in.
+   cam.position.lerp(from,jump?1:Math.max(k*k,Math.min(1,dt*9)));cam.lookAt(to)
+   if(view<.5&&aimAt.set(x,eyes(),z).distanceTo(cam.position)>.9)cam.layers.enable(own);else cam.layers.disable(own)
+   if(sip){
+     sip.visible=first&&k>.9&&view<.1
+     // Small and close, so that it does not reach into the walls.
+     const small=.5,sway=calm.matches?0:.014*pace*Math.sin(stride*2*Math.PI),side=clamp(.3*cam.aspect,.16,.66)*(player.hand<0?-1:1)+sway
+     cam.updateMatrixWorld();cam.localToWorld(sip.position.set(side,narrow?-.2:-.33,narrow?-1.05:-.95).multiplyScalar(small));sip.quaternion.copy(cam.quaternion);sip.scale.setScalar(small)
+   }
  }
  function frame(now){
    if(!running)return
@@ -258,15 +310,16 @@ function makeHall(){
    if(waitingOpen()||$('#jukebox').open)keys.clear();else move(dt)
    if(elapsed>quiet){quiet=Infinity;say('')}
    if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,ball:!!treat});else act(me,'idle',t,{hand:player.hand,ball:!!treat})
-   soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading;me.group.visible=view<.5
-   if(treat){treat.visible=me.group.visible;me.group.updateWorldMatrix(true,true);heldBall(me,player.hand,false,treat.position);treat.position.y+=.06;treat.rotation.y=heading}
-   shade.position.set(x,.03,z);shade.visible=me.group.visible
+   soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading
+   if(treat){me.group.updateWorldMatrix(true,true);heldBall(me,player.hand,false,treat.position);treat.position.y+=.06;treat.rotation.y=heading}
+   shade.position.set(x,.03,z);shade.visible=view<.5
    animate(t,dt)
    elapsed+=dt
    bowlers.step(elapsed,call.sfx);works.turn(calm.matches?0:elapsed);room.step(calm.matches?0:elapsed,calm.matches);floors.light(calm.matches?0:elapsed)
-   bustle(dt,elapsed,x,z,playing,cam.position)
+   // Nobody stands right in front of the lens, but eyes can come closer than a camera behind them.
+   const gap=first?.55:1.55;bustle(dt,elapsed,x,z,playing,cam.position,gap)
    marker.visible=!!goal;if(goal){marker.position.set(goal.x,.035,goal.z);marker.scale.setScalar(calm.matches?1:1+.15*Math.sin(t*7))}
-   shoot(dt);clear(cam.position)
+   shoot(dt);clear(cam.position,gap)
  }
  function resize(){
    const w=innerWidth,h=innerHeight
@@ -275,11 +328,15 @@ function makeHall(){
  addEventListener('resize',()=>{if(running)resize()})
  // Tap to walk or use something. Drag to look around.
  const ray=new T.Raycaster(),ground0=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3()
- canvas.onpointerdown=e=>{if(playing||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,far:0};canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointerdown=e=>{if(playing||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,tilt,far:0};canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
    if(e.pointerId!==drag?.id)return
    drag.far=Math.max(drag.far,Math.hypot(e.clientX-drag.x,e.clientY-drag.y))
-   if(drag.far>9){looked=true;yaw=drag.yaw+(e.clientX-drag.x)*.0065;pitch=clamp(drag.pitch+(e.clientY-drag.y)*.003,-.55,.5)}
+   if(drag.far<=9)return
+   const right=e.clientX-drag.x,down=e.clientY-drag.y
+   looked=true
+   if(first){yaw=drag.yaw+right*.0055;tilt=clamp(drag.tilt+down*.0042,-1.2,1.1)}
+   else{yaw=drag.yaw+right*.0065;pitch=clamp(drag.pitch+down*.003,-.55,.5)}
  }
  canvas.onpointerup=canvas.onpointercancel=e=>{
    if(e.pointerId!==drag?.id)return
@@ -294,12 +351,14 @@ function makeHall(){
    const k=e.key.length===1?e.key.toLowerCase():e.key
    if(e.target.closest('#ballRack,#sheet'))return
    if(k.startsWith('Arrow')||'wasd'.includes(k)&&k.length===1){keys.add(k);e.preventDefault()}
+   else if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){if(!playing)look(!first)}
    else if((k===' '||k==='Enter')&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)use()}
  }
  modal.onkeyup=e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key)
  addEventListener('blur',()=>keys.clear())
  modal.oncancel=e=>{e.preventDefault();back()}
- $('#hallClose').onclick=back;$('#hallUse').onclick=()=>use()
+ $('#hallClose').onclick=back;for(const b of $('#hallEyes').children)b.onclick=()=>{look(b.value==='first');canvas.focus({preventScroll:true})}
+ $('#hallUse').onclick=()=>use()
  $('#hallSpots').replaceChildren(...spots.filter(s=>!s.extra).map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.name;b.onclick=()=>{go(s,false);canvas.focus({preventScroll:true})};return b}))
  const thumb={x:0,y:0}
  for(const b of $('#clawPad').querySelectorAll('[data-x]')){
@@ -319,7 +378,7 @@ function makeHall(){
  }
  function open(options){
    if(!elapsed)bowlers.fill([options.player.look])
-   call=options;player=options.player;x=2.3;z=5.6;heading=yaw=Math.PI;pitch=0;goal=null;near=null;pace=0;view=0
+   call=options;player=options.player;x=2.3;z=5.6;heading=yaw=Math.PI;pitch=tilt=0;goal=null;near=null;pace=0;view=0;arrived=false;showView()
    theme=options.theme
    // The pictures are smaller here, because the lanes stay further away.
    floors.dress(theme,.5);mural.dress(theme,.5);signs.dress(theme);room.dress(theme);works.dress(theme,toneOf(theme));decorate(theme,toneOf(theme))
@@ -331,8 +390,8 @@ function makeHall(){
    dress();stock();hang();say('');quiet=Infinity;$('#hallUse').hidden=true;$('#ballRack').hidden=$('#clawPad').hidden=true;modal.classList.remove('busy')
    modal.showModal();canvas.focus({preventScroll:true});resize();shoot(0,true);running=true;last=0;requestAnimationFrame(frame)
  }
- return Object.assign(open,{back,use,close,steer(a,b,c){pad[0]=a;pad[1]=b;pad[2]=c},walking:()=>$('#ballRack').hidden,
+ return Object.assign(open,{back,use,close,steer(a,b,c,d=0){pad[0]=a;pad[1]=b;pad[2]=c;pad[3]=d},flip(){if(!playing)look(!first)},walking:()=>$('#ballRack').hidden,
    // For tests: jump somewhere and run the clock without waiting for frames.
-   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},from(...a){cam.position.set(...a.slice(0,3));cam.lookAt(...a.slice(3));renderer.info.reset();render()},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
+   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,first,yaw,tilt,heading,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},from(...a){cam.position.set(...a.slice(0,3));cam.lookAt(...a.slice(3));renderer.info.reset();render()},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
 }
 export const inHall=()=>shared
