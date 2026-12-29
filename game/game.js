@@ -2235,7 +2235,9 @@ controller({
    for(const id of ['#jukebox','#joinGame'])if($(id).open){$(id).close();return}
    const menu=['#training','#locker','#clubhouse','#career','#school','dialog','#lobby'].map($).find(d=>d.open)
    if(skippable())skippable()()
-   else if(menu)[...menu.querySelectorAll('#trainingBack,#clubClose,#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
+   // The pro shop has its own way back, because it may have a question open.
+   else if(menu?.id==='locker')menu.dispatchEvent(new Event('cancel',{cancelable:true}))
+   else if(menu)[...menu.querySelectorAll('#trainingBack,#clubClose,#careerClose,#schoolClose,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
    else if($('#hall').open)inHall().back()
    else if(waitingOpen())closeWaiting()
    else if(look.active)faceLane()
