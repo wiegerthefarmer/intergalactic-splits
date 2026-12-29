@@ -6,6 +6,7 @@ import {figure,forearm,snackHand} from '../game/figure.js'
 import {characters,parts,shows} from '../game/looks.js'
 import {act,approachPose,heldBall,pickUp,soften,standOff,walk} from '../game/moves.js'
 import {odd} from '../game/creatures.js'
+import {dances} from '../game/dances.js'
 import {cries,noises} from '../game/cries.js'
 
 const dt=1/60,kinds=Object.keys(odd).filter(k=>k!=='Fish'),paint=new MeshBasicMaterial(),at=b=>b.getWorldPosition(new Vector3())
@@ -54,10 +55,12 @@ for(const detail of [.55,1]){
  const check=name=>()=>{for(let i=0;i<position.count;i++){
    a.fromBufferAttribute(position,i);if(name==='idle'||name==='walk')low=Math.min(low,a.y)
    for(const j of [i+wide,(i+1)%wide?i+1:-1])if(j>0&&j<position.count){const d=a.distanceTo(b.fromBufferAttribute(position,j));if(d>gap){gap=d;what=name}}}}
- for(const {name} of parts.move.list)go(f,1.5,t=>act(f,name,t),check(name))
+ // Nor does it turn over, in any version of a dance.
+ const upright=name=>{const seen=check(name);return ()=>{seen();b.setFromMatrixColumn(f.bone.head.matrixWorld,1);assert.ok(b.y>.35,`the ghost tips over in ${name}`)}}
+ for(const [name,versions] of Object.entries(dances))versions.forEach((_,part)=>{if(!part||detail<.6||name==='Spin')go(f,1.5,t=>act(f,name,t,{part}),upright(name+' '+part))})
  for(const name of ['idle','Cheer','Gutter','Miss','Good','Ready'])go(f,1.2,t=>act(f,name,t),check(name))
  go(f,1.5,t=>walk(f,{phase:t,speed:1.2},t),check('walk'))
- assert.ok(low>.08,`the hem hangs down to ${low}`);assert.ok(gap<(detail<.6?.42:.28),`the sheet stretches by ${gap} in ${what}`);f.dispose()
+ assert.ok(low>.08,`the hem hangs down to ${low}`);assert.ok(gap<(detail<.6?.36:.22),`the sheet stretches by ${gap} in ${what}`);f.dispose()
 }
 // Fire for joy, smoke for grief and neither in between.
 {

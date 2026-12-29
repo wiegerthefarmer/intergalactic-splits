@@ -364,7 +364,13 @@ const odd={
    hide:skin=>({color:skin,pattern:0,gloss:0}),
    // It drifts instead of walking, and lifts its hands under the sheet while they are free.
    before(f,t){
-     const {bone}=f,going=f.mode==='walk';if(f.mode!=='idle'&&f.mode!=='hold'&&!going)return
+     const {bone}=f,going=f.mode==='walk'
+     if(!['idle','hold','walk','throw','pickup','Sit'].includes(f.mode)){
+       // Upside down it would slip out of the sheet. It twirls where others flip, and nods where they bow.
+       const over=bone.hips.rotation.x;bone.hips.rotation.y+=over*smooth(abs(over),.4,1.2)
+       bone.hips.rotation.x=clamp(sin(over),-.4,.4);bone.chest.rotation.x=clamp(bone.chest.rotation.x,-.4,.4);bone.head.rotation.x=clamp(bone.head.rotation.x,-.35,.35)
+     }
+     if(f.mode!=='idle'&&f.mode!=='hold'&&!going)return
      bone.hips.position.set(0,f.rest.hips[1]+.03*sin(t*1.7),0);bone.hips.rotation.set(going&&!f.holding?.1:0,.05*sin(t*.8),.035*sin(t*1.1))
      if(going)bone.chest.rotation.set(f.holding?.03:.1,0,.03*sin(t*1.3))
      if(!f.holding)for(const side of sides){const q=side==='R'?0:1.3;hang(f,side,(going?.75:.98)+.08*sin(t*1.5+q),.3+.04*sin(t*1.1+q),.5);curl(f,side,.5)}

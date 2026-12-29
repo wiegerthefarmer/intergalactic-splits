@@ -127,6 +127,11 @@ export function sheet(f,{rings,paint,hem,fine}){
        q.set(goal[o],goal[o+1],goal[o+2]).sub(p);const away=q.length(),most=.015+.34*t*t;if(away>most){p.addScaledVector(q,1-most/away)}
        pos[at]=p.x;pos[at+1]=max(.015,p.y);pos[at+2]=p.z
      }
+     // Neighbors swing together, or a twirl would leave the hem in tatters.
+     for(let pass=0;pass<2&&!fresh;pass++)for(let c=0;c<3;c++){
+       const row=(k+1+top)*wide;for(let j=0;j<around;j++)was[j]=pos[(row+j)*3+c]-goal[(k*around+j)*3+c]
+       for(let j=0;j<around;j++)pos[(row+j)*3+c]=goal[(k*around+j)*3+c]+.5*was[j]+.25*(was[(j+around-1)%around]+was[(j+1)%around])
+     }
    }
    for(let i=top+1;i<=rows;i++)for(let c=0;c<3;c++)pos[(i*wide+around)*3+c]=pos[i*wide*3+c]
    for(let i=0;i<=rows;i++)for(let j=0;j<=around;j++){

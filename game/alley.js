@@ -2,7 +2,7 @@ import {fluff} from './pelt.js'
 import {dressBall,coat} from './glass.js'
 import {spares,rollIn,resting,hoodZ} from './house.js'
 import {pinCenter,freshRack,rackShape} from './physics.js'
-import {laneTrail} from './trails.js'
+import {laneTrail,golden} from './trails.js'
 import {skins,holes,small,sharpen,warm} from './skins.js'
 import {populate} from './neighbors.js'
 import {figure,forearm,kneecap,seeThrough,wristAt} from './figure.js'
@@ -361,7 +361,12 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({title,person=-1,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,fetch,pins:state,clear=1,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt}){
+ // In a lesson: the line the pro would throw, and a ring where she would stand. It
+ // turns green once the bowler stands there.
+ const lessonLine=laneTrail(deck,distance,golden,.01)
+ const ring=mesh(new T.RingGeometry(.215,.285,48),new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false}),0,.013,.74,deck)
+ ring.rotation.x=-Math.PI/2
+ function draw({title,person=-1,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,fetch,pins:state,clear=1,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt,lesson}){
    govern(performance.now());renderer.info.reset()
    blackLight.value=theme.cosmic?1:0
    // A new rack moves the handoff. The camera waits until the ball is back.
@@ -373,6 +378,9 @@ export function alley(canvas,context){
    widenAt=now
    widen(shift<0||!busy||Math.abs(left)<=pace?half-1:shift+Math.sign(left)*pace)
    ribbon(trace,replay?0:opacity,theme.cosmic);scatter()
+   lessonLine(lesson?.line??[],lesson&&!replay&&!title?lesson.faint?.45:.95:0,false)
+   ring.visible=!!lesson&&lesson.ring!==undefined&&!busy&&!title
+   if(ring.visible){ring.position.x=lesson.ring;ring.material.color.set(lesson.stood?0x35ff6b:0xffc04a);ring.scale.setScalar(lesson.stood||still?1:1.06+.06*Math.sin(now/170))}
    animate({title,bumpers,returnTime,sfx,order,shift,fetched:moment?.errand?moment.t:fetch===undefined?undefined:fetch+knocks-.65,back:moment?.errand==='Leave',looking:look.active&&!shot?.around&&!moment,wide:tier<2&&(look.active||!!shot&&!shot.inset&&!shot.own)})
    const filming=shot&&crew[current]?shot:null
    // Everyone lines up in the same view. In first person the bowler takes the ball in
@@ -687,7 +695,10 @@ export function alley(canvas,context){
  }
  // Whether a point on the screen is before the foul line, at the ball, or on the lane.
  const atBall=y=>y>=(1-v(0,0,0).project(cam).y)/2*innerHeight
- return {throwFor,laneOf,
+ // Where a spot in the room is on the screen. `at` does it for the lane, by how far the
+ // ball has rolled.
+ const onScreen=(x,y,z)=>{const p=v(x,y,z).project(cam);return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}
+ return {throwFor,laneOf,onScreen,at:(x,z)=>onScreen(x,0,-distance(z)),
    // In a league only the lanes with a team on them are lit.
    host(here,only=false){
      host(here,only)
