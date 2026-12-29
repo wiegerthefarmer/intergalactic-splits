@@ -29,11 +29,11 @@ Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes 
 
 You choose what you see of your own bowler. The button next to **Look around**, **V**, or a press on the right stick of a controller goes round the three views, and the choice is kept on the device:
 
-- **No person**: nobody is in the picture. The ball waits on the approach and rolls off as soon as you throw.
-- **1st person**: you hold the ball in both hands, walk up to the line and swing it past your hip. While the pins are set you pick it up from the return. Everyone looks from the same height, whoever they bowl as.
-- **3rd person**: you line up without anyone in the way. When you throw you see your bowler from behind, taking the steps and letting go, and then in the corner, steering the ball.
+- **No person**: nobody is in the picture. The ball rolls off as soon as you throw.
+- **1st person**: when you throw you take the ball in both hands, walk up to the line and swing it past your hip. While the pins are set you pick it up from the return and put it back on its spot. Everyone looks from the same height, whoever they bowl as.
+- **3rd person**: when you throw you see your bowler from behind, taking the steps and letting go, and then in the corner, steering the ball.
 
-The same swipe makes the same throw in each of them, and only the time before the ball is on its way differs. The TV, bots and people on other phones keep their own cameras. Browsers without WebGL 2 have no choice. The cameras are in `draw` in `game/alley.js`, and `grips` there says how each hand sits on the ball.
+Lining up looks exactly the same in all three, and the same swipe makes the same throw. Only what you see after it differs, and the time before the ball is on its way. The TV, bots and people on other phones keep their own cameras. Browsers without WebGL 2 have no choice. The cameras are in `draw` in `game/alley.js`, and `grips` there says how each hand sits on the ball.
 
 Choose **How to play** on the title screen or **?** during a game. Scroll past the game basics to see every throw demonstrated with swipes, keyboard or controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
 
