@@ -1,6 +1,6 @@
 // The jukebox up close: a wall of title strips to pick a song from.
-import {songs,shelves,play,pause,resume,skip,state,listen} from './songs.js'
-import {onLevels} from './effects.js'
+import {songs,shelves,play,pause,resume,skip,state,listen,shuffling,shuffle} from './songs.js'
+import {onLevels,ownMusic,setOwnMusic} from './effects.js'
 import {openMixer,slide,show as showLevel} from './mixer.js'
 
 const $=s=>document.querySelector(s),dialog=$('#jukebox'),clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
@@ -8,25 +8,42 @@ const strips=songs.map((song,i)=>{
  const b=document.createElement('button');b.type='button'
  b.innerHTML='<i></i><b></b><span></span><u><s></s><s></s><s></s></u>'
  b.children[0].textContent=song.key;b.children[1].textContent=song.title;b.children[2].textContent=song.style+' · '+clock(song.long)
- b.onclick=()=>{const now=state();if(now.index===i)now.on?pause():resume();else play(i)}
+ b.onclick=()=>{setOwnMusic(false);const now=state();if(now.index===i)now.on?pause():resume();else play(i)}
  return b
 })
+// The first strip is for music from another app. A web page cannot play YouTube Music
+// itself, so this opens it there and lets it play along with the game.
+const own=document.createElement('div'),plug=document.createElement('button'),desk=document.createElement('div')
+own.id='jukeOwn';plug.type='button'
+plug.innerHTML='<i>♫</i><b>Your own music</b><span>YouTube Music or another app</span>'
+desk.innerHTML='<p>Start a song in its own app, then come back and bowl. On an iPhone, turn silent mode off to hear the game too.</p><input type=search enterkeyhint=search maxlength=80 autocomplete=off placeholder="Song or artist" aria-label="Search YouTube Music"><a target=_blank rel="noopener noreferrer"></a>'
+own.append(plug,desk)
+const [,wish,door]=desk.children
+function aim(){
+ const words=wish.value.trim()
+ door.textContent=words?'Search':'YouTube Music';door.href='https://music.youtube.com/'+(words?'search?q='+encodeURIComponent(words):'')
+}
+aim();wish.oninput=aim
+wish.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();door.click()}}
+plug.onclick=()=>{setOwnMusic(!ownMusic());if(ownMusic())pause();show()}
 let timer
 function show(){
  if(!dialog.open)return
- const {index,on,wanted,trouble,at,long}=state(),song=songs[index]
+ const {index,on,wanted,trouble,at,long}=state(),mine=ownMusic()&&!wanted,song=mine?null:songs[index]
  strips.forEach((b,i)=>{b.classList.toggle('playing',i===index&&wanted);b.setAttribute('aria-pressed',String(i===index&&on))})
- $('#jukeSong').textContent=trouble||(!song?'Pick a song':wanted&&!on?song.title+' …':song.title)
+ $('#jukeSong').textContent=trouble||(mine?'Your own music':!song?shuffling()?'Press Play for a surprise':'Pick a song':wanted&&!on?song.title+' …':song.title)
  $('#jukeSong').classList.toggle('trouble',!!trouble)
  $('#jukeTime').textContent=song&&!trouble?clock(at)+' / '+clock(long):''
  $('#jukeBar').style.transform='scaleX('+(song?Math.min(1,at/long):0)+')'
- $('#jukePlay').textContent=wanted?'Pause':'Play';$('#jukeNext').disabled=index<0
+ $('#jukePlay').textContent=wanted?'Pause':'Play';$('#jukeNext').disabled=index<0||mine
+ $('#jukeShuffle').setAttribute('aria-pressed',String(shuffling()))
+ plug.setAttribute('aria-pressed',String(ownMusic()));plug.classList.toggle('playing',mine);desk.hidden=!ownMusic()
  dialog.classList.toggle('on',on)
 }
 listen(show)
 // The strips hang under the name of their shelf. A tab for each shelf jumps there.
 const list=$('#jukeList'),heads=shelves.map(name=>Object.assign(document.createElement('h3'),{textContent:name}))
-list.replaceChildren(...shelves.flatMap((name,n)=>[heads[n],...strips.filter((_,i)=>songs[i].shelf===name)]))
+list.replaceChildren(own,...shelves.flatMap((name,n)=>[heads[n],...strips.filter((_,i)=>songs[i].shelf===name)]))
 const still=matchMedia('(prefers-reduced-motion: reduce)'),tabs=heads.map(head=>{
  const b=document.createElement('button');b.type='button';b.textContent=head.textContent
  b.onclick=()=>list.scrollTo({top:head.offsetTop-8,behavior:still.matches?'auto':'smooth'})
@@ -43,13 +60,16 @@ const volume=$('#jukeVolume')
 volume.oninput=()=>slide('music',+volume.value)
 onLevels(()=>showLevel(volume,$('#jukeLevel'),'music'))
 $('#jukeMix').onclick=openMixer
-$('#jukePlay').onclick=()=>state().wanted?pause():resume()
-$('#jukeNext').onclick=()=>skip(1)
+// A song that was not picked by hand can be anywhere on the wall.
+const find=()=>strips[state().index]?.scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'})
+$('#jukePlay').onclick=()=>{if(state().wanted)return pause();setOwnMusic(false);resume();find()}
+$('#jukeNext').onclick=()=>{skip(1);find()}
+$('#jukeShuffle').onclick=()=>shuffle(!shuffling())
 $('#jukeDone').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 dialog.onclose=()=>clearInterval(timer)
 export function openJukebox(){
  if(dialog.open)return
  dialog.showModal();show();clearInterval(timer);timer=setInterval(show,500)
- const strip=strips[Math.max(0,state().index)];strip.focus({preventScroll:true});strip.scrollIntoView({block:'nearest'});shelve()
+ const strip=ownMusic()&&!state().wanted?plug:strips[Math.max(0,state().index)];strip.focus({preventScroll:true});strip.scrollIntoView({block:'nearest'});shelve()
 }

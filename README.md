@@ -108,6 +108,10 @@ They work with touch, a keyboard or a controller. Each machine has a world top t
 
 Walk up to the jukebox, press the music button on the title screen or in a game, or press **J** while you bowl. Pick one of forty songs of about three minutes on five shelves: dance floor, reggae, carnival, rock and late night. The tabs jump to a shelf. The slider sets the volume of the music alone, and the button next to it opens the [settings](#settings) for everything else. The music carries on while you walk around and bowl, and goes to the next song by itself. The song goes down while the PA speaks.
 
+**Shuffle** mixes up the order. Every song comes by once before any of them repeats, and a song you pick yourself counts too. The device remembers the switch. `game/shuffle.js` draws the songs, and `node tools/shuffle-test.mjs` checks it.
+
+**Your own music**, the first strip on the wall, is for bowling to music from another app. It stops the jukebox and the title music, and asks an iPhone to mix the game with the app that is playing instead of stopping it (`session()` in `game/effects.js`). In that mode the ring and silent switch of the iPhone also silences the game. The box under it opens a search in YouTube Music. The game does not play YouTube itself: YouTube Music has no way in for other apps, and YouTube only allows its own player, in sight and with nothing in front of it. Picking a song from the jukebox goes back to the house music.
+
 The songs are separate files in `songs/`, which the page loads when they are picked. `game/songs.js` has the list and the player, and `game/jukebox.js` the picker.
 
 The music is original. `songs.py`, `reggae.py`, `more.py`, `island.py` and `encore.py` in `tools/jukebox/` hold the notes, `book.py` lists them, `band.py` has the instruments and the mix, and `python3 tools/jukebox/play.py` records the songs with FluidSynth and the MuseScore General soundfont, whose licence is in `songs/SOUNDFONT.txt`. After a change to a song, run `python3 tools/jukebox/steps.py` to write the dance steps in `game/steps.js` again.
