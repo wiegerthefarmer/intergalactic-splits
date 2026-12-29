@@ -11,6 +11,7 @@ license_text+='\n'+Path('node_modules/cannon-es/LICENSE').read_text()
 license_text+='\n'+Path('node_modules/three/LICENSE').read_text()
 license_text+='\njsQR (Apache-2.0)\n'+Path('node_modules/jsqr/LICENSE').read_text()
 license_text+='\nqrcode-generator: MIT License, Copyright (c) 2009 Kazuhiko Arase'
+license_text+='\nMuseScore General soundfont, played in the jukebox songs\n'+Path('songs/SOUNDFONT.txt').read_text()
 license_text+='\nSVOX Pico: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0, Copyright (C) 2008-2009 SVOX AG'
 build=hashlib.sha256(s.encode()).hexdigest()[:16]
 Path('version.txt').write_text(build+'\n')

@@ -42,8 +42,9 @@ export function unlock(){
      for(const v of due)play(...v.args)
    }
    background=soundtrack(audio,master,()=>!muted&&!document.hidden&&audio.state==='running'&&
-     !document.body.matches('.busy,.acting,.replaying')&&audio.currentTime>=quietUntil)
-   background.scene(tuneOn)
+     // The PA leaves the beat alone on the dance machine.
+     !document.body.matches('.busy,.acting,.replaying')&&!document.querySelector('#arcade[open] #deck.steps')&&audio.currentTime>=quietUntil,duck)
+   background.scene(tuneOn,record)
  }
  if(audio.state!=='running'){audio.resume().catch(()=>{});return}
  // Safari can also report "running" with a stopped clock. Restart it.
@@ -56,14 +57,40 @@ document.addEventListener('visibilitychange',()=>{
  if(audio)(document.hidden?audio.suspend():audio.resume()).catch(()=>{})
 })
 // The title, player setup and lobby share one intro per page load.
-let tuneOn=false,background,quietUntil=0
+let tuneOn=false,record=false,background,quietUntil=0
 export function theme(on){
  if(on===tuneOn)return
  tuneOn=on
- background?.scene(on)
+ background?.scene(on,record)
+}
+// The jukebox plays through the same speakers. Opened as a file, the page may not
+// touch the sound of another file, so there the song plays by itself.
+const decks=[],loud=.8
+export function deck(element){
+ decks.push(element);element.muted=muted
+ if(!audio||!/^http/.test(location.protocol)){element.volume=.3;return}
+ const level=element.level=audio.createGain();level.gain.value=loud
+ audio.createMediaElementSource(element).connect(level).connect(master)
+}
+// The song goes down while the PA speaks.
+function duck(seconds,wait=0){
+ for(const element of decks){
+   if(!element.level){element.volume=.08;clearTimeout(element.rise);element.rise=setTimeout(()=>{element.volume=.3},(wait+seconds)*1000);continue}
+   const {gain}=element.level,now=audio.currentTime
+   gain.cancelScheduledValues(now)
+   gain.setTargetAtTime(loud*.26,now+Math.max(0,wait-.2),.07);gain.setTargetAtTime(loud,now+wait+seconds,.4)
+ }
+}
+// How far the speakers are behind.
+export const delay=()=>audio?.outputLatency||audio?.baseLatency||0
+// While a song plays, the title music stops and the room gets quieter.
+export function company(on){
+ if(on===record)return
+ record=on;background?.scene(tuneOn,record)
 }
 export function mute(value){
  muted=value
+ for(const element of decks)element.muted=value
  session()
  if(master)master.gain.setTargetAtTime(value?0:.52,audio.currentTime,.012)
 }
@@ -189,11 +216,11 @@ function shout(kind,level,delay){
  lastCall[kind]=pick
  const key='say-'+kind+pick
  play(key,level,{delay})
- hold(delay+(recorded[key]?.duration??0))
+ hold(delay+(recorded[key]?.duration??0),delay)
 }
 // Keeps announcements out of the way of a call to the bowlers.
-function hold(seconds){
- background?.hush()
+function hold(seconds,wait=0){
+ background?.hush();duck(seconds-wait,wait)
  quietUntil=audio.currentTime+seconds+.5
 }
 // Each strike in a row lifts the fanfare a whole tone, up to three times. The
@@ -228,6 +255,18 @@ export function slowCrash(){
  if(!audio||muted||document.hidden)return
  const voice=play('strike',1.5,{pitch:.5,cut:2600})
  return ()=>voice?.gain.setTargetAtTime(0,audio.currentTime,.06)
+}
+// A plain tone for the arcade, or a hiss.
+let hiss
+export function blip({f=880,to=f,long=.08,level=.1,type='square',delay=0}){
+ if(!audio||muted||audio.state!=='running')return
+ const at=audio.currentTime+delay,gain=audio.createGain();let src
+ gain.gain.setValueAtTime(level,at);gain.gain.exponentialRampToValueAtTime(.0008,at+long);gain.connect(master)
+ if(type==='noise'){
+   if(!hiss){hiss=audio.createBuffer(1,rate,rate);const d=hiss.getChannelData(0);for(let i=0;i<rate;i++)d[i]=Math.random()*2-1}
+   src=audio.createBufferSource();src.buffer=hiss;src.loop=true;const cut=audio.createBiquadFilter();cut.type='lowpass';cut.frequency.value=f;src.connect(cut).connect(gain)
+ }else{src=audio.createOscillator();src.type=type;src.frequency.setValueAtTime(f,at);if(to!==f)src.frequency.exponentialRampToValueAtTime(to,at+long);src.connect(gain)}
+ src.start(at,...(type==='noise'?[Math.random()*.5]:[]));src.stop(at+long+.02);src.onended=()=>gain.disconnect()
 }
 export function sfx(type,arg=0){
  if(!audio||muted||document.hidden)return

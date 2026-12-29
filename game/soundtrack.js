@@ -40,12 +40,14 @@ function choose(){
  }catch{return names[Math.floor(Math.random()*names.length)]}
 }
 
-export function soundtrack(audio,master,canAnnounce){
+export function soundtrack(audio,master,canAnnounce,duck){
  const decode=data=>audio.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer).catch(()=>null)
  const room=audio.createGain()
  room.gain.value=0
  room.connect(master)
- let menu=false,started=false,music,ready=false,callAt
+ let menu=false,record=false,started=false,music,ready=false,callAt
+ // How loud the room is under the jukebox, on the title screen and in a game.
+ const bustle=()=>record?.2:menu?.52:.26
  const nextCall=rotation()
  let speaking
  function play(buffer,output,loop=false){
@@ -60,7 +62,8 @@ export function soundtrack(audio,master,canAnnounce){
    decode(calls[nextCall()]).then(buffer=>{
      if(!buffer||!canAnnounce())return
      const gain=audio.createGain(),src=play(buffer,gain)
-     gain.connect(room)
+     // Over a song the PA goes past the quiet room, and the song goes down for it.
+     if(record){gain.gain.value=.8;gain.connect(master);duck(buffer.duration)}else gain.connect(room)
      speaking=gain.gain
      src.onended=()=>gain.disconnect()
      src.start()
@@ -76,11 +79,11 @@ export function soundtrack(audio,master,canAnnounce){
    if(bed){
      play(bed,room,true).start(now)
      room.gain.setValueAtTime(.24,now)
-     room.gain.linearRampToValueAtTime(menu&&song ? underMusic : menu ? .52 : .26,now+.8)
+     room.gain.linearRampToValueAtTime(menu&&song&&!record ? underMusic : bustle(),now+.8)
      callAt=now+9
      setInterval(announce,1000)
    }
-   if(!menu||!song)return
+   if(!menu||record||!song)return
    const offset=name==='original'?original.lead:0
    const duration=name==='original'?original.length:song.duration
    const gain=audio.createGain()
@@ -100,24 +103,24 @@ export function soundtrack(audio,master,canAnnounce){
  }
  // It is one PA, so a call to the bowlers cuts an announcement short.
  const hush=()=>speaking?.setTargetAtTime(0,audio.currentTime,.05)
- function scene(on){
-   menu=on
+ function scene(on,jukebox){
+   menu=on;record=jukebox
    if(!started){started=true;start();return}
    if(!ready)return // Still decoding. start() checks menu again.
    const now=audio.currentTime
-   if(!menu&&music){
+   if((!menu||record)&&music){
      const {gain,src}=music
      const level=gain.gain.value
      gain.gain.cancelScheduledValues(now)
      gain.gain.setValueAtTime(level,now)
      gain.gain.linearRampToValueAtTime(0,now+1.2)
-     src.stop(now+1.2)
+     src.stop(now+1.2);music=null
      callAt=now+9
    }
    const level=room.gain.value
    room.gain.cancelScheduledValues(now)
    room.gain.setValueAtTime(level,now)
-   room.gain.linearRampToValueAtTime(menu ? .52 : .26,now+.8)
+   room.gain.linearRampToValueAtTime(bustle(),now+.8)
  }
  return {scene,hush}
 }

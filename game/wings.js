@@ -1,26 +1,39 @@
-// The two rooms beside the lobby: an arcade behind the high scores and a snack
-// bar behind the pro shop. Measured like the lobby, from the middle of it.
+// What stands in the arcade and the snack bar, on either side of the front
+// doors, and the jukebox with its dance floor. Measured like the lobby.
 import * as T from 'three'
-import {kit,finishes} from './kit.js'
+import {kit,finishes,glowing} from './kit.js'
 import {texture} from './paint.js'
 import {radiant} from './surfaces.js'
 import {figure} from './figure.js'
 import {act,soften} from './moves.js'
-import {people,characters} from './looks.js'
-import {hallWide as W} from './plan.js'
+import {locals} from './looks.js'
+import {beats} from './songs.js'
+import {hallWide as W,deep} from './plan.js'
+import {shadow,pool,bay,arcadeEdge,snackEdge} from './lounge.js'
 
 const pi=Math.PI,range=(a,b,by=1)=>Array.from({length:Math.floor((b-a)/by+1.001)},(_,i)=>a+i*by)
 const both=make=>{make(-1);make(1)}
 const steel=0xb9bfcc,ink=0x15101f,cream=0xfff1d6,cherry=0xc3162a
-export const cabinets=range(0,5).map(i=>-15-i*1.2),racers=[-22.35,-23.85],skee=[-.1,1.15,2.4],hockey=[-19.7,1.1],dance=[-14.35,2.2]
-export const counter=[18.6,3.55],stools=range(0,5).map(i=>15.7+i*1.16),booths=[.1,2.55,5],cafe=[[16.4,.2],[20.6,.1]],jukebox=[13.95,1.3]
+export const cabinets=range(0,5).map(i=>-17.95-i*1.36),racers=[4.75,6.55],skee=[8.75,10,11.25],hockey=[-17.3,9.1],dance=[-15.4,deep-.05]
+export const counter=[19.2,deep-2.45],stools=range(0,5).map(i=>16.3+i*1.16),booths=[3.7,6.35,9],cafe=[[16.7,8.5],[20.6,8.2]],jukebox=[5.2,deep-.05],danceFloor=[5.2,11.2,3.2]
+// Cabinets are turned a little, so their screens face the middle of the hall.
+const cabinetZ=deep-.32,cabinetTurn=2.62
 // What stands in the way of a walker: x, z, half width, half depth.
-export const wingSolids=[[-18,5.55,3.6,.55],[-23.1,5,1.45,1.05],[-24.1,1.15,1.75,1.85],[hockey[0],hockey[1],1.25,.72],[dance[0],dance[1],1.05,.95],
- [counter[0],4.8,4.75,1.55],...booths.map(z=>[24.7,z,1.1,1.16]),...cafe.map(([x,z])=>[x,z,1.15,.6]),[jukebox[0],jukebox[1],.45,.62]]
+// Each machine that can be played: where to stand, what to look at, and the box
+// that takes a tap.
+// The last three cabinets stand beside the ramps, so the camera comes in closer there.
+export const playable=[
+ ...['Pin Invaders','Gobble','Pin Breaker','Stack','Knock Out','Strike 3000'].map((name,i)=>({name,at:[cabinets[i]+.78,deep-1.72],face:[cabinets[i],deep-.32],hit:[cabinets[i]+.1,1.1,deep-.6,1.2,2.3,1.1],eye:i<3?[cabinets[i]-.6,deep-4.5]:[cabinets[i]-.35,deep-2.75],look:1.25})),
+ ...racers.map(z=>({name:'Turbo 85',at:[-W+3.1,z],face:[-W,z],hit:[-W+1.1,1.2,z,2.2,2.4,1.5],beside:-1.35})),
+ ...skee.map(z=>({name:'Ramp Roll',at:[-W+4,z],face:[-W,z],hit:[-W+1.8,1.2,z,3.5,2.4,1.1],beside:1.25})),
+ {name:'Dance!',at:[dance[0],deep-2.45],face:[dance[0],deep],hit:[dance[0],1.2,deep-.9,1.9,2.4,1.9],beside:-1},
+ {name:'Air Hockey',at:[hockey[0],hockey[1]+1.3],face:hockey,hit:[hockey[0],.8,hockey[1],2.5,1.6,1.4]}]
+export const wingSolids=[[-21.35,deep-.75,4.1,.75],[dance[0],deep-1,1.05,.98],[-24.65,5.65,1.2,1.6],[-24.1,10,1.75,1.85],[hockey[0],hockey[1],1.25,.72],
+ [counter[0],deep-1.35,4.75,1.6],...booths.map(z=>[24.7,z,1.1,1.16]),...cafe.map(([x,z])=>[x,z,1.15,.6]),[jukebox[0],deep-.45,.8,.45]]
 export const snacks=['Strawberry shake','Popcorn','Blue slush','Hot dog','Donut','Slice of pizza']
 
 // ---- Painted things ----
-const frames=4,cell=[160,120],games=8
+const frames=4,cell=[160,120],games=9
 // Four frames of each game, one row for each game.
 function screens(c){
  const [w,h]=cell,say=(text,x,y,size,color)=>{c.fillStyle=color;c.font='bold '+size+'px monospace';c.textAlign='center';c.fillText(text,x,y)}
@@ -41,12 +54,11 @@ function screens(c){
      c.fillStyle='#fff';for(let i=0;i<4;i++){const q=((i+f/4)/4)**2;c.fillRect(79-3*q,54+66*q,2+6*q,3+9*q)}
      c.fillStyle='#ff2f4e';c.fillRect(64+(f%2)*5,92,30,14);c.fillStyle='#111';c.fillRect(62+(f%2)*5,103,8,9);c.fillRect(88+(f%2)*5,103,8,9)
    },
-   // Falling blocks.
+   // A tower of shoe boxes.
    f=>{
-     const hue=['#ff5f5f','#ffd23b','#4be07a','#4bb8ff','#c46bff'];c.strokeStyle='#ffffff40';c.lineWidth=1;c.strokeRect(44,4,72,112)
-     for(let y=0;y<4;y++)for(let x=0;x<6;x++)if((x*3+y*5+1)%7){c.fillStyle=hue[(x+y*2)%5];c.fillRect(45+x*12,68+y*12,11,11)}
-     c.fillStyle='#ffd23b';for(const [a,b] of [[0,0],[1,0],[2,0],[1,1]])c.fillRect(57+a*12,8+f*12+b*12,11,11)
-     say('LV 9',22,30,13,'#fff')
+     const hue=['#ff5f6d','#ff9a4b','#ffd23b','#4be07a','#4bb8ff','#c46bff']
+     for(let i=0;i<8;i++){c.fillStyle=hue[i%6];c.fillRect(i===7?20+f*22:52+[0,3,-2,4,1,-3,2][i],108-i*11,56,10);c.fillStyle='#fff8';c.fillRect(i===7?20+f*22:52+[0,3,-2,4,1,-3,2][i],108-i*11,56,3)}
+     say('42',134,34,24,'#fff')
    },
    // Two fighters.
    f=>{
@@ -64,8 +76,13 @@ function screens(c){
      const hue=['#ff4fa0','#4be8ff','#ffe04a','#6dff8b']
      for(let i=0;i<4;i++)for(let k=0;k<3;k++)if((i*2+k+f)%3){c.save();c.translate(26+i*36,20+k*40-f*4);c.rotate([-pi/2,pi,0,pi/2][i]);c.fillStyle=hue[i];c.beginPath();for(const [x,y] of [[0,-13],[13,3],[5,3],[5,13],[-5,13],[-5,3],[-13,3]])c.lineTo(x,y);c.fill();c.restore()}
    },
-   // The score for skee-ball and air hockey.
-   f=>{say(['300','310','350','450'][f],80,64,48,'#ff5a3c');say('HIGH 990',80,102,18,'#ffcf3f')}
+   // The score for the ramp and air hockey.
+   f=>{say(['300','310','350','450'][f],80,64,48,'#ff5a3c');say('HIGH 990',80,102,18,'#ffcf3f')},
+   // Bricks.
+   f=>{
+     for(let y=0;y<5;y++)for(let x=0;x<8;x++)if((x*3+y*5)%7>f%3-1){c.fillStyle=['#ff5f6d','#ff9a4b','#ffd83b','#5fe07a','#4bc8ff'][y];c.fillRect(6+x*19,12+y*10,17,8)}
+     dot(70+f*9,92-f*8,5,'#ffcf3f');c.fillStyle='#ff4fa0';c.fillRect(48+f*10,106,38,6)
+   }
  ]
  paint.forEach((draw,row)=>{
    for(let f=0;f<frames;f++){
@@ -75,14 +92,14 @@ function screens(c){
    }
  })
 }
-const names=[['Pin Invaders','#6dff8b','#1b0a4a'],['Gobble','#ffd83b','#0a1a6a'],['Turbo 85','#ff9a4b','#6a0f2c'],['Stack','#5be8ff','#3a0f6a'],['Knock Out','#ffe04a','#8a1226'],['Strike 3000','#ff7bd0','#0e2a7a'],['Dance!','#ffffff','#c0126a'],['Skee-Ball','#ffe04a','#a01230']]
+const names=[['Pin Invaders','#6dff8b','#1b0a4a'],['Gobble','#ffd83b','#0a1a6a'],['Turbo 85','#ff9a4b','#6a0f2c'],['Stack','#5be8ff','#3a0f6a'],['Knock Out','#ffe04a','#8a1226'],['Strike 3000','#ff7bd0','#0e2a7a'],['Dance!','#ffffff','#c0126a'],['Ramp Roll','#ffe04a','#a01230'],['Pin Breaker','#5be8ff','#5a1080']]
 const menu=[
  ['Hot food',[['Pizza slice','4.50'],['Hot dog','4.00'],['Nachos','5.50'],['Loaded fries','5.00']]],
  ['Sweets',[['Popcorn','3.00'],['Donut','2.00'],['Pretzel','3.50'],['Ice cream','3.50']]],
  ['Drinks',[['Shake','4.50'],['Slush','3.00'],['Lemonade','2.50'],['Root beer','2.50']]]
 ]
 // Marquees, menu boards and neon words share one picture. Areas are x, y, w, h.
-const area={marquee:i=>[i%4*512,Math.floor(i/4)*128,512,128],menu:[0,256,1536,512],juke:[1552,272,480,224],arcade:[16,784,992,224],snack:[1040,784,992,224]}
+const area={marquee:i=>i>7?[1536,560,512,128]:[i%4*512,Math.floor(i/4)*128,512,128],menu:[0,256,1536,512],juke:[1552,272,480,224],arcade:[16,784,992,224],snack:[1040,784,992,224]}
 function prints(c){
  const inside=([x,y,w,h],draw)=>{c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);c.textBaseline='middle';draw(w,h);c.restore()}
  names.forEach(([name,color,back],i)=>inside(area.marquee(i),(w,h)=>{
@@ -117,9 +134,11 @@ function sheet([wide,tall]){
 const screen=row=>[0,row*cell[1],cell[0],cell[1]]
 
 // ---- The arcade ----
+// Which game each cabinet plays, by its row in the pictures above.
+const shown=[0,1,8,3,4,5]
 // Machines stand with their backs at z = 0 and face +z.
 function cabinet(k,{shows,signs},i){
- const color=[0x5a2bd0,0x1f4fe0,0xd42a3c,0x0f8f8a,0xe06a12,0xc22a86][i%6],glow=[0x6dff8b,0xffd83b,0xff9a4b,0x5be8ff,0xffe04a,0xff7bd0][i%6]
+ const color=[0x5a2bd0,0x1f4fe0,0x8a2ad0,0x0f8f8a,0xe06a12,0xc22a86][i%6],glow=[0x6dff8b,0xffd83b,0xff5fd0,0x5be8ff,0xffe04a,0xff7bd0][i%6]
  const side=[[0,0],[-.72,0],[-.72,.86],[-.92,.94],[-.92,1.02],[-.6,1.12],[-.42,1.72],[-.66,1.8],[-.7,2.08],[0,2.14]]
  both(s=>{
    k.slab(color,side,.05,[s*.39,0,0],{turn:[0,pi/2,0],kind:'gloss'})
@@ -129,7 +148,7 @@ function cabinet(k,{shows,signs},i){
  k.box(ink,[0,.45,.33],[.74,.9,.62]);k.box(ink,[0,1.45,.17],[.74,1.3,.3]);k.box(ink,[0,2.06,.32],[.74,.07,.66]);k.box(steel,[0,.3,.645],[.3,.26,.012],{kind:'gloss'})
  k.box(0x2a2438,[0,1,.74],[.74,.05,.36],{turn:[.22,0,0],kind:'gloss'});k.post(steel,[-.18,1.09,.74],[.012,.012,.14],{n:6});k.ball(0xff3347,[-.18,1.17,.74],[.035],{n:8,kind:'gloss'})
  for(let b=0;b<4;b++)k.post([0xffe04a,0x4be8ff,0xff5fa8,0x6dff8b][b],[.08+b%2*.1,1.05+(b>>1)*.018,.79-(b>>1)*.09],[.028,.028,.03],{n:10,kind:'glow'})
- shows.add(k,[0,1.42,.56],[.7,.54],screen(i%6),[-.28,0,0]);signs.add(k,[0,1.95,.703],[.74,.25],area.marquee(i%6),[.12,0,0])
+ const game=shown[i];shows.add(k,[0,1.42,.56],[.7,.54],screen(game),[-.28,0,0]);signs.add(k,[0,1.95,.703],[.74,.25],area.marquee(game),[.12,0,0])
 }
 function racer(k,{shows,signs}){
  k.box(0xd42a3c,[0,.8,.32],[1.25,1.6,.6],{kind:'gloss'});k.box(ink,[0,1.5,.62],[1.13,.9,.06]);k.box(0xd42a3c,[0,2.1,.36],[1.25,.4,.66],{kind:'gloss'})
@@ -138,8 +157,8 @@ function racer(k,{shows,signs}){
  k.box(0xd42a3c,[0,.12,1.25],[1.05,.24,1.7],{kind:'gloss'});k.box(ink,[0,.42,1.55],[.56,.18,.56],{kind:'gloss'});k.box(ink,[0,.85,1.87],[.56,.95,.15],{turn:[.16,0,0],kind:'gloss'});k.box(0xffd83b,[0,.92,1.79],[.14,.7,.02],{turn:[.16,0,0]})
  both(s=>{k.box(0xff9a4b,[s*.53,.24,1.25],[.02,.03,1.7],{kind:'glow'});k.box(0xffd83b,[s*.633,1.1,.63],[.02,1.9,.02],{kind:'glow'})})
 }
-// Skee-ball: the ball rolls up the ramp toward the wall.
-function skeeball(k,{shows,signs}){
+// The ball rolls up the ramp toward the wall.
+function ballRamp(k,{shows,signs}){
  const red=0x8a1226,wood=0xc98a4a
  k.box(red,[0,.32,1.7],[1,.64,3.3],{kind:'gloss'});k.box(wood,[0,.655,2.05],[.74,.03,2.5],{kind:'gloss'})
  k.sheet(wood,(u,v)=>[(u-.5)*.74,.67+.3*v*v,.82-.36*v],1,5,{kind:'gloss',flip:true})
@@ -169,23 +188,32 @@ function dancer(k,{shows,signs}){
    shows.add(k,[s*.47,.205,1.15],[.84,1.1],screen(6),[-pi/2,0,0]);k.pipe(steel,[[s*.16,.2,1.86],[s*.16,1,1.86],[s*.78,1,1.86],[s*.78,.2,1.86]],.025,{smooth:false,kind:'gloss'})
  })
 }
-// Light on the carpet.
-const pool=(k,color,x,z,w,d,strength)=>k.sheet(0x000000,(u,v)=>[x+(u-.5)*w,.02,z+(v-.5)*d],8,8,{kind:'haze',to:color,shade:(u,v)=>strength*Math.sin(u*pi)*Math.sin(v*pi)})
 const bug=['0011100','0111110','1101011','1111111','0101010','1010101']
+// A sign that hangs over the street and reads from both sides.
+function blade(k,flat,x,z,area,glow){
+ k.box(ink,[x,4.75,z],[.14,1.02,3.3],{kind:'gloss'});for(const q of [-1.3,1.3])k.post(ink,[x,6.2,z+q],[.025,.025,2],{n:6})
+ for(const y of [4.22,5.28])k.box(glow,[x,y,z],[.16,.04,3.34],{kind:'glow'});both(s=>{k.box(glow,[x,4.75,z+s*1.66],[.16,1.08,.04],{kind:'glow'});flat.words.add(k,[x+s*.085,4.76,z],[3.7,.92],area,[0,s*pi/2,0])})
+}
 function arcade(k,flat,{glowA,glowB}){
- cabinets.forEach((x,i)=>k.at([x,0,5.95],pi,1,q=>cabinet(q,flat,i)))
- for(const x of racers)k.at([x,0,5.95],pi,1,q=>racer(q,flat))
- for(const z of skee)k.at([-W+.05,0,z],pi/2,1,q=>skeeball(q,flat))
- k.at([hockey[0],0,hockey[1]],0,1,q=>airTable(q,flat))
- k.at([-13.35,0,dance[1]],-pi/2,1,q=>dancer(q,flat))
- flat.words.add(k,[-18,3.55,5.9],[5,1.25],area.arcade,[0,pi,0])
+ const back=deep-.04
+ cabinets.forEach((x,i)=>k.at([x,0,cabinetZ],cabinetTurn,1,q=>{cabinet(q,flat,i);shadow(q,0,.45,1.5,1.7);pool(q,[0x6dff8b,0xffd83b,0xff5fd0,0x5be8ff,0xffe04a,0xff7bd0][i%6],0,1.4,1.7,1.6,.3)}))
+ for(const z of racers)k.at([-W+.08,0,z],pi/2,1,q=>{racer(q,flat);shadow(q,0,1.1,2,2.8)})
+ for(const z of skee)k.at([-W+.05,0,z],pi/2,1,q=>{ballRamp(q,flat);shadow(q,0,1.7,1.5,4)})
+ k.at([hockey[0],0,hockey[1]],0,1,q=>{airTable(q,flat);shadow(q,0,0,3.4,2.3)})
+ k.at([dance[0],0,dance[1]],pi,1,q=>{dancer(q,flat);shadow(q,0,1,2.8,2.6);pool(q,0xff4fa0,0,2.4,3.4,2.2,.45)})
+ // A dark panel behind the cabinets, with a line of light along the top.
+ k.box(ink,[-21.35,1.25,back],[8.5,2.5,.08]);k.box(glowB,[-21.35,2.52,back-.03],[8.5,.05,.05],{kind:'glow'})
+ flat.words.add(k,[-20.9,4.05,back-.05],[6.2,1.4],area.arcade,[0,pi,0])
+ // The rim of the carpet.
+ k.pipe(glowB,bay(-1,arcadeEdge).map(([x,z])=>[x,.012,z]),.022,{kind:'glow',smooth:false,n:6})
+ blade(k,flat,arcadeEdge-.4,6.6,area.arcade,glowA)
  // Pixel creatures made of light on the walls.
  const invader=(x,y,z,s,color,ry)=>k.at([x,y,z],ry,s,q=>bug.forEach((row,j)=>[...row].forEach((on,i)=>{if(+on)q.box(color,[(i-3)*.1,(3-j)*.1,0],[.092,.092,.03],{kind:'glow'})})))
- for(const [i,z] of [-.2,1.6,3.4].entries())invader(-W+.07,3.9+.3*(i%2),z,1.1,[0x6dff8b,0xff4fa0,0x4be8ff][i],pi/2)
- invader(-22.6,3.7,5.9,1.2,0xffe04a,pi);invader(-14.5,4.4,5.9,.8,0xff4fa0,pi)
+ for(const [i,z] of [5.6,8.4,11.2].entries())invader(-W+.1,3.7+.35*(i%2),z,1.3,[0x6dff8b,0xff4fa0,0x4be8ff][i],pi/2)
+ invader(dance[0],3.5,back-.05,1.1,0xffe04a,pi)
  // Strips of light zigzag over the ceiling.
- for(const [z,c] of [[.2,glowA],[2.4,glowB],[4.6,glowA]])k.pipe(c,range(0,8).map(i=>[-W+1+i*1.42,5.6,z+(i%2?.55:-.55)]),.025,{kind:'glow',smooth:false,n:5})
- for(const x of [-23.6,-18.4])pool(k,0x6a3cff,x,1.8,5.5,6,.5)
+ for(const [z,c] of [[8.6,glowA],[10.9,glowB],[13.2,glowA]])k.pipe(c,range(0,8).map(i=>[-W+1+i*1.5,6.72,z+(i%2?.55:-.55)]),.025,{kind:'glow',smooth:false,n:5})
+ for(const x of [-22.3,-17.3])pool(k,0x6a3cff,x,10,6,7,.4)
 }
 
 // ---- The snack bar ----
@@ -212,14 +240,17 @@ function burger(k){
 }
 function sauces(k,x,y,z,by=0,along=.12){k.post(0xd81e2e,[x,y,z],[.02,.04,.19],{n:9,kind:'gloss'});k.post(0xffc52e,[x+by,y,z+along],[.02,.04,.19],{n:9,kind:'gloss'})}
 function snackBar(k,flat,{glowA,glowB}){
- const [cx,cz]=counter,long=8.6
+ // The kitchen was drawn against a wall at z = 6 and moves as one.
+ const cx=18.6,cz=3.55,long=8.6
+ k.at([counter[0]-cx,0,deep-6],0,1,kitchen)
+ function kitchen(){
  // The counter: chrome bands, a checkered front and a red top.
  k.box(cream,[cx,.52,cz],[long,1.04,.62]);k.box(cherry,[cx,1.07,cz-.04],[long+.16,.08,.82],{kind:'gloss'});k.box(steel,[cx,1.07,cz-.455],[long+.16,.05,.02],{kind:'gloss'});k.box(ink,[cx,.07,cz-.3],[long,.14,.06])
  for(let i=0;i<43;i++)k.box(cherry,[cx-long/2+.1+i*.2,.62+i%2*.2,cz-.315],[.2,.2,.012])
  for(const y of [.36,.44,.96])k.box(steel,[cx,y,cz-.32],[long,.035,.03],{kind:'gloss'})
  k.box(glowB,[cx,1.005,cz-.42],[long+.1,.02,.02],{kind:'glow'});k.pipe(steel,[[cx-long/2,.2,cz-.52],[cx+long/2,.2,cz-.52]],.025,{smooth:false,kind:'gloss'})
  both(s=>k.box(0x8f2638,[cx+s*(long/2+.32),.95,4.75],[.12,1.9,2.4]))
- for(const x of stools){
+ for(const x of range(0,5).map(i=>15.7+i*1.16)){
    k.post(cherry,[x,.72,cz-.95],[.22,.2,.1],{n:18,kind:'gloss'});k.ring(steel,[x,.68,cz-.95],[.215,.018],{turn:[pi/2,0,0],n:20,m:5,kind:'gloss'})
    k.post(steel,[x,.35,cz-.95],[.04,.05,.68],{n:10,kind:'gloss'});k.post(steel,[x,.03,cz-.95],[.17,.2,.05],{n:16,kind:'gloss'})
  }
@@ -257,6 +288,8 @@ function snackBar(k,flat,{glowA,glowB}){
    k.sheet(c,(u,v)=>[x+(u-.5)*.41,4.85-.62*v-.12*v*v,cz+.55-1.35*v],1,4);k.slab(c,[...range(0,8).map(q=>[Math.cos(q*pi/8)*.205,-Math.sin(q*pi/8)*.17]),[-.205,.04],[.205,.04]],.02,[x,4.08,cz-.8])
  }
  both(s=>k.post(steel,[cx+s*4.35,2.6,cz-.3],[.035,.035,3.1],{n:8,kind:'gloss'}));flat.words.add(k,[cx,5.02,cz-.62],[3.8,.95],area.snack,[0,pi,0])
+  shadow(k,cx,cz-.3,10,2.4);pool(k,0xffb070,cx,cz-1.9,9.6,3.6,.5)
+ }
  // Booths along the wall, each with a lamp and something to eat.
  booths.forEach((z,b)=>{
    both(s=>{
@@ -266,30 +299,35 @@ function snackBar(k,flat,{glowA,glowB}){
    })
    k.box(cream,[24.85,.98,z],[1.7,.06,.72],{kind:'gloss'});k.box(steel,[24.85,.975,z],[1.73,.035,.75],{kind:'gloss'});k.post(steel,[24.7,.48,z],[.05,.09,.94],{n:10,kind:'gloss'})
    sauces(k,25.5,1.1,z-.1);k.at([24.5,1.15,z+.12],0,1,snackShape[b]);k.at([24.35,1.04,z-.16],.6,1,snackShape[5-b])
-   k.lathe(0xffe2a0,[[.05,.3],[.09,.24],[.26,0]],[24.8,3,z],{n:18,kind:'glow'});k.lathe(cherry,[[.05,.32],[.1,.26],[.28,.01]],[24.8,3.01,z],{n:18,kind:'gloss'});k.post(ink,[24.8,4.5,z],[.012,.012,2.4],{n:4})
+   k.lathe(0xffe2a0,[[.05,.3],[.09,.24],[.26,0]],[24.8,3,z],{n:18,kind:'glow'});k.lathe(cherry,[[.05,.32],[.1,.26],[.28,.01]],[24.8,3.01,z],{n:18,kind:'gloss'});k.post(ink,[24.8,5.2,z],[.012,.012,4],{n:4});shadow(k,24.6,z,3,3.2);pool(k,0xffb070,24.2,z,3.4,3,.4)
  })
  for(const [x,z] of cafe){
    k.post(cream,[x,1,z],[.6,.6,.05],{n:28,kind:'gloss'});k.ring(steel,[x,1,z],[.6,.025],{turn:[pi/2,0,0],n:28,m:5,kind:'gloss'});k.post(steel,[x,.5,z],[.05,.05,1],{n:10,kind:'gloss'});k.post(steel,[x,.03,z],[.3,.34,.05],{n:20,kind:'gloss'})
-   both(s=>{k.post(0x0e8f8a,[x+s*.92,.68,z],[.22,.2,.1],{n:18,kind:'gloss'});k.post(steel,[x+s*.92,.32,z],[.035,.05,.64],{n:9,kind:'gloss'});k.post(steel,[x+s*.92,.02,z],[.17,.2,.04],{n:14})})
+   both(s=>{k.post(0x0e8f8a,[x+s*.92,.68,z],[.22,.2,.1],{n:18,kind:'gloss'});k.post(steel,[x+s*.92,.32,z],[.035,.05,.64],{n:9,kind:'gloss'});k.post(steel,[x+s*.92,.02,z],[.17,.2,.04],{n:14})});shadow(k,x,z,3.4,2)
  }
- for(const [i,x,y,z] of [[1,16.6,1.15,.2],[0,20.5,1.15,.25],[4,20.8,1.05,0]])k.at([x,y,z],.4,1,snackShape[i])
- // The jukebox stands against the back of the pro shop.
- k.at([13.42,0,jukebox[1]],pi/2,1,q=>{
+ for(const [i,x,y,z] of [[1,cafe[0][0],1.15,cafe[0][1]],[0,cafe[1][0]-.1,1.15,cafe[1][1]+.15],[4,cafe[1][0]+.2,1.05,cafe[1][1]-.1]])k.at([x,y,z],.4,1,snackShape[i])
+ k.pipe(glowB,bay(1,snackEdge).map(([x,z])=>[x,.012,z]),.022,{kind:'glow',smooth:false,n:6});blade(k,flat,snackEdge+.4,6.6,area.snack,glowB)
+ for(const x of [16.6,20.6])pool(k,0xffa860,x,8.4,5,4,.4)
+}
+// The jukebox, and the edge of the dance floor in front of it.
+function hits(k,flat){
+ k.at([jukebox[0],0,jukebox[1]],pi,1.35,q=>{
    const arch=(r,y)=>range(0,14).map(i=>[Math.cos(i*pi/14)*r,y+Math.sin(i*pi/14)*r])
    q.slab(0x7a3a1c,[[.52,0],...arch(.52,1.15),[-.52,0]],.55,[0,0,.28],{bevel:.04,kind:'gloss'});q.slab(ink,[[.36,.62],...arch(.36,1.15),[-.36,.62]],.04,[0,0,.57]);flat.words.add(q,[0,1.24,.6],[.62,.31],area.juke)
    for(const [r,c] of [[.51,0xff4f3c],[.45,0xffb52e],[.4,0x5fe0a0]])q.pipe(c,[[r,.12,.575],...arch(r,1.15).map(([x,y])=>[x,y,.575]),[-r,.12,.575]],.024,{kind:'glow',smooth:false,n:6})
    for(let i=0;i<5;i++)q.box(steel,[0,.2+i*.07,.575],[.6,.03,.02],{kind:'gloss'});for(let i=0;i<6;i++)q.box(i%2?0x5be8ff:0xff7bd0,[-.25+i*.1,.72,.595],[.07,.05,.012],{kind:'glow'})
+   shadow(q,0,.35,1.8,1.5);pool(q,0xffa84a,0,1.1,2.6,1.8,.6)
  })
- for(const x of [16.5,21.2])pool(k,0xffa860,x,1,6,5,.45)
+ const [x,z,w]=danceFloor;k.box(ink,[x,.014,z],[w+.24,.028,w+.24],{kind:'gloss'});both(s=>{k.box(steel,[x+s*(w/2+.1),.03,z],[.05,.02,w+.25],{kind:'gloss'});k.box(steel,[x,.03,z+s*(w/2+.1)],[w+.25,.02,.05],{kind:'gloss'})})
 }
 // What the walker carries after ordering.
 export function snack(i,mats){const k=kit(),g=new T.Group();snackShape[i](k);g.add(...k.meshes(mats));return g}
 
-// Builds both rooms. `west` and `east` are the groups that follow the side walls.
-export function wings(west,east){
+// `west` and `east` are the groups that follow the side walls.
+export function wings(west,east,middle){
  const mats=finishes(),flicker=texture(cell[0]*frames,cell[1]*games,screens),still=texture(2048,1024,prints),picture=(map,extra)=>new T.MeshBasicMaterial({map,side:T.DoubleSide,...extra})
  const lit=radiant(picture(flicker),{value:.5}),printed=radiant(picture(still),{value:.06}),neon=picture(still,{transparent:true,blending:T.AdditiveBlending,depthWrite:false})
- const sign=new T.Group();sign.position.set(22.3,4.3,.3);east.add(sign)
+ const sign=new T.Group();sign.position.set(18.7,4.5,8.4);east.add(sign)
  let built=[]
  // Popcorn jumping in its box, a ball for each skee-ball lane, and the puck.
  const o=new T.Object3D(),shiny=color=>new T.MeshPhongMaterial({color,shininess:70})
@@ -299,16 +337,21 @@ export function wings(west,east){
  west.add(puck,...mallets)
  // A player at a cabinet, two at air hockey, the cook and a guest.
  const place=(who,x,z,turn,parent)=>{const f=figure(who.look,{detail:.5});f.group.position.set(x,0,z);f.group.rotation.y=turn;parent.add(f.group);return f}
- const player=place(characters[8],cabinets[2],4.65,0,west),rivals=[place(people[5],hockey[0]-1.6,hockey[1],pi/2,west),place(characters[3],hockey[0]+1.6,hockey[1],-pi/2,west)]
- const cook=place(characters[4],18.9,4.5,pi,east),guest=place(people[1],stools[4],counter[1]-1,0,east);guest.group.position.y=.76-.58*guest.hip
+ const player=place(locals[3],cabinets[2]+.66,cabinetZ-1.16,cabinetTurn-pi,west),rivals=[place(locals[4],hockey[0]-1.6,hockey[1],pi/2,west),place(locals[5],hockey[0]+1.6,hockey[1],-pi/2,west)]
+ const cook=place(locals[6],counter[0]+.3,counter[1]+.95,pi,east),guest=place(locals[7],stools[4],counter[1]-1,0,east);guest.group.position.y=.76-.58*guest.hip
  const reach=(f,up,side,bend)=>{f.bone.armR.rotation.set(-up,0,side);f.bone.elbowR.rotation.x=-bend}
+ // The dance floor lights up tile by tile, and two regulars wait for a song.
+ const tiles=8,step=danceFloor[2]/tiles,glass=new T.InstancedMesh(new T.PlaneGeometry(step*.93,step*.93).rotateX(-pi/2),glowing(new T.MeshBasicMaterial()),tiles*tiles),hue=new T.Color()
+ for(let i=0;i<tiles*tiles;i++){o.position.set(danceFloor[0]+(i%tiles-tiles/2+.5)*step,.031,danceFloor[1]+(Math.floor(i/tiles)-tiles/2+.5)*step);o.updateMatrix();glass.setMatrixAt(i,o.matrix);glass.setColorAt(i,hue.set(0))}
+ middle.add(glass)
+ const dancers=[place(locals[8],danceFloor[0]-.95,danceFloor[1]-.6,2.2,middle),place(locals[9],danceFloor[0]+.95,danceFloor[1]+.15,-2,middle)]
  let served=-9
- return {mats,
+ return {mats,people:[player,...rivals,cook,guest,...dancers],
    dress(theme,tone){
      for(const m of built){m.geometry.dispose();m.removeFromParent()}
      built=[]
      const shows=sheet([cell[0]*frames,cell[1]*games]),put=(group,list)=>{for(const m of list)m.frustumCulled=true;group.add(...list);built.push(...list)}
-     for(const [group,make] of [[west,arcade],[east,snackBar]]){
+     for(const [group,make] of [[west,arcade],[east,snackBar],[middle,hits]]){
        const k=kit(tone),flat={shows,signs:sheet([2048,1024]),words:sheet([2048,1024])};make(k,flat,theme)
        put(group,[...k.meshes(mats),flat.signs.mesh(printed),flat.words.mesh(neon)])
      }
@@ -318,7 +361,7 @@ export function wings(west,east){
    step(t,dt){
      flicker.offset.x=Math.floor(t*3)%frames/frames;sign.rotation.y=t*.5
      for(let i=0;i<popping.count;i++){
-       const q=(t*1.4+i*.37)%1;o.position.set(15.2+Math.sin(i*5.1)*.24,1.4+1.68*q*(1-q)*(.5+.5*Math.sin(i*3.3)**2),counter[1]+.04+Math.cos(i*4.3)*.17);o.updateMatrix();popping.setMatrixAt(i,o.matrix)
+       const q=(t*1.4+i*.37)%1;o.position.set(counter[0]-3.4+Math.sin(i*5.1)*.24,1.4+1.68*q*(1-q)*(.5+.5*Math.sin(i*3.3)**2),counter[1]+.04+Math.cos(i*4.3)*.17);o.updateMatrix();popping.setMatrixAt(i,o.matrix)
      }
      skee.forEach((z,i)=>{
        // Up the ramp, over the lip and into a ring.
@@ -327,7 +370,7 @@ export function wings(west,east){
      })
      popping.instanceMatrix.needsUpdate=rolling.instanceMatrix.needsUpdate=true
      // The puck goes back and forth, and each player meets it.
-     const beat=t*1.15,n=Math.floor(beat),q=beat-n,to=n%2?1:-1,aim=n=>.36*Math.sin(n*2.3),z=aim(n)*(1-q)+aim(n+1)*q
+     const swing=t*1.15,n=Math.floor(swing),q=swing-n,to=n%2?1:-1,aim=n=>.36*Math.sin(n*2.3),z=aim(n)*(1-q)+aim(n+1)*q
      puck.position.set(hockey[0]-to*.82*(1-2*q),.84,hockey[1]+z)
      rivals.forEach((f,i)=>{
        const s=i?1:-1,near=to===s?q:1-q
@@ -335,6 +378,13 @@ export function wings(west,east){
        act(f,'idle',t,{seed:i+6});reach(f,.75+.25*near,-.12+z*s*.5,.5-.3*near);soften(f,dt)
      })
      act(player,'idle',t,{seed:4});reach(player,.72+.05*Math.sin(t*9),-.1,.8+.06*Math.sin(t*7));soften(player,dt)
+     const at=beats(),on=at>=0,bar=Math.floor(on?at:t*.5)
+     for(let i=0;i<tiles*tiles;i++){
+       const a=i%tiles,b=Math.floor(i/tiles),far=Math.hypot(a-3.5,b-3.5),v=[(a+b+bar)%4,(Math.floor(far)+4-bar%4)%4,(a>>1)+(b>>1)+bar&3,(a*3+b*5+bar)%4][(bar>>3)%4]
+       glass.setColorAt(i,hue.setHSL(([.92,.5,.13,.76][v]+(bar>>4)*.13)%1,.95,on?(.16+.42*(1-(at%1))**1.5*(v%2?1:.55)):.055+.03*v))
+     }
+     glass.instanceColor.needsUpdate=true
+     dancers.forEach((f,i)=>{act(f,on?[['Disco','Shuffle'],['Spin','Disco']][i][(bar>>4)%2]:'idle',on?at*.5+i*.7:t,{seed:i+11});soften(f,dt)})
      const since=t-served,glad=since>=0&&since<2.4
      act(cook,glad?'Cheer':'idle',glad?since:t,{seed:2});soften(cook,dt);act(guest,'Sit',t,{seed:9});soften(guest,dt)
    }

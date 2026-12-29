@@ -10,3 +10,6 @@ export const maskZ=-19.52,maskLow=1.05,maskTop=2.66
 export const returnLines=[-7.5,-5.5,-3.5,-1.5,1.5,3.5,5.5,7.5]
 export const lanes=Array.from({length:laneCount},(_,i)=>i-sides)
 export const laneName=lane=>String(lane+sides+1).padStart(2,'0')
+// The hall behind the lanes. It is measured from `offset` behind the foul line:
+// the approach ends at z = rugEdge and the back wall stands at z = deep.
+export const offset=7.2,rugEdge=hallFront-offset,deep=15,ceiling=7.2,beam=6.6

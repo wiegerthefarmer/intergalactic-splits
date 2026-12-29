@@ -31,8 +31,12 @@ export function controller(game){
    if((pressed||[lx,ly,rx,ry].some(v=>Math.abs(v)>.6))&&game.stirred()){held=down;repeat=now+500;return}
    if(pressed)game.used()
    const menu=game.menu()
-   const lobby=menu?.id==='hall'&&game.strolling()
-   if(lobby){
+   const lobby=menu?.id==='hall'&&game.strolling(),cabinet=menu?.id==='arcade'&&game.arcade()
+   if(cabinet){
+     // The stick and the D-pad drive the machine, and the other buttons play.
+     swing=null;cabinet.steer(trim(lx),trim(ly));for(const [i,name] of [[0,'a'],[7,'a'],[2,'b'],[12,'up'],[13,'down'],[14,'left'],[15,'right']])if(down[i]!==!!held[i])cabinet.press(name,down[i])
+     if(tap(1))game.back()
+   }else if(lobby){
      swing=null;lobby.steer(trim(lx),trim(ly),trim(rx))
      if(tap(0))lobby.use();if(tap(1))game.back()
    }else if(menu){

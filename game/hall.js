@@ -3,14 +3,14 @@
 import * as T from 'three'
 import {figure} from './figure.js'
 import {act,walk,soften,cycleOf} from './moves.js'
-import {people,characters} from './looks.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
 import {skins,paintSkin,picture} from './skins.js'
 import {prizes} from './claw.js'
 import {pinShape} from './alley.js'
-import {lobby,wide,deep,offset,wallEnd,clawAt,benches,benchZ,shopZ,mirrorZ,ballsZ,signsZ,tables,plants} from './lobby.js'
-import {wingSolids,cabinets,counter,snacks,snack} from './wings.js'
+import {lobby,clawAt,shopAt,ballsAt,mirrorAt} from './lobby.js'
+import {settees,settleZ,island,boards,planters} from './lounge.js'
+import {wingSolids,playable,counter,jukebox,snacks,snack} from './wings.js'
 import {texture} from './paint.js'
 import {building,toneOf} from './building.js'
 import {machines} from './machines.js'
@@ -19,7 +19,9 @@ import {bloom} from './glow.js'
 import {flooring,backdrop,laneSigns} from './surfaces.js'
 import {blackLight} from './sculpt.js'
 import {heldBall} from './moves.js'
-import {laneSpacing,hallWide,returnLines,sides,near as nearLanes} from './plan.js'
+import {laneSpacing,hallWide,returnLines,sides,near as nearLanes,deep,offset} from './plan.js'
+import {openJukebox} from './jukebox.js'
+import {openArcade,openMachine} from './arcade.js'
 import {minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {prizesOf,addPrize,payClaw,progressOf} from './progress.js'
 import {balance,clawCost} from './unlocks.js'
@@ -57,50 +59,54 @@ function makeHall(){
  const ground=new T.CircleGeometry(.5,16),dim=new T.MeshBasicMaterial({color:0x120a21,transparent:true,opacity:.4})
  const bowlers=populate({scene:lanes,works,stroll:true,extras,distant,navy,cyan:mats.cyan,contact:size=>{const m=mesh(ground,dim,0,0,0,lanes);m.rotation.x=-Math.PI/2;m.scale.setScalar(size);return m}})
 
- const {group,claw,hang:letter,animate,serve,mats:shiny,dress:decorate}=lobby({pinGeo,mats,reflect:true,skin:i=>new T.MeshPhongMaterial({map:texture(256,128,(c,w,h)=>paintSkin(c,w,h,skins[i])),shininess:skins[i].shine,specular:skins[i].gloss??0xb2a4ce})})
+ const {group,claw,hang:letter,animate,serve,looking,mats:shiny,dress:decorate,clear}=lobby({pinGeo,mats,reflect:true,skin:i=>new T.MeshPhongMaterial({map:texture(256,128,(c,w,h)=>paintSkin(c,w,h,skins[i])),shininess:skins[i].shine,specular:skins[i].gloss??0xb2a4ce})})
  scene.add(group)
  const bustle=visitors(scene,claw)
  let elapsed=0,quiet=Infinity
  // Things that stop a walker: x, z, half width, half depth.
- const solids=[...benches.map(x=>[x,benchZ+.08,1.25,.52]),[wide-1,shopZ,1.2,2.2],[wide-.5,ballsZ,.5,1],[clawAt[0],clawAt[1],.9,.95],[1.75,deep-.5,.65,.5],...tables.map(([x,z])=>[x,z,1.2,.65]),...plants.map(([x,z])=>[x,z,.45,.45]),
-  // The walls beside the lobby, and the ball returns.
-  ...[-1,1].map(s=>[s*(wide+.1),(deep+wallEnd)/2,.22,(deep-wallEnd)/2+.15]),[wide+.02,ballsZ,.1,1.05],...wingSolids,...[.5,...returnLines].map(line=>[line*laneSpacing,4.15-offset,.38,1.8])]
+ const solids=[...settees.map(x=>[x,settleZ+.05,1.78,.6]),[shopAt[0],shopAt[1]+.7,1.8,1.1],[ballsAt[0],ballsAt[1],1,.5],[mirrorAt[0],deep-.2,.85,.25],[clawAt[0],clawAt[1],.9,.95],...planters.map(([x,z])=>[x,z,.4,.4]),
+  ...wingSolids,...[.5,...returnLines].map(line=>[line*laneSpacing,4.15-offset,.38,1.8])]
+ // The camera keeps out of the tall things along the back wall: from x to x,
+ // and how far back it may go.
+ const tall=[[clawAt[0]-1.1,clawAt[0]+1.1,deep-1.9],[shopAt[0]-2.1,shopAt[0]+2.1,deep-1.7],[counter[0]-5,counter[0]+5,counter[1]-1.3],[-6.6,6.6,deep-1.3]]
  // Where to stand for each thing, what faces it, and what its button says.
  const spots=[
-  {name:'High scores',say:'Read the high scores',at:[2.7-wide,signsZ[0]],face:[-wide,signsZ[0]],hit:[-wide,2.9,signsZ[0],.5,3.4,3.2],use:'scores'},
-  {name:'My stats',say:'Read my stats',at:[2.7-wide,signsZ[1]],face:[-wide,signsZ[1]],hit:[-wide,2.9,signsZ[1],.5,3.4,3.2],use:'stats'},
-  {name:'Friends',say:'Open the friends board',at:[-4.4,3.7],face:[-4.4,deep],hit:[-4.4,2.7,deep,2.6,2.6,.5],use:'friends'},
-  {name:'Pro shop',say:'Change shoes and outfit',beside:1.05,at:[wide-3.1,shopZ],face:[wide,shopZ],hit:[wide-1,2,shopZ,2,4,4.3],use:'shop'},
-  {name:'Mirror',say:'Change shoes and outfit',beside:.75,at:[wide-1.9,mirrorZ-.6],face:[wide,mirrorZ],hit:[wide-.1,1.5,mirrorZ,.5,2.8,1.6],use:'shop',extra:true},
-  {name:'Balls',say:'Pick a ball',beside:1,at:[wide-2,ballsZ-.6],face:[wide,ballsZ],hit:[wide-.5,1,ballsZ,1,2,2],use:'balls'},
-  {name:'Claw machine',say:'Play the claw machine',beside:1,at:[clawAt[0],3.35],face:clawAt,hit:[clawAt[0],1.6,clawAt[1],1.8,3.2,1.5],use:'claw'},
-  {name:'Arcade',say:'Play a mini game',beside:.8,at:[cabinets[1]+.05,4.05],face:[cabinets[1],deep],hit:[-18,1.2,5.5,7.2,2.4,1.1],use:'arcade'},
-  {name:'Snack bar',say:'Order a snack',at:[18.4,1.75],face:[18.4,deep],hit:[counter[0],1.6,counter[1],8.8,3.2,1],use:'snack'},
+  {name:'High scores',say:'Read the high scores',at:[boards.scores[0],deep-2.7],face:[boards.scores[0],deep],hit:[boards.scores[0],2.6,deep,2.6,3.6,.6],use:'scores'},
+  {name:'My stats',say:'Read my stats',at:[boards.stats[0],deep-2.7],face:[boards.stats[0],deep],hit:[boards.stats[0],2.6,deep,2.6,3.6,.6],use:'stats'},
+  {name:'Friends',say:'Open the friends board',at:[boards.friends[0],deep-2.4],face:[boards.friends[0],deep],hit:[boards.friends[0],2.5,deep,2.3,2.8,.6],use:'friends'},
+  {name:'Pro shop',say:'Change shoes and outfit',beside:1.05,at:[shopAt[0],shopAt[1]-1.35],face:[shopAt[0],deep],hit:[shopAt[0],2,deep-1,3.8,4,2.2],use:'shop'},
+  {name:'Mirror',say:'Change shoes and outfit',beside:.75,at:[mirrorAt[0],deep-1.9],face:mirrorAt,hit:[mirrorAt[0],1.5,deep-.1,1.6,2.8,.5],use:'shop',extra:true},
+  {name:'Balls',say:'Pick a ball',beside:-1,at:[ballsAt[0],ballsAt[1]-1.45],face:ballsAt,hit:[ballsAt[0],1,ballsAt[1],2,2,1],use:'balls'},
+  {name:'Jukebox',say:'Pick a song',beside:-.9,at:[jukebox[0],deep-1.75],face:[jukebox[0],deep],hit:[jukebox[0],1.3,deep-.3,2,2.8,.9],use:'jukebox'},
+  {name:'Claw machine',say:'Play the claw machine',beside:1,at:[clawAt[0],clawAt[1]-1.8],face:clawAt,hit:[clawAt[0],1.6,clawAt[1],1.8,3.2,1.5],use:'claw'},
+  {name:'Arcade',say:'See all the games',at:[-18.4,11.7],face:[-21.4,deep-.4],hit:[-21,4,deep,5.4,1.2,.4],look:1.75,use:'arcade'},
+  ...playable.map(m=>({...m,say:'Play '+m.name,use:'machine',extra:true})),
+  {name:'Snack bar',say:'Order a snack',at:[counter[0]-.2,counter[1]-1.8],face:[counter[0]-.2,deep],hit:[counter[0],1.6,counter[1],8.8,3.2,1],use:'snack'},
   {name:'Bowl',say:'Bowl',at:[0,-4.6],face:[0,-20],hit:[0,1,-9,2*hallWide-1,2.6,5],use:'bowl'}
  ]
  const targets=spots.map(s=>{const m=new T.Mesh(cube,new T.MeshBasicMaterial());const [x,y,z,w,h,d]=s.hit;m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrixWorld();m.spot=s;return m})
  const marker=mesh(new T.RingGeometry(.16,.24,32),new T.MeshBasicMaterial({color:0xffe04a,transparent:true,opacity:.9,depthWrite:false}),0,.02,0);marker.rotation.x=-Math.PI/2
  const shade=mesh(new T.CircleGeometry(.42,32),new T.MeshBasicMaterial({color:0x05030f,transparent:true,opacity:.45,depthWrite:false}),0,.012,0);shade.rotation.x=-Math.PI/2
  let drawn=0,theme;renderer.info.autoReset=false
- let me,player,call,lean=0,running=false,last=0,x=-1.85,z=3.2,heading=Math.PI,yaw=Math.PI,pitch=0,goal=null,stride=.3,pace=0,brisk=0,playing=false,view=0,seen=null,near=null,drag=null,looked=false,stuck=0
+ let me,player,call,lean=0,running=false,last=0,x=2.3,z=5.6,heading=Math.PI,yaw=Math.PI,pitch=0,goal=null,stride=.3,pace=0,brisk=0,playing=false,view=0,seen=null,near=null,drag=null,looked=false,stuck=0
  const keys=new Set(),pad=[0,0,0]
  function dress(){
    if(me){scene.remove(me.group);me.dispose()}
    me=figure(player.look,{name:player.name,hand:player.hand});scene.add(me.group)
  }
  const hang=()=>letter(known())
- const blocked=(a,b)=>Math.abs(a)>hallWide-.45||b>deep-.45||b<-6||solids.some(([sx,sz,w,d])=>Math.abs(a-sx)<w+.28&&Math.abs(b-sz)<d+.28)
+ const blocked=(a,b)=>Math.abs(a)>hallWide-.45||b>deep-.45||b<-6||Math.hypot(a-island[0],b-island[1])<island[2]+.28||solids.some(([sx,sz,w,d])=>Math.abs(a-sx)<w+.28&&Math.abs(b-sz)<d+.28)
  // Find a way around the furniture on a coarse grid, then cut the corners.
- const cell=.4,cols=129,lines=31,at=i=>[i%cols*cell-hallWide,(i/cols|0)*cell-deep]
+ const cell=.4,cols=129,near0=-6,lines=Math.floor((deep-near0)/cell)+1,at=i=>[i%cols*cell-hallWide,(i/cols|0)*cell+near0]
  const open2=(ax,az,bx,bz)=>{const n=Math.ceil(Math.hypot(bx-ax,bz-az)/.12);for(let i=1;i<=n;i++)if(blocked(ax+(bx-ax)*i/n,az+(bz-az)*i/n))return false;return true}
  function route(tx,tz){
    if(open2(x,z,tx,tz))return [[tx,tz]]
-   const index=(a,b)=>clamp(Math.round((a+hallWide)/cell),0,cols-1)+cols*clamp(Math.round((b+deep)/cell),0,lines-1)
+   const index=(a,b)=>clamp(Math.round((a+hallWide)/cell),0,cols-1)+cols*clamp(Math.round((b-near0)/cell),0,lines-1)
    const nearest=(a,b)=>{let best=-1,least=1e9;for(let i=0;i<cols*lines;i++){const [px,pz]=at(i),d=Math.hypot(px-a,pz-b);if(d<least&&!blocked(px,pz)){least=d;best=i}}return best}
    const start=nearest(x,z),end=nearest(tx,tz),came=new Map([[start,-1]]),queue=[start]
    for(let i=0;i<queue.length&&!came.has(end);i++)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
      const [px,pz]=at(queue[i]),qx=px+dx*cell,qz=pz+dz*cell
-     if(Math.abs(qx)>hallWide||Math.abs(qz)>deep)continue
+     if(Math.abs(qx)>hallWide||qz>deep||qz<near0)continue
      const q=index(qx,qz);if(came.has(q)||blocked(qx,qz)||dx&&dz&&(blocked(px,qz)||blocked(qx,pz)))continue
      came.set(q,queue[i]);queue.push(q)
    }
@@ -122,12 +128,14 @@ function makeHall(){
    else if(spot.use==='balls')choose(true)
    else if(spot.use==='shop')call.shop(player,()=>{dress();call.keep(player)})
    else if(spot.use==='friends')call.friends()
-   else if(spot.use==='arcade')arcade()
+   else if(spot.use==='arcade'){keys.clear();openArcade({name:'Mini games',about:'Pin Pop, Gutter Run and Bowler Pairs',open:arcade})}
+   else if(spot.use==='machine'){keys.clear();openMachine(spot.name)}
    else if(spot.use==='snack')order()
+   else if(spot.use==='jukebox'){keys.clear();openJukebox()}
    else if(spot.use==='bowl'){close();call.bowl()}
    else call.sign(spot.use==='scores',hang)
  }
- // The quick games open on top of the lobby.
+ // The mini games open on top of the lobby.
  function arcade(){keys.clear();modal.append($('#sheet'));minigames()}
  function leaveArcade(){closeWaiting();document.body.append($('#sheet'))}
  // One of everything on the menu, in turn. It stays in hand until the next one.
@@ -200,48 +208,44 @@ function makeHall(){
  }
  const from=new T.Vector3(),to=new T.Vector3(),aimAt=new T.Vector3()
  function shoot(dt,jump){
-   const tall=cam.aspect<.85
+   const narrow=cam.aspect<.85
    view+=((playing?1:0)-view)*(jump||calm.matches?1:Math.min(1,dt*5))
-   const s=Math.sin(yaw),c=Math.cos(yaw),far=tall?4.3:4
-   // Nothing may come between the camera and the walker, so it moves in when
-   // one of the walls beside the lobby would.
+   const s=Math.sin(yaw),c=Math.cos(yaw),far=narrow?4.3:4
+   // The camera stays in the hall, in front of the counters and out of the tree
+   // in the middle. Where that leaves it close to the walker it looks from higher up.
    const see=(a,b)=>{
-     a=clamp(a,-hallWide+.25,hallWide-.25)
-     for(const wall of [-wide-.1,wide+.1]){
-       const at=(wall-x)/(a-x||1e-6)
-       if(at>0&&at<1&&z+(b-z)*at>wallEnd-.4){const k=Math.max(0,at-.35/Math.abs(a-x));a=x+(a-x)*k;b=z+(b-z)*k}
-     }
-     return [a,b]
+     a=clamp(a,-hallWide+.4,hallWide-.4);b=clamp(b,-9,tall.reduce((most,[from,to,end])=>a>from&&a<to?Math.min(most,end):most,deep-.35))
+     const dx=a-island[0],dz=b-island[1],d=Math.hypot(dx,dz)||1,r=island[2]+.35
+     return d<r?[island[0]+dx/d*r,island[1]+dz/d*r]:[a,b]
    }
    const [cx,cz]=see(x-s*far,z-c*far)
-   // Stay in front of the claw machine and the drinks machine.
-   from.set(cx,2.75+pitch*2,clamp(cz,-9,cx>.9&&cx<4.9?4.1:deep-.25));to.set(x+s*2.2,1.95-pitch*1.6,z+c*2.2)
+   from.set(cx,2.75+pitch*2+.42*Math.max(0,far-Math.hypot(cx-x,cz-z)-.3),cz);to.set(x+s*2.2,1.95-pitch*1.6,z+c*2.2)
    // Step in and look over the walker's head at whatever is in front of them.
    const show=near&&near.use!=='bowl'&&!goal&&pace<.2&&!drag&&!looked?1:0
    lean+=(show-lean)*(jump?1:Math.min(1,dt*3.5))
    if(lean>.001&&(near||seen)){
      if(near)seen=near
-     const [fx,fz]=seen.face,d=Math.hypot(fx-x,fz-z)||1,step=tall?2.2:2.9
+     const [fx,fz]=seen.face,d=Math.hypot(fx-x,fz-z)||1,step=narrow?2.2:2.9
      // Things at eye level are seen past the walker's shoulder instead.
-     const side=seen.beside??0,sx=-(fz-z)/d*side,sz=(fx-x)/d*side
-     const [ax,az]=see(x+sx-(fx-x)/d*step,z+sz-(fz-z)/d*step)
-     from.lerp(aimAt.set(ax,side?2.5:3.45,clamp(az,-9,deep-.3)),lean)
-     to.lerp(aimAt.set(fx+sx*.45,seen.hit[1]-(side?.3:.55),fz+sz*.45),lean)
+     const side=(seen.beside??0)*(narrow?.6:1),sx=-(fz-z)/d*side,sz=(fx-x)/d*side
+     const [ax,az]=seen.eye?see(fx+(seen.eye[0]-fx)*(narrow?.4:1),narrow&&seen.eye[1]<deep-3?seen.eye[1]+.5:seen.eye[1]):see(x+sx-(fx-x)/d*step,z+sz-(fz-z)/d*step)
+     from.lerp(aimAt.set(ax,seen.eye?2.2:side?2.5:3.45,az),lean)
+     to.lerp(aimAt.set(fx+sx*.45,seen.look??seen.hit[1]-(side?.3:.55),fz+sz*.45),lean)
    }
    if(view>.001){
-     from.lerp(aimAt.set(clawAt[0],2.3,clawAt[1]-(tall?3.5:2.7)),view);to.lerp(aimAt.set(clawAt[0],tall?1.55:1.8,clawAt[1]),view)
+     from.lerp(aimAt.set(clawAt[0],2.3,clawAt[1]-(narrow?3.5:2.7)),view);to.lerp(aimAt.set(clawAt[0],narrow?1.55:1.8,clawAt[1]),view)
    }
-   cam.fov=tall?62:52;cam.updateProjectionMatrix();cam.position.lerp(from,jump?1:Math.min(1,dt*9));cam.lookAt(to)
+   cam.fov=narrow?62:52;cam.updateProjectionMatrix();cam.position.lerp(from,jump?1:Math.min(1,dt*9));cam.lookAt(to)
  }
  function frame(now){
    if(!running)return
    requestAnimationFrame(frame)
-   if(document.hidden||$('#career').open||$('#locker').open){last=now;keys.clear();return}
+   if(document.hidden||$('#career').open||$('#locker').open||$('#arcade').open){last=now;keys.clear();return}
    if(now-last<14)return
    const dt=Math.min(.05,(now-last)/1000);last=now
    tick(dt,now/1000);render();govern(now)
  }
- function render(){blackLight.value=theme.cosmic?1:0;renderer.setRenderTarget(light.target);renderer.render(scene,cam);light.finish(theme.glow??1)}
+ function render(){blackLight.value=theme.cosmic?1:0;looking.userData.near=Math.hypot(x-mirrorAt[0],z-mirrorAt[1])<6;renderer.setRenderTarget(light.target);renderer.render(scene,cam);light.finish(theme.glow??1)}
  // A slow device gets fewer pixels, then no bloom.
  const steps=[1.5,1.2,.9];let tier=0,beat=16,slow=0
  function govern(now){
@@ -251,18 +255,18 @@ function makeHall(){
    if(slow>90&&tier<2){slow=0;tier++;light.shine=tier<2;resize()}
  }
  function tick(dt,t){
-   if(waitingOpen())keys.clear();else move(dt)
+   if(waitingOpen()||$('#jukebox').open)keys.clear();else move(dt)
    if(elapsed>quiet){quiet=Infinity;say('')}
    if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,ball:!!treat});else act(me,'idle',t,{hand:player.hand,ball:!!treat})
    soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading;me.group.visible=view<.5
    if(treat){treat.visible=me.group.visible;me.group.updateWorldMatrix(true,true);heldBall(me,player.hand,false,treat.position);treat.position.y+=.06;treat.rotation.y=heading}
-   shade.position.set(x,.012,z);shade.visible=me.group.visible
+   shade.position.set(x,.03,z);shade.visible=me.group.visible
    animate(t,dt)
    elapsed+=dt
    bowlers.step(elapsed,call.sfx);works.turn(calm.matches?0:elapsed);room.step(calm.matches?0:elapsed,calm.matches);floors.light(calm.matches?0:elapsed)
-   bustle(dt,elapsed,x,z,playing)
-   marker.visible=!!goal;if(goal){marker.position.set(goal.x,.02,goal.z);marker.scale.setScalar(calm.matches?1:1+.15*Math.sin(t*7))}
-   shoot(dt)
+   bustle(dt,elapsed,x,z,playing,cam.position)
+   marker.visible=!!goal;if(goal){marker.position.set(goal.x,.035,goal.z);marker.scale.setScalar(calm.matches?1:1+.15*Math.sin(t*7))}
+   shoot(dt);clear(cam.position)
  }
  function resize(){
    const w=innerWidth,h=innerHeight
@@ -314,8 +318,8 @@ function makeHall(){
    $('#ballList').replaceChildren(...list)
  }
  function open(options){
-   if(!elapsed)bowlers.fill([options.player.look,characters[1].look,...people.slice(3).map(p=>p.look)])
-   call=options;player=options.player;x=-1.85;z=3.2;heading=yaw=Math.PI;pitch=0;goal=null;near=null;pace=0;view=0
+   if(!elapsed)bowlers.fill([options.player.look])
+   call=options;player=options.player;x=2.3;z=5.6;heading=yaw=Math.PI;pitch=0;goal=null;near=null;pace=0;view=0
    theme=options.theme
    // The pictures are smaller here, because the lanes stay further away.
    floors.dress(theme,.5);mural.dress(theme,.5);signs.dress(theme);room.dress(theme);works.dress(theme,toneOf(theme));decorate(theme,toneOf(theme))
@@ -329,6 +333,6 @@ function makeHall(){
  }
  return Object.assign(open,{back,use,close,steer(a,b,c){pad[0]=a;pad[1]=b;pad[2]=c},walking:()=>$('#ballRack').hidden,
    // For tests: jump somewhere and run the clock without waiting for frames.
-   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
+   peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,goal:!!goal,playing,claw:claw.peek()}),run(seconds){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();render()},go(name){go(spots.find(s=>s.name===name),false)},from(...a){cam.position.set(...a.slice(0,3));cam.lookAt(...a.slice(3));renderer.info.reset();render()},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
 }
 export const inHall=()=>shared

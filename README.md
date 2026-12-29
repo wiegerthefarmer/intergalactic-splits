@@ -39,13 +39,38 @@ With a game controller, push the left stick sideways to move, then press **A** a
 
 ## Walk around the alley
 
-Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the claw machine, the arcade, the snack bar and the lanes. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
+Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the jukebox, the claw machine, the arcade, the snack bar and the lanes. Tap any arcade machine to walk up to it. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
 
-The arcade, to the left of the lobby, opens the three mini games. Order at the snack bar, to the right, and your bowler carries the snack around. The two rooms are built in `game/wings.js`.
+Behind the lanes is one open hall. The arcade is on the left, the boards and the pro shop are along the back, and the jukebox, the dance floor and the snack bar are on the right. Order at the snack bar and your bowler carries the snack around. `game/lounge.js` makes the floors, seats and ceiling of the hall for each alley, and `game/wings.js` the arcade, the jukebox and the snack bar.
 
 Local bots bowl on the sixteen side lanes while you walk around. Other visitors check the boards, try on outfits and use the claw machine. The claw demonstration leaves your stars and the prize pile untouched.
 
 The claw machine is a game of aim. A prize caught near its middle always holds, and one caught by the edge may slip. There are eight kinds to collect, kept with the bowler's stats. The lobby is the same room that sits behind the lanes while you bowl: `game/lobby.js` builds the walls and furniture for both, and walking around in it is in `game/hall.js`. The machine is in `game/claw.js`.
+
+## Arcade
+
+Every machine in the arcade is a game. Tap one, or walk up to it, to play. The Arcade button lists them all, with the three mini games.
+
+- **Pin Invaders**: bowl over the marching pins before they reach the foul line.
+- **Gobble**: eat the maze clean and stay away from the pins.
+- **Pin Breaker**: break the rack brick by brick.
+- **Stack**: drop shoe boxes into a tower.
+- **Knock Out**: dodge, then punch. There are four rivals.
+- **Strike 3000**: bowl at a rack that will not stand still.
+- **Turbo 85**: race to the next checkpoint before the time runs out.
+- **Dance!**: step to any song of the jukebox, on an easy or a hard level.
+- **Ramp Roll**: roll nine balls up the ramp into the rings.
+- **Air Hockey**: first to seven goals. On a touch screen a friend can play from the far side.
+
+They work with touch, a keyboard or a controller. High scores stay on the device. `game/arcade.js` is the cabinet around each game: the screen, the buttons, the clock and the scores. The games are in `game/cabinets.js` and `game/rides.js`, and `game/pixels.js` draws their letters and pins. To add a game, add an object with the same parts to `machines` in `game/arcade.js`.
+
+## Jukebox
+
+Walk up to the jukebox, press the music button on the title screen or in a game, or press **J** while you bowl. Pick one of ten songs of about three minutes. The music carries on while you walk around and bowl, and goes to the next song by itself. The song goes down while the PA speaks, and the speaker button mutes it.
+
+The songs are separate files in `songs/`, which the page loads when they are picked. A copy of `index.html` on its own plays everything except the jukebox. `game/songs.js` has the list and the player, and `game/jukebox.js` the picker.
+
+The music is original. `tools/jukebox/songs.py` holds the notes, `band.py` the instruments and the mix, and `python3 tools/jukebox/play.py` records the songs with FluidSynth and the MuseScore General soundfont, whose licence is in `songs/SOUNDFONT.txt`. After a change to a song, run `python3 tools/jukebox/steps.py` to write the dance steps in `game/steps.js` again.
 
 ## Unlocks
 
@@ -104,7 +129,7 @@ The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It acc
 
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 
-While someone on another phone bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. The arcade in the lobby has the same games. They live in `game/waiting.js`, and best scores stay on the device.
+While someone on another phone bowls you can look around freely, wipe your ball with a towel or play one of three mini games. They close when your turn comes. The arcade has the same games in its list. They live in `game/waiting.js`, and best scores stay on the device.
 
 ### Team league
 
