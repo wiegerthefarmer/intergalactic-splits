@@ -37,8 +37,8 @@ export function controller(game){
      swing=null;cabinet.steer(trim(lx),trim(ly));for(const [i,name] of [[0,'a'],[7,'a'],[2,'b'],[12,'up'],[13,'down'],[14,'left'],[15,'right']])if(down[i]!==!!held[i])cabinet.press(name,down[i])
      if(tap(1))game.back()
    }else if(lobby){
-     swing=null;lobby.steer(trim(lx),trim(ly),trim(rx))
-     if(tap(0))lobby.use();if(tap(1))game.back()
+     swing=null;lobby.steer(trim(lx),trim(ly),trim(rx),trim(ry))
+     if(tap(0))lobby.use();if(tap(3)||tap(8))lobby.flip();if(tap(1))game.back()
    }else if(menu){
      swing=null
      const dx=(down[15]||lx>.6?1:0)-(down[14]||lx<-.6?1:0),dy=(down[13]||ly>.6?1:0)-(down[12]||ly<-.6?1:0)
