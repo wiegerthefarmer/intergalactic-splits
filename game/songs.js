@@ -1,6 +1,7 @@
 // The records in the jukebox. They are streamed from songs/ rather than packed
 // into the page, and tools/jukebox/ records them.
 import {deck,company,delay} from './effects.js'
+import {shuffler} from './shuffle.js'
 
 // Every shelf of the jukebox, in the order the songs play.
 const wall={
@@ -60,6 +61,15 @@ export const shelves=Object.keys(wall)
 export const songs=shelves.flatMap((shelf,s)=>wall[shelf].map((song,i)=>({...song,shelf,key:'ABCDEFG'[s]+(i+1)})))
 const heard=new Set(),tell=()=>{for(const f of heard)f()}
 export const listen=f=>{heard.add(f);return ()=>heard.delete(f)}
+const order=shuffler(songs.length),shuffleKey='neon-lanes.shuffle'
+let shuffled=false
+try{shuffled=localStorage.getItem(shuffleKey)==='on'}catch{}
+export const shuffling=()=>shuffled
+export function shuffle(value){
+ shuffled=value
+ try{localStorage.setItem(shuffleKey,value?'on':'off')}catch{}
+ tell()
+}
 let tape,index=-1,trouble='',wanted=false,seen=0,seenAt=0
 export const on=()=>!!tape&&!tape.paused&&!tape.ended
 export const state=()=>({index,on:on(),wanted,trouble,at:tape?.currentTime||0,long:songs[index]?.long??0})
@@ -77,7 +87,7 @@ function build(){
  deck(tape)
  for(const type of ['playing','pause','ended','waiting'])tape.addEventListener(type,()=>{company(on());tell()})
  tape.addEventListener('playing',()=>{trouble=''})
- tape.addEventListener('ended',()=>play((index+1)%songs.length))
+ tape.addEventListener('ended',()=>skip(1))
  tape.addEventListener('error',()=>fail())
  const media=navigator.mediaSession
  if(media)for(const [what,act] of [['play',resume],['pause',pause],['nexttrack',()=>skip(1)],['previoustrack',()=>skip(-1)]])try{media.setActionHandler(what,act)}catch{}
@@ -89,16 +99,17 @@ function fail(){
 }
 export function play(i){
  if(!tape)build()
- index=(i+songs.length)%songs.length;wanted=true;trouble=''
+ index=(i+songs.length)%songs.length;order.played(index);wanted=true;trouble=''
  const song=songs[index];tape.src=new URL('songs/'+song.file+'.mp3',document.baseURI).href
  if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:song.title,artist:'The Neon Lanes House Band',album:'Jukebox'})
  start()
 }
 // A newer choice interrupts an older one, and that is not a failure.
 function start(){tape.play().catch(e=>{if(e.name!=='AbortError')fail()});tell()}
-export function resume(){if(index<0)play(0);else if(tape.error)play(index);else{wanted=true;start()}}
+export function resume(){if(index<0)play(shuffled?order.next():0);else if(tape.error)play(index);else{wanted=true;start()}}
 export function pause(){wanted=false;tape?.pause();tell()}
-export const skip=by=>play(index+by)
+// Back returns to the song that played before, when the songs are shuffled.
+export const skip=by=>play(!shuffled?index+by:by>0?order.next():order.back()??index)
 // The music waits while the game is out of sight.
 document.addEventListener('visibilitychange',()=>{
  if(!tape||!wanted)return

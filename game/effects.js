@@ -7,11 +7,16 @@ import {noises,cries} from './cries.js'
 import {call,prepare as fetchVoice,rate as callRate} from './caller.js'
 import {sound} from './sounds.js'
 const rate=44100,recorded={}
+const ownKey='neon-lanes.own-music'
+let own=false
+try{own=localStorage.getItem(ownKey)==='on'}catch{}
 let audio,master,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
 // By default iOS silences Web Audio with the ringer switch. The game has its
 // own mute button, so ask for playback and hand the speaker back when muted.
+// Playback also stops the music of other apps. A bowler who brings their own gets
+// the ambient kind, which plays along with it, until a record goes on.
 function session(){
- try{if(navigator.audioSession)navigator.audioSession.type=muted?'ambient':'playback'}catch{}
+ try{if(navigator.audioSession)navigator.audioSession.type=muted||own&&!record?'ambient':'playback'}catch{}
 }
 // Call from a tap or key press. iOS leaves the context suspended or
 // "interrupted" after a call, a lock or an app switch.
@@ -47,7 +52,7 @@ export function unlock(){
    background=soundtrack(audio,bus,()=>!document.hidden&&audio.state==='running'&&
      // The PA leaves the beat alone on the dance machine.
      !document.body.matches('.busy,.acting,.replaying')&&!document.querySelector('#arcade[open] #deck.steps')&&audio.currentTime>=quietUntil,()=>!muted&&levels.pa>0,duck)
-   background.scene(tuneOn,record)
+   background.scene(tuneOn,record||own)
  }
  if(audio.state!=='running'){audio.resume().catch(()=>{});return}
  // Safari can also report "running" with a stopped clock. Restart it.
@@ -64,7 +69,7 @@ let tuneOn=false,record=false,background,quietUntil=0
 export function theme(on){
  if(on===tuneOn)return
  tuneOn=on
- background?.scene(on,record)
+ background?.scene(on,record||own)
 }
 // Every part of the alley has its own volume from 0 to 10. At 5 a part is as loud
 // as the game was mixed, and at 10 it is twice that.
@@ -131,7 +136,17 @@ export const delay=()=>audio?.outputLatency||audio?.baseLatency||0
 export function company(on){
  if(on===record)return
  if(on){turn++;spit()}
- record=on;background?.scene(tuneOn,record)
+ record=on;session();background?.scene(tuneOn,record||own)
+}
+// Music from another app on the same device, like YouTube Music. The title music
+// makes room for it, as it does for a record.
+export const ownMusic=()=>own
+export function setOwnMusic(value){
+ if(value===own)return
+ own=value
+ try{localStorage.setItem(ownKey,value?'on':'off')}catch{}
+ if(own){turn++;spit()}
+ session();background?.scene(tuneOn,record||own)
 }
 export function mute(value){
  muted=value

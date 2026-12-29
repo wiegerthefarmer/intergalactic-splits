@@ -1,8 +1,9 @@
 // The sign over the lanes that shows what the PA says, for anyone who plays with the
-// sound off or cannot hear it. It hangs above every screen, and never takes a tap.
+// sound off or cannot hear it. It covers part of the lanes, so it only hangs there for
+// who asks for it in the settings. It is above every screen, and never takes a tap.
 const key='neon-lanes.captions'
-let on=true
-try{on=localStorage.getItem(key)!=='off'}catch{}
+let on=false
+try{on=localStorage.getItem(key)==='on'}catch{}
 export const captions=()=>on
 export function setCaptions(value){
  on=value;if(!on)takeDown()
