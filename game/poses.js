@@ -64,3 +64,26 @@ export function hang(f,side,swing,out=0,bend=0,twist=0){
  f.bone['arm'+side].quaternion.copy(turned.multiply(wanted))
  f.bone['elbow'+side].rotation.set(-bend,0,0)
 }
+// 0 before a, 1 after b, and an arch from 0 up to 1 and back between them.
+export const from=(t,a,b)=>ease((t-a)/(b-a)),arch=(t,a,b)=>t<=a||t>=b?0:sin((t-a)/(b-a)*PI)
+export const other=side=>side==='R'?'L':'R'
+// Off the floor by h, with the soles still level.
+export function hop(f,h,pitch=.5){
+ f.bone.hips.position.y+=h
+ for(const side of sides)if(f.feet[side])Object.assign(f.feet[side],{y:h,pitch:Math.min(1,h*8)*pitch})
+}
+export const fists=f=>{for(const side of sides)curl(f,side,1.45)}
+// How high the hips are over feet that trail behind straight or folded legs: the
+// thighs `lean` forward, and the shins and toes turn back by `shin` and `toe`.
+export function above(f,lean,shin,toe){
+ const thigh=-f.rest.kneeR[1],calf=-f.rest.ankleR[1]
+ return thigh*cos(lean)-f.rest.legR[1]+Math.max(.1,calf*cos(shin)+Math.max(.1,.1*cos(toe)+.31*sin(Math.min(toe,PI))))
+}
+// Down on both knees, `lean` further back than upright, with the shins behind.
+export function kneel(f,k,lean=.3){
+ if(k<.02)return
+ const bend=lean+PI/2+.16,foot=1.3
+ // A little high on the way, because the shins arrive after the hips.
+ f.bone.hips.position.y=Math.min(f.bone.hips.position.y+.06*k,above(f,lean*k,(bend-lean)*k,(bend-lean)*k+foot*k*k)+.3*k*(1-k))
+ for(const side of sides)leg(f,side,lean*k,.28*k,bend*k,foot*k*k)
+}

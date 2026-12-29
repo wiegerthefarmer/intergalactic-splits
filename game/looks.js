@@ -1,4 +1,5 @@
 // What a bowler can look like. Looks are saved by name so these lists can grow.
+import {costumes,isPrize} from './costumes.js'
 export const tones=[
  {name:'Porcelain',color:'#ffd9bf'},{name:'Peach',color:'#f7b78e'},{name:'Honey',color:'#dd9560'},{name:'Bronze',color:'#b96f42'},
  {name:'Umber',color:'#8a4d2e'},{name:'Espresso',color:'#6b3d29'},{name:'Bone',color:'#f3ecd9'},{name:'Steel',color:'#9fb0c8'},
@@ -31,10 +32,12 @@ export const parts={
  trim:{label:'Second color',list:dyes},
  bottom:{label:'Pants, shorts or skirt',list:named('Trousers, Jeans, Shorts, Skirt, Flares, Track pants, Suit pants, Overalls, Space pants')},
  legs:{label:'Color',list:dyes},
- move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle, Power punch, Drum solo, Moon bounce, Surf, Windmill, Victory march')},
+ move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle, Power punch, Drum solo, Moon bounce, Surf, Windmill, Victory march').concat(costumes.map(c=>({name:c.move})))},
  // Rental shoes take the shirt's colors unless a pair is picked.
  shoes:{label:'Bowling shoes',list:[{name:'Match',label:'Match shirt'},...dyes]},
- hem:{label:'Stripe and hem color',list:[{name:'Match',label:'Match shirt'},...dyes]}
+ hem:{label:'Stripe and hem color',list:[{name:'Match',label:'Match shirt'},...dyes]},
+ // Won in the ranked seasons, and worn over everything else.
+ costume:{label:'Costumes of the month',list:[{name:'None',label:'Own clothes'},...costumes.map(({name})=>({name}))]}
 }
 export const tabs=[
  {name:'Who',keys:[]},
@@ -44,12 +47,13 @@ export const tabs=[
  {name:'Shirt',keys:['top','pattern','main','trim']},
  {name:'Pants',keys:['bottom','legs','hem']},
  {name:'Shoes',keys:['shoes']},
- {name:'Move',keys:['move']}
+ {name:'Move',keys:['move']},
+ {name:'Prizes',keys:['costume']}
 ]
 const order=Object.keys(parts)
 const bowler=(name,text)=>{
  const picks=text.split(', ')
- return {name,look:{...Object.fromEntries(order.map((key,i)=>[key,picks[i]??'Match'])),from:name}}
+ return {name,look:{...Object.fromEntries(order.map((key,i)=>[key,picks[i]??(key==='costume'?'None':'Match')])),from:name}}
 }
 // Everyday people.
 export const people=[
@@ -134,7 +138,8 @@ const pick=list=>list[Math.floor(Math.random()*list.length)]
 const suits={Octopus:['Bubblegum','Grape','Candy red'],Dinosaur:['Fern','Slime','Marmalade'],Dragon:['Grape','Candy red','Fern'],Frog:['Slime','Fern'],Mummy:['Linen','Bone'],Ghost:['Snow','Linen'],Fishbowl:['Marmalade','Candy red','Frost'],'Gumball machine':['Candy red','Steel','Frost']}
 // Someone new in the clothes of a ready-made bowler, mixed with whatever else is `open`.
 export function randomLook(open=()=>true){
- const from=pick(ready).name,own=ownOf({from}),choice=key=>parts[key].list.filter(o=>own.has(itemOf(key,o.name))||open(itemOf(key,o.name)))
+ // A prize is only worn on purpose.
+ const from=pick(ready).name,own=ownOf({from}),choice=key=>parts[key].list.filter(o=>!isPrize(itemOf(key,o.name))&&(own.has(itemOf(key,o.name))||open(itemOf(key,o.name))))
  const look={...Object.fromEntries(order.map(key=>[key,pick(choice(key)).name])),from}
  // Most are people, in human skin tones. Creatures rarely wear hair.
  if(Math.random()<.6)look.kind=pick(['Man','Woman','Human'])

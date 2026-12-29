@@ -6,6 +6,8 @@ import {heads} from './sculpts.js'
 import {tones,dyes,colorOf} from './looks.js'
 import {standUp,coatOf} from './pelt.js'
 import {hairdo} from './hair.js'
+import {dressed,costumeOf} from './costumes.js'
+import {crowning,regalia,hoods} from './regalia.js'
 import {panels,angleOf} from './skirt.js'
 import {odd,joints,cordName,cordRows,cordMost,plate,auraMesh,linen,ghostly} from './creatures.js'
 
@@ -52,7 +54,7 @@ const skulls={
  Pin:[[-.42,.17,.17],[-.31,.165,.165],[-.17,.24,.235],[.0,.31,.3],[.17,.33,.32],[.32,.28,.275],[.44,.14,.14],[.475,.03,.03]],
  ...Object.fromEntries(Object.entries(odd).map(([kind,o])=>[kind,o.skull]))
 }
-const covering=['Cap','Beanie','Cowboy','Propeller']
+const covering=['Cap','Beanie','Cowboy','Propeller',...hoods]
 
 function colors(look){
  const skin=colorOf(tones,look.tone),main=colorOf(dyes,look.main),trim=colorOf(dyes,look.trim),legs=colorOf(dyes,look.legs),dye=colorOf(dyes,look.dye),hem=look.hem&&look.hem!=='Match'?colorOf(dyes,look.hem):trim
@@ -517,6 +519,7 @@ function headOf(s,look,c,crown,hood){
    s.tube(Array.from({length:25},(_,i)=>{const a=i/24*Math.PI*2;return [Math.sin(a)*r,y,Math.cos(a)*r]}),[.026,.026],gold,{segs:8,steps:48})
    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;s.orb(Math.sin(a)*r*1.16,y+.262,Math.cos(a)*r*1.16,.03,.03,.03,gold,{segs:8});s.orb(Math.sin(a+.52)*r*1.05,y+.055,Math.cos(a+.52)*r*1.05,.03,.034,.03,i%2?{color:'#ff3568',gloss:1.5,glow:.4}:{color:'#36d6ff',gloss:1.5,glow:.4},{segs:8})}
  }
+ crowning(hat,{s,on,id,crown,hatEdge,wide,band,dome,shell,brim,rings,front,sink,patterns})
  if(hat==='Headphones'){
    const r=wide(0),thick=['Long','Bob','Waves'].includes(style),big=style==='Afro'?.19:style==='None'?.03:style==='Pompadour'?.2:.095,x=r[1]+(thick?.1:.05)
    s.tube([[-x-.01,0,0],[-x*.96,.24,0],[-x*.55,crown+big*.75,0],[0,crown+big+.02,0],[x*.55,crown+big*.75,0],[x*.96,.24,0],[x+.01,0,0]],[.03,.034,.034,.03],{color:c.main,gloss:.8},{steps:30})
@@ -571,6 +574,7 @@ function badge(text,rings,{y,wide,tall,back,ink:paint,halo,x=0}){
 const ringAtHeight=(rings,y)=>rings.reduce((a,b)=>Math.abs(b[0]-y)<Math.abs(a[0]-y)?b:a)
 
 export function figure(look,{name='',hand:throws=1,detail=1}={}){
+ look=dressed(look)
  const s=sculptor(24,detail),c=colors(look),B=bodyOf(look),grown=adult(look),her=look.kind==='Woman',own=odd[look.kind],short=own?.short??1
  const W=B.wide,A=B.arm*(thin[look.kind]??1),tall=B.tall
  const metal=hosed(look.kind)&&look.top==='Space suit'
@@ -880,6 +884,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  }
  const space={s,look,c,B,W,tall,hip,neck,shoulderY,shoulderX,mid,b,headY,at,id,cord,owners,shade,detail,wrist,elbow,ankle,knee,legX,shirt,thickArm:.064*A,bareArms:!longSleeves.includes(top),bareLegs}
  own?.body?.(space)
+ if(!own?.draped)regalia(look.hat,{...space,front,ringAt:ringAtHeight,patterns,nw,nz,nd,tin,grown,hem,smooth,mix})
 
  s.base=headY;s.scale=B.head;s.move(0,headY,0,B.head,grown?.88:1)
  const rig=headOf(s,look,c,crown,top==='Hoodie'&&grown?(neck+.035-headY)/B.head:undefined)
@@ -912,7 +917,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    const l=badge(text,shirt,options);l.position.set(...at.chest.map(v=>-v));bone.chest.add(l);labels.push(l)
  }
  const light=color=>new T.Color(color).getHSL({}).l>.55
- if(name&&cut!=='Overalls'&&top!=='Space suit'&&top!=='Hoodie'){
+ if(name&&!costumeOf(look)&&cut!=='Overalls'&&top!=='Space suit'&&top!=='Hoodie'){
    const paint=light(c.main)?ink:white
    label(name.toUpperCase(),{y:mid+.035*tall,wide:.35*W,tall:.13*tall,back:true,ink:top==='Varsity'||top==='Tracksuit'?c.trim:paint,halo:light(top==='Varsity'||top==='Tracksuit'?c.trim:paint)?'#1a0f28':'#fff6e4'})
    if(top==='Varsity')label(name[0].toUpperCase(),{y:mid+.03*tall,x:.115*W,wide:.13*W,tall:.13*W,ink:c.trim,halo:white})
@@ -1014,6 +1019,7 @@ export function snackHand(look,kind,mat){
 const claw=(s,mid,tip,size)=>{const l=Math.hypot(...tip.map((v,i)=>v-mid[i]));s.tube([tip,tip.map((v,i)=>v+(v-mid[i])/l*.05)],[size,.003],{color:'#f6ecd2',gloss:.5,hard:true},{segs:8,steps:3})}
 // The forearm starts at the wrist and points along `axis`, so it turns by itself.
 function forearmOf(look){
+ look=dressed(look)
  const s=sculptor(26),c=colors(look),own=odd[look.kind],k=own?.arm?own.arm:look.kind==='Skeleton'?.62:look.kind==='Yeti'?1.22:look.kind==='Woman'?.86:builds[look.build].arm>1.3?1.16:look.kind==='Alien'?.82:1
  const wrist=new T.Vector3(.155,-.132,.075),elbow=new T.Vector3(.316,-.54,.59)
  const along=(t,out=0)=>{const p=wrist.clone().lerp(elbow,t);p.x+=out;return p.toArray()}
@@ -1068,9 +1074,10 @@ export function forearm(look,mat){
 }
 // The knee that comes into view in a two-handed roll.
 export function kneecap(look,mat){
+ look=dressed(look)
  const s=sculptor(26),c=colors(look),bare=look.bottom==='Shorts'||look.bottom==='Skirt'
  s.orb(0,0,0,.204,.31,.37,odd[look.kind]?.draped?linen(look,c):bare?c.hide:c.pants,{segs:24})
  return new T.Mesh(s.build(),mat)
 }
 export const seeThrough=()=>vinyl({transparent:true})
-export const palette=look=>{const c=colors(look);return {skin:c.skin,skinDark:shade(c.skin,-.35),skinLight:shade(c.skin,.3),sleeve:look.top==='Varsity'?c.trim:c.main,sleeveDark:shade(c.main,-.3),sleeveLight:shade(c.main,.35),trim:c.trim,pants:c.legs,pantsDark:shade(c.legs,-.35),pantsLight:shade(c.legs,.3),main:c.main,bareArms:!longSleeves.includes(look.top)||look.kind==='Robot',bareLegs:look.bottom==='Shorts'||look.bottom==='Skirt'}}
+export const palette=worn=>{const look=dressed(worn),c=colors(look);return {skin:c.skin,skinDark:shade(c.skin,-.35),skinLight:shade(c.skin,.3),sleeve:look.top==='Varsity'?c.trim:c.main,sleeveDark:shade(c.main,-.3),sleeveLight:shade(c.main,.35),trim:c.trim,pants:c.legs,pantsDark:shade(c.legs,-.35),pantsLight:shade(c.legs,.3),main:c.main,bareArms:!longSleeves.includes(look.top)||look.kind==='Robot',bareLegs:look.bottom==='Shorts'||look.bottom==='Skirt'}}
