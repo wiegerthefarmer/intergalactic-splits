@@ -1,7 +1,7 @@
 // The jukebox up close: a wall of title strips to pick a song from.
 import {songs,shelves,play,pause,resume,skip,state,listen} from './songs.js'
-import {setLevel,onLevels} from './effects.js'
-import {openMixer,show as showLevel} from './mixer.js'
+import {onLevels} from './effects.js'
+import {openMixer,slide,show as showLevel} from './mixer.js'
 
 const $=s=>document.querySelector(s),dialog=$('#jukebox'),clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 const strips=songs.map((song,i)=>{
@@ -40,7 +40,7 @@ function shelve(){
 }
 list.onscroll=shelve
 const volume=$('#jukeVolume')
-volume.oninput=()=>setLevel('music',+volume.value)
+volume.oninput=()=>slide('music',+volume.value)
 onLevels(()=>showLevel(volume,$('#jukeLevel'),'music'))
 $('#jukeMix').onclick=openMixer
 $('#jukePlay').onclick=()=>state().wanted?pause():resume()

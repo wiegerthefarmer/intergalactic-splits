@@ -123,5 +123,12 @@ export function soundtrack(audio,out,canAnnounce,duck){
    room.gain.setValueAtTime(level,now)
    room.gain.linearRampToValueAtTime(bustle(),now+.8)
  }
- return {scene,hush}
+ // The first bars of a title song, to try the volume of the music with.
+ async function bars(){
+   const song=await decode(disco);if(!song)return
+   const {sampleRate:rate,numberOfChannels:n}=song,long=Math.floor(4.1*rate),fade=Math.floor(.7*rate),out=audio.createBuffer(n,long,rate)
+   for(let c=0;c<n;c++){const from=song.getChannelData(c),to=out.getChannelData(c);for(let i=0;i<long;i++)to[i]=from[i]*Math.min(1,(long-i)/fade)}
+   return out
+ }
+ return {scene,hush,bars,singing:()=>!!music}
 }
