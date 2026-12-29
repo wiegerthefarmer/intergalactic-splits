@@ -52,7 +52,8 @@
 @media(min-width:700px){#clubSign{font-size:76px}}
 @media(max-height:520px){#doors #club{height:34px}}
 
-#beside{position:absolute;top:140px;left:3%;display:grid;gap:6px;justify-items:start;z-index:1}#beside button{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 6px;border-radius:19px;background:#100d29eb;border:1px solid #ffffff40;font-size:14px;max-width:60vw}#beside img{width:28px;height:28px;border-radius:50%;background:#4b3a8c}#beside span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#beside .hot{border-color:var(--gold);color:var(--gold)}
+#beside{position:absolute;top:140px;left:max(8px,1%);display:grid;gap:6px;justify-items:start;z-index:1}#beside button{display:flex;align-items:center;gap:8px;min-width:0;height:38px;padding:0 3px;border-radius:19px;background:#100d29eb;border:1px solid #ffffff40;font-size:14px;max-width:60vw}#beside .pal{border-color:var(--gold)}
+#beside button:not(.hot,:hover,:focus-visible) span{display:none}#beside button:is(.hot,:hover,:focus-visible){padding-right:14px}#beside img{width:28px;height:28px;border-radius:50%;background:#4b3a8c}#beside span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#beside .hot{border-color:var(--gold);color:var(--gold)}
 .title #beside,.tv #beside,.replaying #beside,.acting #beside,.flat #beside{display:none}
 @media(max-width:1100px){#beside{top:176px}}@media(max-width:900px){#beside{top:212px}}@media(max-height:570px){#beside{top:110px}}
 .tag.live i{background:#1f8a5a}

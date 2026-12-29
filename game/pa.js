@@ -1,87 +1,13 @@
-// What the PA announces around the alley. The words of the newer ones are in tools/pa/lines.py.
-import fries from './audio/fries.mp3'
-import pizza from './audio/pizza.mp3'
-import cake from './audio/cake.mp3'
-import shoes from './audio/pa/shoes.mp3'
-import spinner from './audio/pa/spinner.mp3'
-import special from './audio/pa/special.mp3'
-import challenge from './audio/pa/challenge.mp3'
-import proshop from './audio/pa/proshop.mp3'
-import claw from './audio/pa/claw.mp3'
-import lostshoe from './audio/pa/lostshoe.mp3'
-import latehook from './audio/pa/latehook.mp3'
-import nachos from './audio/pa/nachos.mp3'
-import tables from './audio/pa/tables.mp3'
-import turkey from './audio/pa/turkey.mp3'
-import slow from './audio/pa/slow.mp3'
-import cakeparty from './audio/pa/cakeparty.mp3'
-import rentals from './audio/pa/rentals.mp3'
-import loft from './audio/pa/loft.mp3'
-import shakes from './audio/pa/shakes.mp3'
-import dinosaur from './audio/pa/dinosaur.mp3'
-import perfect from './audio/pa/perfect.mp3'
-import bigrack from './audio/pa/bigrack.mp3'
-import ballReturn from './audio/pa/return.mp3'
-import prizes from './audio/pa/prizes.mp3'
-import pepperoni from './audio/pa/pepperoni.mp3'
-import courtesy from './audio/pa/courtesy.mp3'
-import welcome from './audio/pa/welcome.mp3'
-import wings from './audio/pa/wings.mp3'
-import pretzel from './audio/pa/pretzel.mp3'
-import rings from './audio/pa/rings.mp3'
-import popcorn from './audio/pa/popcorn.mp3'
-import slush from './audio/pa/slush.mp3'
-import donuts from './audio/pa/donuts.mp3'
-import mustard from './audio/pa/mustard.mp3'
-import strawberry from './audio/pa/strawberry.mp3'
-import salad from './audio/pa/salad.mp3'
-import sticks from './audio/pa/sticks.mp3'
-import lights from './audio/pa/lights.mp3'
-import hat from './audio/pa/hat.mp3'
-import towel from './audio/pa/towel.mp3'
-import yelling from './audio/pa/yelling.mp3'
-import spray from './audio/pa/spray.mp3'
-import feet from './audio/pa/feet.mp3'
-import running from './audio/pa/running.mp3'
-import reset from './audio/pa/reset.mp3'
-import foul from './audio/pa/foul.mp3'
-import hands from './audio/pa/hands.mp3'
-import arrows from './audio/pa/arrows.mp3'
-import curve from './audio/pa/curve.mp3'
-import patience from './audio/pa/patience.mp3'
-import corner from './audio/pa/corner.mp3'
-import bumpers from './audio/pa/bumpers.mp3'
-import granny from './audio/pa/granny.mp3'
-import arcade from './audio/pa/arcade.mp3'
-import scores from './audio/pa/scores.mp3'
-import daily from './audio/pa/daily.mp3'
-import cosmic from './audio/pa/cosmic.mp3'
-import propeller from './audio/pa/propeller.mp3'
-import sale from './audio/pa/sale.mp3'
-import dances from './audio/pa/dances.mp3'
-import duck from './audio/pa/duck.mp3'
-import crown from './audio/pa/crown.mp3'
-import league from './audio/pa/league.mp3'
-import first from './audio/pa/first.mp3'
-import split from './audio/pa/split.mp3'
-import anniversary from './audio/pa/anniversary.mp3'
-import grandpa from './audio/pa/grandpa.mp3'
-import oiled from './audio/pa/oiled.mp3'
-import thermostat from './audio/pa/thermostat.mp3'
-import cups from './audio/pa/cups.mp3'
-import knock from './audio/pa/knock.mp3'
-import name from './audio/pa/name.mp3'
-import shirts from './audio/pa/shirts.mp3'
-import lookgood from './audio/pa/lookgood.mp3'
-import gutter from './audio/pa/gutter.mp3'
-import highfive from './audio/pa/highfive.mp3'
-import towels from './audio/pa/towels.mp3'
-
+// What the PA announces around the alley, as files in game/audio. The words of the newer
+// ones are in tools/pa/lines.py.
 export const announcements=[
- fries,pizza,cake,shoes,spinner,special,challenge,proshop,claw,lostshoe,latehook,nachos,tables,turkey,slow,
- cakeparty,rentals,loft,shakes,dinosaur,perfect,bigrack,ballReturn,prizes,pepperoni,courtesy,welcome,wings,
- pretzel,rings,popcorn,slush,donuts,mustard,strawberry,salad,sticks,lights,hat,towel,yelling,spray,feet,running,
- reset,foul,hands,arrows,curve,patience,corner,bumpers,granny,arcade,scores,daily,cosmic,propeller,sale,dances,
- duck,crown,league,first,split,anniversary,grandpa,oiled,thermostat,cups,knock,name,shirts,lookgood,gutter,
- highfive,towels
+ 'fries','pizza','cake','pa/shoes','pa/spinner','pa/special','pa/challenge','pa/proshop','pa/claw',
+ 'pa/lostshoe','pa/latehook','pa/nachos','pa/tables','pa/turkey','pa/slow','pa/cakeparty','pa/rentals',
+ 'pa/loft','pa/shakes','pa/dinosaur','pa/perfect','pa/bigrack','pa/return','pa/prizes','pa/pepperoni',
+ 'pa/courtesy','pa/welcome','pa/wings','pa/pretzel','pa/rings','pa/popcorn','pa/slush','pa/donuts','pa/mustard',
+ 'pa/strawberry','pa/salad','pa/sticks','pa/lights','pa/hat','pa/towel','pa/yelling','pa/spray','pa/feet',
+ 'pa/running','pa/reset','pa/foul','pa/hands','pa/arrows','pa/curve','pa/patience','pa/corner','pa/bumpers',
+ 'pa/granny','pa/arcade','pa/scores','pa/daily','pa/cosmic','pa/propeller','pa/sale','pa/dances',
+ 'pa/league','pa/first','pa/split','pa/anniversary','pa/grandpa','pa/oiled','pa/thermostat',
+ 'pa/cups','pa/knock','pa/name','pa/shirts','pa/lookgood','pa/gutter','pa/highfive','pa/towels'
 ]

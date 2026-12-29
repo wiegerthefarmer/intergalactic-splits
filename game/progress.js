@@ -1,5 +1,5 @@
 import {modes,scores} from './modes.js'
-import {starsOf,balance,unlocked,priceOf,clawCost,openedBefore,countOpen,total as allUnlocks,starRules} from './unlocks.js'
+import {starsOf,balance,unlocked,priceOf,openedBefore,countOpen,total as allUnlocks,starRules} from './unlocks.js'
 import {submit,standings,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
@@ -37,7 +37,9 @@ export const awards=[
  ['split','7·10','7–10 split','Pick up the two back corners together.'],
  ['two','200','Double century','Score at least 200 in Classic.'],
  ['perfect','300','Perfect game','Bowl a 300 in Classic.'],
- ['daily','★','Daily winner','Complete a daily challenge.']
+ ['daily','★','Daily winner','Complete a daily challenge.'],
+ ['rival','VS','Bot beater','Finish ahead of every bot in a Classic game.'],
+ ['champ','VS+','Top of the alley','Beat three hard bots in one Classic game.']
 ]
 // Targets are best results in one game, identical across devices and time zones.
 const goals=[
@@ -56,7 +58,7 @@ const goals=[
 export const today=()=>Math.floor(Date.now()/86400000)
 export function goal(day=today()){
  const [mode,metric,target,title,task]=goals[day%goals.length]
- return {day,mode,metric,target,title,task:task+' in one '+modes[mode].name+' game.'}
+ return {day,mode,metric,target,title,task:task+' in one '+modes[mode].name+' game.',short:task+(mode?' in '+modes[mode].name:'')}
 }
 
 const key='neon-lanes.progress.v1'
@@ -126,7 +128,7 @@ export function clearRecord(name,generation){
  }
  data.profiles=data.profiles.filter(p=>!same(p))
  data.profiles.push({name,...freshShare(generation)})
- data.recent=data.recent.filter(p=>!same(p))
+ data.recent=data.recent.filter(p=>!same(p));if(data.goes)delete data.goes[normalize(name)]
  if(data.shots)data.shots=data.shots.filter(r=>!ids.has(r.id))
  save(data)
  if(temporary)throw Error('Cannot persist reset')
@@ -134,9 +136,11 @@ export function clearRecord(name,generation){
 export function renameProgress(from,to){
  const data=read(),p=find(data,from)
  if(!p||normalize(from)!==normalize(to)&&find(data,to))return
- p.name=to;save(data)
+ p.name=to;const goes=data.goes?.[normalize(from)];if(goes){delete data.goes[normalize(from)];data.goes[normalize(to)]=goes}
+ save(data)
 }
-export function record(id,name,frames,mode,special=[],day=today()){
+// `railed` games had the bumpers up. They count here, but not on the leaderboard.
+export function record(id,name,frames,mode,special=[],railed=false,day=today()){
  const result=summarize(frames,mode)
  if(!result)return
  const data=read(),before=progressOf(name)
@@ -145,7 +149,7 @@ export function record(id,name,frames,mode,special=[],day=today()){
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
  const index=modes.indexOf(mode),stats=player.stats[index],daily=goal(day)
- const row={id,name,earned:[],best:result.score>before.stats[index].best&&before.stats[index].games>0}
+ const row={id,name,earned:[],railed,best:result.score>before.stats[index].best&&before.stats[index].games>0}
  stats.games++;stats.sum+=result.score;stats.best=Math.max(result.score,stats.best)
  for(const field of ['racks','strikes','attempts','spares'])stats[field]+=result[field]
  function award(code){
@@ -170,14 +174,25 @@ export function record(id,name,frames,mode,special=[],day=today()){
      player.days++;row.daily=true;award('daily')
    }
  }
+ const goes=goesOf(data,name);goes.n=Math.min(mostGoes,goes.n+1)
  data.recent.unshift(row)
  const now=progressOf(name,data)
  row.stars=starsOf(now)-starsOf(before);row.purse=balance(now)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
- submit(id,name,frames,mode.name,player.generation)
+ if(!railed)submit(id,name,frames,mode.name,player.generation)
  changed()
  return row
+}
+
+// Achievements that depend on how the others did, once the whole game is over.
+export function honor(id,name,codes){
+ const data=read(),row=data.recent.find(r=>r.id===id),player=find(data,name)
+ if(!row||!player)return
+ const before=progressOf(name,data)
+ for(const code of codes)if(!player.earned.includes(code)){player.earned.push(code);if(!before.earned.includes(code))row.earned.push(code)}
+ const now=progressOf(name,data);row.stars+=starsOf(now)-starsOf(before);row.purse=balance(now)
+ save(data);changed()
 }
 
 const $=s=>document.querySelector(s)
@@ -198,6 +213,7 @@ export function showResults(rows,mode){
    else if(r.target)notes.push('Daily best '+r.progress+' / '+r.target)
    for(const code of r.earned)if(code!=='daily')notes.push(awards.find(a=>a[0]===code)[2])
    if(r.stars)notes.push('★ +'+r.stars+(r.purse?', '+r.purse+' to spend':''))
+   if(r.railed&&sharing())notes.push('Bumper games stay off the leaderboard')
    if(notes.length)box.append(node('div',r.name+'  ·  '+notes.join('  ·  ')))
  }
  box.hidden=!rows.some(Boolean)
@@ -262,7 +278,6 @@ function spend(name,price,id){
  return true
 }
 export const buy=(name,id)=>!unlocked(progressOf(name))(id)&&spend(name,priceOf(id).price,id)
-export const payClaw=name=>spend(name,clawCost)
 // Once per device: nobody loses what had opened before stars could be spent.
 export function keepOpened(){
  try{
@@ -274,13 +289,27 @@ export function keepOpened(){
    localStorage.setItem('neon-lanes.stars','shop')
  }catch{}
 }
-// Claw machine prizes are kept with the bowler's other records.
-export const prizesOf=name=>progressOf(name).prizes
-export function addPrize(name,prize){
+// The claw machine is free. A bowler starts with three goes and gets one more every
+// day and one for each finished game, with room for five. They are counted on each device.
+const mostGoes=5
+function goesOf(data,name){
+ const saved=(data.goes??={})[normalize(name)],now=today()
+ const n=saved?Math.min(mostGoes,saved.n+Math.max(0,now-saved.day)):3
+ return data.goes[normalize(name)]={n,day:Math.max(now,saved?.day??0)}
+}
+export const clawGoes=name=>goesOf(read(),name).n
+export function takeGo(name){
+ const data=read(),goes=goesOf(data,name)
+ if(!goes.n)return false
+ goes.n--;save(data)
+ return true
+}
+// Something from the pro shop, or stars, which are kept with the bowler's prizes.
+export function winPrize(name,id){
+ if(id!=='Stars'){grant(name,[id]);return}
  const data=read(),player=own(data,name)
- player.prizes={...player.prizes,[prize]:(player.prizes?.[prize]??0)+1}
+ player.prizes={...player.prizes,Stars:(player.prizes?.Stars??0)+1}
  save(data);changed()
- return prizesOf(name)
 }
 // Short versions of both signs, for the lobby wall.
 export function career(name){

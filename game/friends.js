@@ -3,7 +3,7 @@ import page from './friends.html'
 import css from './friends.css'
 import {club,onClub,sync,ask,resetCard,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,setLive,waitingGames} from './card.js'
 import {home,drawCode,sure} from './online.js'
-import {lastLineup} from './setup.js'
+import {lastLineup,nameOf} from './setup.js'
 import {progressOf} from './progress.js'
 import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
@@ -16,7 +16,7 @@ document.body.insertAdjacentHTML('beforeend',page)
 const $=s=>document.querySelector(s),box=$('#clubhouse')
 const dash=code=>code.slice(0,4)+'-'+code.slice(4),undash=code=>code.toUpperCase().replace(/[^A-Z2-9]/g,'')
 const link=()=>home+'?friend='+club.code
-const why={taken:'Someone already has that name. Try another one.',plain:'Pick a name of your own, so friends know it’s you.',offline:'No connection. Try again in a moment.',busy:'Too many tries. Wait a while and try again.',code:'That code doesn’t work. Check it and try again.',self:'That’s your own code. Send it to a friend.',
+const why={rude:'That name won’t do. Friends and strangers can see it, so pick another one.',taken:'Someone already has that name. Try another one.',plain:'Pick a name of your own, so friends know it’s you.',offline:'No connection. Try again in a moment.',busy:'Too many tries. Wait a while and try again.',code:'That code doesn’t work. Check it and try again.',self:'That’s your own code. Send it to a friend.',
  friends:'One of you already has 50 friends.',games:'You have 20 games going. Finish one first.',early:'Give them a little more time.',turn:'That frame was already bowled.',devices:'This card is on eight devices already.'}
 function el(tag,text,action,cls){
  const e=document.createElement(tag);e.textContent=text
@@ -207,7 +207,7 @@ $('#signup').onsubmit=async e=>{
  note('');draft=null;drawn='';render();box.scrollTop=0
  if(invite)befriend(invite.code)
 }
-const dressUp=(bowler,done)=>{if(models)openLocker(bowler,{title:bowler.name||'Your look',name:bowler.name||'Player 1',done})}
+const dressUp=(bowler,done)=>{if(models)openLocker(bowler,{title:bowler.name||'Your look',name:nameOf(bowler),done})}
 $('#signFace').onclick=()=>dressUp(draft,render)
 $('#memberFace').onclick=()=>{const me=cardBowler();dressUp(me,()=>makeCard(me).then(()=>{drawn='';render()}))}
 $('#rename').onclick=()=>{draft=cardBowler();$('#signName').value=draft.name;render();box.scrollTop=0;$('#signName').focus()}

@@ -33,11 +33,11 @@ onLevels(()=>{
  dialog.classList.toggle('off',off);$('#allSound').setAttribute('aria-checked',String(!off))
  $('#levelsReset').disabled=channels.every(([part])=>level(part)===5)
  for(const el of document.querySelectorAll('.waves'))el.style.opacity=off?0:1
- for(const el of document.querySelectorAll('.speaker'))el.setAttribute('aria-label',off?'Sound, off':'Sound')
+ for(const el of document.querySelectorAll('.speaker'))el.setAttribute('aria-label',off?'Settings, sound off':'Settings and sound')
 })
 export const toggleSound=()=>mute(!hushed())
 $('#allSound').onclick=toggleSound
 $('#levelsReset').onclick=()=>{for(const [part] of channels)setLevel(part,5)}
 $('#levelsDone').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-export function openMixer(){if(!dialog.open){dialog.showModal();$('#faders input').focus({preventScroll:true})}}
+export function openMixer(){if(!dialog.open){dialog.showModal();$('#dials').scrollTop=0;$('#allSound').focus({preventScroll:true})}}

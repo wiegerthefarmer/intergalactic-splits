@@ -1,6 +1,9 @@
 from pathlib import Path
 import base64, hashlib, subprocess
-bundle=subprocess.check_output(['node_modules/.bin/esbuild','game/game.js','--bundle','--minify','--loader:.css=text','--loader:.html=text','--loader:.mp3=base64'], text=True)
+# The page asks for its sounds with this mark, so a changed sound is fetched again.
+sounds=hashlib.sha256()
+for p in sorted(Path('game/audio').rglob('*.*')):sounds.update(p.as_posix().encode()+p.read_bytes())
+bundle=subprocess.check_output(['node_modules/.bin/esbuild','game/game.js','--bundle','--minify','--loader:.css=text','--loader:.html=text',f'--define:SOUNDS="{sounds.hexdigest()[:8]}"'], text=True)
 s=Path('game/template.html').read_text().replace('GAMEJS',bundle)
 for font,key in [('barlow-condensed','800-italic'),('barlow','700-normal'),('barlow-condensed','600-normal'),('yellowtail','400-normal')]:
  p=Path(f'node_modules/@fontsource/{font}/files/{font}-latin-{key}.woff2')

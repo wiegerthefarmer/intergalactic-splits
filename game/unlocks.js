@@ -1,7 +1,7 @@
 // What a bowler can wear. Everyone starts with every character and a basic
 // wardrobe. The rest is for sale in the pro shop, and stars are the money: one for
-// each finished game, one for each strike in it, two for each achievement and one
-// for each new kind of claw machine prize. What a bowler has earned is worked out
+// each finished game, one for each strike in it and two for each achievement. The
+// claw machine gives things away, and stars once there is little left to win. What a bowler has earned is worked out
 // from their record. Only what they bought and what they spent has to be saved.
 import {parts} from './looks.js'
 import {skins} from './skins.js'
@@ -18,9 +18,9 @@ const cost=new Map(Object.entries({
  top:'Hoodie 5, Tank top 5, Varsity 6, Sweater 6, Overalls 6, Tracksuit 7, Tuxedo 8, Space suit 9'
 }).flatMap(([part,text])=>list(text).map(item=>{const at=item.lastIndexOf(' ');return [part+':'+item.slice(0,at),+item.slice(at+1)]})))
 export const total=cost.size
-export const clawCost=1
-// Everything a bowler has ever earned, and what is left of it.
-export const starsOf=p=>p.stats.reduce((n,s)=>n+s.games+s.strikes,0)+2*p.earned.length+Object.values(p.prizes??{}).filter(n=>n>0).length
+// Everything a bowler has ever earned, and what is left of it. An older claw machine
+// had prizes worth a star for each new kind, and those still count.
+export const starsOf=p=>p.stats.reduce((n,s)=>n+s.games+s.strikes,0)+2*p.earned.length+Object.entries(p.prizes??{}).reduce((n,[kind,won])=>n+(kind==='Stars'?2*won:won>0?1:0),0)
 export const balance=p=>Math.max(0,starsOf(p)-(p.spent??0))
 // Gifts for early players: what they wore before anything was locked, on every
 // device with the bowling card that owns the name. Kept under a hash so their names stay out of the code.
@@ -30,6 +30,8 @@ const hash=name=>[...name.trim().toLowerCase()].reduce((n,c)=>Math.imul(n^c.char
 const gifted=(p,id)=>!!p.card&&!p.generation&&!!gifts.get(hash(p.name??''))?.includes(id)
 const has=(p,id)=>!cost.has(id)||gifted(p,id)||!!p.unlocked?.includes(id)
 export const unlocked=p=>id=>has(p,id)
+// What the claw machine can still give them, with the full price of each.
+export const missing=p=>[...cost].filter(([id])=>!has(p,id))
 export const countOpen=p=>[...cost.keys()].filter(id=>has(p,id)).length
 // Every day a few things are on sale, picked by chance but the same for everyone.
 const hash2=text=>{let n=hash(text);n=Math.imul(n^n>>>15,2246822519);n=Math.imul(n^n>>>13,3266489917);return (n^n>>>16)>>>0}
@@ -57,4 +59,4 @@ export const worn=p=>[...Object.keys(parts).map(key=>key+':'+p.look?.[key]),'ski
 const before=list('top:Hoodie, skin:Gold, hat:Beanie, move:Robot, pattern:Panels, shoes:Turquoise, skin:Candy, top:Varsity, glasses:Visor, hat:Headband, skin:Melon, pattern:Plaid, move:Spin, shoes:Sunshine, top:Sweater, skin:8 Ball, hat:Headphones, pattern:Aloha, top:Overalls, shoes:Hot pink, skin:Smiley, glasses:Eyepatch, move:Flex, hat:Cowboy, pattern:Checks, top:Tracksuit, skin:Tiger, shoes:Lime, pattern:Stars, top:Tank top, hat:Propeller, skin:Disco, glasses:Stars, shoes:Violet, pattern:Leopard, top:Tuxedo, move:Air guitar, skin:Eyeball, pattern:Flames, shoes:Silver, hat:Crown, top:Space suit')
 export const openedBefore=p=>before.filter((id,i)=>starsOf(p)>=Math.ceil(60*((i+1)/before.length)**1.3)&&!has(p,id))
 // The same explanation wherever stars come up.
-export const starRules='Finishing a game earns 1 star, plus 1 for each strike in it. An achievement earns 2, and each new claw machine prize 1. Spend them here or on the claw machine, which takes 1 star a game. Some things go on sale every day.'
+export const starRules='Finishing a game earns 1 star, plus 1 for each strike in it. An achievement earns 2. Some things go on sale every day, and the claw machine in the lobby gives them away.'

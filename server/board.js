@@ -5,6 +5,7 @@ import {DurableObject} from 'cloudflare:workers'
 import {modes,scores} from '../game/modes.js'
 import {highs} from '../game/highs.js'
 import {nameKey} from './clean.js'
+import {rude} from '../game/names.js'
 
 const hour=60*60*1000,shown=50,places=10,names=40
 const text=(v,max)=>typeof v==='string'?v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').trim().slice(0,max):''
@@ -130,7 +131,7 @@ export async function board(request,env,pathname,headers){
  if(pathname==='/leaderboard'||pathname==='/arcade/top'){
    // Anyone without the bowling card that owns the name is a guest. Device keys stay here.
    const list=await(pathname==='/arcade/top'?table.tops(sent.key):table.list(sent.key)),rows=list.flatMap(m=>m.top),owners=await env.CLUB.getByName('everyone').owners(rows.map(r=>nameKey(r.name)))
-   rows.forEach((r,i)=>{r.guest=r.device!==owners[i];delete r.device})
+   rows.forEach((r,i)=>{r.guest=r.device!==owners[i];delete r.device;if(rude(r.name))r.name='Bowler'})
    return Response.json(list,{headers})
  }
  const from=request.headers.get('CF-Connecting-IP')??'',list=pathname==='/arcade'?sent.scores:sent.games

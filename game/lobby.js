@@ -103,7 +103,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
  const repaint=(i,what)=>{const map=signs[i];board(map.image.getContext('2d'),900,1000,what);map.needsUpdate=true}
  flat(texture(780,600,corkboard),boards.friends[0],2.2,deep-.17,boards.friends[1],boards.friends[1]/1.3,pi);glow(tube('Friends','#1fe88a',140,600,200),boards.friends[0],3.55,deep-.18,1.7,.57)
  // The claw machine stands at the front of the arcade.
- const claw=clawMachine(pinGeo,texture(640,176,(c,w,h)=>{c.fillStyle='#2b0a3a';c.fillRect(0,0,w,h);neon(c,'Lucky Claw',w/2,h/2,120,'#25e6ff')}))
+ const claw=clawMachine(texture(640,176,(c,w,h)=>{c.fillStyle='#2b0a3a';c.fillRect(0,0,w,h);neon(c,'Lucky Claw',w/2,h/2,120,'#25e6ff')}))
  claw.group.position.set(clawAt[0],0,clawAt[1]);claw.group.rotation.y=pi;west.add(claw.group)
  // Pro shop: a striped awning over a counter, shoes in cubbyholes, balls on a rack.
  into=east

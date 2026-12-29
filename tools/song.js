@@ -1,5 +1,5 @@
 // The intro song: sixteen bars of synthwave in A minor. song.mjs renders it into
-// game/theme.js, because a phone would need several seconds to do it.
+// game/audio/original.mp3, because a phone would need several seconds to do it.
 const bpm=116,beat=60/bpm,bars=16,rate=44100
 const hz=note=>440*2**((note-69)/12)
 // Root and chord notes for each bar.

@@ -3,6 +3,7 @@
 // Everything is kept here too, so the game never waits for the server.
 import {skins} from './skins.js'
 import {cleanLook,dealLook} from './looks.js'
+import {rude} from './names.js'
 import {savedBowler,storeBowler,onRemember} from './setup.js'
 import {renameCloset} from './closet.js'
 import {keepOpened,linkProgress,onProgress,shareOf,renameProgress,clearRecord,freshShare} from './progress.js'
@@ -122,6 +123,7 @@ export async function makeCard(bowler){
  const card={...pack(bowler),at:Math.max(Date.now(),(state.card?.at??0)+1)}
  // A new name only counts once the server says nobody else has it.
  if(card.name!==state.card?.name){
+   if(rude(card.name))return 'rude'
    const {error}=await ask('enter',{card,rename:true,board:boardKey()})
    if(!error)sync()
    return error

@@ -1,4 +1,5 @@
 // Everything from a phone is checked before it is stored or passed on.
+import {rude,nickname} from '../game/names.js'
 export const text=(v,max)=>typeof v==='string'?v.slice(0,max):''
 // Names that read the same count as the same name: "Bailey", "bailey " and "Bailey!".
 export function nameKey(name){
@@ -20,7 +21,9 @@ export function cleanRoll(m){
 }
 // What friends see of each other while both have the game open.
 const whole=(v,max)=>Math.max(0,Math.min(max,Math.round(number(v,max))))
-export const cleanAt=m=>m&&typeof m==='object'?{player:cleanPlayer(m.player),mode:text(m.mode,20),frame:whole(m.frame,10),score:whole(m.score,2000)}:null
+// Strangers see it too, so a name nobody should read becomes a nickname.
+const polite=p=>rude(p.name)?{...p,name:nickname(p.look)}:p
+export const cleanAt=m=>m&&typeof m==='object'?{player:polite(cleanPlayer(m.player)),mode:text(m.mode,20),frame:whole(m.frame,10),score:whole(m.score,2000)}:null
 export function cleanShot(m){
  const {n,down,standing}=cleanRoll(m)
  return {n,down,standing,full:whole(m.full,105),fresh:m.fresh===true,mark:['X','/'].includes(m.mark)?m.mark:'',v:Math.max(4,number(m.v,30)),path:(Array.isArray(m.path)?m.path:[]).slice(0,8).map(x=>number(x,3))}

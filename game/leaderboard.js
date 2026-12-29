@@ -1,5 +1,6 @@
 // The online leaderboard: sends finished games to the server and reads the
 // ranking. Games wait on this device until the server has them.
+import {rude} from './names.js'
 const server='https://neon-lanes-rooms.aaron-visser.workers.dev',key='neon-lanes.online.v1'
 // Only the published game counts, so previews and test copies stay out.
 const published=location.origin==='https://wiegerthefarmer.github.io'
@@ -70,16 +71,18 @@ export async function submitScore(game,name,score,generation){
  state.arcade=[...state.arcade.filter(s=>s!==old),row].slice(-200);save();await sync()
  return row.sent?ranks[game]:undefined
 }
+// Names nobody should read are left off the boards.
+const polite=boards=>{for(const b of boards)for(const row of b.top??[])if(rude(row.name))row.name='Bowler';return boards}
 export async function worldScores(){
  await sync()
  const reply=await post('/arcade/top',{})
  if(!reply.ok)throw Error('No arcade scores')
- return reply.json()
+ return polite(await reply.json())
 }
 export async function standings(){
  await sync()
  const reply=await post('/leaderboard',{})
  if(!reply.ok)throw Error('No leaderboard')
- return reply.json()
+ return polite(await reply.json())
 }
 sync()

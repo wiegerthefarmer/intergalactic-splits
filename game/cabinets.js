@@ -3,7 +3,7 @@
 import {print,sprite,stamp,pinArt,ballArt,sparks} from './pixels.js'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=(a,b)=>a+Math.random()*(b-a),pick=list=>list[Math.floor(Math.random()*list.length)]
-const W=224,H=288,keys='← → to move · Space to roll · Esc to step back'
+const W=224,H=288,keys='← → to move · Space to roll · Esc to go back'
 const black=(c,w=W,h=H)=>{c.fillStyle='#07041a';c.fillRect(0,0,w,h)}
 const box=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 const status=(c,score,best,right='')=>{print(c,score,8,6,'#fff');print(c,'Hi '+Math.max(best,score),W/2,6,'#ffcf3f',{align:1});print(c,right,W-8,6,'#6ff3ff',{align:2})}
@@ -72,9 +72,9 @@ export const invaders={name:'Pin Invaders',about:'Bowl over the marching pins',c
 // ---- A ball in a maze ----
 const maze=['#############','#.....#.....#','#o##.###.##o#','#...........#','##.#.###.#.##','#..#..#..#..#','#.###.#.###.#','.....   .....','#.## # # ##.#','#..#.....#..#','##.#.###.#.##','#.....#.....#','#o##.###.##o#','#...........#','#############']
 const T=16,mx=8,my=26,wall=(i,j)=>maze[j]?.[(i+13)%13]==='#'
-export const gobble={name:'Gobble',about:'Eat the maze clean',color:['#ffd83b','#0a1a6a'],size:[W,H],pixel:true,deck:'cross',act:[],keys:'Arrow keys to turn · Esc to step back',touch:'Tap the arrows or swipe on the screen',
+export const gobble={name:'Gobble',about:'Eat the maze clean',color:['#38e8cf','#4a1238'],size:[W,H],pixel:true,deck:'cross',act:[],keys:'Arrow keys to turn · Esc to go back',touch:'Tap the arrows or swipe on the screen',
  how:['Eat every dot. The big ones','let you eat the pins too'],
- poster(c,t){const x=(t*46)%300-30;for(let i=0;i<14;i++)if(8+i*16>x)box(c,'#ffe9b0',8+i*16,138,3,3);ball(c,x,140,1,t);stamp(c,rose,x-30,139);stamp(c,sky,x-48,139);stamp(c,mint,x-66,139)},
+ poster(c,t){const x=(t*46)%300-30;for(let i=0;i<14;i++)if(8+i*16>x)kernel(c,9+i*16,139);ball(c,x,140,1,t);stamp(c,rose,x-30,139);stamp(c,sky,x-48,139);stamp(c,mint,x-66,139)},
  make({io,sound,over,best}){
    let score=0,left=3,level=0,dots,left2,me,crew,power=0,chain=0,ready=1.6,want=null,chew=0,t=0,dead=0
    const fly=sparks(),dirs={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]},art=[rose,sky,mint],scared=pinArt('#5a6cff','#fff','#3443c9')
@@ -124,18 +124,18 @@ export const gobble={name:'Gobble',about:'Eat the maze clean',color:['#ffd83b','
          })
          if(Math.hypot(g.x-me.x,g.y-me.y)<.72&&!g.eaten){
            if(power>0){g.eaten=1;score+=200*2**chain++;fly.burst(mx+g.x*T+8,my+g.y*T+8,'#8fe9ff',14);sound.tune([72,79,84],.05)}
-           else{dead=1.3;fly.burst(mx+me.x*T+8,my+me.y*T+8,'#ffd83b',30,80);sound.slide(700,60,.9,.12);return}
+           else{dead=1.3;fly.burst(mx+me.x*T+8,my+me.y*T+8,'#38e8cf',30,80);sound.slide(700,60,.9,.12);return}
          }
        }
        if(!dots.size){score+=500;sound.tune([67,71,74,79,74,79],.09);fill()}
      },
      draw(c){
        black(c);status(c,score,best,'Lv '+level)
-       const glow=dots.size?'#3b6dff':'#fff'
+       const glow=dots.size?'#ffa04a':'#fff'
        for(let j=0;j<15;j++)for(let i=0;i<13;i++){
          const x=mx+i*T,y=my+j*T
-         if(wall(i,j)){box(c,'#101a5c',x,y,T,T);c.fillStyle=glow;if(!wall(i-1,j))c.fillRect(x,y,2,T);if(!wall(i+1,j))c.fillRect(x+T-2,y,2,T);if(j&&!wall(i,j-1))c.fillRect(x,y,T,2);if(j<14&&!wall(i,j+1))c.fillRect(x,y+T-2,T,2)}
-         else if(dots.has(i+','+j)){if(!big(i,j))box(c,'#ffe9b0',x+7,y+7,2,2);else if(t%.4<.26)box(c,'#ffe9b0',x+4,y+4,8,8)}
+         if(wall(i,j)){box(c,(i+j)%2?'#5a2a17':'#64301b',x,y,T,T);box(c,'#4a2011',x,y+7,T,1);c.fillStyle=glow;if(!wall(i-1,j))c.fillRect(x,y,2,T);if(!wall(i+1,j))c.fillRect(x+T-2,y,2,T);if(j&&!wall(i,j-1))c.fillRect(x,y,T,2);if(j<14&&!wall(i,j+1))c.fillRect(x,y+T-2,T,2)}
+         else if(dots.has(i+','+j)){if(!big(i,j))kernel(c,x+8,y+8);else{const r=t%.5<.3?5:4;c.fillStyle='#ff6fb5';c.beginPath();c.arc(x+8,y+8,r,0,7);c.fill();box(c,'#07041a',x+7,y+7,2,2);box(c,'#fff',x+5,y+6,1,1);box(c,'#ffe04a',x+10,y+9,1,1);box(c,'#6ff3ff',x+7,y+11,1,1)}}
        }
        for(const g of crew){const x=mx+g.x*T+8,y=my+g.y*T+8;if(g.eaten){box(c,'#fff',x-4,y-2,3,3);box(c,'#fff',x+2,y-2,3,3)}else stamp(c,power>0&&(power>1.6||t%.3<.15)?scared:art[g.i],x,y+(t%.3<.15?-1:0))}
        if(!dead)ball(c,mx+me.x*T+8,my+me.y*T+8,me.d,t)
@@ -144,9 +144,18 @@ export const gobble={name:'Gobble',about:'Eat the maze clean',color:['#ffd83b','
      }
    }
  }}
+// Popcorn all over the floor.
+const kernel=(c,x,y)=>{box(c,'#fff6d8',x-1,y-1,3,2);box(c,'#ffd98a',x,y+1,1,1)}
+// A hungry bowling ball: two finger holes for eyes and a jaw that drops open.
 function ball(c,x,y,d,t){
- const way=Array.isArray(d)?d:[d,0],a=way[0]||way[1]?Math.atan2(way[1],way[0]):0,open=.12+.62*Math.abs(Math.sin(t*13))*(way[0]||way[1]?1:.4)
- c.fillStyle='#ffd83b';c.beginPath();c.moveTo(Math.round(x),Math.round(y));c.arc(Math.round(x),Math.round(y),7.2,a+open,a-open+6.283);c.fill();c.fillStyle='#07041a';const up=way[0]<0?-1:1;c.fillRect(Math.round(x+Math.cos(a-1.3*up)*4-1),Math.round(y+Math.sin(a-1.3*up)*4-1),2,2)
+ const way=Array.isArray(d)?d:[d,0],going=way[0]||way[1],gap=Math.round((going?1:.3)*7*Math.abs(Math.sin(t*13)))/2
+ c.save();c.translate(Math.round(x),Math.round(y));if(way[0]<0)c.scale(-1,1);else if(way[1])c.rotate(way[1]*Math.PI/2)
+ c.fillStyle='#0f8f86';c.beginPath();c.arc(0,gap,6.6,0,Math.PI);c.fill()
+ c.fillStyle='#b01c5a';c.fillRect(-6,-gap,9,gap*2)
+ c.fillStyle='#38e8cf';c.beginPath();c.arc(0,-gap,6.6,Math.PI,0);c.fill()
+ c.fillStyle='#fff';for(const i of [-1,2,5]){c.fillRect(i-1,-gap,2,1+(gap>1));if(gap>1)c.fillRect(i-2,gap-1,2,1)}
+ c.fillStyle='#07041a';c.fillRect(-1,-gap-5,2,3);c.fillRect(3,-gap-4,2,3);c.fillStyle='#c9fff5';c.fillRect(-4,-gap-4,2,1)
+ c.restore()
 }
 
 // ---- Bricks ----
@@ -204,7 +213,7 @@ export const breaker={name:'Pin Breaker',about:'Break the rack brick by brick',c
  }}
 
 // ---- A tower of shoe boxes ----
-export const stack={name:'Stack',about:'Build a tower of shoe boxes',color:['#ffd23b','#3a0f6a'],size:[W,H],pixel:true,deck:'tap',act:['Drop'],keys:'Space to drop · Esc to step back',touch:'Tap anywhere to drop the box',
+export const stack={name:'Stack',about:'Build a tower of shoe boxes',color:['#ffd23b','#3a0f6a'],size:[W,H],pixel:true,deck:'tap',act:['Drop'],keys:'Space to drop · Esc to go back',touch:'Tap anywhere to drop the box',
  how:['Drop each box on the last.','What hangs over falls off'],
  poster(c,t){for(let i=0;i<9;i++)crate(c,W/2-32+(i===8?Math.sin(t*2)*34:((i*7)%5-2)),212-i*14,64,i)},
  make({io,sound,over,best}){
@@ -321,7 +330,7 @@ function fighter(c,who,x,y,{tell,side,punch,hit,down,dizzy},t){
 }
 
 // ---- Bowling against the clock ----
-export const strikes={name:'Strike 3000',about:'Bowl at a moving rack',color:['#ff7bd0','#0e2a7a'],size:[W,H],pixel:true,deck:'sides',act:['Roll'],keys:'← → to move · Space to roll · Esc to step back',touch:'Slide the ball, then tap Roll or flick up',
+export const strikes={name:'Strike 3000',about:'Bowl at a moving rack',color:['#ff7bd0','#0e2a7a'],size:[W,H],pixel:true,deck:'sides',act:['Roll'],keys:'← → to move · Space to roll · Esc to go back',touch:'Slide the ball, then tap Roll or flick up',
  how:['The rack will not hold still.','Strikes give you more time'],
  poster(c,t){lane(c);for(const [x,y] of rackAt(W/2+Math.sin(t)*30))stamp(c,red,x,y+34);stamp(c,violet,W/2,220-(t*90)%130)},
  make({io,sound,over,best}){

@@ -103,7 +103,7 @@ function begin(){
 }
 function send(m,score){
  const turn=run
- submitScore(m.name,who||'Player 1',score,bowlers().find(b=>b.name===who)?.generation).then(place=>{
+ submitScore(m.name,who||'Bowler',score,bowlers().find(b=>b.name===who)?.generation).then(place=>{
    if(!place)return
    ask(true);if(turn!==run||state!=='over')return
    rank=place;$('#cabinetSay').textContent+='. '+nth(place)+' in the world';if(place<=10)sound.tune([72,76,79,84,88],.07,.1)
@@ -123,7 +123,7 @@ function showHighs(){
 }
 function openHighs(){
  if(state==='on')return
- const names=[...new Set([host||'Player 1',...bowlers().map(b=>b.name)])],pick=$('#highsWho')
+ const names=[...new Set([host||'Bowler',...bowlers().map(b=>b.name)])],pick=$('#highsWho')
  pick.replaceChildren(...names.map(n=>new Option(n)));pick.value=who||names[0];pick.onchange=()=>{who=pick.value}
  $('#highsName').textContent='World top ten';highs.hidden=false;$('#showHighs').setAttribute('aria-expanded','true');showHighs();ask()
 }
