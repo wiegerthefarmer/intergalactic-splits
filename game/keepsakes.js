@@ -5,7 +5,7 @@ const palettes=[['#24134f','#ed368e','#52f9ff'],['#042d46','#13b9bc','#fff187'],
 const poses=[null,'Flex','Disco','Air guitar','Robot']
 
 // Compose at print resolution so the download is independent of screen size.
-export function keepsakes(players,mode,alley,models){
+export function keepsakes(players,mode,alley,models,frames=10){
  const canvas=$('print'),dialog=$('postcard'),winners=players.filter(p=>p.winner)
  let photo=false,all=false,pose=0,scene=0,version=0,file
  $('keepsakes').hidden=false
@@ -67,7 +67,7 @@ export function keepsakes(players,mode,alley,models){
        c.fillStyle=[accent,'#fff','#ffbb46'][i%3];c.fillRect(-3,-8,6,16);c.restore()
      }
    }else{
-     for(let i=0;i<10;i++)type(i+1,361+i*73,185,25,accent,'center')
+     for(let i=0;i<frames;i++)type(i+1,361+i*730/frames,185,25,accent,'center')
      type('TOTAL',1093,185,25,accent,'center')
    }
    group.forEach((p,i)=>{
@@ -87,8 +87,8 @@ export function keepsakes(players,mode,alley,models){
      if(image)c.drawImage(image,48,y+20,112,112)
      type(p.name,164,y+81,35,color,'left',148)
      type(p.quit?'QUIT':p.winner&&players.length>1?'WINNER':'',165,y+114,23,accent)
-     for(let j=0;j<10;j++){
-       const x=361+j*73
+     for(let j=0;j<frames;j++){
+       const x=361+j*730/frames
        c.fillStyle=j%2?'#241e49':'#191736';c.fillRect(x-35,y+18,70,128)
        type(p.marks[j]??'',x,y+61,25,accent,'center',66)
        type(p.running[j]??'',x,y+119,39,'#fff','center',66)

@@ -288,6 +288,14 @@ function own(data,name){
  if(!player){player=profile(name);data.profiles.push(player)}
  return player
 }
+// Goals of the alley tour. They earn what an achievement does. Returns the new ones.
+export function earn(name,codes){
+ const data=read(),before=progressOf(name,data).earned,player=own(data,name),fresh=codes.filter(code=>!before.includes(code))
+ if(!fresh.length)return fresh
+ player.earned=[...new Set([...player.earned,...fresh])]
+ save(data);changed()
+ return fresh
+}
 // Let a bowler keep things they had before those cost anything.
 export function grant(name,ids){
  const data=read(),player=own(data,name)
@@ -369,7 +377,7 @@ export async function champions(){
 // Short versions of both signs, for the lobby wall.
 export function career(name){
  const {stats,earned}=progressOf(name),s=stats[0]
- return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',earned.length+'/'+awards.length]]
+ return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',awards.filter(([code])=>earned.includes(code)).length+'/'+awards.length]]
 }
 export async function leaders(){
  let rows=[]
@@ -482,7 +490,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    $('#tally').replaceChildren(...lines.map(([label,value])=>{
      const li=node('li','');li.append(node('span',label+': '+(value==='-'?'none yet':value),'spoken'),letters(label),letters(value));return li
    }))
-   $('#earnedCount').textContent=p.earned.length+' / '+awards.length
+   $('#earnedCount').textContent=awards.filter(([code])=>p.earned.includes(code)).length+' / '+awards.length
    const felt=['#b3202c','#1d6d77','#c98312','#2c3f86','#7a2a6b','#2f7040']
    $('#badges').replaceChildren(...awards.map(([code,icon,title,desc],i)=>{
      const done=p.earned.includes(code),el=node('div','',done?'earned':'')

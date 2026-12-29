@@ -25,6 +25,11 @@ export function dealBot(taken,random=Math.random){
  const free=cast.filter(c=>!clash(c,taken))
  return free[Math.floor(random()*free.length)].name
 }
+// The champion of a stop on the alley tour, who never makes way. See tour.js.
+export function seatChampion(name,level,person,balls){
+ const {look}=cast.find(c=>c.name===name),{hand,granny}=styleOf(name),skin=hash(name)%balls
+ return {name,look,hand,granny,bumpers:false,skin:skin===person.skin?(skin+1)%balls:skin,bot:level}
+}
 // Turns names into players, on balls that nobody else has. A bot who has the name
 // or the look of a person at the lane makes way for another.
 export function seatBots(names,level,people,balls){
@@ -41,8 +46,8 @@ export function seatBots(names,level,people,balls){
  return seated
 }
 // Where a bot stands and aims. `full` is the size of a fresh rack.
-export function plan(pins,{name,hand,granny,bot},full,random=Math.random){
+export function plan(pins,{name,hand,granny,bot},full,random=Math.random,ice=false){
  const {miss,spare,wild}=levelOf(bot)??levels[1],style=styleOf(name),fresh=pins.length===full
  const off=(fresh?miss:spare)*(random()<wild?2.6:1)
- return lineUp(pins,{hand,granny,spin:style.spin,pace:style.pace,miss:off},full)
+ return lineUp(pins,{hand,granny,spin:style.spin,pace:style.pace,miss:off,ice},full)
 }

@@ -15,7 +15,7 @@ import {sfx,celebrate,callUp,slowCrash,unlock,tryEntrance,theme as song} from '.
 import {call} from './caller.js'
 import {flair} from './flair.js'
 import {liveMatch,lineUp,remark,verdict,patience} from './attract.js'
-import {levelOf,plan as planShot,seatBots} from './bots.js'
+import {levelOf,plan as planShot,seatBots,seatChampion} from './bots.js'
 import {bowlQuietly} from './unseen.js'
 import {botSetup} from './rivals.js'
 import {coaching,learn as coached,advice,words} from './coach.js'
@@ -35,8 +35,10 @@ import {playing as atMachine,stepBack} from './arcade.js'
 import {openLocker,openBalls} from './locker.js'
 import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
 import {themes,underBlacklight,alleyName,findAlley} from './themes.js'
-import {modes,scores,perfect} from './modes.js'
+import {modes,scores,perfect,last} from './modes.js'
 import {steady,release} from './throw.js'
+import {modeNamed,summary} from './tour.js'
+import {openTour} from './champions.js'
 import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
@@ -178,7 +180,7 @@ let rested=''
 const resting=()=>inLeague()&&ended&&!room.game.results&&rested===room.code+gameId
 // The team's score so far. Whoever gives up early does not count.
 function teamAverage(){
- const counted=players.filter(p=>p.quit===undefined||Number.isInteger(scores(p.frames,mode)[9]))
+ const counted=players.filter(p=>p.quit===undefined||Number.isInteger(scores(p.frames,mode)[last(mode)-1]))
  return counted.length?counted.reduce((s,p)=>s+total(p),0)/counted.length:null
 }
 let alongside=''
@@ -358,12 +360,33 @@ function laneNotes(){
  if(drift===undefined)return '<b>'+oil.name+' oil.</b> '+oil.about
  return 'Last ball '+(Math.abs(drift)<3?'held <b>its line</b>.':'finished <b>'+Math.abs(drift)+'% '+(drift<0?'left':'right')+'</b> of its line.')
 }
+// The rule of a stop on the tour, before the first throw, and after a first ball that
+// left pins which are fading.
+function houseRule(){
+ const {stop}=mode
+ if(!stop||!mine()||ended||busy||look.active)return ''
+ if(pins.length<full)return stop.dark?'The lamps over the pins still know <b>what stands</b>.':''
+ return frames.length===1?stop.hint:''
+}
+// How clearly the pins can be seen, from 0 to 1. On one stop those that are left fade,
+// show faintly now and then, and come back when the ball arrives.
+let fading={seq:-1,at:0}
+function clearly(){
+ if(!mode.stop?.dark||ended||replay||resetPhase>=0||pins.length===full){fading.seq=-1;return 1}
+ const now=performance.now()/1000
+ if(fading.seq!==played&&!busy)fading={seq:played,at:now}
+ if(z>gate-2.6)return Math.min(1,(z-gate+2.6)/1.4)
+ if(fading.seq!==played)return 1
+ const t=now-fading.at
+ if(t<3)return 1-Math.max(0,Math.min(1,t-2))
+ return quiet()?0:.26*Math.max(0,Math.sin((t-3)*1.1))**10
+}
 const strikeLine=()=>full===10&&pins.length===10&&inPocket(path(13.7),{spin:+spin.value,whirl})
 // Someone here is about to throw, with the coach at their side.
 const advised=()=>mine()&&!ended&&!busy&&!look.active&&full===10&&!pro
 function showAdvice(){
  const ways=document.body.classList.contains('pad')?words.pad:document.body.classList.contains('keyboard')?words.keys:clicks?words.mouse:words.touch
- const text=advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):laneNotes(),el=$('#coach')
+ const text=houseRule()||(advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):laneNotes()),el=$('#coach')
  if(el.innerHTML!==text)el.innerHTML=text
  el.classList.toggle('oil',pro)
  el.hidden=!text;document.body.classList.toggle('coached',!!text)
@@ -373,7 +396,7 @@ let wobble=steady
 // The kind of throw being set up. See shots.js.
 let {snap,loft,whirl,pace}=plain
 function freePath(t){
- return curve(t,{offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,snap,loft,whirl,pace})
+ return curve(t,{offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,snap,loft,whirl,pace,ice:mode.stop?.lane.ice})
 }
 function path(t){
  const x=freePath(t)
@@ -469,7 +492,7 @@ function draw(){
  // On Pro lanes the line of the last ball stays while its bowler sets up the next one.
  const last=pro&&!busy&&!ended&&mine()&&!trace.length&&players[current].line,trail=last||trace
  const opacity=last?.4:resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,person:mine()?person:-1,fetch:fetching&&resetPhase>=cutAway?sinceCut():undefined,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
+ if(view)return view.draw({title:$('#intro').open,person:mine()?person:-1,fetch:fetching&&resetPhase>=cutAway?sinceCut():undefined,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,clear:clearly(),gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -486,7 +509,8 @@ function draw(){
  for(const p of backgroundPins)pin((j*2.72+p.x)*F,yAt(p.z),F*.56)
  }
  c.globalAlpha=1
- for(let p of [...pins].sort((a,b)=>b.z-a.z)){
+ const seen=clearly()
+ for(let p of seen>.5?[...pins].sort((a,b)=>b.z-a.z):[]){
    if(p.height<-.45||p.z<8)continue
    const raised=!p.down&&resetPhase>=.14&&resetPhase<.87
    const lift=raised?Math.min(1,(resetPhase-.14)/.16,(.87-resetPhase)/.16):0
@@ -546,7 +570,7 @@ function mark(f,j,frame=frames.length){
 function takeLane(){
  const p=mine()?players[current]:own()[0]
  // Only the teams share the alley in a league.
- tellAlley(p&&!room?.game?.league&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p)}:null)
+ tellAlley(p&&!mode.stop&&!room?.game?.league&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p)}:null)
 }
 // Look over at a lane beside this one, and back again.
 let facing=null
@@ -576,13 +600,13 @@ function update(){
    row.append(name,score);roster.append(row)
  })
  let sc=scores(frames,mode),html=''
- for(let i=0;i<10;i++){
+ for(let i=0;i<last(mode);i++){
  let f=frames[i]||[],marks=f.map((n,j)=>mark(f,j,i+1))
  html+='<div class="cell '+(i===frames.length-1?'active':'')+'"><small>'+(i+1)+'</small><div>'+marks.join(' ')+'</div>'+(sc[i]??'')+'</div>'
  }
  $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+tally(players[current])+'</div>'
  $('#board').classList.toggle('dense',mode.pins(10)>10)
- $('.stats').innerHTML='FRAME <b>'+frames.length+' / 10</b><i></i>'+(mode===modes[0]?'ROLL <b>'+Math.min(frames.at(-1).length+1,frames.length===10?3:2):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!document.body.classList.contains('keyboard')&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
+ $('.stats').innerHTML='FRAME <b>'+frames.length+' / '+last(mode)+'</b><i></i>'+(!mode.single?'ROLL <b>'+Math.min(frames.at(-1).length+1,frames.length===last(mode)?3:2):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!document.body.classList.contains('keyboard')&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
  $('#skin').textContent=skins[order[0]].name
  $('#skin').style.setProperty('--ball',skins[order[0]].color)
  if(!busy&&(aiming||+spin.value||snap||loft||whirl||pace!==plain.pace))shotLine()
@@ -680,7 +704,7 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl)
+           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl,mode.stop?.lane)
          ball=simulate()
        }
        z+=v/240
@@ -751,7 +775,7 @@ const newMatch=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(
 let match=newMatch()
 const playerKey=i=>(gameId?room.code+'-'+gameId:match)+'-'+i
 function saveResult(p){
- if(!own().includes(p)||p.frames.length!==10)return
+ if(mode.stop||!own().includes(p)||p.frames.length!==10)return
  const id=playerKey(players.indexOf(p))
  return record(id,p.name,p.frames,mode,specials(id),!!p.railed,undefined,p.look,ranks()&&{oil:oil.name,throws:p.proof})
 }
@@ -777,10 +801,11 @@ function settle(start){
    standing=roll.standing.map(([x,z])=>({x,z}))
    rolls[played]=roll
    room?.send({type:'result',...turn(),...roll})
- }else rolls[played]={n,standing:standing.map(({x,z})=>[x,z]),...thrown&&{thrown}}
+ }else rolls[played]={n,standing:standing.map(({x,z})=>[x,z]),...thrown&&{thrown},...mode.stop&&{spin:+spin.value}}
+ if(mode.stop)(players[current].spins??=[]).push(+spin.value)
  if(pro&&mine()){players[current].line=[...trace];(players[current].proof??=[]).push(thrown)}
  thrown=undefined
- if(mine()&&full===10&&pins.length===10&&!gutter)coached({strike:n===10,x:path(13.7)})
+ if(mine()&&full===10&&pins.length===10&&!gutter&&!mode.stop)coached({strike:n===10,x:path(13.7)})
  feel(reactionTo({n,up:pins.length,full,gutter}))
  played++
  f.push(n)
@@ -791,7 +816,7 @@ function settle(start){
    reel.unshift(clip);reel.sort((a,b)=>b.rank-a.rank)
    if(reel.length>3)reel.pop()
  }
- if(!mode.single&&own().includes(players[current])){
+ if(!mode.single&&!mode.stop&&own().includes(players[current])){
    // freshRack starts with the four back pins in left-to-right order.
    const corners=pins.length===10&&n===8&&!pins[0].down&&!pins[3].down
    observe(playerKey(current),played,sp,gutter,corners)
@@ -813,7 +838,7 @@ function settle(start){
  const fresh=clearing=finished||nextFrame||!standing.length
  if(!shot&&!show&&!bot&&!displayOnly()){
    const seen=describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''})
-   if(inLeague())room.send({type:'shot',game:gameId,seq:played-1,p:current,shot:seen});else shareShot(seen)
+   if(inLeague())room.send({type:'shot',game:gameId,seq:played-1,p:current,shot:seen});else if(!mode.stop)shareShot(seen)
  }
  const tv=displayOnly()||bot||roaming(),bowler=players[current]
  // The TV celebrates in the corner picture. Then the bowler fetches the ball
@@ -882,7 +907,7 @@ function settle(start){
 // What the roll just added to the current frames leads to.
 function turnOver(n){
  const f=frames.at(-1)
- return {nextFrame:frames.length<10&&(mode.single||f.length===2||n===full),finished:frames.length===10&&(mode.single||f.length===3||f.length===2&&f[0]+f[1]<full)}
+ return {nextFrame:frames.length<last(mode)&&(mode.single||f.length===2||n===full),finished:frames.length===last(mode)&&(mode.single||f.length===3||f.length===2&&f[0]+f[1]<full)}
 }
 // Players can give up. `quit` counts the rolls that came before.
 const out=p=>p.quit<=played
@@ -893,7 +918,7 @@ function following(){
    if(!out(players[i]))return {i,wraps,frame:frames.length+(wraps?1:0)}
  }
 }
-const lastTurn=()=>{const next=following();return !next||next.frame>10}
+const lastTurn=()=>{const next=following();return !next||next.frame>last(mode)}
 // Hand over to the next player. Returns false when that ends the game.
 function passTurn(){
  if(lastTurn()){ended=true;pins=[];return false}
@@ -931,8 +956,8 @@ function keepGame(){
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
    else localStorage.setItem(saved,JSON.stringify({match,pro,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
-     players:players.map(({frames,skin,line,drift,proof,...p})=>({...p,skin:skins[skin].name})),
-     rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n,thrown:r.thrown})}))
+     players:players.map(({frames,skin,line,drift,proof,spins,...p})=>({...p,skin:skins[skin].name})),
+     rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n,thrown:r.thrown,spin:r.spin})}))
  }catch{}
 }
 function keptGame(){
@@ -947,7 +972,7 @@ function resume(){
  const g=keptGame();if(!g)return
  closeIntro();song(false)
  gameId=0;called='';throws.clear();shot=target=null;opening=false
- mode=modes.find(m=>m.name===g.mode)??modes[0]
+ mode=modeNamed(g.mode)??modes.find(m=>m.name===g.mode)??modes[0]
  const [i,black]=findAlley(g.theme);if(i>=0)dress(i,black)
  match=g.match??newMatch();pro=g.pro===true;oil=oilNamed(g.oil)??oilAt(Date.now())
  rolls=g.rolls;players=g.players;replayRolls()
@@ -960,7 +985,7 @@ function finale(){
  const most=perfect(mode),flawless=Math.max(...players.map(total))===most
  celebrate(flawless?'perfect':'finish');sparks.burst(flawless?6:3)
  // Anyone who quit before their last frame ranks below those who finished.
- const gaveUp=p=>p.quit!==undefined&&!Number.isInteger(scores(p.frames,mode)[9])
+ const gaveUp=p=>p.quit!==undefined&&!Number.isInteger(scores(p.frames,mode)[last(mode)-1])
  const order=[...players].sort((a,b)=>gaveUp(a)-gaveUp(b)||total(b)-total(a)),stayed=order.filter(p=>!gaveUp(p))
  const title=players.length===1||!stayed.length?'Game over':stayed.length>1&&total(stayed[0])===total(stayed[1])?'Tie game':stayed[0].name+' wins!'
  if(show){crown(title,order);return}
@@ -972,10 +997,16 @@ function finale(){
  }else if(league)modal(headline(room.lanes),own,'Continue',lobby)
  else modal(title,order.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),displayOnly()?'Show QR code':gameId?'Continue':'Play again',()=>gameId?lobby():setup())
  if(league)showRanking(room.lanes,room.game.team,results)
+ if(mode.stop){
+   const person=players.find(p=>!p.bot),{stop}=mode
+   $('#ok').textContent='See your goals'
+   $('#ok').onclick=()=>{dlg.close();tour({stop,who:person.name,result:summary(person,players.find(p=>p!==person),mode,person.spins)})}
+ }
  const bots=players.filter(p=>p.bot),lead=Math.max(...bots.map(total))
  for(const p of bots.length&&mode===modes[0]?stayed.filter(p=>!p.bot):[])if(saveResult(p)&&total(p)>lead)honor(playerKey(players.indexOf(p)),p.name,['rival',...bots.length===3&&bots.every(b=>b.bot==='Hard')?['champ']:[]])
  const rows=stayed.map(saveResult),mineOnly=rows.filter(Boolean)
- if(league||!mineOnly.length)showResults(rows,mode)
+ if(mode.stop)$('#highlights').hidden=true
+ else if(league||!mineOnly.length)showResults(rows,mode)
  else{
    // The rewards come after the podium. Whoever is in a hurry can go straight on.
    const again=gameId?'Continue':'Play again',leave=()=>gameId?lobby():setup(),quick=$('#cancel')
@@ -988,7 +1019,7 @@ function finale(){
    quick.hidden=false;quick.style.display='';quick.textContent=again;rushed=leave
  }
  keepsakes(order.map(p=>({...p,score:total(p),winner:stayed.includes(p)&&total(p)===total(stayed[0]),quit:gaveUp(p),
-   marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,theme<0?undefined:themes[theme].name+(cosmic&&!themes[theme].cosmic?' · Black light':''),!!view)
+   marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,theme<0?undefined:themes[theme].name+(cosmic&&!themes[theme].cosmic?' · Black light':''),!!view,last(mode))
  if(view){
    const best=stayed.length?total(stayed[0]):-1
    $('#podium').hidden=false
@@ -1056,11 +1087,11 @@ function restoreGame(){
 }
 // Play the agreed rolls through the score sheet to find whose turn it is.
 function replayRolls(){
- players=players.map(p=>({...p,frames:[[]],proof:[]}))
+ players=players.map(p=>({...p,frames:[[]],proof:[],spins:[]}))
  current=played=0;ended=false;frames=players[0].frames;rack();skipQuitters()
  for(const roll of rolls){
    if(ended)break
-   frames.at(-1).push(roll.n);players[current].proof.push(roll.thrown);played++
+   frames.at(-1).push(roll.n);players[current].proof.push(roll.thrown);players[current].spins.push(roll.spin);played++
    const {nextFrame,finished}=turnOver(roll.n)
    if(nextFrame||finished){if(passTurn())rack()}
    else if(roll.n<full&&roll.standing?.length)pins=roll.standing.map(([x,z])=>({x,z}))
@@ -1227,7 +1258,7 @@ function nextMatch(){
  dress(randomTheme());replayRolls();view?.gather(players);settleIn();greet()
 }
 function caption(){
- says=remark({players,current,frame:frames.length,pins,strikes:mode.single?0:streak(),scores:players.map(total)})
+ says=remark({players,current,frame:frames.length,last:last(mode),pins,strikes:mode.single?0:streak(),scores:players.map(total)})
  $('#caption b').textContent=players[current].name;$('#caption span').textContent=says
 }
 // Bowl for whoever is up: step into place, wait a moment, swing.
@@ -1354,6 +1385,21 @@ $('#stroll').onclick=()=>{
    bowl:()=>leaveIntro(false),done:showCrew})
 }
 $('#play').onclick=()=>leaveIntro(false)
+// The alley tour. See tour.js.
+function tour(match){
+ const people=regulars()
+ if(!people.length)people.push({name:'',hand:1,bumpers:false,granny:false,skin:0,look:dealLook([])})
+ for(const p of people)p.called??=nameOf(p)
+ if(match&&!people.some(p=>p.called===match.who)){const p=players.find(p=>p.name===match.who);people.unshift({...p,called:p.name})}
+ openTour({people,match,sfx,still:quiet(),models:!!view,leave:intro,play(stop,{called,seat,...p}){
+   mode=stop.mode;pro=false;opening=toured=false
+   if($('#intro').open)closeIntro()
+   dress(themes.findIndex(t=>t.name===stop.alley))
+   const person={...p,name:called,skin:p.skin??0}
+   restart([person,seatChampion(stop.champion,stop.level,person,skins.length)])
+ }})
+}
+$('#touring').onclick=()=>{closeIntro();tour()}
 $('#resume').onclick=resume
 $('#friends').onclick=()=>leaveIntro(true)
 const openJoin=joinPicker(({code,role})=>{
@@ -1406,7 +1452,7 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false){
  const host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
  const firstPhone=room?.role==='remote'&&!host
  const guest=!!room&&!room.running&&!firstPhone
- pickedTheme=(room||toured)&&pickedTheme>=0?pickedTheme:-1;if(!room)pickedCosmic=cosmic;pickedMode=ended||room?recall('mode',modes):modes.indexOf(mode);showChoices()
+ pickedTheme=(room||toured)&&pickedTheme>=0?pickedTheme:-1;if(!room)pickedCosmic=cosmic;pickedMode=ended||room?recall('mode',modes):Math.max(0,modes.indexOf(mode));showChoices()
  let rivals
  const read=playerSetup(lineup,()=>$('#ok').click(),!!view,openSeats,()=>rivals?.refresh())
  rivals=botSetup({people:read,models:!!view})
@@ -1521,7 +1567,7 @@ const caughtUp=()=>!!room?.slow&&!ended&&!mine()&&played>=rolls.length
 let botting=null,hurry=false,says=''
 function bowlBot(){
  if(botting?.seq===played&&botting.match===match)return
- const self=botting={seq:played,match,...planShot(pins,players[current],full),from:performance.now(),wait:1400+Math.random()*400}
+ const self=botting={seq:played,match,...planShot(pins,players[current],full,Math.random,mode.stop?.lane.ice),from:performance.now(),wait:1400+Math.random()*400}
  caption()
  watch()
  function step(now){
@@ -1556,7 +1602,7 @@ function jumpAhead(){
    if(era!==mine)return
    const until=performance.now()+24
    while(rival()&&!ended){
-     throwing??=bowlQuietly(pins,planShot(pins,players[current],full),{full,granny:players[current].granny})
+     throwing??=bowlQuietly(pins,planShot(pins,players[current],full,Math.random,mode.stop?.lane.ice),{full,granny:players[current].granny,lane:mode.stop?.lane})
      const {done,value}=throwing.next()
      if(done){
        throwing=null
@@ -1694,7 +1740,7 @@ dlg.oncancel=e=>{
  if(!$('#cancel').hidden)$('#cancel').click()
 }
 // Browsers can force a dialog closed. Without a game in progress, return to setup.
-dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open&&!$('#intro').open&&!$('#rewards').open){if(resting())watch();else if(room?.joined)lobby();else setup()}}
+dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open&&!$('#intro').open&&!$('#rewards').open&&!$('#tour').open){if(resting())watch();else if(room?.joined)lobby();else setup()}}
 // After a game this button goes on without the rewards, and before one it goes back.
 let rushed
 $('#cancel').onclick=()=>{

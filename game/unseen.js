@@ -6,12 +6,12 @@ import {release} from './throw.js'
 
 // Bowl a shot out of sight, a slice at a time so a phone stays awake. It follows
 // roll() in game.js step for step. Returns what went down and what still stands.
-export function* bowlQuietly(pins,{offset,aim,spin,pace=plain.pace,snap=0,loft=0,whirl=0},{full=10,granny,wobble=release()}={}){
+export function* bowlQuietly(pins,{offset,aim,spin,pace=plain.pace,snap=0,loft=0,whirl=0},{full=10,granny,wobble=release(),lane={}}={}){
  const {rows,half}=rackShape(full),big=full>10
  const gate=big?entry(pins):13.45,v=pace*wobble.speed*.895*(granny?.78:1)
- const path=t=>curve(t,{offset,aim:aim+wobble.aim,spin:spin+wobble.spin,granny,snap,loft,whirl,pace})
+ const path=t=>curve(t,{offset,aim:aim+wobble.aim,spin:spin+wobble.spin,granny,snap,loft,whirl,pace,ice:lane.ice})
  for(let z=flight(loft);z<gate;z+=.05)if(Math.abs(path(z))>half+.02)return {n:0,gutter:true,standing:pins.map(({x,z})=>({x,z}))}
- const step=impact(pins,path(gate),(path(gate+.01)-path(gate))*100*v,v,()=>{},null,7.26*(1+(rows-4)*.12),gate,half,whirl)
+ const step=impact(pins,path(gate),(path(gate+.01)-path(gate))*100*v,v,()=>{},null,7.26*(1+(rows-4)*.12),gate,half,whirl,lane)
  let after=0,fallen=0,last=0
  for(;;){
    for(let i=0;i<24;i++){step();after+=1/240}

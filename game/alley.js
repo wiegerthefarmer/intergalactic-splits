@@ -73,6 +73,8 @@ export function alley(canvas,context){
    const o=mesh(floorGeo,shadow,0,.006,0,deck);o.rotation.x=-Math.PI/2;o.scale.set(size,size*1.4,1);return o
  }
  // One draw call covers every pin and another their shadows.
+ // On one stop of the tour the pins fade. The ball has the same finish and does not.
+ const ghosts=enamel(0xffffff,{map:stripes,emissiveMap:stripes,specular:0x888888,transparent:true})
  const pins=new T.InstancedMesh(pinGeo,porcelain,105),pinShades=new T.InstancedMesh(floorGeo,shadow,105)
  pins.frustumCulled=pinShades.frustumCulled=false
  scene.add(pins);deck.add(pinShades)
@@ -311,7 +313,7 @@ export function alley(canvas,context){
  }
  function dress(next){
    theme=next
-   porcelain.emissive.set(theme.cosmic?0x8c8aa6:0x1c1a20);other.emissive.set(theme.cosmic?0x4a467c:0x100e14)
+   for(const finish of [porcelain,ghosts])finish.emissive.set(theme.cosmic?0x8c8aa6:0x1c1a20);other.emissive.set(theme.cosmic?0x4a467c:0x100e14)
    scene.background.set(theme.background)
    // The aiming line has to stand out from the wood.
    lineColor=theme.line??0xff1470;lined=false
@@ -359,7 +361,7 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({title,person=-1,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,fetch,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt}){
+ function draw({title,person=-1,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,fetch,pins:state,clear=1,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt}){
    govern(performance.now());renderer.info.reset()
    blackLight.value=theme.cosmic?1:0
    // A new rack moves the handoff. The camera waits until the ball is back.
@@ -641,6 +643,7 @@ export function alley(canvas,context){
      shadeObj.position.set(p.x,.006,obj.position.z)
      shadeObj.updateMatrix();pinShades.setMatrixAt(shades++,shadeObj.matrix)
    }
+   pins.material=clear<1?ghosts:porcelain;ghosts.opacity=clear;pins.visible=clear>.02;pinShades.visible=clear>.5
    pins.count=shown;pinShades.count=shades
    pins.instanceMatrix.needsUpdate=pinShades.instanceMatrix.needsUpdate=true
    reflectionCam.copy(cam);reflectionCam.layers.set(0)

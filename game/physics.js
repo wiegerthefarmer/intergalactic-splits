@@ -28,14 +28,15 @@ const pinGroup=2
 // Where the ball enters the simulation, just short of the head pin.
 export const entry=pins=>Math.min(...pins.map(p=>p.z))-.55
 const up = new Vec3(0,1,0)
-export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1,whirl=0) {
-  const world = new World({gravity:new Vec3(0,-18.6,0),allowSleep:true})
+// The alley tour has lanes with less gravity or with ice. See tour.js.
+export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1,whirl=0,{gravity=1,slick=1}={}) {
+  const world = new World({gravity:new Vec3(0,-18.6*gravity,0),allowSleep:true})
   world.broadphase.useBoundingBoxes=true
   const crowded=pins.length>10
   const maple=new Material('maple'), resin=new Material('resin'), urethane=new Material('urethane'), rubber=new Material('rubber')
   // USBC pins rebound at .605 to .735 of the impact speed.
   const surfaces={
-    maple:{friction:.22,restitution:.3},
+    maple:{friction:.22*slick,restitution:.3},
     resin:{friction:.12,restitution:.67},
     urethane:{friction:.1,restitution:.67},
     rubber:{friction:.3,restitution:.4}
