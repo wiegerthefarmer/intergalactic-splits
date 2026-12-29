@@ -1,3 +1,5 @@
+// Keeps a copy of the game on the device, so it opens without a connection.
+if(isSecureContext&&/^https?:$/.test(location.protocol))setTimeout(()=>navigator.serviceWorker?.register('sw.js').catch(()=>{}),3000)
 // A shortcut can reopen a suspended tab long after its HTML cache expires.
 export function watchBuild(title){
  const build=document.querySelector('meta[name=game-build]').content

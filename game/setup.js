@@ -201,7 +201,7 @@ export function playerSetup(lineup,start,models,room=()=>seats,changed=()=>{}){
     if(models)avatar.style.backgroundImage='url('+portrait(p.look,{width:176,height:176})+')'
     ball.style.backgroundImage=pictureUrl(p.skin)
     ball.setAttribute('aria-label',seated+' ball: '+skins[p.skin].name)
-    style.textContent=p.granny?'Granny':'Classic'
+    style.textContent=p.granny?'Granny':'Standard'
     style.setAttribute('aria-pressed',String(p.granny))
     rails.textContent=p.bumpers?'Bumpers on':'Bumpers off'
     rails.setAttribute('aria-pressed',String(p.bumpers))

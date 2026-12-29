@@ -1,12 +1,9 @@
-// The build embeds all MP3s. Decode just the selected song and the alley.
+// Loads just the chosen song and the alley.
 import * as original from './theme.js'
-import disco from './audio/Disco-Double.mp3'
-import orbit from './audio/Orbit-Lanes.mp3'
-import diner from './audio/Diner-Jump.mp3'
-import alley from './audio/alley.mp3'
 import {announcements as calls} from './pa.js'
+import {sound} from './sounds.js'
 
-const tracks={disco,orbit,diner,original:original.theme}
+const tracks={disco:'Disco-Double',orbit:'Orbit-Lanes',diner:'Diner-Jump',original:'original'}
 // Remember the remaining announcements even across short visits.
 function rotation(){
  const key='neon-lanes.pa-v1'
@@ -42,7 +39,7 @@ function choose(){
 
 // Each part of the sound goes out through its own volume.
 export function soundtrack(audio,out,canAnnounce,duck){
- const decode=data=>audio.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer).catch(()=>null)
+ const decode=name=>sound(name+'.mp3').then(data=>audio.decodeAudioData(data)).catch(()=>null)
  const room=audio.createGain()
  room.gain.value=0
  room.connect(out.room)
@@ -72,7 +69,7 @@ export function soundtrack(audio,out,canAnnounce,duck){
  }
  async function start(){
    const name=menu?choose():null
-   const [song,bed]=await Promise.all([name?decode(tracks[name]):null,decode(alley)])
+   const [song,bed]=await Promise.all([name?decode(tracks[name]):null,decode('alley')])
    const now=audio.currentTime
    ready=true
    // One continuous room from the doorway through the last frame.
@@ -125,7 +122,7 @@ export function soundtrack(audio,out,canAnnounce,duck){
  }
  // The first bars of a title song, to try the volume of the music with.
  async function bars(){
-   const song=await decode(disco);if(!song)return
+   const song=await decode(tracks.disco);if(!song)return
    const {sampleRate:rate,numberOfChannels:n}=song,long=Math.floor(4.1*rate),fade=Math.floor(.7*rate),out=audio.createBuffer(n,long,rate)
    for(let c=0;c<n;c++){const from=song.getChannelData(c),to=out.getChannelData(c);for(let i=0;i<long;i++)to[i]=from[i]*Math.min(1,(long-i)/fade)}
    return out

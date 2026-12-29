@@ -58,7 +58,7 @@ const goals=[
 export const today=()=>Math.floor(Date.now()/86400000)
 export function goal(day=today()){
  const [mode,metric,target,title,task]=goals[day%goals.length]
- return {day,mode,metric,target,title,task:task+' in one '+modes[mode].name+' game.'}
+ return {day,mode,metric,target,title,task:task+' in one '+modes[mode].name+' game.',short:task+(mode?' in '+modes[mode].name:'')}
 }
 
 const key='neon-lanes.progress.v1'

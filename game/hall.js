@@ -220,7 +220,7 @@ function makeHall(){
  }
  function play(on){
    playing=on;keys.clear();canvas.focus({preventScroll:true});$('#clawPad').hidden=!on;modal.classList.toggle('busy',on)
-   $('#hallClose span').textContent=on?'Step back':'Main menu'
+   $('#hallClose span').textContent=on?'Back':'Main menu'
    if(!on){claw.stop();say('');$('#clawCount').textContent='';return}
    count();say(balance(progressOf(known()))<clawCost?'Bowl a game to earn a star':'Line up the ring, then drop')
    claw.play((what,prize)=>{

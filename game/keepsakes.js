@@ -34,7 +34,7 @@ export function keepsakes(players,mode,alley,models){
  }
  async function paint(){
    const revision=++version,group=photo&&!all?winners:players
-   $('group').textContent=all?'Winners only':'Everyone'
+   $('group').textContent=all?winners.length>1?'Winners only':'Winner only':'Everyone'
    $('printNote').textContent=''
    $('savePrint').disabled=true;$('sendPrint').hidden=true
    const images=await Promise.all(group.map(async p=>{
@@ -57,7 +57,7 @@ export function keepsakes(players,mode,alley,models){
    c.restore()
    type('NEON LANES',48,84,76,accent)
    type([mode,alley].filter(Boolean).join('   /   ').toUpperCase(),52,129,31)
-   type(photo?all?'TEAM PHOTO':'WINNERS':'FINAL SCORES',1150,120,44,'#ffcd68','right')
+   type(photo?players.length===1?'TONIGHT’S BOWLER':all?'TEAM PHOTO':winners.length>1?'WINNERS':'WINNER':players.length===1?'FINAL SCORE':'FINAL SCORES',1150,120,44,'#ffcd68','right')
    if(photo){
      const glow=c.createRadialGradient(600,535,20,600,535,610)
      glow.addColorStop(0,light);glow.addColorStop(1,base)
@@ -86,7 +86,7 @@ export function keepsakes(players,mode,alley,models){
      c.fillStyle=p.winner?light:base;c.fillRect(32,y,8,164)
      if(image)c.drawImage(image,48,y+20,112,112)
      type(p.name,164,y+81,35,color,'left',148)
-     type(p.quit?'QUIT':p.winner?'WINNER':'',165,y+114,23,accent)
+     type(p.quit?'QUIT':p.winner&&players.length>1?'WINNER':'',165,y+114,23,accent)
      for(let j=0;j<10;j++){
        const x=361+j*73
        c.fillStyle=j%2?'#241e49':'#191736';c.fillRect(x-35,y+18,70,128)

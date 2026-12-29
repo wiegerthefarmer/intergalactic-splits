@@ -17,7 +17,7 @@ const palmArt=sprite(['...gg..gg....','.ggggggggggg.','gg.ggggggg.gg','g..gg.bgg
  cactusArt=sprite(['...gg...','...gg...','g..gg...','g..gg..g','ggggg..g','...ggggg','...gg...','...gg...','...gg...'],{g:'#2f9a54'})
 const carArt=(a,b)=>sprite(['....aaaaaaaa....','...awwwwwwwwa...','..awwwwwwwwwwa..','.aaaaaaaaaaaaaa.','abbbbbbbbbbbbbba','arrabbbbbbbbarra','arrabkkkkkkbarra','abbbbkkkkkkbbbba','.kkk........kkk.','.kkk........kkk.'],{a,b,w:'#9fe0ff',r:'#ff3b4e',k:'#15101f'})
 const mine=carArt('#ff3b4e','#c21f38'),others=[carArt('#ffd23b','#d79a12'),carArt('#4bb8ff','#1f78cf'),carArt('#6de08b','#1fa04e'),carArt('#fff','#b9bfcc')]
-export const racing={name:'Turbo 85',about:'Race to the next checkpoint',color:['#ff9a4b','#6a0f2c'],size:[RW,RH],pixel:true,deck:'sides',act:['Turbo'],keys:'← → to steer · Space for turbo · Esc to step back',touch:'Hold ◀ ▶ to steer. Turbo is the big button',
+export const racing={name:'Turbo 85',about:'Race to the next checkpoint',color:['#ff9a4b','#6a0f2c'],size:[RW,RH],pixel:true,deck:'sides',act:['Turbo'],keys:'← → to steer · Space for turbo · Esc to go back',touch:'Hold ◀ ▶ to steer. Turbo is the big button',
  how:['Dodge the traffic and reach','the checkpoints in time'],
  poster(c,t){const g=fresh();g.t=t;g.at=t*2600;g.speed=6000;g.build();picture(c,g)},
  make({io,sound,over,best}){
@@ -128,7 +128,7 @@ function dancer(c,x,y,beat,push,wild){
  c.restore()
 }
 let chosen=0,hard=false
-export const dancing={name:'Dance!',about:'Step to the jukebox songs',color:['#ffffff','#c0126a'],size:[DW,DH],pixel:true,deck:'steps',keys:'Arrow keys to step · Space to start · Esc to step back',touch:'Tap the arrows as they reach the top',
+export const dancing={name:'Dance!',about:'Step to the jukebox songs',color:['#ffffff','#c0126a'],size:[DW,DH],pixel:true,deck:'steps',keys:'Arrow keys to step · Space to start · Esc to go back',touch:'Tap the arrows as they reach the top',
  how:['Hit each arrow when it','reaches the line on top'],
  poster(c,t){for(let i=0;i<4;i++){arrow(c,i,lane(i),70,14,null,'#ffffff80');for(let k=0;k<3;k++)arrow(c,i,lane(i),235-((t*70+k*66+i*37)%170),14,hue[i])}},
  make({io,sound,over,best}){
@@ -245,7 +245,7 @@ function table(c,t=0,lit){
 
 // ---- Air hockey ----
 const AW=260,AH=400,R=20,P=12.5,gate=56,edge=9
-export const hockey={name:'Air Hockey',about:'First to seven goals',color:['#4be8ff','#143a9a'],size:[AW,AH],deck:'screen',keys:'Move the mouse, or use the arrow keys · Esc to step back',touch:'Drag your mallet. A friend can play from the far side',
+export const hockey={name:'Air Hockey',about:'First to seven goals',color:['#4be8ff','#143a9a'],size:[AW,AH],deck:'screen',keys:'Move the mouse, or use the arrow keys · Esc to go back',touch:'Drag your mallet. A friend can play from the far side',
  how:['First to seven. Win and a','better player steps up'],
  poster(c,t){rink(c);puck(c,AW/2+Math.sin(t*2)*70,AH/2+Math.cos(t*1.3)*90);mallet(c,AW/2+Math.sin(t*2-.4)*60,AH-70,'#ff4f6d')},
  make({io,sound,over,best}){

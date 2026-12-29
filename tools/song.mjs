@@ -1,4 +1,4 @@
-// Render the intro song into game/theme.js: node tools/song.mjs
+// Render the intro song into game/audio/original.mp3: node tools/song.mjs
 // Needs Playwright with Chromium, and ffmpeg with libmp3lame.
 import {createRequire} from 'node:module'
 import {execFileSync} from 'node:child_process'
@@ -19,4 +19,5 @@ await browser.close()
 const frame=8,rate=44100,lead=Math.round(rate*.2)*frame
 const around=Buffer.concat([samples.subarray(-lead),samples,samples.subarray(0,lead)])
 const mp3=execFileSync('ffmpeg',['-v','error','-f','f32le','-ar',rate,'-ac','2','-i','-','-c:a','libmp3lame','-b:a','96k','-f','mp3','-'],{input:around,maxBuffer:1e8})
-writeFileSync(new URL('../game/theme.js',import.meta.url),`// The intro song, rendered by tools/song.mjs. It loops from \`lead\` for \`length\` seconds.\nexport const lead=.12,length=${samples.length/frame/rate}\nexport const theme='${mp3.toString('base64')}'\n`)
+writeFileSync(new URL('../game/audio/original.mp3',import.meta.url),mp3)
+writeFileSync(new URL('../game/theme.js',import.meta.url),`// The intro song is game/audio/original.mp3, rendered by tools/song.mjs. It loops from\n// \`lead\` for \`length\` seconds.\nexport const lead=.12,length=${samples.length/frame/rate}\n`)

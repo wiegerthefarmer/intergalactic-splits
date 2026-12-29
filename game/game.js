@@ -3,7 +3,7 @@ import {director,corner} from './director.js'
 import {errandTime} from './errand.js'
 import {watchBuild} from './updates.js'
 import {sharing} from './leaderboard.js'
-import {record,honor,observe,specials,showResults,openProgress} from './progress.js'
+import {record,honor,observe,specials,showResults,openProgress,goal} from './progress.js'
 import {gesture} from './trails.js'
 import {skins,picture,warm} from './skins.js'
 import {sfx,celebrate,callUp,slowCrash,unlock,tryEntrance,theme as song} from './effects.js'
@@ -22,6 +22,7 @@ import {unnamed} from './names.js'
 import {hall,inHall} from './hall.js'
 import {openJukebox} from './jukebox.js'
 import {openMixer,toggleSound} from './mixer.js'
+import {onSettings} from './settings.js'
 import {playing as atMachine,stepBack} from './arcade.js'
 import {openLocker,openBalls} from './locker.js'
 import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
@@ -832,6 +833,7 @@ function quitGame(i){
 const quitting=new Set()
 function finish(){
  clearShot();update();keepGame();if(!gameId)watch()
+ try{if(!localStorage.getItem('neon-lanes.keys'))foldKeys(true)}catch{}
  // The others may have started again already.
  if(gameId&&room?.game&&room.game.id!==gameId)catchUp()
  else highlights()
@@ -888,7 +890,7 @@ function finale(){
  for(const p of bots.length&&mode===modes[0]?stayed.filter(p=>!p.bot):[])if(saveResult(p)&&total(p)>lead)honor(playerKey(players.indexOf(p)),p.name,['rival',...bots.length===3&&bots.every(b=>b.bot==='Hard')?['champ']:[]])
  showResults(stayed.map(saveResult),mode)
  keepsakes(order.map(p=>({...p,score:total(p),winner:stayed.includes(p)&&total(p)===total(stayed[0]),quit:gaveUp(p),
-   marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,theme<0?undefined:themes[theme].name+(cosmic&&!themes[theme].cosmic?' · Cosmic':''),!!view)
+   marks:p.frames.map((f,i)=>f.map((_,j)=>mark(f,j,i+1)).join(' ')),running:scores(p.frames,mode)})),mode.name,theme<0?undefined:themes[theme].name+(cosmic&&!themes[theme].cosmic?' · Black light':''),!!view)
  if(view){
    const best=stayed.length?total(stayed[0]):-1
    $('#podium').hidden=false
@@ -1064,6 +1066,7 @@ function intro(){
  if(view)draw()
  showCrew()
  $('#resume').hidden=!keptGame();$('#rejoin').hidden=true
+ $('#play').textContent=$('#resume').hidden?'Play':'New game';$('#today').textContent='Today: '+goal().short
  lastRoom().then(found=>{
    if(!found||room||!$('#intro').open)return
    $('#rejoin').hidden=false
@@ -1237,6 +1240,14 @@ function restart(settings=players){
  if(players.length>1)greet()
 }
 let refreshSetup
+// Says who else gets to see these names, for as long as anyone does.
+function shareNote(){
+ const board=sharing(),live=club.live!==false,parts=[]
+ if(board)parts.push('Finished games go on the online leaderboard under these names.')
+ if(live)parts.push('People bowling right now can see your name, look and throws.')
+ $('#shareNote').hidden=!parts.length
+ $('#shareNote').textContent=parts.length?parts.join(' ')+' You can turn '+(parts.length>1?'both':'that')+' off in Settings.':''
+}
 // Spots left for this device once the others in the room have theirs.
 const openSeats=()=>4-(room?.members??[]).filter(m=>m.n!==room.you&&m.online&&(!room.teams||m.team===room.members.find(o=>o.n===room.you)?.team)).reduce((n,m)=>n+m.players.length,0)
 function setup(lineup=players.filter(p=>!p.bot),inviting=false){
@@ -1250,7 +1261,7 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false){
  rivals=botSetup({people:read,models:!!view})
  refreshSetup=read.refresh
  $('#rivals').hidden=$('#pro').hidden=!!room||inviting
- const title=firstPhone?'Set up the lane':guest?'Join the game':inviting?'Invite friends':ended?'Who’s bowling?':'Players'
+ const title=firstPhone?'Set up the lane':guest?'Join the game':inviting?'Host game':ended?'Who’s bowling?':'Players'
  const about=firstPhone?'You’re the first phone. Pick your bowler, game and alley for the big screen.':guest?(host?host+' invited you. ':'')+'Pick your name and look. If more of you share this phone, choose how many.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
  modal(title,about,guest||firstPhone?'Join':room?'Done':'Start game',()=>{
    const chosen=read()
@@ -1263,7 +1274,7 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false){
    const {names,level}=rivals.read()
    restart([...chosen,...seatBots(names,level,chosen,skins.length)])
  })
- $('#shareNote').hidden=!sharing()
+ shareNote()
  $('#setup').hidden=false;$('#setup').classList.toggle('guest',guest)
  // In a game on one device, a player can drop out here.
  const active=!room&&!ended?players.filter(p=>!out(p)&&!p.bot):[]
@@ -1286,10 +1297,10 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false){
      else label.textContent='No connection. Try again'
    }
    button.disabled=false
-   if(room||inviting)label.textContent=inviting?idle:'Play on separate phones'
+   if(room||inviting)label.textContent=inviting?idle:'Host game on separate phones'
  }
  $('#invite').onclick=openRoom
- if(inviting){$('#ok').textContent='Get the code';$('#ok').onclick=openRoom}
+ if(inviting){$('#ok').textContent='Host game';$('#ok').onclick=openRoom}
  $('#ok').focus({preventScroll:true})
 }
 const gameOver=()=>ended&&gameId===room?.game?.id&&!(inLeague()&&!room.game.results)
@@ -1334,7 +1345,7 @@ function lobby(){
    start(){room.send({type:'start',mode:modes[pickedMode].name,theme:alleyName(themes[pickedTheme<0?randomTheme():pickedTheme],pickedCosmic),after:room.game?.id})},
    edit(){setup(room.mine.length?room.mine:lastLineup().slice(0,1));hideLobby()},
    leave:()=>leaveRoom(playing)
- },{playing,models:!!view,bowlers:playing?players.map((p,i)=>({player:p,out:p.quit!==undefined,quit:p.owner===room.you&&p.quit===undefined?()=>{quitGame(i);$('#lobby').close()}:null})):[],about:modes[pickedMode].name+' · '+(pickedTheme<0?'Surprise alley':themes[pickedTheme].name)+(pickedCosmic&&!themes[pickedTheme]?.cosmic?' · Cosmic':'')})
+ },{playing,models:!!view,bowlers:playing?players.map((p,i)=>({player:p,out:p.quit!==undefined,quit:p.owner===room.you&&p.quit===undefined?()=>{quitGame(i);$('#lobby').close()}:null})):[],about:modes[pickedMode].name+' · '+(pickedTheme<0?'Surprise alley':themes[pickedTheme].name)+(pickedCosmic&&!themes[pickedTheme]?.cosmic?' · Black light':'')})
 }
 // Slow games with friends. Each visit plays back what the others bowled since
 // last time, then it is this player's turn for a frame.
@@ -1554,6 +1565,12 @@ function learn(){
 $('#help').onclick=learn
 for(const el of document.querySelectorAll('.speaker'))el.onclick=openMixer
 $('#music').onclick=$('#tunes').onclick=openJukebox
+onSettings(()=>{shareNote();showAdvice();if(!view||!busy)draw()})
+$('#skipTip').textContent=clicks?'Click or press Space to skip':'Tap to skip'
+// The list of keys folds up once somebody has bowled a whole game here.
+const foldKeys=(folded,keep=true)=>{$('#foldKeys').setAttribute('aria-expanded',String(!folded));if(keep)store('keys',folded?'folded':'open')}
+foldKeys(recall('keys',[{name:'open'},{name:'folded'}])===1,false)
+$('#foldKeys').onclick=()=>foldKeys($('#foldKeys').getAttribute('aria-expanded')==='true')
 $('#wipe').onclick=()=>{leaveLook();wipe(nextUp()?.skin??0)}
 $('#games').onclick=()=>{leaveLook();minigames()}
 $('#roam').onclick=roam

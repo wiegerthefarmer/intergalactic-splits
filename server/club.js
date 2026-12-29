@@ -6,6 +6,7 @@ import {modes,scores} from '../game/modes.js'
 import {cleanAt,cleanPlayer,cleanRoll,cleanShot,cleanThrow,nameKey,text} from './clean.js'
 import {follow} from './turns.js'
 import {makeKeys,seal,sign,topic,pushHost} from './push.js'
+import {rude} from '../game/names.js'
 
 const minute=60*1000,hour=60*minute,day=24*hour
 const home='https://wiegerthefarmer.github.io/neon-lanes/'
@@ -84,6 +85,7 @@ export class Club extends DurableObject{
    const key=nameKey(c.name)
    if(renaming){
      if(/^player\d*$/.test(key))deny('plain')
+   if(rude(c.name))deny('rude')
      const owner=this.one('SELECT member FROM names WHERE id=?',key)
      if(owner&&owner.member!==me?.id)deny('taken')
      if(me)at=Math.max(at,me.at+1)

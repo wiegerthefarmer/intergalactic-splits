@@ -3,7 +3,7 @@
 import {print,sprite,stamp,pinArt,ballArt,sparks} from './pixels.js'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=(a,b)=>a+Math.random()*(b-a),pick=list=>list[Math.floor(Math.random()*list.length)]
-const W=224,H=288,keys='← → to move · Space to roll · Esc to step back'
+const W=224,H=288,keys='← → to move · Space to roll · Esc to go back'
 const black=(c,w=W,h=H)=>{c.fillStyle='#07041a';c.fillRect(0,0,w,h)}
 const box=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 const status=(c,score,best,right='')=>{print(c,score,8,6,'#fff');print(c,'Hi '+Math.max(best,score),W/2,6,'#ffcf3f',{align:1});print(c,right,W-8,6,'#6ff3ff',{align:2})}
@@ -72,7 +72,7 @@ export const invaders={name:'Pin Invaders',about:'Bowl over the marching pins',c
 // ---- A ball in a maze ----
 const maze=['#############','#.....#.....#','#o##.###.##o#','#...........#','##.#.###.#.##','#..#..#..#..#','#.###.#.###.#','.....   .....','#.## # # ##.#','#..#.....#..#','##.#.###.#.##','#.....#.....#','#o##.###.##o#','#...........#','#############']
 const T=16,mx=8,my=26,wall=(i,j)=>maze[j]?.[(i+13)%13]==='#'
-export const gobble={name:'Gobble',about:'Eat the maze clean',color:['#ffd83b','#0a1a6a'],size:[W,H],pixel:true,deck:'cross',act:[],keys:'Arrow keys to turn · Esc to step back',touch:'Tap the arrows or swipe on the screen',
+export const gobble={name:'Gobble',about:'Eat the maze clean',color:['#ffd83b','#0a1a6a'],size:[W,H],pixel:true,deck:'cross',act:[],keys:'Arrow keys to turn · Esc to go back',touch:'Tap the arrows or swipe on the screen',
  how:['Eat every dot. The big ones','let you eat the pins too'],
  poster(c,t){const x=(t*46)%300-30;for(let i=0;i<14;i++)if(8+i*16>x)box(c,'#ffe9b0',8+i*16,138,3,3);ball(c,x,140,1,t);stamp(c,rose,x-30,139);stamp(c,sky,x-48,139);stamp(c,mint,x-66,139)},
  make({io,sound,over,best}){
@@ -204,7 +204,7 @@ export const breaker={name:'Pin Breaker',about:'Break the rack brick by brick',c
  }}
 
 // ---- A tower of shoe boxes ----
-export const stack={name:'Stack',about:'Build a tower of shoe boxes',color:['#ffd23b','#3a0f6a'],size:[W,H],pixel:true,deck:'tap',act:['Drop'],keys:'Space to drop · Esc to step back',touch:'Tap anywhere to drop the box',
+export const stack={name:'Stack',about:'Build a tower of shoe boxes',color:['#ffd23b','#3a0f6a'],size:[W,H],pixel:true,deck:'tap',act:['Drop'],keys:'Space to drop · Esc to go back',touch:'Tap anywhere to drop the box',
  how:['Drop each box on the last.','What hangs over falls off'],
  poster(c,t){for(let i=0;i<9;i++)crate(c,W/2-32+(i===8?Math.sin(t*2)*34:((i*7)%5-2)),212-i*14,64,i)},
  make({io,sound,over,best}){
@@ -321,7 +321,7 @@ function fighter(c,who,x,y,{tell,side,punch,hit,down,dizzy},t){
 }
 
 // ---- Bowling against the clock ----
-export const strikes={name:'Strike 3000',about:'Bowl at a moving rack',color:['#ff7bd0','#0e2a7a'],size:[W,H],pixel:true,deck:'sides',act:['Roll'],keys:'← → to move · Space to roll · Esc to step back',touch:'Slide the ball, then tap Roll or flick up',
+export const strikes={name:'Strike 3000',about:'Bowl at a moving rack',color:['#ff7bd0','#0e2a7a'],size:[W,H],pixel:true,deck:'sides',act:['Roll'],keys:'← → to move · Space to roll · Esc to go back',touch:'Slide the ball, then tap Roll or flick up',
  how:['The rack will not hold still.','Strikes give you more time'],
  poster(c,t){lane(c);for(const [x,y] of rackAt(W/2+Math.sin(t)*30))stamp(c,red,x,y+34);stamp(c,violet,W/2,220-(t*90)%130)},
  make({io,sound,over,best}){

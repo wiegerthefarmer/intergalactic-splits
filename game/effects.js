@@ -3,7 +3,8 @@ import {clips,clipRate} from './clips.js'
 import {calls} from './calls.js'
 import {cues} from './music.js'
 import {soundtrack} from './soundtrack.js'
-import {call,rate as callRate} from './caller.js'
+import {call,prepare as fetchVoice,rate as callRate} from './caller.js'
+import {sound} from './sounds.js'
 const rate=44100,recorded={}
 let audio,master,muted=false,waiting=[],clock=-1,checked=0,lastPin=0,contacts=0,rolling
 // By default iOS silences Web Audio with the ringer switch. The game has its
@@ -33,8 +34,8 @@ export function unlock(){
        out[i]=((bytes.charCodeAt(2*i)|bytes.charCodeAt(2*i+1)<<8)<<16>>16)/32768
      recorded[name]=buffer
    }
-   for(const kind in calls)calls[kind].forEach((data,i)=>
-     audio.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer).then(buffer=>{recorded['say-'+kind+i]=buffer}).catch(()=>{}))
+   for(const kind in calls)for(let i=0;i<calls[kind];i++)
+     sound('calls/'+kind+(i+1)+'.mp3').then(data=>audio.decodeAudioData(data)).then(buffer=>{recorded['say-'+kind+i]=buffer}).catch(()=>{})
    audio.onstatechange=()=>{
      if(audio.state!=='running')return
      clock=-1
@@ -278,7 +279,7 @@ const lastCall={}
 let callsEnd=0
 function shout(kind,level,delay,always=false){
  if(!always&&document.body.matches('.live'))return
- const count=calls[kind].length,last=lastCall[kind]
+ const count=calls[kind],last=lastCall[kind]
  const pick=last===undefined?Math.floor(Math.random()*count):(last+1+Math.floor(Math.random()*(count-1)))%count
  lastCall[kind]=pick
  const key='say-'+kind+pick
@@ -308,10 +309,13 @@ export function celebrate(kind,streak=1,split=false){
    if(kind==='perfect')shout('perfect',1,1.05)
  }
 }
+// The voice waits until the title is up, and is not fetched for a silent announcer.
+setTimeout(()=>{if(levels.pa&&!muted)fetchVoice()},4000)
 // Calls a player up by name.
 export async function callUp(name){
- const key='call-'+name,data=levels.pa&&await call(name)
- if(!data||!audio||document.hidden||document.body.matches('.title,.live'))return
+ const asked=performance.now(),key='call-'+name,data=levels.pa&&await call(name)
+ // On a slow connection the voice can arrive after the moment has passed.
+ if(!data||performance.now()-asked>4000||!audio||document.hidden||document.body.matches('.title,.live'))return
  if(!recorded[key]){
    recorded[key]=audio.createBuffer(1,data.length,callRate)
    recorded[key].getChannelData(0).set(data)
