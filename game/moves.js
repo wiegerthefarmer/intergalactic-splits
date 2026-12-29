@@ -162,17 +162,49 @@ const others={
    if(set<.5)hip(f,'L');else arm(f,'L',.85*set,.27,1.7*set)
    f.bone.chest.rotation.set(.04*set,.12*wave,0);f.bone.head.rotation.set(-.06*wave+.06*set,.08*sin(t*2),-.12*wave);shout(f,.5*wave)
  },
- // On the bench behind the approach, hands on knees and feet swinging.
- Sit(f,t,{seed=0}={}){
-   f.bone.hips.position.y=.79
-   for(const side of ['R','L']){leg(f,side,1.45,.12,1.4+.12*sin(t*2.2+seed+(side==='R'?0:2)),0);arm(f,side,.62,.1,.45)}
-   f.bone.chest.rotation.x=.1+.02*sin(t*1.9+seed);f.bone.head.rotation.set(-.08,.3*sin(t*.5+seed*2),.06*sin(t*.8+seed))
+ // On the bench behind the approach, hands on knees and feet swinging. Whoever
+ // sits there claps for a good throw and winces at a bad one. `felt` is how long ago.
+ Sit(f,t,{seed=0,feel='',felt=0}={}){
+   const since=felt-.12*(seed%3),k=feel?ease(since/.3)*(1-ease((since-2.6)/.6)):0,glad=feel==='joy'?k:0,sad=feel==='miss'?k:0,beat=wave(t*2.3+seed*.4),{chest,head}=f.bone
+   f.bone.hips.position.y=.79+.02*glad*beat
+   for(const side of ['R','L']){leg(f,side,1.45,.12,1.4+(.12+.1*glad)*sin(t*(2.2+5*glad)+seed+(side==='R'?0:2)),0);arm(f,side,mix(.62,1,glad),mix(.1,mix(-.12,.4,beat),glad),mix(.45,1.15,glad),-.3*glad)}
+   chest.rotation.x=.1+.02*sin(t*1.9+seed)+.16*sad;head.rotation.set(-.08+.05*glad*beat+.2*sad,mix(.3*sin(t*.5+seed*2),.22*sin(since*7),sad),.06*sin(t*.8+seed))
+   if(sad&&seed%2)f.clutch=.8*sad;shout(f,.6*glad)
  },
  // Shoulders drop, then a hand covers the eyes.
  Gutter(f,t){
    const a=ease(t/.5),b=ease((t-.65)/.4)
    squat(f,.16*a,.06);f.bone.chest.rotation.x=.34*a;f.bone.head.rotation.set(.38*a,.16*b*sin(t*4.2),0)
    arm(f,'L',.42*a,.05,.12);arm(f,'R',mix(.4*a,1.75,b),mix(.05,-.18,b),mix(.12,1.95,b),.12*b)
+ },
+ // The pins that should have gone down did not. The fierce stamp and shake their
+ // fists, the cool and the sleepy wave it away, and the rest hold their heads.
+ Miss(f,t){
+   const {chest,head,hips}=f.bone,mood=f.look.mood
+   if(mood==='Fierce'){
+     const up=ease(t/.28),hit=ease((t-.32)/.13),shake=hit*(1-ease((t-1.5)/.7)),foot=up*(1-hit)
+     squat(f,.07+.13*hit*(1-.5*ease((t-.6)/.5)),.1);Object.assign(f.feet.R,{y:.2*foot,z:.1*foot,pitch:.35*foot});hips.position.y-=.02*shake*Math.abs(sin(t*13))
+     chest.rotation.set(mix(-.1*up,.24,hit),.05*sin(t*13)*shake,0);head.rotation.set(mix(-.08*up,.1,hit),.24*sin(t*8.5)*shake,0)
+     for(const side of sides){arm(f,side,mix(1.15*up,.35+.14*sin(t*26+(side==='R'?0:1.6))*shake,hit),mix(.35,.24,hit),mix(1.9*up,.95,hit));curl(f,side,1.35)}
+     shout(f,.55*shake)
+   }else if(mood==='Cool'||mood==='Sleepy'){
+     const up=ease(t/.4),off=ease((t-.75)/.3),down=ease((t-1.35)/.5)
+     squat(f,.05+.05*off,.05);chest.rotation.set(.04+.14*down,.2*up*(1-off)-.12*off,0);head.rotation.set(.12+.14*down,-.16*up+.2*sin(t*6)*(1-down)*up,.08*up)
+     arm(f,'R',mix(1.25*up,.55,off)*(1-.7*down),mix(.12,.75,off)*(1-.7*down)+.08,mix(1.75*up,.35,off)*(1-.6*down)+.1);curl(f,'R',mix(.5,.05,off));hip(f,'L')
+   }else{
+     const on=ease(t/.38),off=ease((t-1.55)/.5)
+     f.clutch=on*(1-off)
+     squat(f,.06+.08*on,.06);chest.rotation.set(mix(-.14*on,.2,off),.06*sin(t*2.2)*on,0);head.rotation.set(mix(-.16*on,.24,off),.2*sin(t*5)*on*(1-off),0)
+     for(const side of sides)arm(f,side,mix(1.5*on,.1,off),.5*on*(1-off)+.08,1.9*on*(1-off)+.15)
+   }
+ },
+ // Nearly all of them: a fist pulled down, a hop and a nod.
+ Good(f,t){
+   const up=ease(t/.26),pull=ease((t-.3)/.16),again=ease((t-1.05)/.2)*(1-ease((t-1.2)/.16)),k=pull*(1-.55*again),done=ease((t-2)/.5),hop=Math.max(0,sin(Math.min(1,Math.max(0,(t-.02)/.42))*PI))
+   squat(f,.06+.16*k*(1-done),.12);f.bone.hips.position.y+=.09*hop;for(const side of sides){f.feet[side].y=.09*hop;f.feet[side].pitch=.4*hop}
+   arm(f,'R',mix(1.7*up,.5,k)*(1-.7*done),mix(.25,.3,k),mix(1.5*up,2,k)*(1-.7*done)+.15);curl(f,'R',1.35)
+   arm(f,'L',.25*k,.3,.9*k+.2);curl(f,'L',1.1*k+.2)
+   f.bone.chest.rotation.set(.12*k-.08*up*(1-k),.18*k*(1-done),0);f.bone.head.rotation.set(-.1+.13*k+.06*sin(t*7)*pull*(1-done),.05*sin(t*2),-.05*k);shout(f,.75*k*(1-done))
  },
  Clap(f,t,{seed=0}={}){
    const b=t*2.2+seed*.3,c=wave(b)
@@ -187,8 +219,22 @@ const others={
    f.bone.head.rotation.set(-.18,.15*sin(t*2+seed),0);shout(f,1)
  }
 }
+// Both hands to the sides of the head, however big it is.
+function despair(f,weight){
+ placeOf(f,f.bone.head,spot,palmTurn)
+ for(const side of sides){
+   aim.set(outward(side)*(.4*f.headSize+.03),.16*f.headSize,.02).applyQuaternion(palmTurn).add(spot)
+   f.hands[side]={at:aim.clone(),weight,twist:.5};curl(f,side,.12)
+ }
+ grab(f)
+}
+// How a throw went: every pin that stood gone, nearly all, too few or none at all.
+export function reaction({n,up,full=up,gutter=false}){
+ return n&&n===up?'Win':gutter||!n?'Gutter':up<full||n<full*.5?'Miss':n>=full*.8?'Good':''
+}
+export const feelingOf=how=>({Win:'joy',Good:'joy',Miss:'miss',Gutter:'miss'})[how]??''
 // How it shows on the face.
-const feelings={Cheer:'joy',Clap:'joy',Gutter:'miss',Watch:'hope',Ready:'aim'}
+const feelings={Cheer:'joy',Clap:'joy',Good:'joy',Gutter:'miss',Miss:'miss',Watch:'hope',Ready:'aim'}
 export function act(f,move,t,options={}){
  // A dance can be asked for a moment after the frame it is first drawn in.
  t=Math.max(0,t)
@@ -198,8 +244,9 @@ export function act(f,move,t,options={}){
  if(!dance)idle(f,t,options)
  else if(dances[move])part(f,move,t,options.part)
  else dance(f,t,options)
- life(f,t,options.seed,dances[move]?'joy':feelings[move])
+ life(f,t,options.seed,dances[move]?'joy':feelings[move]||options.feel)
  settle(f)
+ if(f.clutch)despair(f,f.clutch)
  if(holding)steady(f,options.hand??1)
  if(options.eat&&options.food>=0)toMouth(f,options.hand??1,options.food,options.eat.up,options.eat.left)
 }
@@ -231,12 +278,14 @@ function gait(f,phase,{length,run=0,lift=1}){
  return cos(turn)
 }
 // `phase` counts cycles. The ball is held at the waist once it is picked up.
-export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,food=-1,hand=1,seed=0,eat}={}){
+// `feel` walks off a good throw with a spring and a bad one with the head down.
+export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,food=-1,hand=1,seed=0,eat,feel=''}={}){
  rest(f);f.mode='walk'
- const run=hurry(f,speed),{bone}=f,[,slump,swing]=manner(f)
+ const run=hurry(f,speed),{bone}=f,[,lean,arms]=manner(f),sad=feel==='miss',slump=lean+(sad?.2:0),swing=arms*(sad?.45:feel?1.3:1)
  const c=gait(f,phase,{length:length??cycleOf(f,speed),run,lift})
  bone.chest.rotation.set(.05+slump*.7+.17*run,-.26*c,.02*sin(4*PI*phase))
- bone.head.rotation.set(-.04-slump*.4-.15*run,.13*c,0)
+ bone.head.rotation.set(-.04-lean*.4-.15*run+(sad?.22:feel?-.07:0),.13*c*(sad?.4:1)+(sad?.1*sin(t*5):0),0)
+ if(feel&&!sad)bone.hips.position.y+=.025*wave(phase*2)
  for(const side of sides){
    const k=(side==='R'?-c:c)*swing
    hang(f,side,.06+k*mix(.42,.72,run),.1,mix(.28,1.25,run)+Math.max(0,k)*.35,.14)
@@ -244,7 +293,7 @@ export function walk(f,{phase,length,speed=1,lift=1},t,{ball=false,food=-1,hand=
  if(ball)carry(f,hand,t)
  else if(food>=0)carryFood(f,hand,food,t)
  if(eat){bone.head.rotation.x+=.14*eat.up;mouthful(f,eat,t)}
- life(f,t,seed);settle(f)
+ life(f,t,seed,feel);settle(f)
  if(ball)steady(f,hand)
  if(eat&&food>=0)toMouth(f,hand,food,eat.up,eat.left)
 }

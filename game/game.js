@@ -1,6 +1,7 @@
 import {onStage,fromBehind,cutIn} from './tv.js'
 import {director,corner} from './director.js'
 import {errandTime} from './errand.js'
+import {reaction as reactionTo} from './moves.js'
 import {watchBuild} from './updates.js'
 import {sharing} from './leaderboard.js'
 import {record,honor,observe,specials,showResults,openProgress,goal} from './progress.js'
@@ -376,20 +377,29 @@ function highlights(){
 const direct=director()
 const quiet=()=>calm.matches&&!displayOnly()
 // Away from the TV the bowler reacts in the corner picture too: the victory move
-// during the replay, or a sulk while the pins are swept after a gutter ball.
+// during the replay, or joy or grief while the pins are swept.
+// How the last throw went, and since when. The bowler and the bench both show it.
+let felt={how:'',move:'',since:0},calmed=false
+function feel(how){
+ if(how!==felt.how)felt={how,move:how==='Win'?players[current].look.move:how,since:performance.now()/1000}
+}
 let reaction,reacting=0
 function react(){
  const mood=displayOnly()||!view||quiet()||moment||look.active?null
-   :replay?.instant&&cheered?players[current].look.move
-   :!replay&&resetPhase>=0&&gutter&&rolls[played-1]?.n===0?'Gutter':null
+   :replay?replay.instant&&cheered?players[current].look.move:null
+   :resetPhase>=0&&felt.move||null
  const now=performance.now()/1000
  if(mood!==reaction){reaction=mood;reacting=now}
  return mood&&{shot:'corner',inset:true,mood,t:now-reacting}
 }
 function onAir(){
- const live=filmed()&&(!!gameId||!!show||rival())&&!moment&&resetPhase<0&&(replay?replay.instant:!ended||busy&&cheered)
+ const around=roaming()&&!ended
+ if(busy&&!moment&&resetPhase<0&&!replay)feel(gutter?'Gutter':cheered?'Win':calmed?reactionTo({n:pins.filter(p=>p.down).length,up:pins.length,full}):'')
+ const live=(filmed()||around)&&(!!gameId||!!show||rival())&&!moment&&resetPhase<0&&(replay?replay.instant:!ended||busy&&cheered)
  const tv=live?direct({now:performance.now()/1000,key:(gameId||match)+'-'+played,roll:played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,pace].join(),
-   busy,still:calm.matches&&!!view,z,gate,gutter,cleared:cheered||z>gate&&pins.every(p=>p.down),dance:players[current].look.move}):react()
+   busy,still:calm.matches&&!!view,z,gate,...felt}):react()
+ // Whoever looks around sees all of it from the bench, without the cameras.
+ if(around&&tv)Object.assign(tv,{shot:'around',inset:false,around:true})
  const box=$('#bowlerCam'),on=!!tv?.inset
  if(box.hidden===on)box.hidden=!on
  if(on){
@@ -409,7 +419,7 @@ function onAir(){
 function draw(){
  const tv=onAir()
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment})
+ if(view)return view.draw({title:$('#intro').open,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -575,12 +585,12 @@ function roll(v=pace,seen=null,bot=false){
  if(gameId&&!seen)room?.send({type:'throw',...turn(),...pose(),v,wobble})
  v*=wobble.speed
  let last=performance.now(),carry=0,elapsed=0,after=0,fallen=0,clear=0,lastFall=0
- cheered=false
+ cheered=calmed=false
  // A big rack would stop a real ball halfway.
  const heft=1+(rackShape(full).rows-4)*.12
  const startWind=wind,
   // The TV shows the whole four-step approach. A phone only sees the arm.
-  duration=granny?1.035:filmed()?1.75:.915
+  duration=granny?1.035:filmed()||roaming()?1.75:.915
  v*=.895
  if(granny)v*=.78
  function tick(now){
@@ -631,7 +641,9 @@ function roll(v=pace,seen=null,bot=false){
    draw()
    // Falling pins keep knocking others over in a big rack.
    const busyPins=pins.some(p=>p.settling)||full>10&&after-lastFall<.6
-   if(after<(gutter?.45:2.05)||after<(full>10?6:3.5)&&busyPins)raf=soon(tick)
+   // Nearly all of them down is good news already. Bad news waits for the last pin.
+   if(after>1&&!busyPins||after>.6&&pins.length===full&&pins.filter(p=>p.down).length>=full*.8)calmed=true
+   if(after<(gutter?filmed()||roaming()?1.5:.45:2.05)||after<(full>10?6:3.5)&&busyPins)raf=soon(tick)
    else settle(now)
  }
  raf=soon(tick)
@@ -707,6 +719,7 @@ function settle(start){
    room?.send({type:'result',...turn(),...roll})
  }else rolls[played]={n,standing:standing.map(({x,z})=>[x,z])}
  if(mine()&&full===10&&pins.length===10&&!gutter)coached({strike:n===10,x:path(13.7)})
+ feel(reactionTo({n,up:pins.length,full,gutter}))
  played++
  f.push(n)
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
@@ -740,7 +753,7 @@ function settle(start){
    const seen=describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''})
    if(inLeague())room.send({type:'shot',game:gameId,seq:played-1,p:current,shot:seen});else shareShot(seen)
  }
- const tv=displayOnly()||bot&&!roaming(),bowler=players[current]
+ const tv=displayOnly()||bot||roaming(),bowler=players[current]
  // The TV celebrates in the corner picture. Then the bowler fetches the ball
  // or makes way for the next player.
  const again=!next||!ended&&following()?.i===current
@@ -755,9 +768,11 @@ function settle(start){
    if(tv&&prev<0)start=now
    resetPhase=Math.max(0,(now-start-530)/2140)
    if(errand){
-     if(!moment&&tv)announce(caption,0)
+     // The big caption would hide the bowler from someone who looks around.
+     if(!moment&&tv&&!roaming())announce(caption,0)
      moment={errand,t:(now-start)/1000}
-   }else if(resetPhase>.03)$('#result').textContent=''
+   }
+   if((!errand||roaming())&&resetPhase>.03)$('#result').textContent=''
    document.body.classList.toggle('acting',!!moment)
    if(prev<.14&&resetPhase>=.14)sfx('motor',true)
    if(prev<.31&&resetPhase>=.31)sfx('sweep')
@@ -909,9 +924,10 @@ const nextUp=()=>players.map((_,i)=>players[(current+i)%players.length]).find(p=
 function greet(){
  if(show||rival())caption()
  watch()
- const errand=displayOnly()&&view?'Arrive':undefined
+ // Anyone looking around sees them get up from the bench and fetch their ball.
+ const errand=!view?undefined:displayOnly()?'Arrive':roaming()?'Rise':undefined
  const bowler=players[current],text=players.length>1&&own().length===1&&own()[0]===bowler?'YOUR TURN':bowler.name
- if((!view&&!displayOnly())||quiet()||roaming()){flash(text);return}
+ if((!view&&!displayOnly())||quiet()){flash(text);return}
  busy=true;document.body.classList.add('busy','acting')
  announce(text,0)
  let start,on=true
@@ -919,14 +935,16 @@ function greet(){
    if(!on)return
    on=false;greeting=moment=null;busy=false
    document.body.classList.remove('busy','acting');$('#result').textContent=''
-   cv.animate([{opacity:.16},{opacity:1}],{duration:250})
+   if(!look.active)cv.animate([{opacity:.16},{opacity:1}],{duration:250})
    update();catchUp()
  }
  function wave(now){
    if(!on)return
    start??=now
    moment={move:'Ready',errand,t:(now-start)/1000}
-   if(moment.t>(errand?errandTime:rival()?1.2:1.8)){greeting();return}
+   if(moment.t>(errand?errandTime(errand):rival()?1.2:1.8)){greeting();return}
+   // The name would hide whoever is walking up.
+   if(errand==='Rise'&&moment.t>1.4)$('#result').textContent=''
    draw();soon(wave)
  }
  moment={move:'Ready',errand,t:0};draw();soon(wave)
@@ -1035,7 +1053,7 @@ function setAim(value){
 }
 function clearShot(){
  setAim(false)
- trace.length=0;ink.clear();film.clear()
+ trace.length=0;ink.clear();film.clear();feel('')
  target=null
  ball=simulate=null;wobble=steady;gutter=false;follow=wind=z=offset=0
  aim.value=spin.value=0;({snap,loft,whirl,pace}=plain)
@@ -1611,7 +1629,7 @@ window.onkeydown=e=>{
  // M turns the sound off and on from anywhere but a text box.
  if(e.key?.toLowerCase()==='m'&&!e.target.closest('input:not([type=range]),select,textarea')){if(!e.repeat)toggleSound();return}
  if(document.querySelector('dialog[open]'))return
- if(greeting&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
+ if(greeting&&!roaming()&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
  if(waitingOpen()){if(e.key==='Escape')closeWaiting();return}
  if(e.key===' '&&rival()&&!ended&&!e.target.closest('button,input,select')){e.preventDefault();if(!e.repeat)skipBots();return}
  if(drag?.held&&!['Shift','Control','Alt','Meta'].includes(e.key)){putDown(e.key==='Escape');if(e.key==='Escape')return}
@@ -1810,7 +1828,7 @@ function shape(points,power,{spin:start,kind}){
 }
 cv.onpointerdown=e=>{
  if(e.pointerType==='touch')document.body.classList.remove('keyboard')
- if(greeting){greeting();return}
+ if(greeting&&!roaming()){greeting();return}
  if(busy&&!roaming()||drag||dlg.open||e.button!==0||!look.active&&!mine())return
  ink.clear()
  cv.setPointerCapture(e.pointerId)
@@ -1859,7 +1877,7 @@ controller({
    if($('#arcade').open)return stepBack()
    for(const id of ['#jukebox','#joinGame'])if($(id).open){$(id).close();return}
    const menu=['#locker','#clubhouse','#career','#school','dialog','#lobby'].map($).find(d=>d.open)
-   if(greeting)greeting()
+   if(greeting&&!roaming())greeting()
    else if(menu)[...menu.querySelectorAll('#clubClose,#careerClose,#schoolClose,#dressed,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
    else if($('#hall').open)inHall().back()
    else if(waitingOpen())closeWaiting()

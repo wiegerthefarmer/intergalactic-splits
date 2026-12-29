@@ -19,7 +19,7 @@ const whole=waiting.reduce((sum,[,seconds])=>sum+seconds,0)
 export function director(){
  let turn,touched=0,settled='',feeling,since=0
  // Returns the shot, whether the corner camera is on, and the mood on the lane.
- return ({now,key,roll,aim,busy,still,z,gate,gutter,cleared,dance})=>{
+ return ({now,key,roll,aim,busy,still,z,gate,how,move})=>{
    if(key!==turn){turn=key;touched=now;feeling=null}
    // Go back to the aiming view while the phone is moving.
    if(aim!==settled||busy){
@@ -27,7 +27,7 @@ export function director(){
      else touched=Math.max(touched,now-waiting[0][1]*.5)
      settled=aim
    }
-   const mood=!busy?null:gutter?'Gutter':cleared?dance:z>gate+4?'idle':z>2.6?'Watch':null
+   const mood=!busy?null:how?move:z>gate+4?'idle':z>2.6?'Watch':null
    if(mood!==feeling){feeling=mood;since=now}
    let shot='behind'
    if(busy){

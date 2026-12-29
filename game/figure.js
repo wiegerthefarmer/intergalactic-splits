@@ -271,7 +271,7 @@ function headOf(s,look,c,crown){
      const ear=(a,k,out=.002)=>{const y=.135+.078*k*Math.cos(a),z=-.045+.042*k*Math.sin(a),[,w,d,mid,p]=fine.reduce((m,r)=>Math.abs(r[0]-y)<Math.abs(m[0]-y)?r:m);return [q*(w*(1-Math.abs((z-mid)/d)**p)**(1/p)+out),y,z]}
      s.sheet(2,24,(v,u)=>ear(u*Math.PI*2,v),black);s.tube(Array.from({length:25},(_,i)=>ear(i/24*Math.PI*2,1,.001)),[.0095,.0095],metal(.1),{segs:7,steps:40})
    }
-   Object.assign(rig,{shut:true,hinge:.3,deep:.035,alert:.3,brow:[ex,browY,browZ],room:covered?.03:.085,w:1,bulge:ez+er+.012,jaw:[0,-.05,-.055]})
+   Object.assign(rig,{shut:true,slant:.5,hinge:.3,deep:.035,alert:.3,brow:[ex,browY,browZ],room:covered?.03:.085,w:1,bulge:ez+er+.012,jaw:[0,-.05,-.055]})
    flesh=p=>p[1]>-.215?[[id.head,1]]:[[id.jaw,1]]
    // The lid is long gone, and the wiring shows. One wire still ends in a bulb.
    if(!covered&&look.hair==='None'){
