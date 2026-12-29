@@ -1606,6 +1606,7 @@ window.onkeydown=e=>{
  if(document.querySelector('dialog[open]'))return
  if(greeting&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();greeting();return}
  if(waitingOpen()){if(e.key==='Escape')closeWaiting();return}
+ if(e.key===' '&&rival()&&!ended&&!e.target.closest('button,input,select')){e.preventDefault();if(!e.repeat)skipBots();return}
  if(drag?.held&&!['Shift','Control','Alt','Meta'].includes(e.key)){putDown(e.key==='Escape');if(e.key==='Escape')return}
  if(busy&&!roaming()||drag)return
  const k=e.key.length===1?e.key.toLowerCase():e.key
