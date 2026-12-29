@@ -197,6 +197,20 @@ const recipes={
  },
  // The last of a drink through a straw: a rising hiss that bubbles.
  slurp(){return rush(.55,.32,p=>620+900*p+160*Math.sin(p*70),p=>.3*Math.min(1,p*9,(1-p)*7)*(.55+.45*Math.sin(p*92+3*Math.sin(p*23))))},
+ // The tubes of the sign catch one after the other: a click, a buzz that breaks off
+ // twice and then stays. `ignite` in template.html flickers with it.
+ neon(){
+   const out=empty(2.2),burst=[];for(const start of [0,.12,.5,.62,.92])for(const [at,long,loud] of [[.031,.05,.5],[.112,.043,.6],[.198,1.1,1]]){
+     burst.push([start+at,long,loud]);strike(out,start+at,[[2150,.5,.006],[4900,.35,.003],[780,.4,.008]],.16*loud)
+   }
+   for(let i=0;i<out.length;i++){
+     const t=i/rate;let loud=0;for(const [at,long,k] of burst)if(t>at&&t<at+long)loud+=k*(.16+.84*Math.exp(-(t-at)*13))*Math.min(1,(at+long-t)*60)
+     if(!loud)continue
+     let hum=0;for(let k=1;k<10;k++)hum+=Math.sin(tau*120*k*t+k*k)/(k**.7)
+     out[i]+=loud*(.055*hum+.03*rand(-1,1)*Math.abs(Math.sin(tau*60*t)))*Math.min(1,(2.2-t)*2.2)
+   }
+   return out
+ },
  tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out}
 }
 const made={},throats=noises(rate)
@@ -372,6 +386,7 @@ export function sfx(type,arg=0){
  const pan=Math.sign(arg)*.68,far=1/(1+Math.abs(arg)*.3)
  switch(type){
    case 'click':play('tick',.5);break
+   case 'neon':play('neon',.85);break
    case 'adjust':play('tick',.25,{pitch:.8});break
    case 'roll':rollBall(arg);break
    case 'pins':pinContact();break
