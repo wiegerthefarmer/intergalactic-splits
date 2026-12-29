@@ -2,29 +2,62 @@
 // into the page, and tools/jukebox/ records them.
 import {deck,company,delay} from './effects.js'
 
-export const shelves=['Dance floor','Reggae','Rock and country','Late night']
-export const songs=[
- {file:'neon-lanes',title:'Neon Lanes',style:'Synthwave',bpm:116,long:203,shelf:shelves[0],key:'A1'},
- {file:'seven-ten-split',title:'Seven Ten Split',style:'Disco',bpm:117,long:218,shelf:shelves[0],key:'A2'},
- {file:'split-personality',title:'Split Personality',style:'Funk',bpm:103,long:177,shelf:shelves[0],key:'A3'},
- {file:'half-past-closing',title:'Half Past Closing',style:'House',bpm:122,long:194,shelf:shelves[0],key:'A4'},
- {file:'extra-life',title:'Extra Life',style:'8-bit',bpm:152,long:167,shelf:shelves[0],key:'A5'},
- {file:'island-spare',title:'Island Spare',style:'Reggae',bpm:78,long:191,shelf:shelves[1],key:'B1'},
- {file:'roots-of-the-rack',title:'Roots of the Rack',style:'Roots reggae',bpm:73,long:207,shelf:shelves[1],key:'B2'},
- {file:'lovers-lane',title:'Lovers Lane',style:'Lovers rock',bpm:76,long:206,shelf:shelves[1],key:'B3'},
- {file:'skank-you-very-much',title:'Skank You Very Much',style:'Ska',bpm:138,long:201,shelf:shelves[1],key:'B4'},
- {file:'dub-in-the-gutter',title:'Dub in the Gutter',style:'Dub',bpm:70,long:217,shelf:shelves[1],key:'B5'},
- {file:'sunday-spare',title:'Sunday Spare',style:'Rocksteady',bpm:92,long:185,shelf:shelves[1],key:'B6'},
- {file:'kingston-kingpin',title:'Kingston Kingpin',style:'Dancehall',bpm:94,long:210,shelf:shelves[1],key:'B7'},
- {file:'rack-em-up',title:'Rack ’Em Up',style:'Rock and roll',bpm:174,long:178,shelf:shelves[2],key:'C1'},
- {file:'thunder-alley',title:'Thunder Alley',style:'Arena rock',bpm:138,long:220,shelf:shelves[2],key:'C2'},
- {file:'hang-ten-pins',title:'Hang Ten Pins',style:'Surf',bpm:164,long:189,shelf:shelves[2],key:'C3'},
- {file:'two-step-approach',title:'Two-Step Approach',style:'Country',bpm:106,long:188,shelf:shelves[2],key:'C4'},
- {file:'last-frame',title:'Last Frame of the Night',style:'Slow dance',bpm:69,long:198,shelf:shelves[3],key:'D1'},
- {file:'swing-shift',title:'Swing Shift',style:'Big band',bpm:162,long:188,shelf:shelves[3],key:'D2'},
- {file:'gutterball-blues',title:'Gutterball Blues',style:'Slow blues',bpm:65,long:202,shelf:shelves[3],key:'D3'},
- {file:'lane-nine-bossa',title:'Lane Nine Bossa',style:'Bossa nova',bpm:132,long:209,shelf:shelves[3],key:'D4'}
-]
+// Every shelf of the jukebox, in the order the songs play.
+const wall={
+ 'Dance floor':[
+  {file:'neon-lanes',title:'Neon Lanes',style:'Synthwave',bpm:116,long:204},
+  {file:'seven-ten-split',title:'Seven Ten Split',style:'Disco',bpm:117,long:218},
+  {file:'split-personality',title:'Split Personality',style:'Funk',bpm:103,long:177},
+  {file:'half-past-closing',title:'Half Past Closing',style:'House',bpm:122,long:194},
+  {file:'extra-life',title:'Extra Life',style:'8-bit',bpm:152,long:167},
+  {file:'electric-approach',title:'Electric Approach',style:'Electro funk',bpm:114,long:190},
+  {file:'fast-lane',title:'Fast Lane',style:'Drum and bass',bpm:172,long:173}
+ ],
+ 'Reggae':[
+  {file:'island-spare',title:'Island Spare',style:'Reggae',bpm:78,long:191},
+  {file:'roots-of-the-rack',title:'Roots of the Rack',style:'Roots reggae',bpm:73,long:207},
+  {file:'lovers-lane',title:'Lovers Lane',style:'Lovers rock',bpm:76,long:206},
+  {file:'skank-you-very-much',title:'Skank You Very Much',style:'Ska',bpm:138,long:201},
+  {file:'dub-in-the-gutter',title:'Dub in the Gutter',style:'Dub',bpm:70,long:217},
+  {file:'sunday-spare',title:'Sunday Spare',style:'Rocksteady',bpm:92,long:185},
+  {file:'kingston-kingpin',title:'Kingston Kingpin',style:'Dancehall',bpm:94,long:210},
+  {file:'easy-rolling',title:'Easy Rolling',style:'One drop',bpm:82,long:208},
+  {file:'steady-steppers',title:'Steady Steppers',style:'Steppers',bpm:76,long:195},
+  {file:'trouble-in-the-tenth',title:'Trouble in the Tenth',style:'Rockers',bpm:86,long:221},
+  {file:'boardwalk-breeze',title:'Boardwalk Breeze',style:'Lovers rock',bpm:74,long:211},
+  {file:'count-your-strikes',title:'Count Your Strikes',style:'Early reggae',bpm:96,long:205},
+  {file:'two-tone-shoes',title:'Two-Tone Shoes',style:'Two-tone ska',bpm:156,long:171},
+  {file:'echo-on-lane-ten',title:'Echo on Lane Ten',style:'Dub',bpm:66,long:220},
+  {file:'sound-system-sunday',title:'Sound System Sunday',style:'Digital reggae',bpm:90,long:198}
+ ],
+ 'Carnival':[
+  {file:'carnival-of-pins',title:'Carnival of Pins',style:'Soca',bpm:126,long:217},
+  {file:'steel-pin-alley',title:'Steel Pin Alley',style:'Calypso',bpm:104,long:189},
+  {file:'cha-cha-strike',title:'Cha-Cha Strike',style:'Cha-cha',bpm:122,long:190},
+  {file:'lagos-lanes',title:'Lagos Lanes',style:'Afrobeat',bpm:112,long:201},
+  {file:'lane-nine-bossa',title:'Lane Nine Bossa',style:'Bossa nova',bpm:132,long:209},
+  {file:'last-tango',title:'Last Tango on Lane Six',style:'Tango',bpm:118,long:198}
+ ],
+ 'Rock':[
+  {file:'rack-em-up',title:'Rack ’Em Up',style:'Rock and roll',bpm:174,long:178},
+  {file:'thunder-alley',title:'Thunder Alley',style:'Arena rock',bpm:138,long:220},
+  {file:'hang-ten-pins',title:'Hang Ten Pins',style:'Surf',bpm:164,long:189},
+  {file:'two-step-approach',title:'Two-Step Approach',style:'Country',bpm:106,long:188},
+  {file:'gutter-punk',title:'Gutter Punk',style:'Pop punk',bpm:184,long:172},
+  {file:'rental-shoes',title:'Rental Shoes',style:'Beat pop',bpm:134,long:177},
+  {file:'blue-lane-breakdown',title:'Blue Lane Breakdown',style:'Bluegrass',bpm:140,long:179}
+ ],
+ 'Late night':[
+  {file:'last-frame',title:'Last Frame of the Night',style:'Slow dance',bpm:69,long:198},
+  {file:'swing-shift',title:'Swing Shift',style:'Big band',bpm:162,long:188},
+  {file:'gutterball-blues',title:'Gutterball Blues',style:'Slow blues',bpm:65,long:202},
+  {file:'after-hours-oil',title:'After Hours Oil',style:'Lo-fi',bpm:80,long:199},
+  {file:'walk-me-to-my-lane',title:'Walk Me to My Lane',style:'Soul',bpm:74,long:189}
+ ]
+}
+export const shelves=Object.keys(wall)
+// A song's key is the letter of its shelf and its place there.
+export const songs=shelves.flatMap((shelf,s)=>wall[shelf].map((song,i)=>({...song,shelf,key:'ABCDEFG'[s]+(i+1)})))
 const heard=new Set(),tell=()=>{for(const f of heard)f()}
 export const listen=f=>{heard.add(f);return ()=>heard.delete(f)}
 let tape,index=-1,trouble='',wanted=false,seen=0,seenAt=0

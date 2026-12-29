@@ -342,7 +342,7 @@ function makeHall(){
  }
  // The whole window listens, because a button that goes away takes the focus
  // with it and the hall would miss the key coming up again.
- const covered=()=>['#career','#locker','#arcade','#jukebox','#clubhouse'].some(id=>$(id)?.open)||waitingOpen()
+ const covered=()=>['#career','#locker','#arcade','#jukebox','#mixer','#clubhouse'].some(id=>$(id)?.open)||waitingOpen()
  // A TV remote has arrows without a place.
  const keyId=e=>walkKeys[e.code]?e.code:e.key
  addEventListener('keydown',e=>{
