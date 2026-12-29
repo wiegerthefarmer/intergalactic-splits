@@ -60,7 +60,7 @@ export function controller(game){
        else if(Math.abs(lx)>=Math.abs(ly)){if(trim(lx))game.aim(trim(lx)*dt*45)}
        else if(trim(ly))game.pace(-trim(ly)*dt*5)
        const bend=(down[5]?1:0)-(down[4]?1:0);if(bend)game.hook(bend*dt*70)
-       if(tap(2))game.rails();if(tap(3))game.style()
+       if(tap(2))game.rails();if(tap(3))game.style();if(tap(11))game.person()
        const loft=pad.buttons[6]?.value??0,whirl=down[7]
        // Pull the right stick back, then flick it forward like a swipe.
        if(ry>.55){swing={points:[],from:0};game.pull(Math.min(1,ry),loft)}

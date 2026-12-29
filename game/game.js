@@ -231,6 +231,20 @@ function flipCosmic(){
  dress(theme,!cosmic);store('cosmic',cosmic?'on':'off');draw();keepGame()
 }
 $('#cosmic').onclick=flipCosmic
+// What you see of your own bowler while you bowl: nobody but the arm that throws, their
+// hands through their own eyes, or all of them from behind. Kept on this device.
+const persons=[{name:'No person'},{name:'1st person'},{name:'3rd person'}]
+let person=recall('person',persons)
+function setPerson(i){
+ person=i;store('person',persons[i].name)
+ const button=$('#person');button.dataset.person=i;button.lastChild.textContent=persons[i].name;button.setAttribute('aria-label','View: '+persons[i].name)
+}
+function changePerson(){
+ if(!view||busy||drag||look.active||dlg.open||!mine()||ended)return
+ setPerson((person+1)%persons.length);flash(persons[person].name);draw()
+}
+$('#person').onclick=changePerson
+setPerson(person)
 let granny=false
 function chooseStyle(twoHanded){
  if(busy||drag||dlg.open||!mine())return
@@ -392,12 +406,13 @@ function react(){
  if(mood!==reaction){reaction=mood;reacting=now}
  return mood&&{shot:'corner',inset:true,mood,t:now-reacting}
 }
+const watched=()=>person===2&&!!view&&mine()&&!ended&&(!look.active||look.blend<1)&&!moment&&!replay&&resetPhase<0&&!$('#intro').open
 function onAir(){
  const around=roaming()&&!ended
  if(busy&&!moment&&resetPhase<0&&!replay)feel(gutter?'Gutter':cheered?'Win':calmed?reactionTo({n:pins.filter(p=>p.down).length,up:pins.length,full}):'')
  const live=(filmed()||around)&&(!!gameId||!!show||rival())&&!moment&&resetPhase<0&&(replay?replay.instant:!ended||busy&&cheered)
  const tv=live?direct({now:performance.now()/1000,key:(gameId||match)+'-'+played,roll:played,aim:[offset.toFixed(2),aim.value,spin.value,wind.toFixed(2),granny,pace].join(),
-   busy,still:calm.matches&&!!view,z,gate,...felt}):react()
+   busy,still:calm.matches&&!!view,z,gate,...felt}):react()??(watched()?{shot:'behind',own:true}:null)
  // Whoever looks around sees all of it from the bench, without the cameras.
  if(around&&tv)Object.assign(tv,{shot:'around',inset:false,around:true})
  const box=$('#bowlerCam'),on=!!tv?.inset
@@ -419,7 +434,7 @@ function onAir(){
 function draw(){
  const tv=onAir()
  const opacity=resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(view)return view.draw({title:$('#intro').open,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
+ if(view)return view.draw({title:$('#intro').open,person:mine()&&!ended?person:0,pocket:coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -589,8 +604,8 @@ function roll(v=pace,seen=null,bot=false){
  // A big rack would stop a real ball halfway.
  const heft=1+(rackShape(full).rows-4)*.12
  const startWind=wind,
-  // The TV shows the whole four-step approach. A phone only sees the arm.
-  duration=granny?1.035:filmed()||roaming()?1.75:.915
+  // Seen from outside, the bowler takes four whole steps. Someone who only sees the arm waits for less.
+  duration=granny?1.035:filmed()||roaming()||watched()?1.75:view&&mine()&&person===1?1.25:.915
  v*=.895
  if(granny)v*=.78
  function tick(now){
@@ -1657,10 +1672,11 @@ window.onkeydown=e=>{
    draw();return
  }
  if(!mine()||ended)return
- if(!arrow&&!['Enter','Escape',' ','a','d','q','e','w','s','f','x','b','g'].includes(k))return
+ if(!arrow&&!['Enter','Escape',' ','a','d','q','e','w','s','f','x','b','g','v'].includes(k))return
  e.preventDefault()
  document.body.classList.add('keyboard')
  if(k==='b'){toggleRails();return}
+ if(k==='v'){changePerson();return}
  if(k==='g'){chooseStyle(!granny);return}
  if(k===' '){roll();return}
  if(k==='Escape'){clearShot();update();return}
@@ -1832,8 +1848,8 @@ cv.onpointerdown=e=>{
  if(busy&&!roaming()||drag||dlg.open||e.button!==0||!look.active&&!mine())return
  ink.clear()
  cv.setPointerCapture(e.pointerId)
- const foul=view?view.foulLine():Y+(B-Y)*.42
- drag={onLane:e.clientY<foul,yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,kind:{snap,loft,whirl,pace},pull:0,low:0,points:[{x:0,y:0}]}
+ const onLane=view?!view.atBall(e.clientX,e.clientY):e.clientY<Y+(B-Y)*.42
+ drag={onLane,yaw:look.yaw,pitch:look.pitch,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,offset,aim:+aim.value,spin:+spin.value,kind:{snap,loft,whirl,pace},pull:0,low:0,points:[{x:0,y:0}]}
 }
 cv.onpointermove=e=>{
  // Preserve bends between display frames without redrawing the scene per sample.
@@ -1894,7 +1910,7 @@ controller({
  // The sliders hold whole numbers, so keep the fractions until they add up.
  aim(by){nudge(aim,by)},hook(by){nudge(spin,by)},
  pace(by){faster(by);update()},
- rails:toggleRails,style:()=>chooseStyle(!granny),
+ rails:toggleRails,style:()=>chooseStyle(!granny),person:changePerson,
  pull(amount,lob){
    wind=amount;loft=lob;update()
    if(loft>.05)shotLine()

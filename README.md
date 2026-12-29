@@ -4,7 +4,7 @@ A ten-frame bowling game for one to four players, or up to four teams online, re
 
 Each game starts by entering the players, with a look, ball, throwing hand, throw style and bumpers for each. Whoever leaves the name empty goes by a nickname, the same one every time. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
 
-Choose **Standard** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style on the start screen, and press **G** or tap the style under the lane to switch between rolls. The game remembers the last one each player used. Both use a first-person view.
+Choose **Standard** for a one-handed throw or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style on the start screen, and press **G** or tap the style under the lane to switch between rolls. The game remembers the last one each player used.
 
 Set up the shot, then throw:
 
@@ -27,13 +27,21 @@ The name of the shot shows while you drag:
 
 Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes the paths.
 
+You choose what you see of your own bowler. The button next to **Look around**, **V**, or a press on the right stick of a controller goes round the three views, and the choice is kept on the device:
+
+- **No person**: the ball waits on the approach, and only your arm shows during the throw.
+- **1st person**: the ball is in your hands and you walk up to the line with it. Everyone looks from the same height, whoever they bowl as.
+- **3rd person**: you see your bowler from behind and above, with the pins over their head. Slide the bowler to move.
+
+The pins are about the same size and the whole line shows in each of them, and the same swipe makes the same throw. The approach takes a little longer when you can see it. The TV, bots and people on other phones keep their own cameras. Browsers without WebGL 2 have the first view only. The cameras are in `draw` in `game/alley.js`.
+
 Choose **How to play** on the title screen or **?** during a game. Scroll past the game basics to see every throw demonstrated with swipes, keyboard or controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
 
 Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
 
 With a keyboard, press **Enter** to play and again to start. Use **Tab** or **Shift + Tab** to navigate and **Enter** to select. On the lane, **← →** move the bowler. Press **Enter** to aim with those arrows, then **Enter** again to return to moving. **↑ ↓** adjust power in either step. Press **Space** to bowl or **Esc** to reset the shot. If a button or slider has focus, **Esc** returns control to the lane.
 
-Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and **X** for a spinner. **G** switches style, **B** toggles bumpers, **C** switches the black light on or off and **L** lets you look around using the arrows. **P** opens players or the room, **M** toggles sound, **H** opens help and **Home** returns to the main menu after confirmation.
+Use **A / D** for hook, **Q / E** to break earlier or later, **F** for loft and **X** for a spinner. **G** switches style, **B** toggles bumpers, **C** switches the black light on or off, **V** changes the view and **L** lets you look around using the arrows. **P** opens players or the room, **M** toggles sound, **H** opens help and **Home** returns to the main menu after confirmation.
 
 With a game controller, push the left stick sideways to move, then press **A** and use the same stick for the angle (left and right) and the power (up and down). **A** or **B** goes back to moving. Pull the right stick back and flick it forward to throw. It reads curves the way a swipe does, and the power stays as you set it. The bumpers add hook, the left trigger adds loft and the right trigger makes a spinner. **X** toggles the lane bumpers, **Y** switches Granny and **View** looks around. The D-pad, **A** and **B** work the menus. The buttons are in `game/pad.js`.
 

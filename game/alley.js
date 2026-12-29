@@ -205,7 +205,7 @@ export function alley(canvas,context){
      // on the lane and never sees it. See cutIn.
      const order=mine?-1:bench++,seat=[[-.85,0,.85][spot-1]??0,7.88+f.hip*.42]
      one.aside=!mine&&!!shot?.inset
-     const here=fan?!!shot&&!shot.inset&&!shot.around:moment?mine||looking:!!shot||looking&&(!mine||!!bowling)
+     const here=shot?.own?mine:fan?!!shot&&!shot.inset&&!shot.around:moment?mine||looking:!!shot||looking&&(!mine||!!bowling)
      f.group.visible=shade.visible=here&&!one.aside
      if(!here){one.seen=false;return}
      if(moment&&mine){
@@ -352,7 +352,7 @@ export function alley(canvas,context){
    return z+3*q*(3-q*q)
  }
  const ribbon=laneTrail(deck,distance)
- function draw({title,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt}){
+ function draw({title,person=0,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,z,offset,wind,follow,path,busy,pins:state,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt}){
    govern(performance.now());renderer.info.reset()
    blackLight.value=theme.cosmic?1:0
    // A new rack moves the handoff. The camera waits until the ball is back.
@@ -364,15 +364,15 @@ export function alley(canvas,context){
    widenAt=now
    widen(shift<0||!busy||Math.abs(left)<=pace?half-1:shift+Math.sign(left)*pace)
    ribbon(trace,replay?0:opacity,theme.cosmic);scatter()
-   animate({title,bumpers,returnTime,sfx,order,shift,fetched:moment?.errand?moment.t:undefined,back:moment?.errand==='Leave',looking:look.active&&!shot?.around&&!moment,wide:tier<2&&(look.active||!!shot&&!shot.inset)})
+   animate({title,bumpers,returnTime,sfx,order,shift,fetched:moment?.errand?moment.t:undefined,back:moment?.errand==='Leave',looking:look.active&&!shot?.around&&!moment,wide:tier<2&&(look.active||!!shot&&!shot.inset&&!shot.own)})
    const q=replay?1:Math.min(1,follow/.52),stroke=Math.sqrt(q),step=smooth(stroke),open=Math.max(0,(follow-.52)/.48)
    const skinId=replay?.skin??order[0]
    dressBall(ball.children[0],skinId,material(skinId))
    // The TV shows the actual bowler until the ball is on its way, then a
    // tracking camera. See director.js. Every angle uses the actual ball path.
    // Someone who looks around sees the same bowler from their own place.
-   const filming=shot&&crew[current]?shot:null,around=!!filming?.around,approach=!!filming&&!filming.inset&&!around
-   const showHands=tv||replay?0:smooth((stroke-.25)/.1)*(1-smooth(open))
+   const filming=shot&&crew[current]?shot:null,around=!!filming?.around,approach=!!filming&&!filming.inset&&!around,own=!!filming?.own,first=person===1&&!title&&!replay&&!moment&&!filming
+   const showHands=tv||replay||own?0:(first?1:smooth((stroke-.25)/.1))*(1-smooth(open))
    see.opacity=showHands
    pose(current,moment,look.active,(away||filming)&&{offset,wind,follow,busy,z,granny},filming,offset,felt)
    const resetting=resetPhase>=0
@@ -401,6 +401,22 @@ export function alley(canvas,context){
    cam.position.set(offset*(1-chase),mix(eye,1.05,close)+(.45+crowd*1.5)*chase,behind-travel)
    cam.rotation.order='YXZ'
    cam.rotation.set(-mix(pitch,.166,close)-(.042+crowd*.17)*chase,-Math.atan2(offset*(1-chase),24),0)
+   if(first){
+     // Through the bowler's eyes: up to the line in four steps, down into the slide,
+     // then after the ball. Everyone looks from the same height, so nobody aims worse.
+     const near=1-smooth(seen/2.6),step4=still?0:Math.sin(stroke*Math.PI),beat=stroke*4*Math.PI
+     cam.position.lerp(v(offset+.02*step4*Math.sin(beat/2),mix(2.15,granny?1.75:1.6,smooth((stroke-.6)/.4))+.03*step4*Math.cos(beat),mix(3.5,1.3,step)),near)
+     cam.rotation.x=mix(cam.rotation.x,-mix(.2,.33,step),near)
+     cam.fov=mix(cam.fov,aspect<.85?66:55,near);cam.updateProjectionMatrix()
+   }
+   if(own){
+     // Behind and above the bowler, so that the pins and most of the line show over
+     // their head. Once the ball rolls the camera passes over them and goes after it.
+     const tall=aspect<.85,near=1-smooth((seen-.3)/3.2),above=1-smooth((seen-1.6)/3.4),x=cam.position.x,y=cam.position.y,z=cam.position.z,a=cam.rotation.x,b=cam.rotation.y,wide=cam.fov
+     cam.position.set(offset+hand*(granny?1.15:.55),3.35,(tall?6.9:6.5)-step*.75);cam.lookAt(offset*.8,tall?.75:1.4,-1.5)
+     cam.position.set(mix(x,cam.position.x,above),mix(y,3.35,above),mix(z,cam.position.z,near));cam.rotation.set(mix(a,cam.rotation.x,near),mix(b,cam.rotation.y,near),0)
+     cam.fov=mix(wide,tall?66:48,near);cam.updateProjectionMatrix()
+   }
    if(look.active||look.blend>0){
      const w=look.blend
      cam.position.lerp(v(0,2.55,viewer),w)
@@ -408,7 +424,7 @@ export function alley(canvas,context){
      cam.fov=mix(cam.fov,aspect<.85?84:66,w)
      cam.updateProjectionMatrix()
    }
-   if(approach){
+   if(approach&&!own){
      const side=granny?-1.6:hand*1.05,tall=aspect<.85
      const {position}=crew[current].f.group,at=still?v(position.x,0,granny?.78:1.4):position,size=Math.max(1,crew[current].f.height/2.45)
      if(filming.shot==='front'){
@@ -471,11 +487,14 @@ export function alley(canvas,context){
      cam.rotation.order='YXZ';cam.lookAt(0,(tall?1.52:1.5)*size,.9)
    }
    cam.updateMatrixWorld()
+   taking=own?'bowler':first&&!look.active?'hands':null
    const t=body?.z??z
    const pos=v(body?.x??(gutter?ditch:path(z)),body?.y??(gutter?.08:.185+height),-distance(t))
    // Rest on the approach while aiming. The throw lifts the ball, draws it
    // back beside the bowler, then swings it through to meet the lane.
    ball.position.copy(v(offset,.185,granny?.74:.64))
+   // Through the bowler's eyes it is in their hands from the start.
+   if(first&&!look.active&&q<1)cam.localToWorld(ball.position.set(granny?0:hand*(aspect<.85?.42*aspect:.62),aspect<.85?-.6:-.4,-1.62))
    if(q>=1)ball.position.copy(pos)
    else if(!look.active&&q>0){
      const lift=smooth((stroke-.06)/.29),forward=smooth((stroke-.32)/.22),back=smooth((stroke-.5)/.26),land=Math.max(0,(stroke-.76)/.24)
@@ -496,12 +515,12 @@ export function alley(canvas,context){
    // A held ball turns with the hand, then starts to roll as it leaves.
    const freed=q<1?.34*Math.max(0,(stroke-.89)/.11):.34+.66*open
    drilled.scale.x=hand
-   if(!tv&&!replay&&!filming&&!look.active&&q>0&&q<1){
+   if(!tv&&!replay&&!filming&&!look.active&&(q>0||first)&&q<1){
      const held=granny?new T.Quaternion().setFromAxisAngle(v(1,0,0),-.3):grasp(ball.position,hand,false)
      if(!granny&&hand<0)held.set(held.x,-held.y,-held.z,held.w)
-     ball.quaternion.slerp(held,smooth((stroke-.06)/.2)*(1-smooth((stroke-.89)/.11)))
+     ball.quaternion.slerp(held,(first?1:smooth((stroke-.06)/.2))*(1-smooth((stroke-.89)/.11)))
    }
-   ball.visible=!title&&(!look.active||away)&&!moment&&!resetting&&t<16.3&&ball.position.y>-.34
+   ball.visible=!title&&(!look.active||away||own)&&!moment&&!resetting&&t<16.3&&ball.position.y>-.34
    if(moment?.errand&&moment.errand!=='Leave'){
      const {f}=crew[current]
      errandBall(f,moment.errand,moment.t,hand,ball.position);heldTurn(f,hand,ball.quaternion);ball.visible=true
@@ -517,7 +536,7 @@ export function alley(canvas,context){
      dressBall(homing.children[0],order[0],material(order[0]))
    }
    ballShadow.position.set(ball.position.x,.009,ball.position.z)
-   ballShadow.visible=ball.visible&&!moment&&(q===0||q>.9);ballShadow.scale.setScalar(Math.max(.3,1-height))
+   ballShadow.visible=ball.visible&&!moment&&(q===0&&!first||q>.9);ballShadow.scale.setScalar(Math.max(.3,1-height))
    for(const {g,knee,sign,hand:palm,sleeve,axis,hold} of arms){
      g.visible=!look.active&&showHands>0&&(granny||sign===hand)
      knee.visible=g.visible&&granny
@@ -534,7 +553,7 @@ export function alley(canvas,context){
      palm.quaternion.copy(grasp(g.position,sign,granny))
      // Turn the palm inward as it rises, like the end of a handshake.
      if(!granny)palm.rotateY(.75*rise)
-     hold(granny?'cup':'grip',smooth((stroke-.26)/.12)*(1-smooth(freed/.3)))
+     hold(granny?'cup':'grip',(first?1:smooth((stroke-.26)/.12))*(1-smooth(freed/.3)))
      // The forearm runs from the wrist to an elbow just out of view. The
      // group is mirrored for the left arm, so its x is too.
      sleeve.position.copy(wristAt).applyQuaternion(palm.quaternion)
@@ -582,12 +601,12 @@ export function alley(canvas,context){
    reflectionCam.position.y*=-1
    reflectionCam.rotation.x*=-1
    if(lounge){
-     const seen=!title&&!!(look.active||look.blend||approach||moment||filming?.inset)
+     const seen=!title&&!!(look.active||look.blend||approach&&!own||moment||filming?.inset)
      if(seen&&!lounge.group.parent)scene.add(lounge.group)
      else if(!seen)lounge.group.removeFromParent()
      if(seen){
        lounge.animate(now/1000,pace/2.6)
-       if(!greeted&&(look.active||approach)){greeted=true;lounge.hang(owner)}
+       if(!greeted&&(look.active||approach&&!own)){greeted=true;lounge.hang(owner)}
      }
    }
    // The floor is too dull to show the furniture.
@@ -617,8 +636,17 @@ export function alley(canvas,context){
    target.viewport.set(0,0,target.width,target.height);target.scissor.copy(target.viewport);target.scissorTest=false
    floors.shine(true);for(const c of bench)c.f.group.visible=c.shade.visible=false
  }
- // Screen height of the foul line, which splits the ball from the lane.
- const foulLine=()=>(1-v(0,0,0).project(cam).y)/2*innerHeight
+ // Whether a point on the screen is at the ball rather than on the lane: before the
+ // foul line, on a ball in the hands or on the bowler.
+ let taking=null
+ function atBall(x,y){
+   const up=p=>(1-p.project(cam).y)/2*innerHeight
+   if(y>=up(v(0,0,0)))return true
+   if(taking==='hands')return y>=up(ball.position.clone().add(v(0,.25,0)))
+   if(taking!=='bowler')return false
+   const {f}=crew[served],{x:a,z:c}=f.group.position,left=(v(a-.55,1,c).project(cam).x+1)/2*innerWidth,right=(v(a+.55,1,c).project(cam).x+1)/2*innerWidth
+   return x>left&&x<right&&y>up(v(a,f.height,c))
+ }
  return {throwFor,laneOf,
    // In a league only the lanes with a team on them are lit.
    host(here,only=false){
@@ -626,5 +654,5 @@ export function alley(canvas,context){
      const taken=here.map(([id])=>laneOf(id))
      for(let lane=-sides;lane<=sides;lane++)spread.lit.value[lane+sides]=!only||!lane||taken.includes(lane)?1:0
    },
-   resize,draw,lights(lane,on){spread.lit.value[lane+sides]=on?1:0},quality(n){tier=n;settled=true;resize()},stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,foulLine,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
+   resize,draw,atBall,lights(lane,on){spread.lit.value[lane+sides]=on?1:0},quality(n){tier=n;settled=true;resize()},stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }
