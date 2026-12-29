@@ -74,7 +74,7 @@ The music is original. `songs.py`, `reggae.py` and `more.py` in `tools/jukebox/`
 
 ## Unlocks
 
-Every character is open from the start, with a basic set of clothes, colors and balls. Another 42 outfits, hats, patterns, moves, shoes and balls are for sale in the pro shop, and stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two and each new kind of claw machine prize one. Things of one kind cost about the same, from 2 stars for turquoise shoes to 9 for the space suit, and each has a one in six chance of being on sale on any day. A claw machine game costs a star. Tapping something with a price tries it on. Anyone who played before unlocks keeps what they were wearing. Prices and sales are in `game/unlocks.js`.
+Every character is open from the start, with a basic set of clothes, colors and balls. Another 48 outfits, hats, patterns, moves, shoes and balls are for sale in the pro shop, and stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two and each new kind of claw machine prize one. Things of one kind cost about the same, from 2 stars for turquoise shoes to 9 for the space suit, and each has a one in six chance of being on sale on any day. A claw machine game costs a star. Tapping something with a price tries it on. Anyone who played before unlocks keeps what they were wearing. Prices and sales are in `game/unlocks.js`.
 
 ## Resetting your bowling card
 
@@ -155,7 +155,9 @@ On the device, `game/card.js` holds the card and talks to the server, `game/frie
 
 ## Choosing a ball
 
-Each player picks a ball skin on the start screen and keeps it for the game. The picker, which the ball rack in the alley also opens, shows the ball large on a stand, drilled and polished. Drag it, or use the arrow keys or a controller's right stick, to turn it. A ball with a price can be looked at before buying it. The stand is in `game/showpiece.js`. Skins only change the look. Every ball weighs the same. The ball return holds only the players' balls.
+Each player picks a ball skin on the start screen and keeps it for the game. The picker, which the ball rack in the alley also opens, shows the ball large on a stand, drilled and polished. Drag it, or use the arrow keys or a controller's right stick, to turn it. A ball with a price can be looked at before buying it. The stand is in `game/showpiece.js`. Skins only change the look. Every ball weighs the same.
+
+Every ball return also has a few house balls, different ones each game. On your own return they take the places the players leave free: three when you bowl alone, two for two players and one for three. A ball that comes back knocks into the ones that wait, with a clunk and a nudge. Both are in `game/house.js`.
 
 ## Choosing a bowler
 
@@ -175,7 +177,7 @@ The options and regulars live in `game/looks.js`, the models in `game/figure.js`
 - Twelve alleys: Neon, Diner, Space, Beach, Haunted, Winter, Deep Sea, Jungle Temple, Wild West, Tokyo Nights, Candy Shop and Cosmic Bowling. Each has its own building, machines, light and back wall. Each game gets a random one unless you pick on the start screen. They need WebGL 2.
 - **Cosmic bowling** puts any alley under black light: dark walls, glowing pins, clothes and carpet, moving beams, a mirror ball and luminous trails. Switch it on under the alleys on the start screen, or with the star button or **C** in the middle of a game. The choice stays on the device. A shared game starts with the host's choice.
 - The pin setters really work. After a roll the table picks up the standing pins, the rake clears the rest and the table sets them back down. For a new frame the rake sweeps everything and a fresh rack comes down. Ten lamps over each lane show which pins are standing, and the ball rolls home beside the lane and comes up in the hood of the ball return.
-- Twenty ball skins, four of them clear resin, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`.
+- Thirty ball skins, seven of them clear resin, chosen per player on the start screen and remembered. All balls roll the same. They live in `game/skins.js`, and the busier ones in `game/designs.js`: faces, yarn, and the skull, the die and the lightning that sit inside the resin. `game/glass.js` turns those into 3D shapes. Every design is painted in code.
 - The house button quits to the main menu, after asking. A game on one device can be resumed from there. In a shared game it takes your players out and the others carry on.
 - The speaker button mutes all sound effects, including nearby lanes and the name calls. Audio starts after the first interaction.
 

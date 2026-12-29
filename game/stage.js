@@ -1,10 +1,9 @@
-import {dressBall} from './glass.js'
+import {dressBall,coat} from './glass.js'
 // The small 3D stage on the start screen, and the pictures of bowlers in menus.
 import * as T from 'three'
 import {figure} from './figure.js'
 import {blackLight} from './sculpt.js'
 import {act,soften,heldBall,heldTurn} from './moves.js'
-import {skins,paintSkin} from './skins.js'
 import {fittingRoom} from './shop.js'
 import {showpiece} from './showpiece.js'
 
@@ -52,16 +51,6 @@ export function portrait(look,{view='head',move,width=112,height=112}={}){
  return url
 }
 
-const balls=[]
-function ballMaterial(id){
- if(!balls[id]){
-   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128
-   paintSkin(canvas.getContext('2d'),256,128,skins[id])
-   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
-   balls[id]=new T.MeshPhongMaterial({map,shininess:skins[id].shine,specular:skins[id].gloss??0xb2a4ce})
- }
- return balls[id]
-}
 let shared
 // One stage serves the title screen, the locker room and the final podium.
 export function stage(){return shared??=makeStage()}
@@ -91,7 +80,7 @@ function makeStage(){
    shop.visible=true
    if(fresh){turn=-.35;spin=0}
    const f=figure(look,{name,hand});scene.add(f.group);people=[{f,hand}]
-   dressBall(ball,skin,ballMaterial(skin));plinth(0,0,.78,.12,0x38fff2)
+   dressBall(ball,skin,coat(skin));plinth(0,0,.78,.12,0x38fff2)
  }
  // One ball on a stand, for choosing it.
  function show(id,hand){

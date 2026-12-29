@@ -121,7 +121,9 @@ function strike(out,at,modes,level=1,pitch=1){
 }
 const recipes={
  ...cues(rate),
- tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out}
+ tick(){const out=empty(.08);strike(out,0,[[1250,1,.007],[2300,.4,.004]],.3);return out},
+ // Hard, heavy and hollow: a dull knock with a short click on top.
+ clunk(){const out=empty(.3);strike(out,0,[[168,1,.034],[342,.7,.022],[735,.42,.011],[1480,.26,.005],[2650,.12,.003]],.62);return out}
 }
 const made={}
 function stereo(channels){
@@ -292,6 +294,9 @@ export function sfx(type,arg=0){
    // Fallen pins knock together: the loose end of the strike recording.
    case 'sweep':play('strike',1.1,{offset:.7});break
    case 'botRoll':play('roll',.2*far,{pan,cut:900});break
+   // Two bowling balls meet on the ball return.
+   case 'clunk':play('clunk',.75);play('clunk',.2,{delay:.055,pitch:1.12});break
+   case 'botClunk':play('clunk',.16*far,{pan,cut:1800});break
    case 'botHit':play('strike',.12*far,{pan,cut:2400});break
    case 'pop':play('ping',.22,{pitch:1.5});break
    case 'gleam':for(const [i,n] of [0,4,7,12].entries())play('ping',.2,{delay:i*.07,pitch:2**(n/12)});break

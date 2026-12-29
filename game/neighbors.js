@@ -1,4 +1,7 @@
-import {dressBall} from './glass.js'
+import {dressBall,coat} from './glass.js'
+import {small} from './skins.js'
+import {places,resting,hoodZ,contact as knock,rollIn,sway,lie,allSkins} from './house.js'
+import {knocks} from './errand.js'
 import * as T from 'three'
 import {vinyl} from './sculpt.js'
 import {figure} from './figure.js'
@@ -11,11 +14,11 @@ import {laneSpacing as spacing,sides,near} from './plan.js'
 const smooth=t=>T.MathUtils.smoothstep(t,0,1)
 const clamp=x=>T.MathUtils.clamp(x,0,1),turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
 // Neighboring lanes share a ball return, and the bowler fetches from its side.
-const returnZ=4.25,returnOf=lane=>Math.sign(lane)*(lane%2?1:-1)
+const returnZ=hoodZ+places[0],returnOf=lane=>Math.sign(lane)*(lane%2?1:-1)
 // `works` is the machinery from machines.js. Lanes further out than `near` belong
 // to bowlers whose pins fall by rule, without the physics, and who are only there
 // while the camera can see that far.
-export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stroll=false}){
+export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spares,stroll=false}){
  const lowPoly=new T.SphereGeometry(1,14,10),enamel=(color,extra)=>new T.MeshPhongMaterial({color,shininess:42,...extra})
  const colors=[0xff544b,0x40b5ff,0xef5ebe,0x15e6b8,0xffab21,0xb97bff,0xf6e644,0x429eff]
  // Draw the front surface once so overlapping clothes, faces and limbs
@@ -143,7 +146,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
          else if(phase<9.25){
            across=standX;at=returnZ;body.position.set(across,0,at);body.rotation.y=face
            body.updateWorldMatrix(true,false)
-           waiting.set(rackX,.6,returnZ);if(stroll)scene.localToWorld(waiting)
+           waiting.set(rackX,resting,returnZ);if(stroll)scene.localToWorld(waiting)
            guest.lifting=pickUp(guest,(phase-8.2)/1.05,waiting,{hand,t:time,seed:index},guest.lifted??=new T.Vector3())
          }else if(phase<10.6)strolls(guest,go(standX,returnZ,line,home,smooth((phase-9.25)/1.35),face,Math.PI,9.25,10.6),time,{seed:index,hand,ball:true})
          else{across=line;body.position.set(line,0,home);body.rotation.y=Math.PI;act(guest,'idle',time,{seed:index,ball:true,hand})}
@@ -155,7 +158,8 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
      const fetching=phase>7.2&&phase>hitTime+1.65
      if(fetching&&phase<8.2){
        // The ball comes up out of the return and rolls to a stop.
-       projectile.position.set(rackX,.6,returnZ-.75+.75*smooth((phase-7.2)/.8))
+       projectile.position.set(rackX,resting,hoodZ+rollIn(phase-7.2));projectile.quaternion.setFromAxisAngle(rollAxis,(projectile.position.z-returnZ)/.185)
+       if(previous>=7.2&&previous<7.2+knock&&phase>=7.2+knock){spares.knock(lane+side*.5,time);if(!far)sfx('botClunk',lane)}
      }else if(!flying||fetching){
        if(guest&&seen){
          heldBall(guest,hand,two&&phase>=1.9&&phase<3,projectile.position)
@@ -266,7 +270,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
  if(stroll)return {fill,step(time,sfx){
    arrive(true)
    for(const p of people)p.update(time,sfx,0,false,true)
-   ready()
+   spares.step(time);ready()
  }}
  // Real people take the lanes from the middle out. `here` lists them, friends
  // first, and anyone already bowling keeps their lane. `only` leaves the rest empty.
@@ -279,7 +283,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
  const throwFor=(id,shot)=>people.find(p=>p.taken===id)?.throw(shot)
  const laneOf=id=>people.find(p=>p.taken===id)?.lane
  // The balls of this game wait on the middle return, and a wheel in its mouth
- // sends them up.
+ // sends them up. House balls take the places that are left.
  const hood=new T.Group();hood.position.set(1.43,0,3.05);scene.add(hood)
  works.wheel.position.set(0,.8,.44);hood.add(works.wheel)
  const rack=Array.from({length:4},()=>{
@@ -298,28 +302,33 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,stro
    box(navy,sign*1.043,.13,-9.81,.106,.26,19.42)
    box(cyan,sign*1.043,.268,-9.81,.104,.018,19.42)
  }
- let prev=1
- function animate({title,bumpers,returnTime,sfx,looking,order,shift,wide=false}){
+ let before=9,house
+ function animate({title,bumpers,returnTime,sfx,looking,order,shift,fetched,wide=false}){
    const now=performance.now()/1000
    rails.visible=!title&&bumpers
    hood.visible=extras.visible=distant.visible=!title
    if(!title)arrive(wide)
    people.forEach(p=>p.update(now,sfx,shift,title,wide))
-   if(title)return
-   ready()
-   const t=smooth((now-returnTime)/.91)
+   if(title){house=null;return}
+   house??=allSkins()
+   const others=house.filter(id=>!order.includes(id))
+   ready();spares.step(now)
+   // Seconds since the ball of the bowler knocked into the others.
+   const since=fetched!==undefined?fetched-knocks:looking?now-returnTime-knock:9,entry=rollIn(since+knock)
+   if(before<0&&since>=0&&since<.5)sfx('clunk')
+   before=since
    rack.forEach((b,index)=>{
-     const id=order[index]
-     b.visible=id!==undefined&&(index!==0||looking)
+     const own=index<order.length,id=own?order[index]:others[index-order.length]
+     // A house ball turns up once it has been painted.
+     b.visible=own?index!==0||looking:!!small(id,0)
      if(!b.visible)return
      const shell=b.children[0]
-     dressBall(shell,id,ball.material(id));shell.userData.ball=id
-     b.position.set(0,.63,index===0?.38+.86*t:1.24+.39*index)
-     b.rotation.x=-.96+(index===0?(t-1)*4.6:0)
+     dressBall(shell,id,own?ball.material(id):coat(id));shell.userData.ball=id
+     const push=index?sway(index,since):entry-places[0]
+     b.position.set(0,resting,places[index]+push)
+     if(own)b.rotation.set(-.96+push/.185,0,0);else lie(b.quaternion,id,-1,id*.37%1,push)
    })
    works.wheel.rotation.x=now*(now-returnTime<1.4?16:2.5)
-   if(t===1&&prev<1&&looking)sfx('rack')
-   prev=t
  }
  return {animate,pick,rails,fill,host,throwFor,laneOf}
 }
