@@ -88,3 +88,22 @@ nav:has(>#home:not([hidden]))>#cancel{--g:var(--green)!important}
 @media(max-width:360px){#party h2{font-size:35px;padding-right:36px}}
 .tv #lobby{background:BOLTS,var(--plate);border-color:#000}.tv #lobby #lobbyNote{color:#e6d9bd}
 #entrance button{background:#12070cf0;color:#ffe3ec;border:1.5px solid #ffc7da;text-shadow:0 0 9px var(--pink);box-shadow:0 0 4px var(--pink),0 0 20px -1px var(--pink),inset 0 0 11px -2px var(--pink)}
+
+/* The places in the alley: a picture and a gas each, several of them the colours of the signs over them. */
+#hall #hallSpots button{--tube:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:56px;font-size:14px;line-height:1;letter-spacing:.2px;white-space:nowrap;text-shadow:none}
+#hall #hallSpots button:not([data-spot=bowl],[aria-current]){color:#fff;background:linear-gradient(color-mix(in srgb,var(--g) 20%,#0b0c0e),#0b0c0e 85%)}
+#hallSpots svg{width:23px;height:23px;flex:none;stroke-width:1.8;color:var(--t);filter:drop-shadow(0 0 3px var(--g))}
+#hall #hallFoot [data-spot=scores]{--g:#ff2b98}
+#hall #hallFoot [data-spot=stats]{--g:#ff9d12}
+#hall #hallFoot [data-spot=friends]{--g:#0fe070}
+#hall #hallFoot [data-spot=shop]{--g:#ffdc2e}
+#hall #hallFoot [data-spot=balls]{--g:#ff4130}
+#hall #hallFoot [data-spot=jukebox]{--g:#a8f52c}
+#hall #hallFoot [data-spot=claw]{--g:#12a4ff}
+#hall #hallFoot [data-spot=arcade]{--g:#18f0d8}
+#hall #hallFoot [data-spot=snack]{--g:#ff5fae}
+#hall #hallFoot [data-spot=alley]{--g:var(--cream)}
+#hall #hallSpots button[aria-current]:not([data-spot=bowl]){color:#0b0c0e;background:linear-gradient(#fff,var(--g))}
+#hallSpots :is([aria-current],[data-spot=bowl]) svg{color:inherit;filter:none}
+#hall #hallSpots [data-spot=bowl]{flex-direction:row;gap:9px;font:28px race}#hallSpots [data-spot=bowl] svg{width:30px;height:30px}
+@media(max-height:520px){#hall #hallSpots button{flex-direction:row;gap:5px;height:34px}#hallSpots svg{width:17px;height:17px}#hall #hallSpots [data-spot=bowl]{font-size:22px}#hallSpots [data-spot=bowl] svg{width:22px;height:22px}}
