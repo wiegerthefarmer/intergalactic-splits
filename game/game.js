@@ -11,7 +11,7 @@ import {monthOf} from './season.js'
 import {oils,oilNamed,oilAt,oiled,tidy,proof} from './oil.js'
 import {gesture} from './trails.js'
 import {skins,picture,warm} from './skins.js'
-import {sfx,celebrate,callUp,slowCrash,unlock,tryEntrance,theme as song} from './effects.js'
+import {sfx,celebrate,callUp,slowCrash,unlock,theme as song} from './effects.js'
 import {call} from './caller.js'
 import {flair} from './flair.js'
 import {liveMatch,lineUp,remark,verdict,patience} from './attract.js'
@@ -2305,7 +2305,7 @@ controller({
  used(){unlock();teachFor('pad')},stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#mixer','#training','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#entrance','#mixer','#training','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
    if($('#mixer').open)return $('#mixer').close()
    if($('#arcade').open)return stepBack()
@@ -2357,7 +2357,8 @@ document.fonts.ready.then(draw)
 function entrance(){
  const gate=$('#entrance'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches
  let lit=0,doors
- // The signs stay dark until someone comes in.
+ // The signs stay dark and the doors shut until someone comes in, also in a browser
+ // that would let the sound start without a tap.
  $('#intro').classList.add('dark')
  gate.showModal()
  gate.oncancel=e=>e.preventDefault()
@@ -2387,7 +2388,6 @@ function entrance(){
  }
  window.addEventListener('keydown',key,true)
  gate.onclick=press
- tryEntrance(enter)
 }
 const invitation=invited()
 if(invitation){

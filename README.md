@@ -8,7 +8,7 @@ Choose **Standard** for a one-handed throw, **2 hands** for a bigger hook or **G
 
 With **2 hands** both hands stay on the ball until the line. The same bend hooks about half as much again, and the ball spins harder, so the pins fly further. The price is that it strays half as much again from your line and hook, which shows on spares. Bowl the first ball with two hands and the spare with one if you like. It cannot be used in [ranked games](#ranked-seasons) yet.
 
-The Intergalactic Splits sign is bent out of glass tubes and hangs dark until you come in. The first tap or key switches it on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With reduced motion the signs light up without flickering.
+The Intergalactic Splits sign is bent out of glass tubes and hangs dark behind shut doors until you come in. The first tap, click, key or controller button switches it on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With reduced motion the signs light up without flickering.
 
 Set up the shot, then throw:
 

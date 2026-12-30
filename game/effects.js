@@ -412,16 +412,3 @@ export function sfx(type,arg=0){
    }
  }
 }
-
-// A suspended context can stay pending indefinitely until a user gesture.
-export function tryEntrance(enter){
- if(!window.AudioContext)return
- try{unlock()}catch{return}
- if(audio.state==='running')return enter()
- function ready(){
-   if(audio.state!=='running')return
-   audio.removeEventListener('statechange',ready)
-   enter()
- }
- audio.addEventListener('statechange',ready)
-}
