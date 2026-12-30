@@ -460,7 +460,7 @@ dialog .exit{position:sticky;top:0;z-index:4;flex:none;display:block;width:42px;
 #stops p{margin:3px 0 0;font-size:14px;line-height:1.3;color:#d9d0ef;min-height:0}#stops ul{grid-column:1/-1;list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px}#stops ul li{display:flex;align-items:center;gap:8px;font-size:15px;color:#e8e2f8}
 #stops ul svg{flex:none;width:21px;height:21px;fill:#ffffff14;stroke:#ffffff70;stroke-width:1.400}#stops .met{color:#fff}#stops .met svg{fill:#ffc93c;stroke:#ffc93c}#stops .new svg{animation:land .5s cubic-bezier(.3,1.5,.5,1)}
 #stops button{grid-column:1/-1;height:44px;margin-top:6px;border-radius:13px;font-size:16px}#stops .shut{opacity:.6}#stops .shut i{filter:grayscale(1) brightness(.5)}
-#tour nav{position:sticky;bottom:-16px;z-index:1;display:flex;gap:8px;margin:10px -14px -16px;padding:12px 14px 14px;background:linear-gradient(#140a3000,#140a30 26%)}#tour nav button{flex:1 1 auto;height:48px;padding:0 10px;font-size:15px;white-space:nowrap}
+#tour nav{position:sticky;bottom:-16px;z-index:1;display:flex;flex-wrap:wrap;gap:8px;margin:10px -14px -16px;padding:12px 14px 14px;background:linear-gradient(#140a3000,#140a30 26%)}#tour nav button{flex:1 1 auto;height:48px;padding:0 10px;font-size:15px;white-space:nowrap}
 @media(min-width:760px){#tour{width:min(94%,980px)}#stops{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}#stops>li{align-content:start}}
 @media(max-width:350px){#stops strong{flex-wrap:wrap}}
 @media(max-height:480px) and (min-width:560px){#tour{width:min(96%,720px);padding:10px 14px}#tour h2{font-size:26px}#stops{grid-template-columns:1fr}#stops ul{display:flex;justify-content:space-between}#stops button{height:38px;margin-top:4px}#tour nav{bottom:-10px;margin-bottom:-10px;padding:8px 14px 8px}#tour nav button{height:36px}#tourMatch b{font-size:36px}}
@@ -889,6 +889,19 @@ body.flat #doors #stroll{display:none}
  #party[open]{padding:14px;gap:8px}
  #party .routes button{min-height:68px;font-size:16px}
  #party small{font-size:12px}
+}
+/* A phone held upright. The buttons grow if their words need a second line. */
+@media(max-width:599px) and (max-aspect-ratio:1/1){
+ #doors{width:min(100%,320px);gap:8px}
+ #doors button#play,#doors button#stroll,#doors button:is(#lessonDoor,#records,#daily){height:auto;min-height:44px;border-radius:14px}
+ #doors button#play{min-height:54px;font-size:28px}
+ #doors button#stroll{min-height:46px;font-size:21px}
+ #doors button#lessonDoor{font-size:18px}
+ #doors :is(#play,#stroll) svg{width:24px;height:24px}
+ #doors button:is(#records,#daily){min-height:46px;padding:6px 12px;gap:9px}
+ #doors :is(#records,#daily,#lessonDoor) svg{width:20px;height:20px}
+ #doors :is(#records,#daily) b{font-size:15px}
+ #doors small{font-size:12px;margin-top:2px}
 }
 @media(max-height:520px){
  #doors #play,#doors #stroll{height:clamp(44px,15dvh,60px);gap:6px}

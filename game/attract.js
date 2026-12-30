@@ -52,7 +52,7 @@ export function liveMatch(balls){
 }
 // Where to stand and aim. A full rack gets a hook into the pocket, and a spare a
 // straighter ball at the front pin. `rack` is how many pins a full one has.
-export function lineUp(pins,{hand,granny,two,miss,spin,pace,ice},rack=10){
+export function lineUp(pins,{hand,granny,two,miss,spin,pace,lane},rack=10){
  const up=pins.filter(p=>!p.down),full=up.length===rack
  const front=up.reduce((a,b)=>b.z<a.z-.01||Math.abs(b.z-a.z)<=.01&&Math.abs(b.x)<Math.abs(a.x)?b:a)
  const beside=up.filter(p=>p!==front)
@@ -62,8 +62,9 @@ export function lineUp(pins,{hand,granny,two,miss,spin,pace,ice},rack=10){
  const at=full?hand*(two?.155:.14):front.x-lean*.1,z=full?front.z-.3:front.z
  const offset=full?hand*between(.25,.42):-Math.sign(front.x)*between(.15,.4)
  const speed=granny?Math.min(15,pace*1.15):pace
- const drift=curve(z,{...plain,offset:0,aim:0,spin:hook,granny,two,pace:speed,ice})
- return {offset,spin:hook,pace:speed,aim:Math.round((at+stray()*miss*(full?1:.8)-offset-drift)/(.011*z/14))}
+ // Where the ball ends up without any angle, and how far one step of angle moves it.
+ const from=aim=>curve(z,{...plain,...lane,offset,aim,spin:hook,granny,two,pace:speed}),straight=from(0)
+ return {offset,spin:hook,pace:speed,aim:Math.round((at+stray()*miss*(full?1:.8)-straight)/(from(1)-straight))}
 }
 const count=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten'][n]
 // One line about what is at stake, always true to the score sheet.

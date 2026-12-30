@@ -53,7 +53,7 @@ export function openTour({people,play,leave,sfx,still,models,match}){
    }else $('#tourNote').textContent='Five frames, you against the champion. Every goal earns ★ '+worth+'.'
    $('#stops').replaceChildren(...list.map(([s,i])=>card(s,i,earned)))
    const on=$('#tourNext');on.hidden=!next||!isOpen(earned,at+1)
-   if(next){on.textContent='Next: '+next.alley;on.onclick=()=>start(next)}
+   if(next){on.textContent='Next: '+(({label,name})=>label??name)(themes.find(t=>t.name===next.alley));on.onclick=()=>start(next)}
    $('#tourAll').hidden=!match;$('#tourAll').onclick=()=>{match=null;fresh=[];page();box.scrollTop=0}
    $('#tourBack').textContent='Main menu';$('#tourBack').hidden=!match
  }
@@ -61,5 +61,8 @@ export function openTour({people,play,leave,sfx,still,models,match}){
  $('#tourBack').onclick=$('#tourClose').onclick=()=>box.close()
  box.onclose=()=>{for(const t of timers.splice(0))clearTimeout(t);going()}
  page();box.showModal();box.scrollTop=0
- ;(match&&!$('#tourNext').hidden?$('#tourNext'):$('#stops button'))?.focus({preventScroll:true})
+ // With this many alleys, start at the first one that is still waiting for a goal.
+ const waiting=$('#stops .primary')
+ if(!match&&waiting&&waiting!==$('#stops button'))waiting.closest('li').scrollIntoView({block:'center'})
+ ;(match&&!$('#tourNext').hidden?$('#tourNext'):waiting??$('#stops button'))?.focus({preventScroll:true})
 }
