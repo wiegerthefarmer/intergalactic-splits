@@ -1282,7 +1282,7 @@ function stockRack(){
 }
 const checkBuild=watchBuild($('#intro'))
 hangSign($('header .logo'),true);hangSign($('#sign div'));hangSign($('#hung'))
-for(const words of ['#entrance em','#patchHead','#wall h3','#medal small','#clawWon small','#arcadeList h2','#jukeTitle'])bendText($(words))
+for(const words of ['#patchHead','#wall h3','#medal small','#clawWon small','#arcadeList h2','#jukeTitle'])bendText($(words))
 // Paint the balls while the title screen is up, for the rack and the returns.
 setTimeout(warm,1500)
 let opening=true
@@ -2355,20 +2355,21 @@ dress(randomTheme())
 window.onresize=resize;rack();resize();update()
 document.fonts.ready.then(draw)
 function entrance(){
- const gate=$('#entrance'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const gate=$('#entrance')
  let lit=0,doors
  // The signs stay dark and the doors shut until someone comes in, also in a browser
  // that would let the sound start without a tap.
  $('#intro').classList.add('dark')
  gate.showModal()
  gate.oncancel=e=>e.preventDefault()
- // First the sign comes on, then the doors open. Another tap opens them at once.
+ // First the sign comes on, then the doors open. Another tap opens them at once. With
+ // reduced motion the tubes brighten without a flicker and the doors fade away.
  function enter(){
    if(!gate.open||lit)return
    lit=performance.now()
    gate.classList.add('powered');$('#intro').classList.remove('dark')
-   if(!calm)sfx('neon')
-   doors=setTimeout(open,calm?0:warmUp)
+   sfx('neon')
+   doors=setTimeout(open,warmUp)
  }
  function open(){
    if(gate.classList.contains('entering'))return
@@ -2377,7 +2378,7 @@ function entrance(){
      gate.close()
      window.removeEventListener('keydown',key,true)
      stirredAt=performance.now()
-   },calm?0:850)
+   },850)
  }
  const press=()=>lit&&performance.now()-lit>400?open():enter()
  function key(e){
@@ -2389,6 +2390,9 @@ function entrance(){
  window.addEventListener('keydown',key,true)
  gate.onclick=press
 }
+// The doors stood there as the loading screen. Someone who followed a link to a game or a
+// page goes straight in, and `entrance` puts them back for everyone else.
+$('#entrance').removeAttribute('open')
 const invitation=invited()
 if(invitation){
  // Wait for the room before asking anything, so a reload lands back in the game.

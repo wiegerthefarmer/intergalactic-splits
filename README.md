@@ -8,7 +8,7 @@ Choose **Standard** for a one-handed throw, **2 hands** for a bigger hook or **G
 
 With **2 hands** both hands stay on the ball until the line. The same bend hooks about half as much again, and the ball spins harder, so the pins fly further. The price is that it strays half as much again from your line and hook, which shows on spares. Bowl the first ball with two hands and the spare with one if you like. It cannot be used in [ranked games](#ranked-seasons) yet.
 
-The Intergalactic Splits sign is bent out of glass tubes and hangs dark behind shut doors until you come in. The first tap, click, key or controller button switches it on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With reduced motion the signs light up without flickering.
+The game starts at its front doors, where the Intergalactic Splits sign hangs, bent out of glass tubes and still dark. A bar under it fills while the game loads, and then turns into **Tap to enter**. The first tap, click, key or controller button switches the sign on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With reduced motion the tubes brighten one after the other without flickering, and the doors fade away instead of sliding.
 
 Set up the shot, then throw:
 
@@ -345,7 +345,7 @@ Their heads, hands, tails and tricks are in `game/creatures.js`. `game/mind.js` 
 
 `game/plan.js` holds the floor plan: 17 lanes, with yours in the middle. `game/kit.js` builds scenery out of simple colored shapes and merges it, so a whole building takes a few draw calls. `game/building.js` raises the hall of each theme with it, `game/machines.js` the pin setters and ball returns, and `game/surfaces.js` the floor with its lamps and reflections, the back wall and the lane numbers. The colors, floors and painted back walls are in `game/themes.js`. To add an alley, add an entry there and a hall with the same name to `styles` in `game/building.js`.
 
-The Intergalactic Splits sign is drawn once, as the paths under `tubing` in `game/template.html`. `game/sign.js` lights it on the page and hands the same tubes to `game/marquee.js` for the one in the hall. The colors and the order in which the tubes catch are in `gas` there. The other neon words, on the walls of the hall and at the top of the pages, come from `game/letters.js`. Its script letters are single lines that run on into the next letter, so each word is bent out of one tube. The script on the sign is made of the same letters. `bendText` turns a heading into neon and `neonWord` paints a word on a wall.
+The Intergalactic Splits sign is drawn once, as the paths under `tubing` in `game/template.html`. `game/sign.js` lights it on the page and hands the same tubes to `game/marquee.js` for the one in the hall. The colors and the order in which the tubes catch are in `gas` there. The other neon words, on the walls of the hall and at the top of the pages, come from `game/letters.js`. Its script letters are single lines that run on into the next letter, so each word is bent out of one tube. The script on the sign is made of the same letters. `bendText` turns a heading into neon and `neonWord` paints a word on a wall. “It’s Bowling Night.” on the front doors is a copy of what `bendText` makes, kept in `game/template.html` because it shows before the script arrives.
 
 `game/glow.js` makes neon and lamps bloom. The four lanes on each side of yours have full pin physics. On the four beyond those the pins fall by a simple rule, and the bowlers only appear when the camera looks that way. If a device cannot keep up, the game lowers the resolution first, then leaves out the far bowlers and finally the bloom.
 
@@ -361,6 +361,8 @@ python3 build.py
 The PA's announcements are listed in `game/pa.js` and its calls for strikes, spares and perfect games in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and add it to the list in `game/pa.js` with the words for the sign, or raise its number in `game/calls.js`. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/audio/voice/` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/audio/original.mp3`.
 
 The page loads the music, the announcements and the voice from `game/audio/` after the title is up, through `game/sounds.js`. That keeps the first download at about 1.6 MB instead of 6.3. The build marks their addresses with a hash of the whole folder, so a changed sound is fetched again. A copy of `index.html` opened as a file gets them from the live game.
+
+The front doors, `#entrance` in `game/template.html`, are also the loading screen. The small script below them moves the bar with the part of the game's script that has arrived, and calls `playGame`, which holds the whole bundle, once the last stretch of the bar is on its way. Links that go straight to a room or a page skip the doors when loading is done.
 
 The picture that shows when somebody shares the link is `icons/preview.jpg`.
 
