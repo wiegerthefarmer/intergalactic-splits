@@ -310,7 +310,7 @@ A bowler you change is saved under **Made by you**, up to twelve for each player
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move, one of twelve with three variations each, while the pins reset. Eight or nine pins on the first ball get a fist pump, fewer than half of them or a missed spare gets despair, and a gutter ball gets a sulk. Every mood has its own way of showing it, and even the fierce ones smile when it goes well. `reaction` in `game/moves.js` decides which it is. During the game the players on the bench clap or wince, and the whole team celebrates on the podium at the end. These need WebGL 2, and the reactions are off when **Animations** is. The regulars nobody plays bowl on the lanes next door.
 
-The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk and throws in `game/moves.js`. `game/dances.js` has the celebrations: every victory move is a set of three routines, and each celebration does the next one. `game/pelt.js` makes the fleece of the skin, the fur and the light on the hair, and `game/hair.js` combs each hairstyle into soft clumps of strands. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. `game/skirt.js` drapes skirts and dresses over the legs.
+The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk and throws in `game/moves.js`. `game/dances.js` has the celebrations: every victory move is a set of three routines, and each celebration does the next one. `game/pelt.js` makes the fleece of the skin, the fur and the light on the hair, and `game/hair.js` combs each hairstyle into soft clumps of strands. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. `game/trousers.js` sews the pants in one piece from the waist into both legs, and `game/skirt.js` drapes skirts and dresses over the legs.
 
 Eight of the characters have a trick of their own:
 
@@ -358,11 +358,11 @@ npm ci
 python3 build.py
 ```
 
-The PA's announcements are listed in `game/pa.js` and its calls for strikes, spares and perfect games in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and add it to the list in `game/pa.js` with the words for the sign, or raise its number in `game/calls.js`. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/audio/voice/` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/audio/original.mp3`.
+The PA's announcements are listed in `game/pa.js`, with the welcomes at the front doors, one for each tagline. Its calls for strikes, spares and perfect games are in `game/calls.js`. To add one, write it in `tools/pa/lines.py`, record it with `tools/pa/record.py` and add it to the list in `game/pa.js` with the words for the sign, or raise its number in `game/calls.js`. The recorder imitates the voice of the older announcements with the ZipVoice speech model. The speech engine that says the names is packed into `game/audio/voice/` by `tools/voice/build.sh`. The original intro song is written in `tools/song.js`, and `tools/song.mjs` renders it into `game/audio/original.mp3`.
 
 The page loads the music, the announcements and the voice from `game/audio/` after the title is up, through `game/sounds.js`. That keeps the first download at about 1.6 MB instead of 6.3. The build marks their addresses with a hash of the whole folder, so a changed sound is fetched again. A copy of `index.html` opened as a file gets them from the live game.
 
-The front doors, `#entrance` in `game/template.html`, are also the loading screen. `game/doors.js` is a small script of its own that runs before the game arrives. It puts one of the taglines under the sign, never the same one twice in a row, so add new ones to its list. It also moves the bar with the part of the game's script that has arrived, and calls `playGame`, which holds the whole bundle, once the last stretch of the bar is on its way. Links that go straight to a room or a page skip the doors when loading is done.
+The front doors, `#entrance` in `game/template.html`, are also the loading screen. `game/doors.js` is a small script of its own that runs before the game arrives. It puts one of the taglines under the sign, never the same one twice in a row, so add new ones to the list in `game/taglines.js` and record a welcome for each. It also moves the bar with the part of the game's script that has arrived, and calls `playGame`, which holds the whole bundle, once the last stretch of the bar is on its way. Links that go straight to a room or a page skip the doors when loading is done.
 
 The picture that shows when somebody shares the link is `icons/preview.jpg`.
 
@@ -377,6 +377,8 @@ npx esbuild tools/motion-test.mjs --bundle --platform=node --format=esm --outfil
 npx esbuild tools/creatures-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/creatures-test.mjs && node /tmp/creatures-test.mjs
 # The propeller hat with every hairstyle
 node tools/propeller-test.mjs
+# Pants are one piece, and shirts keep hanging over them.
+node tools/trousers-test.mjs
 # Bowlers made in the pro shop
 node tools/closet-test.mjs
 # Resetting a bowling card, against the server code
@@ -413,6 +415,6 @@ Commit the regenerated `index.html` and `version.txt` alongside the source chang
 
 The first tap or key press starts one intro. Each page load rotates through Disco Double, Orbit Lanes, Diner Jump and the original theme. Use `?intro=disco`, `?intro=orbit`, `?intro=diner` or `?intro=original` to audition a particular track without changing the rotation.
 
-The alley starts on the first interaction, 1.2 seconds before the music. The same room continues under the song and comes forward as the song fades over 3.5 seconds. Starting a game early shortens the fade to 1.2 seconds. The room stays quieter during play and the song stays off when returning to the menu. The PA shuffles 77 announcements and saves the remaining rotation locally between visits. Subsequent calls are spaced 150–225 seconds apart and wait for a break in play. A call to the bowlers cuts an announcement short. Only real games call bowlers by name. The speaker button controls everything.
+The alley starts on the first interaction, 1.2 seconds before the music. The same room continues under the song and comes forward as the song fades over 3.5 seconds. Starting a game early shortens the fade to 1.2 seconds. The room stays quieter during play and the song stays off when returning to the menu. As the front doors open, the PA welcomes you with the tagline that hangs there, and the title song waits in the background until it is done. After that it shuffles 74 announcements and saves the remaining rotation locally between visits. Subsequent calls are spaced 150–225 seconds apart and wait for a break in play. A call to the bowlers cuts an announcement short. Only real games call bowlers by name. The speaker button controls everything.
 
 `game/soundtrack.js` manages playback. The additional music, crowd, bowling effects and first 27 announcements were generated with Sound and mixed for this game.

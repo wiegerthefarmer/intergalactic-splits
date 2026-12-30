@@ -74,8 +74,11 @@ export function sculptor(segments=24,detail=1){
    })
    for(const f of faces)index.push(base+f)
  }
- // A sheet of rows by columns. `wrap` joins the first and last columns.
- function sheet(rows,cols,at,paint,{wrap=false,weave:cloth}={}){
+ // A sheet of rows by columns. `wrap` joins the first and last columns, and `fold`
+ // continues them on the other side of x=0. Both can depend on the row. `drape`
+ // gives a point the light of another column in its row, with a share of how far that
+ // one turns to the side. Without a share it only takes over the slope.
+ function sheet(rows,cols,at,paint,{wrap=false,fold,drape,weave:cloth}={}){
    const points=[],faces=[],weaves=[],normals=[]
    for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
      const v=at(i/rows,j/cols,i,j);points.push(v);normals.push([0,0,0])
@@ -93,7 +96,13 @@ export function sculptor(segments=24,detail=1){
      const sum=[0,1,2].map(k=>list.reduce((s,i)=>s+normals[i][k],0))
      for(const i of list)normals[i]=[...sum]
    }
-   if(wrap)for(let i=0;i<=rows;i++)join([id(i,0),id(i,cols)])
+   if(wrap)for(let i=0;i<=rows;i++)if(wrap===true||wrap(i))join([id(i,0),id(i,cols)])
+   if(fold)for(let i=0;i<=rows;i++)if(fold(i))normals[id(i,0)][0]=normals[id(i,cols)][0]=0
+   if(drape)for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
+     const [from,share]=drape(i,j)??[];if(from===undefined)continue
+     const n=normals[id(i,j)],[x,y,z]=normals[id(i,from)]
+     if(share===undefined)n[1]=y*Math.hypot(n[0],n[2])/(Math.hypot(x,z)||1);else normals[id(i,j)]=[x*share,y,z]
+   }
    // Rows pinched to a point share one normal.
    for(const i of [0,rows]){
      const row=Array.from({length:cols+1},(_,j)=>id(i,j)),[x,y,z]=points[row[0]]
