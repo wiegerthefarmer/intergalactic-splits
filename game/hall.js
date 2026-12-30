@@ -521,8 +521,10 @@ function makeHall(){
  $('#hallUse').onclick=()=>use();$('#hallEat').onclick=()=>eat()
  $('#hallMenu').replaceChildren(...[3,5,1,4,0,2].map(i=>{const b=document.createElement('button');b.type='button';b.textContent=snacks[i];b.onclick=()=>{browse(false);order(i)};return b}));$('#hallSnacksShut').onclick=()=>browse(false)
  $('#hallAlleyDone').onclick=()=>pick(false);$('#hallUv').onclick=()=>{black=!black;repaint()}
- $('#hallSpots').replaceChildren(...spots.filter(s=>!s.extra).map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.name;b.dataset.spot=s.use;b.onclick=()=>{go(s,false);canvas.focus({preventScroll:true})};return b}))
- {const b=document.createElement('button');b.type='button';b.textContent='Change alley';b.dataset.spot='alley';b.onclick=()=>pick(true);$('#hallSpots').lastChild.before(b)}
+ // Each place has its own picture, and neon.css gives it a colour of its own.
+ const sign=(b,name,use)=>{b.dataset.spot=use;b.innerHTML=`<svg aria-hidden=true viewBox="0 0 24 24"><use href="#spot-${use}"/></svg><span>${name}</span>`}
+ $('#hallSpots').replaceChildren(...spots.filter(s=>!s.extra).map(s=>{const b=document.createElement('button');b.type='button';sign(b,s.name,s.use);b.onclick=()=>{go(s,false);canvas.focus({preventScroll:true})};return b}))
+ {const b=document.createElement('button');b.type='button';sign(b,'Change alley','alley');b.onclick=()=>pick(true);$('#hallSpots').lastChild.before(b)}
  const spotButtons=new Map([...$('#hallSpots').children].map(b=>[b.dataset.spot,b]))
  const thumb={x:0,y:0}
  for(const b of $('#clawPad').querySelectorAll('[data-x]')){
