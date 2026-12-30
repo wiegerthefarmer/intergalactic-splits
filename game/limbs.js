@@ -47,6 +47,15 @@ function leg(f,side,spec){
  foot.setFromEuler(turn.set(pitch,yaw,0,'YXZ'))
  goal.copy(pivot).applyAxisAngle(tmp.set(0,1,0),yaw).sub(to.copy(pivot).applyQuaternion(foot))
  goal.x+=x;goal.y+=floor+y;goal.z+=z
+ // Keep the sweeping toe at its intended height. Shorten the horizontal
+ // reach when a wide pelvis or short leg would otherwise pull it off the lane.
+ if((f.mode==='throw'||f.mode==='Watch')&&pitch>0&&z<0){
+   placeOf(f,f.bone['leg'+side],from,base)
+   const reach=-(f.rest['knee'+side][1]+f.rest['ankle'+side][1])*.997
+   const span=Math.sqrt(Math.max(0,reach**2-(goal.y-from.y)**2))
+   const dx=goal.x-from.x,dz=goal.z-from.z,d=Math.hypot(dx,dz)
+   if(d>span){goal.x=from.x+dx*span/d;goal.z=from.z+dz*span/d}
+ }
  // The knee turns out with the foot, as far as the hips have not turned already.
  tmp.set(0,0,1).applyQuaternion(f.bone.hips.quaternion)
  const out=yaw-Math.atan2(tmp.x,tmp.z),apart=Math.atan2(Math.sin(out),Math.cos(out))

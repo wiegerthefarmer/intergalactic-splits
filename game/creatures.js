@@ -36,11 +36,11 @@ function lipsAt(f,out,dir){
  placeOf(f,f.bone.head,spot,turn);out.set(f.rest.mouth[0],f.rest.mouth[1]-.02,f.blowAt).applyQuaternion(turn).add(spot);dir.set(0,-.06,1).applyQuaternion(turn)
 }
 // A tail that sways, and lifts when the body leans over.
-const tail=(f,cord,dt,by,own,{wag=.12,lift=.5}={})=>{
+const tail=(f,cord,dt,by,own,{wag=.12,lift=.5,counter=0}={})=>{
  const lean=f.bone.chest.rotation.x+f.bone.spine.rotation.x,t=own.clock,fast=1+own.joy*1.6
  own.beat=(own.beat??0)+dt*(1.6+5*own.joy+1.2*own.hope)
  swing(f,cord,dt,by,(j,g,u)=>{
-   g.x+=u*u*(wag*(1+1.4*own.joy)*sin(own.beat-u*2.2)+.03*sin(t*.7));g.y+=u*u*(.05*sin(t*1.1*fast+1)+lift*max(0,lean-.12)+.16*own.joy)-u*.05*own.sad
+   g.x+=u*u*(counter+wag*(1+1.4*own.joy)*sin(own.beat-u*2.2)+.03*sin(t*.7));g.y+=u*u*(.05*sin(t*1.1*fast+1)+lift*max(0,lean-.12)+.16*own.joy)-u*.05*own.sad
  },{firm:46,slow:8,floor:.045})
 }
 
@@ -140,7 +140,7 @@ const odd={
    },
    live(f){
      f.blowAt=.5*f.headSize
-     f.step=dt=>{const own=mood(f,dt),by=drift(f);tail(f,f.cords[0],dt,by,own,{wag:.16,lift:.42})}
+     f.step=dt=>{const own=mood(f,dt),by=drift(f);tail(f,f.cords[0],dt,by,own,{wag:.16,lift:.42,counter:f.mode==='throw'||f.mode==='Watch'?((f.feet.R?.z??0)-(f.feet.L?.z??0))*.42:0})}
    },
    // A roar to start with, from deep down.
    before(f,t,part){

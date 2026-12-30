@@ -7,6 +7,7 @@ import {Vector3,Quaternion,Matrix4,Euler} from 'three'
 import {settle,grab,placeOf,sides,outward} from './limbs.js'
 import {express} from './faces.js'
 import {sin,cos,PI,mix,ease,wave,rest,curl,palm,stand,arm,hip,leg,squat,shout,hang} from './poses.js'
+import {followPose,accent,slide} from './finish.js'
 import {dances,part} from './dances.js'
 import {hover,orbit,overhead,beckon,treat,feed} from './mind.js'
 export {rest} from './poses.js'
@@ -352,7 +353,6 @@ function blend(f,held,k){
 // How long the arm takes to swing up after the ball has gone, and its path:
 // it leaves at the speed of the swing and slows to a stop.
 export const followTime=.6
-const follows=u=>{u=Math.max(0,Math.min(1,u));return 1.4*(u-2*u*u+u**3)+u*u*(3-2*u)}
 // The one-handed delivery. `p` runs from 0, ball held in front, to 1, letting go
 // at the foul line. `finish` carries the arm up and through, and `recover` stands
 // back up. `gone` is how much of the `length` of the approach is behind the bowler.
@@ -367,21 +367,23 @@ function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,two=false,t=0}){
  gait(f,2.6-cycles*(1-done)+(hand>0?0:.5),{length:length/cycles,lift:(1-late)*ease(done*9)})
  const walkY=bone.hips.position.y,down=late*(1-recover)
  // The slide: front knee deep, the other leg swept behind and across.
- const front={x:s*.03,z:long*.3,yaw:0},trail={x:-s*(f.stance*.6+long*(.34+.08*finish)),z:-long*(.72+.05*finish),pitch:.85,yaw:-s*.5}
+ const {front,trail,sink,lean:forwardLean}=slide(f,s,finish)
  for(const [side,goal] of [[b,front],[a,trail]]){
    const now=f.feet[side],o={},home={x:outward(side)*f.stance,yaw:outward(side)*.12}
-   for(const key of ['x','y','z','pitch','yaw'])o[key]=mix(mix(now[key]??0,goal[key]??0,late),home[key]??0,recover)
-   if(side===a)o.y+=.07*sin(PI*recover)+.05*sin(PI*late)
+   // Uncross the trailing foot before stepping off the slide.
+   const reset=side===a?ease(recover/.8):ease((recover-.4)/.6)
+   for(const key of ['x','y','z','pitch','yaw'])o[key]=mix(mix(now[key]??0,goal[key]??0,late),home[key]??0,reset)
+   o.y+=.075*sin(PI*reset)+(side===a?.05*sin(PI*late):0)
    f.feet[side]=o
  }
- bone.hips.position.y=mix(walkY,f.hip-long*(.33+.27*stub-.03*finish),late)
+ bone.hips.position.y=mix(walkY,f.hip-long*(.33+.27*stub+sink),late)
  bone.hips.position.y=mix(bone.hips.position.y,f.hip-.02,recover)
  bone.hips.position.x=mix(bone.hips.position.x,-s*.07,down)
  // Swing: out in front, down, back to shoulder height, then through the ball.
  const swing=p<.24?mix(.5,.78,ease(p/.24)):p<.7?mix(.78,-1.42,ease((p-.24)/.46)):mix(-1.42,.14,((p-.7)/.3)**2)
- const after=follows(finish)
+ const pose=followPose(f,finish,recover),{after}=pose
  const back=ease((p-.3)/.35)*(1-ease((p-.72)/.28))
- const lean=mix(mix(two?.16:.08,two?.62:.3,back),(two?.84:.66)+.6*stub-(two?.3:.16)*after,late)*(1-recover)
+ const lean=mix(mix(two?.16:.08,two?.62:.3,back),(two?.84:.66)+.6*stub+forwardLean-(two?.3:.16)*after,late)*(1-recover)
  // The ball side opens in the backswing and squares up to the pins at release.
  bone.hips.rotation.set(.12*down,bone.hips.rotation.y*(1-late)-s*(two?.24:.1)*back+s*.1*down*after,bone.hips.rotation.z*(1-late)-s*.05*down)
  bone.chest.rotation.set(lean,s*(two?.85:.34)*back-s*.2*down*after,s*(two?.2*back+.38*down:.27*down)*(1-.15*after))
@@ -389,7 +391,7 @@ function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,two=false,t=0}){
  // The arm stays straight until the ball is gone, then finishes high above the shoulder.
  // Big heads need the arm to pass further out.
  const holds=1-ease(p/.22),room=ease((f.headSize-.7)/.25),short=ease((f.headSize/f.chestY-.8)/.4)
- hang(f,a,mix(mix(swing,mix(2.68,2.45-.4*short,room),after),.1,recover),mix(.03,mix(.1,.68+.5*short,room),after)*(1-recover)+.12*recover,mix(mix(mix(.04,1.35,holds),.38,after),.25,recover),-.2*holds-.3*ease((p-.9)/.1)*(1-recover))
+ hang(f,a,mix(mix(swing,mix(2.68,2.45-.4*short,room),after),.1,recover),mix(.03,mix(f.look.build==='Small'?.36:.1,.68+.5*short,room),after)*(1-recover)+.12*recover,mix(mix(mix(.04,1.35,holds),.38,after),.25,recover),-.2*holds+(-.3+.45*after)*ease((p-.9)/.1)*(1-recover))
  // The other arm goes out to the side and back for balance.
  const spread=ease((p-.2)/.35)*(1-recover)
  hang(f,b,mix(.45,-.42-.12*after,spread)*(1-recover),mix(.12,1.12,spread),mix(mix(1.2,.22,ease(p/.3)),.2,recover),0)
@@ -399,11 +401,12 @@ function bowl(f,{p,finish=0,recover=0,gone,length,hand=1,two=false,t=0}){
  // and the other one opens to the side.
  if(two&&!f.mind){
    const up=after*(1-recover)
-   hang(f,a,mix(.15,2.5,up),mix(.05,.3+.3*short,up),mix(.15,1.25,up)+.1*recover,-.25*up)
+   hang(f,a,mix(.15,2.5,up),mix(.05,.5+.3*short,up),mix(.15,1.25,up)+.1*recover,.38*up)
    hang(f,b,mix(.5,.25,up)*(1-recover),mix(.15,1.2,up),mix(.35,.5,up),0)
  }
  f.quick=recover<.3;f.holding=p<1
  if(f.mind)orbit(f,{p,after,recover,hand,t})
+ if(finish>0&&recover<1)accent(f,pose,a)
  return holds
 }
 export function deliver(f,{t,seed=0,hand=1,two=false,...throwing}){
@@ -454,7 +457,7 @@ function cradle(f,p,finish,hand){
 // the knees and out again, then the whole body rises after it. Both hands stay
 // on the sides of the ball until it goes.
 function scoop(f,{p,finish=0,wind=0,t=0}){
- const {bone}=f,long=f.hip-.15,k=ease(p/.35),after=follows(finish),low=mix(mix(.34,.86,k),.24,after)
+ const {bone}=f,long=f.hip-.15,k=ease(p/.35),pose=followPose(f,finish),{after}=pose,low=mix(mix(.34,.86,k),.24,after)
  const wide=Math.max(.36-f.stance,long*.26)
  bone.hips.position.y-=long*(1-Math.cos(low)*Math.cos(Math.asin(Math.min(.8,wide/long))))+.012
  bone.hips.position.z=mix(-.06-.2*k,.02,after)*long
@@ -466,6 +469,7 @@ function scoop(f,{p,finish=0,wind=0,t=0}){
  const swing=p<.58?mix(.42-.45*wind+.03*sin(t*1.6),-.62,ease(p/.58)):mix(-.62,.4,((p-.58)/.42)**1.7)
  f.quick=true;f.holding=p<1
  if(f.mind)overhead(f,{p,after,wind,t})
+ if(finish>0)accent(f,pose)
  return {angle:mix(swing,2.45,after),after}
 }
 function scoopHands(f,{angle,after}){
