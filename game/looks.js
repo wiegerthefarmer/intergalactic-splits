@@ -91,13 +91,11 @@ export const characters=[
 ]
 // People in the hall behind the lanes, who are never seen bowling.
 export const locals=[
- bowler('Gus','Man, Classic, Espresso, Happy, Round, Short afro, Moustache, Silver, None, Sweater, Checks, Tangerine, Brown, Trousers, Brown, Shuffle'),
  bowler('Rosa','Woman, Classic, Umber, Happy, None, Curls, None, Ink, None, T-shirt, Stripes, Sunshine, Navy, Jeans, Denim, Disco'),
  bowler('Theo','Man, Tall, Peach, Cool, None, Waves, Stubble, Auburn, None, Hoodie, Solid, Cobalt, Cream, Jeans, Ink, Shuffle'),
  bowler('Nina','Woman, Small, Honey, Goofy, Stars, Bun, None, Hot pink, None, Tank top, Solid, Violet, Sunshine, Skirt, Ink, Spin'),
  bowler('Ivy','Woman, Tall, Porcelain, Happy, None, Bob, None, Auburn, None, Tracksuit, Panels, Cherry, Cream, Track pants, Cherry, Spin'),
  bowler('Frankie','Man, Small, Honey, Goofy, Shades, Pompadour, None, Ink, None, Varsity, Solid, Cobalt, Sunshine, Jeans, Navy, Air guitar'),
- bowler('Omar','Man, Stout, Bronze, Happy, None, Crop, Full beard, Ink, None, Shirt, Stripes, Cherry, Cream, Trousers, Ink, Flex'),
  bowler('Penny','Woman, Classic, Peach, Happy, Round, Braids, None, Blonde, None, T-shirt, Checks, Turquoise, Cream, Overalls, Denim, Disco'),
  bowler('Leon','Man, Classic, Umber, Happy, Shades, Afro, None, Ink, None, Shirt, Aloha, Tangerine, Sunshine, Flares, Cream, Disco'),
  bowler('Gia','Woman, Classic, Bronze, Happy, None, Long, None, Brown, None, T-shirt, Stars, Hot pink, Cream, Flares, Violet, Shuffle'),
@@ -105,6 +103,11 @@ export const locals=[
  bowler('Kofi','Man, Tall, Espresso, Cool, None, Crop, Goatee, Ink, Cap, T-shirt, Solid, Lime, Ink, Jeans, Denim, Robot'),
  bowler('Bea','Woman, Small, Honey, Happy, None, Ponytail, None, Brown, Headband, Hoodie, Solid, Coral, Cream, Jeans, Navy, Spin')
 ]
+// Who stands behind the counters. Their kinds are in staff.js, and not for sale.
+export const keepers={
+ shop:bowler('Gloop','Blob, Classic, Fern, Happy, None, None, None, Ink, None, Shirt, Stripes, Cream, Turquoise, Trousers, Brown, Shuffle'),
+ snacks:bowler('Webster','Spider, Classic, Grape, Happy, None, None, None, Ink, None, T-shirt, Stripes, Hot pink, Cream, Trousers, Ink, Disco')
+}
 // The regulars nobody plays as bowl on the lanes next door, a mix of both.
 // Everybody, with old and new characters and people taking turns.
 export const cast=characters.map((_,i)=>characters[i*7%characters.length]).flatMap((c,i)=>people[i]?[c,people[i]]:[c])

@@ -6,7 +6,7 @@ import {dressBall} from './glass.js'
 import * as T from 'three'
 import {figure} from './figure.js'
 import {act,soften} from './moves.js'
-import {locals,cast} from './looks.js'
+import {locals,cast,keepers} from './looks.js'
 import {skins} from './skins.js'
 import {clawMachine} from './claw.js'
 import {shoeShelf,mirror} from './shop.js'
@@ -163,11 +163,14 @@ export function lobby({pinGeo,mats,skin,reflect}){
  name.group.position.set(0,doorHigh+1.1,.98);front.add(name.group,chasing.group)
  const rooms=wings(west,east,middle)
  const model=figure({...cast[1].look,costume:prize.name},{detail:.6});model.group.position.set(px,.285,pz);model.group.rotation.y=pi;east.add(model.group)
- const regulars=[[locals[0],[sx+.5,deep-.95],pi,east],[locals[1],[cafe[0][0]-.95,cafe[0][1]-.55],.9,guests],[locals[2],[settees[1]-.7,settleZ-.53],pi,guests,true]].map(([who,[x,z],turn,parent,seated])=>{
+ const regulars=[[locals[0],[cafe[0][0]-.95,cafe[0][1]-.55],.9,guests],[locals[1],[settees[1]-.7,settleZ-.53],pi,guests,true]].map(([who,[x,z],turn,parent,seated])=>{
    const f=figure(who.look,{detail:.5});f.group.position.set(x,seated?.42*f.hip:0,z);f.group.rotation.y=turn;parent.add(f.group);return {f,seated}
  })
+ // Gloop minds the shop from on top of the counter.
+ const keeper=figure(keepers.shop.look,{detail:.69});keeper.group.scale.setScalar(.84);keeper.group.position.set(sx-.42,1.068-.84*keeper.base,sz+.04);keeper.group.rotation.y=pi;east.add(keeper.group)
+ const staff=[keeper,rooms.cook]
  let built=[]
- const people=[...rooms.people,...regulars.map(r=>r.f)],spot=new T.Vector3()
+ const people=[...rooms.people,keeper,...regulars.map(r=>r.f)],spot=new T.Vector3()
  return {group,claw,serve:rooms.serve,mats:rooms.mats,looking,
    // Each alley paints and plants this room in its own way.
    dress(theme,tone){
@@ -193,7 +196,8 @@ export function lobby({pinGeo,mats,skin,reflect}){
    clear(eye,gap=1.55){for(const f of people){f.group.getWorldPosition(spot);f.group.visible=Math.hypot(spot.x-eye.x,spot.z-eye.z)>gap}},
    // The sides move out when the lanes widen.
    widen(shift){west.position.x=-shift;east.position.x=shift;span.scale.x=1+shift/W},
-   animate(t,dt){act(model,'idle',t+9,{seed:8});soften(model,dt);regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt);chasing.step(t,calm.matches);name.step(t,calm.matches)},
+   // `visitor` is where the eyes of whoever walks around are. The staff look at them.
+   animate(t,dt,visitor=null){for(const f of staff){f.notice=visitor;f.still=calm.matches}act(keeper,'idle',t,{seed:4});soften(keeper,dt);act(model,'idle',t+9,{seed:8});soften(model,dt);regulars.forEach(({f,seated},i)=>{act(f,seated?'Sit':'idle',t+i*2,{seed:i+3});soften(f,dt)});rooms.step(t,dt);chasing.step(t,calm.matches);name.step(t,calm.matches)},
    async hang(name){
      frame()
      repaint(1,{title:'My Stats',color:'#1fc4ff',head:name,rows:career(name)})

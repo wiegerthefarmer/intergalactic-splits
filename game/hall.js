@@ -8,6 +8,7 @@ import {act,walk,soften,cycleOf} from './moves.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
 import {coat} from './glass.js'
+import {greetings,orders} from './staff.js'
 import {spares} from './house.js'
 import {tierOf} from './claw.js'
 import {portrait} from './stage.js'
@@ -84,7 +85,7 @@ function makeHall(){
   {name:'High scores',say:'Read the high scores',at:[boards.scores[0],deep-2.7],face:[boards.scores[0],deep],hit:[boards.scores[0],2.6,deep,2.6,3.6,.6],use:'scores'},
   {name:'My stats',say:'Read my stats',at:[boards.stats[0],deep-2.7],face:[boards.stats[0],deep],hit:[boards.stats[0],2.6,deep,2.6,3.6,.6],use:'stats'},
   {name:'Friends',say:'Open the friends board',at:[boards.friends[0],deep-2.4],face:[boards.friends[0],deep],hit:[boards.friends[0],2.5,deep,2.3,2.8,.6],use:'friends'},
-  {name:'Pro shop',say:'Change shoes and outfit',beside:1.05,at:[shopAt[0],shopAt[1]-1.35],face:[shopAt[0],deep],hit:[shopAt[0],2,deep-1,3.8,4,2.2],use:'shop'},
+  {name:'Pro shop',say:'Change shoes and outfit',beside:1.35,at:[shopAt[0],shopAt[1]-2.05],face:[shopAt[0],deep],hit:[shopAt[0],2,deep-1,3.8,4,2.2],use:'shop'},
   {name:'Mirror',say:'Change shoes and outfit',beside:.75,at:[mirrorAt[0],deep-1.9],face:mirrorAt,hit:[mirrorAt[0],1.5,deep-.1,1.6,2.8,.5],use:'shop',extra:true},
   {name:'Costume of the month',say:'See the costume of the month',beside:.8,at:[prizeAt[0],prizeAt[1]-1.6],face:prizeAt,hit:[prizeAt[0],1.4,prizeAt[1],1.1,2.8,1],use:'shop',tab:'Prizes',extra:true},
   {name:'Bowler of the month',say:'See the bowlers of the month',at:[boards.stats[0],deep-3.4],face:[boards.stats[0],deep],hit:[boards.stats[0],5.6,deep,7.8,2,.6],use:'season',look:3.4,extra:true},
@@ -93,7 +94,7 @@ function makeHall(){
   {name:'Claw machine',say:'Play the claw machine',beside:1,at:[clawAt[0],clawAt[1]-1.8],face:clawAt,hit:[clawAt[0],1.6,clawAt[1],1.8,3.2,1.5],use:'claw'},
   {name:'Arcade',say:'See all the games',at:[-18.4,11.7],face:[-21.4,deep-.4],hit:[-21,4,deep,5.4,1.2,.4],look:1.75,use:'arcade'},
   ...playable.map(m=>({...m,say:'Play '+m.name,use:'machine',extra:true})),
-  {name:'Snack bar',say:'Order a snack',at:[counter[0]-.2,counter[1]-1.8],face:[counter[0]-.2,deep],hit:[counter[0],1.6,counter[1],8.8,3.2,1],use:'snack'},
+  {name:'Snack bar',say:'Order a snack',beside:-1.1,at:[counter[0]-.2,counter[1]-1.8],face:[counter[0]-.2,deep],hit:[counter[0],1.6,counter[1],8.8,3.2,1],use:'snack'},
   {name:'Bowl',say:'Bowl',at:[0,-4.6],face:[0,-20],hit:[0,1,-9,2*hallWide-1,2.6,5],use:'bowl'}
  ]
  const targets=spots.map(s=>{const m=new T.Mesh(cube,new T.MeshBasicMaterial());const [x,y,z,w,h,d]=s.hit;m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrixWorld();m.spot=s;return m})
@@ -218,7 +219,7 @@ function makeHall(){
  }
  function order(i){
    putAway();eaten=0;bite=Infinity
-   fill(i);lift();offer();serve(performance.now()/1000);tell(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
+   fill(i);lift();offer();serve(performance.now()/1000);tell(orders[snacks[i]]);call.sfx('gleam');quiet=elapsed+3.2
  }
  function look(through){
    first=through;looked=true;try{localStorage.setItem(viewKey,first?'first':'third')}catch{}
@@ -235,6 +236,13 @@ function makeHall(){
  // While aiming, the line at the top names what the ring is on, in green if it will hold.
  let noted=0
  function note(text){say(text);noted=elapsed+2.4}
+ // Gloop says something once when somebody comes up to the counter.
+ const visitor=new T.Vector3();let hellos=0,met=false
+ function greet(){
+   const here=near?.use==='shop'&&near.name==='Pro shop'&&!playing
+   if(here&&!met&&quiet===Infinity){say(greetings[hellos++%greetings.length],true);quiet=elapsed+3.2}
+   met=here
+ }
  function name(){
    const on=playing&&!won&&claw.aim,line=$('#hallSay');line.classList.toggle('good',!!on?.good)
    if(!playing||won||!claw.ready||elapsed<noted)return
@@ -321,9 +329,10 @@ function makeHall(){
    uv.setAttribute('aria-checked',String(always||black));uv.disabled=always
  }
  function repaint(){call.sfx('click');showAlleys();redecorate(call.alleys.shown(alley,black))}
- function say(text){$('#hallSay').textContent=text;modal.classList.remove('served')}
- // At the counter the line stands above the buttons, clear of the menu on the wall.
- function tell(text){say(text);if(near?.use==='snack'){modal.style.setProperty('--foot',innerHeight-$('#hallFoot').getBoundingClientRect().top+10+'px');modal.classList.add('served')}}
+ function say(text,quote=false){const line=$('#hallSay');line.textContent=text;line.classList.toggle('quote',quote);modal.classList.remove('served')}
+ // What is said at the snack bar stands above the buttons, clear of the menu on the wall.
+ function tell(text){say(text,true);modal.classList.add('served');rest()}
+ function rest(){modal.style.setProperty('--foot',innerHeight-$('#hallFoot').getBoundingClientRect().top+10+'px')}
  function close(){
    if(hungry)browse(false);if(picking)pick(false);if(playing)play(false);if(waitingOpen())leaveArcade()
    putAway()
@@ -447,13 +456,15 @@ function makeHall(){
  function tick(dt,t){
    if(waitingOpen()||$('#jukebox').open)keys.clear();else move(dt)
    if(elapsed>quiet){quiet=Infinity;say('')}
+   // The buttons under the line come and go.
+   if(modal.classList.contains('served'))rest()
    chew(dt);pictures(dt);name()
    const food=treat?.kind??-1,up=risen(),meal=bite<chewed?{up,chew:bite>biteAt&&!sipping?1-swing((bite-chewed+.4)/.4):0,left:1-.28*Math.min(eaten,helpings-1)}:undefined
    if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,food,eat:meal});else act(me,'idle',t,{hand:player.hand,food,eat:meal})
    soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading
    if(treat){me.group.updateWorldMatrix(true,true);heldFood(me,player.hand,food,treat)}
    shade.position.set(x,.03,z);shade.visible=view<.5
-   animate(t,dt)
+   animate(t,dt,visitor.set(x,eyes(),z));greet()
    elapsed+=dt
    bowlers.step(elapsed,call.sfx);works.turn(calm.matches?0:elapsed,elapsed);room.step(calm.matches?0:elapsed,calm.matches);floors.light(calm.matches?0:elapsed)
    // Nobody stands right in front of the lens, but eyes can come closer than a camera behind them.
