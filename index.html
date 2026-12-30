@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Intergalactic Splits • Bowling</title>
-<meta name="game-build" content="08808c985e71bb8e">
+<meta name="game-build" content="34e6564640af895e">
 <meta name="description" content="A free 3D bowling game for phones, computers and TVs. Play solo, against bots, or with friends on their own phones.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Intergalactic Splits">
@@ -887,6 +887,19 @@ body.flat #doors #stroll{display:none}
  #party[open]{padding:14px;gap:8px}
  #party .routes button{min-height:68px;font-size:16px}
  #party small{font-size:12px}
+}
+/* A phone held upright. The buttons grow if their words need a second line. */
+@media(max-width:599px) and (max-aspect-ratio:1/1){
+ #doors{width:min(100%,320px);gap:8px}
+ #doors button#play,#doors button#stroll,#doors button:is(#lessonDoor,#records,#daily){height:auto;min-height:44px;border-radius:14px}
+ #doors button#play{min-height:54px;font-size:28px}
+ #doors button#stroll{min-height:46px;font-size:21px}
+ #doors button#lessonDoor{font-size:18px}
+ #doors :is(#play,#stroll) svg{width:24px;height:24px}
+ #doors button:is(#records,#daily){min-height:46px;padding:6px 12px;gap:9px}
+ #doors :is(#records,#daily,#lessonDoor) svg{width:20px;height:20px}
+ #doors :is(#records,#daily) b{font-size:15px}
+ #doors small{font-size:12px;margin-top:2px}
 }
 @media(max-height:520px){
  #doors #play,#doors #stroll{height:clamp(44px,15dvh,60px);gap:6px}
