@@ -266,7 +266,7 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #doors #records b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #doors #daily.complete{color:#a1ffb8;border-color:#65ffa4}
 #doors #daily{overflow:hidden;color:#91fff5;border-color:#65dacf70;background:linear-gradient(105deg,#1e1b19f5,#141211ef)}
-#doors svg{flex:none}#daily strong{margin-left:auto;font:19px race;white-space:nowrap}
+#doors svg{flex:none}#daily strong{flex:none;margin-left:auto;font:19px race;white-space:nowrap}
 #daily i{position:absolute;bottom:0;height:3px;left:0;background:currentColor}
 #doors [hidden],#quitting[hidden],#skip[hidden]{display:none!important}
 #skip{height:32px;border-radius:16px;padding:0 12px;font-size:13px}
@@ -859,7 +859,7 @@ body.assisted:is([data-way=keys],[data-way=pad]) #coach:not(.seeking){display:no
 body.flat #doors #stroll{display:none}
 #doors #lessonDoor,#training #rules{font:22px race;height:52px;color:var(--ice,#83fff8);border-color:#42e4e0b0;background:#151311ef}
 #training #rules{width:100%;margin-top:12px;gap:10px;font:18px bar;height:46px}
-#doors :is(#daily,#records){height:62px;padding:0 17px;gap:12px}
+#doors :is(#daily,#records){height:auto;min-height:62px;padding:7px 17px 9px;gap:12px}
 #doors :is(#daily,#records) svg{width:24px;height:24px}
 #doors :is(#daily,#records) b{font:19px/1.1 bar}
 #party[open]{display:grid;gap:10px;text-align:center;width:min(94vw,500px);padding:22px;max-height:94dvh;background:radial-gradient(ellipse at top,#2c2824,#13110f 68%);border:1px solid #c9b891a6;border-radius:22px}
@@ -882,7 +882,7 @@ body.flat #doors #stroll{display:none}
  #intro{padding:16px}
  #sign{font-size:min(25vw,13vh)}
  #doors small{font-size:12px}
- #doors :is(#records,#daily){height:52px;gap:8px;padding:0 10px}
+ #doors :is(#records,#daily){min-height:52px;gap:8px;padding:5px 10px 7px}
  #doors :is(#records,#daily) b{font-size:16px}
  #doors #stroll{font-size:clamp(22px,6.6vw,26px)}
  #doors #lessonDoor{height:43px;font-size:19px}
@@ -909,7 +909,7 @@ body.flat #doors #stroll{display:none}
  #doors #play svg,#doors #stroll svg{width:22px;height:22px}
  #doors #stroll{font-size:20px}
  #doors #lessonDoor{height:36px}
- #doors :is(#daily,#records){height:46px}
+ #doors :is(#daily,#records){min-height:46px;padding-block:4px 6px}
  #doors small{font-size:11px;margin-top:1px}
  #party[open]{width:min(95vw,680px);grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px}
  #party #partyBack{top:4px;right:6px;height:36px;width:36px}
