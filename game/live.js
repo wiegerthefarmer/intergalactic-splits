@@ -15,11 +15,11 @@ const polite=p=>unnamed(p.name)||rude(p.name)?{...p,name:nickname(p.look)}:p
 export const onNearby=action=>{watchers.add(action)}
 const tell=(id,shot)=>{for(const action of watchers)action(id,shot)}
 const pack=({name,hand,granny,two,skin,look})=>({name,hand,granny:!!granny,two:!!two,skin:skins[skin]?.name,look})
-let hall=false,offer=null,visitor=null,lastMove=0,socket,ready=false,here=null,sent='',tries=0,retry,pulse,answered=0
+let hall=false,offer=null,visitor=null,lastMove=0,socket,ready=false,here=null,lane=null,watching=null,sent='',told=null,tries=0,retry,pulse,answered=0
 const wanted=()=>club.live!==false&&!document.hidden
 function close(){
  clearTimeout(retry);clearInterval(pulse)
- const old=socket;socket=null;hall=false;ready=false;sent='';old?.close()
+ const old=socket;socket=null;hall=false;ready=false;sent='';told=null;old?.close()
  if(nearby.size){nearby.clear();tell()}
 }
 function connect(){
@@ -53,11 +53,14 @@ function check(){
  if(!socket)connect()
 }
 function report(){
- const text=JSON.stringify({type:'at',at:hall?(visitor??offer??here):here})
+ const text=JSON.stringify({type:'at',at:hall?(visitor??offer??here):here,...lane?{room:lane}:{}})
  if(ready&&text!==sent&&socket.readyState===1){sent=text;socket.send(text)}
+ if(ready&&watching!==told&&socket.readyState===1){told=watching;socket.send(JSON.stringify({type:'watch',room:watching}))}
 }
-// What this phone's bowler is doing, or nothing when no game is under way.
-export function standing(at){here=at&&{...at,player:pack(at.player)};report()}
+// What this phone's bowler is doing, or nothing when no game is under way. `room`
+// is the code of its private room, so that the TV there can show the same alley.
+// The TV itself has no bowler and names the room to `watch`.
+export function standing(at,{room=null,watch=null}={}){here=at&&{...at,player:pack(at.player)};lane=room;watching=watch;report()}
 export function shareShot(shot){if(ready&&socket.readyState===1)socket.send(JSON.stringify({type:'shot',shot}))}
 onClub(()=>{if(!retry||socket||!wanted())check()})
 document.addEventListener('visibilitychange',()=>{tries=0;check()})

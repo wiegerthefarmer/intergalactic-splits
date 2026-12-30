@@ -253,7 +253,7 @@ The rules are in `game/season.js`, which the server reads too. The server side i
 
 ## Phone as controller
 
-Open **Go Bowling → TV mode** on the TV or computer. Scan its QR code on up to four phones. The first bowler chooses the game and alley, then starts the match. The TV only displays the game. All four seats stay available for phones, and the TV cannot take over a disconnected player’s turn. The existing online room service carries aim, throws and scores.
+Open **Go Bowling → TV mode** on the TV or computer. Scan its QR code on up to four phones. The first bowler chooses the game and alley, then starts the match. The TV only displays the game. All four seats stay available for phones, and the TV cannot take over a disconnected player’s turn. The existing online room service carries aim, throws and scores. The TV also shows the nearby bowlers that the phone sees. It follows the first phone in its room that shares the alley, takes no lane itself and nobody else sees it. This needs the updated Worker, and **Share the alley** has to be on for both the phone and the TV.
 
 Swipe up to throw, swipe faster for power, or curve your swipe to hook. Tap the sliders for manual adjustments. Vibration on release and pin contact depends on browser support.
 
