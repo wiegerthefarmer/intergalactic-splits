@@ -10,9 +10,9 @@ export function welcomeBack(names,daily=goal()){
  const done=profiles.map(p=>p.day===daily.day?Math.min(p.progress,daily.target):0)
  const amount=group?done.filter(n=>n===daily.target).length:done[0]??0
  const target=group?names.length:daily.target
- let heading='Stats & season',detail='High scores, stars and achievements'
+ let heading='Stats & scores',detail='High scores, stars and achievements'
  if(group){
-   heading='Stats & season · '+names.length+' players'
+   heading='Stats & scores · '+names.length+' players'
    detail='Compare scores and see your achievements'
  }else if(first?.stats.some(s=>s.games)){
    const i=first.stats.findIndex(s=>s.games),s=first.stats[i],stars=balance(first)
@@ -26,7 +26,7 @@ export function showWelcome(names){
  const $=s=>document.querySelector(s)
  const daily=goal(),{heading,detail,amount,target,group}=welcomeBack(names,daily)
  $('#records b').textContent=heading;$('#records small').textContent=detail
- $('#records').setAttribute('aria-label',heading+'. '+detail+'. View stats and season')
+ $('#records').setAttribute('aria-label',heading+'. '+detail+'. View stats, high scores and the season')
  $('#daily').dataset.day=daily.day
  $('#daily').title='Set up '+modes[daily.mode].name
  $('#daily').classList.toggle('complete',amount===target)
