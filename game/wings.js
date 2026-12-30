@@ -2,7 +2,7 @@
 // doors, and the jukebox with its dance floor. Measured like the lobby.
 import * as T from 'three'
 import {kit,finishes,glowing} from './kit.js'
-import {snackShape,snacks,prices} from './snacks.js'
+import {snackShape,snacks} from './snacks.js'
 import {texture} from './paint.js'
 import {neonWord} from './letters.js'
 import {radiant} from './surfaces.js'
@@ -96,7 +96,7 @@ function screens(c){
 }
 const names=[['Pin Invaders','#6dff8b','#1b0a4a'],['Gobble','#38e8cf','#4a1238'],['Turbo 85','#ff9a4b','#6a0f2c'],['Stack','#5be8ff','#3a0f6a'],['Knock Out','#ffe04a','#8a1226'],['Strike 3000','#ff7bd0','#0e2a7a'],['Dance!','#ffffff','#c0126a'],['Ramp Roll','#ffe04a','#a01230'],['Pin Breaker','#5be8ff','#5a1080']]
 // What the snack bar serves, by the numbers in snacks.js.
-const menu=[['Hot food',[3,5]],['Sweets',[1,4]],['Drinks',[0,2]]].map(([title,list])=>[title,list.map(n=>[snacks[n],prices[n]])])
+const menu=[['Hot food',[3,5]],['Sweets',[1,4]],['Drinks',[0,2]]].map(([title,list])=>[title,list.map(n=>snacks[n])])
 // Marquees, menu boards and neon words share one picture. Areas are x, y, w, h.
 const area={marquee:i=>i>7?[1536,560,512,128]:[i%4*512,Math.floor(i/4)*128,512,128],menu:[0,256,1536,512],juke:[1552,272,480,224],arcade:[16,784,992,224],snack:[1040,784,992,224]}
 function prints(c){
@@ -109,9 +109,9 @@ function prints(c){
  inside(area.menu,(all,h)=>menu.forEach(([title,rows],i)=>{
    const w=all/3,x=i*w,red='#c3162a'
    c.fillStyle='#f0dcae';c.fillRect(x+6,0,w-12,h);c.fillStyle=i%2?'#0e6f78':red;c.fillRect(x+6,0,w-12,118);c.fillStyle='#fff';c.font='78px script';c.textAlign='center';c.fillText(title,x+w/2,62)
-   rows.forEach(([name,price],k)=>{
-     const y=216+k*150;c.font='600 58px sign';c.fillStyle='#2a1218';c.textAlign='left';c.fillText(name.toUpperCase(),x+36,y,w-190)
-     c.fillStyle=red;c.textAlign='right';c.fillText(price,x+w-36,y);c.fillStyle='#c9a86a';c.fillRect(x+36,y+48,w-72,3)
+   rows.forEach((name,k)=>{
+     const y=216+k*150;c.font='600 58px sign';c.fillStyle='#2a1218';c.textAlign='center';c.fillText(name.toUpperCase(),x+w/2,y,w-72)
+     c.fillStyle='#c9a86a';c.fillRect(x+36,y+48,w-72,3)
    })
  }))
  for(const [at,text,color] of [[area.arcade,'Arcade','#12c4ff'],[area.snack,'Snack Bar','#ff2f8c'],[area.juke,'Hits','#ff9d12']])inside(at,(w,h)=>{
