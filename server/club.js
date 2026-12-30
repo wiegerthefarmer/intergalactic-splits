@@ -3,7 +3,7 @@
 // other people only ever see its id, its code, and the name and look on it.
 import {DurableObject} from 'cloudflare:workers'
 import {modes,scores} from '../game/modes.js'
-import {cleanAt,cleanPlayer,cleanRoll,cleanShot,cleanThrow,nameKey,text} from './clean.js'
+import {cleanWalk,cleanAt,cleanPlayer,cleanRoll,cleanShot,cleanThrow,nameKey,text} from './clean.js'
 import {follow} from './turns.js'
 import {makeKeys,seal,sign,topic,pushHost} from './push.js'
 import {rude} from '../game/names.js'
@@ -11,7 +11,7 @@ import {rude} from '../game/names.js'
 const minute=60*1000,hour=60*minute,day=24*hour
 const home='https://wiegerthefarmer.github.io/intergalactic-splits/'
 const limits={friends:50,games:20,devices:8,nudge:6*hour,kick:3*day}
-const lanes=8
+const lanes=12
 const letters='ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const code=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>letters[x%letters.length]).join('')
 const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
@@ -360,7 +360,7 @@ export class Club extends DurableObject{
    if(reply.status===404||reply.status===410||/BadDeviceToken|VapidPkHashMismatch/.test(why))this.sql.exec('DELETE FROM buzzers WHERE endpoint=?',endpoint)
    return reply.status
  }
- // Everyone playing right now shares an alley with up to seven others, and always
+ // Everyone playing right now shares an alley with up to eleven others, and always
  // with their friends. Strangers only ever see a name, a look and the throws.
  // Nothing here is stored.
  fetch(){
@@ -392,15 +392,25 @@ export class Club extends DurableObject{
      if(me||!secret(m.key))return
      const token=await tokenOf(m.key)
      me={v:code(10),id:this.one('SELECT id FROM members WHERE token=?',token)?.id??null,house:0,at:null}
-     ws.serializeAttachment(me);this.post(ws,{type:'ready'});this.meet(ws,me)
+     ws.serializeAttachment(me);this.post(ws,{type:'ready',hall:true});this.meet(ws,me)
    }else if(!me)return
    else if(m.type==='at'){
      const at=cleanAt(m.at),was=me
+     if(at&&m.at.walk){
+       at.walk=cleanWalk(m.at.walk)
+       if(!at.walk)return
+     }
      me={...me,at,house:!at?0:me.house||this.house(ws)}
      ws.serializeAttachment(me)
      for(const o of this.around(ws,at?me:was))this.post(o.ws,this.seat(me,at,o.pal))
      if(me.house!==was.house)this.meet(ws,me)
-   }else if(m.type==='shot'&&me.at&&m.shot&&typeof m.shot==='object'){
+   }else if(m.type==='walk'&&me.at?.walk){
+     const walk=cleanWalk(m.walk)
+     if(!walk||Date.now()-(me.moved??0)<140)return
+     me.moved=Date.now();me.at.walk=walk
+     ws.serializeAttachment(me)
+     for(const o of this.around(ws,me))if(o.at)this.post(o.ws,{type:'walk',id:me.v,walk})
+   }else if(m.type==='shot'&&!me.at?.walk&&me.at&&m.shot&&typeof m.shot==='object'){
      const shot=cleanShot(m.shot)
      for(const o of this.around(ws,me))this.post(o.ws,{type:'shot',id:me.v,shot})
    }

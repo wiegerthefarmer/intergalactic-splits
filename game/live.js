@@ -15,11 +15,11 @@ const polite=p=>unnamed(p.name)||rude(p.name)?{...p,name:nickname(p.look)}:p
 export const onNearby=action=>{watchers.add(action)}
 const tell=(id,shot)=>{for(const action of watchers)action(id,shot)}
 const pack=({name,hand,granny,two,skin,look})=>({name,hand,granny:!!granny,two:!!two,skin:skins[skin]?.name,look})
-let socket,ready=false,here=null,sent='',tries=0,retry,pulse,answered=0
+let hall=false,visitor=null,lastMove=0,socket,ready=false,here=null,sent='',tries=0,retry,pulse,answered=0
 const wanted=()=>club.live!==false&&!document.hidden
 function close(){
  clearTimeout(retry);clearInterval(pulse)
- const old=socket;socket=null;ready=false;sent='';old?.close()
+ const old=socket;socket=null;hall=false;ready=false;sent='';old?.close()
  if(nearby.size){nearby.clear();tell()}
 }
 function connect(){
@@ -35,11 +35,14 @@ function connect(){
    answered=Date.now()
    if(data==='pong')return
    const m=JSON.parse(data)
-   if(m.type==='ready'){ready=true;tries=0;report()}
+   if(m.type==='ready'){hall=!!m.hall;ready=true;tries=0;report()}
    else if(m.type==='clear'){nearby.clear();tell()}
    else if(m.type==='at'){
      if(m.at)nearby.set(m.id,{...m.at,pal:m.pal,player:polite(unpack(m.at.player))});else nearby.delete(m.id)
      tell(m.id)
+   }else if(m.type==='walk'){
+     const at=nearby.get(m.id)
+     if(at?.walk)at.walk=m.walk
    }else if(m.type==='shot')tell(m.id,m.shot)
  }
  const lost=()=>{if(ws!==socket)return;close();retry=setTimeout(check,Math.min(60000,1500*2**tries++))}
@@ -50,7 +53,7 @@ function check(){
  if(!socket)connect()
 }
 function report(){
- const text=JSON.stringify({type:'at',at:here})
+ const text=JSON.stringify({type:'at',at:hall&&visitor?visitor:here})
  if(ready&&text!==sent&&socket.readyState===1){sent=text;socket.send(text)}
 }
 // What this phone's bowler is doing, or nothing when no game is under way.
@@ -60,3 +63,19 @@ onClub(()=>{if(!retry||socket||!wanted())check()})
 document.addEventListener('visibilitychange',()=>{tries=0;check()})
 addEventListener('online',()=>{tries=0;check()})
 check()
+
+// A walk temporarily replaces lane presence. Resend the last position on reconnect.
+export const hallOnline=()=>ready&&hall
+export function stroll(player,walk){
+ if(!player){visitor=null;report();return}
+ const now=performance.now()
+ if(visitor&&now-lastMove<180)return
+ lastMove=now
+ const packed=pack(player)
+ if(!visitor||JSON.stringify(packed)!==JSON.stringify(visitor.player)){
+   visitor={player:packed,walk};report();return
+ }
+ if(JSON.stringify(visitor.walk)===JSON.stringify(walk))return
+ visitor.walk=walk
+ if(hallOnline()&&socket.readyState===1&&socket.bufferedAmount<4096)socket.send(JSON.stringify({type:'walk',walk}))
+}

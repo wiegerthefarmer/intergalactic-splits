@@ -28,3 +28,10 @@ export function cleanShot(m){
  const {n,down,standing}=cleanRoll(m)
  return {n,down,standing,full:whole(m.full,105),fresh:m.fresh===true,mark:['X','/'].includes(m.mark)?m.mark:'',v:Math.max(4,number(m.v,30)),path:(Array.isArray(m.path)?m.path:[]).slice(0,8).map(x=>number(x,3))}
 }
+
+// Only game coordinates and preset actions cross the live socket.
+export function cleanWalk(m){
+ if(!m||![m.x,m.z,m.yaw].every(Number.isFinite))return null
+ const action=['Wave','Clap','Cheer','Dance','Sit','Snack','Arcade','Claw','Watch'].includes(m.action)?m.action:''
+ return {x:number(m.x,25.35),z:Math.max(-6,number(m.z,14.55)),yaw:number(m.yaw,Math.PI),action}
+}
