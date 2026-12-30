@@ -30,7 +30,9 @@ export function showWelcome(names){
  $('#daily').dataset.day=daily.day
  $('#daily').title='Set up '+modes[daily.mode].name
  $('#daily').classList.toggle('complete',amount===target)
- $('#daily b').textContent=amount===target?'Daily challenge complete ✓':group?'Daily challenge · Players done':'Daily challenge'
+ $('#daily b').textContent=amount===target?'Daily challenge\u00a0✓':group?'Daily · Players done':'Daily challenge'
+ const status=amount===target?'Daily challenge complete':group?'Daily challenge, players done':'Daily challenge'
+ $('#daily').setAttribute('aria-label',status+'. '+daily.short+'. '+amount+' of '+target)
  $('#today').textContent=daily.short
  $('#daily strong').textContent=amount+'/'+target
  $('#daily i').style.width=100*amount/target+'%'
