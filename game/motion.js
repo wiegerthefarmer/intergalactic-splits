@@ -1,20 +1,15 @@
-// Whether the game holds still: no replays, dances, chasing lights or flicker. It follows
-// the reduced motion setting of the device until somebody moves the Animations switch.
-const asked=matchMedia('(prefers-reduced-motion: reduce)'),key='neon-lanes.animations'
-let own
-try{own=localStorage.getItem(key)}catch{}
-// Read it each time, because the answer can change while the game is open.
-export const calm={get matches(){return own?own==='off':asked.matches}}
-export const animated=()=>!calm.matches
-// The rules of the page that ask the device follow the switch instead. A browser extension
-// can add styles that a page is not allowed to read.
-const read=sheet=>{try{return [...sheet.cssRules]}catch{return []}}
-const rules=[...document.styleSheets].flatMap(read).filter(r=>r.media?.mediaText.includes('prefers-reduced-motion')).map(r=>({media:r.media,text:r.media.mediaText,still:r.media.mediaText.includes('reduce)')}))
-function dress(){for(const {media,text,still} of rules)media.mediaText=own?still===calm.matches?'all':'not all':text}
+// The Animations switch in the settings. It is on for everyone until somebody turns it off,
+// also on a device that asks for reduced motion. While it is off the game holds still: no
+// flicker, moving lights, dances, camera moves or replays. The style sheet has `.still`.
+const key='neon-lanes.animations'
+let still=false
+try{still=localStorage.getItem(key)==='off'}catch{}
+const mark=()=>document.documentElement.classList.toggle('still',still)
+// Read it each time, because the switch can move while the game is open.
+export const calm={get matches(){return still}}
+export const animated=()=>!still
 export function setAnimated(on){
- // Back to what the device says is back to following it.
- own=on===!asked.matches?'':on?'on':'off'
- try{own?localStorage.setItem(key,own):localStorage.removeItem(key)}catch{}
- dress()
+ still=!on;mark()
+ try{localStorage.setItem(key,on?'on':'off')}catch{}
 }
-dress()
+mark()

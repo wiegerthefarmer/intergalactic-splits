@@ -412,7 +412,7 @@ export function alley(canvas,context){
    works.turn(still?0:time,time,fresh&&phase>.3&&phase<.87&&crowd===0?(phase-.3)/.26:-1,regular);hall.step(time,still)
    const party=replay||title?0:showStanding(state,time)
    floors.light(time,still?0:party)
-   // With reduced motion the TV cuts straight to the end of the tracking shot.
+   // With animations off the TV cuts straight to the end of the tracking shot.
    const seen=tv&&still||filming?.shot==='rack'?gate:z
    const chase=smooth(seen/gate),close=smooth(seen/3)
    const eye=mix(granny?1.84:2.64,1.24,step)

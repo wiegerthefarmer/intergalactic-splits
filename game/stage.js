@@ -99,7 +99,7 @@ function makeStage(){
  }
  // Everyone in finishing order. The whole team celebrates: the
  // winner dances throughout, and the others mix their own move with cheering.
- // `lively` keeps them moving with reduced motion, for the TV.
+ // `lively` keeps them moving with animations off, for the TV.
  function podium(players,lively){
    clear();mode='podium';party=!!lively;ball.visible=false;dancing=null;turn=0
    const spots=[[0,.0,.62],[-1.32,-.1,.38],[1.32,-.1,.2],[2.5,-.35,.08]]

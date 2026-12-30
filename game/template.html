@@ -47,7 +47,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;st
 @keyframes ignite{0%,13%{opacity:0}5%,18%{opacity:.8}25%{opacity:.1}32%{opacity:1}}
 /* No power: before the doors open, and at the top of the screen until a game starts. */
 #entrance:not(.powered) .tubeLit,#intro.dark .tubeLit,.title header .tubeLit,body:has(dialog[open] #setup:not([hidden])) header .tubeLit{animation:none;opacity:0}
-@media(prefers-reduced-motion:reduce){.tubes .tubeLit{animation:none;transition:opacity .4s calc(var(--after)*.7)}}
+.still .tubes .tubeLit{animation:none;transition:opacity .4s calc(var(--after)*.7)}
 nav{gap:10px;pointer-events:auto}button{color:white;font:inherit;cursor:pointer;border:1px solid #ffffff30;background:#ffffff0c;height:42px;min-width:42px;border-radius:50%}button:hover{background:#ffffff25;filter:brightness(1.15)}
 #board,section,dialog{background:#101027ef;border:1px solid #ffffff24;border-radius:15px;box-shadow:0 8px 30px #05042050}
 #board{overflow:hidden;position:absolute;left:50%;transform:translateX(-50%);top:16px}
@@ -116,14 +116,14 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 #result.big{animation:pop .5s cubic-bezier(.2,1.8,.35,1),neon .5s .5s infinite alternate}
 @keyframes pop{from{transform:scale(.2) rotate(-7deg);opacity:0}}
 @keyframes neon{from{color:var(--gold)}to{color:#fff;text-shadow:0 6px #55105c,0 0 14px #38fff2,0 0 44px #fa298d}}
-@media(prefers-reduced-motion:reduce){#result.pop,#result.big{animation:none}}
+.still #result.pop,.still #result.big{animation:none}
 #paSign{position:fixed;inset:auto;top:182px;left:50%;margin:0;transform:translateX(-50%);display:none;align-items:center;gap:10px;box-sizing:border-box;width:max-content;max-width:min(92vw,560px);padding:9px 16px 9px 13px;overflow:visible;border:2px solid #ffd45a;border-radius:10px;background:#140b2cf2;color:#ffe9b0;font-size:15px;line-height:1.3;text-align:left;box-shadow:0 6px 20px #0009,0 0 18px #ffb02f55;pointer-events:none;transform-origin:50% -20px}
 #paSign:is(.on,.off){display:flex}#paSign svg{flex:none;width:20px;height:20px;color:#ffd45a}
 #paSign:before,#paSign:after{content:"";position:absolute;bottom:100%;width:2px;height:16px;background:linear-gradient(#ffd45a00,#ffd45a)}#paSign:before{left:22px}#paSign:after{right:22px}
 #paSign.on{animation:hang .55s cubic-bezier(.3,1.5,.5,1)}#paSign.off{animation:hang .35s ease-in reverse forwards}
 @keyframes hang{from{opacity:0;transform:translateX(-50%) translateY(-34px) rotate(-3deg)}}
 @media(min-width:901px){#paSign{top:142px;font-size:17px}}@media(max-height:570px){#paSign{top:112px}}#paSign.high{top:max(14px,env(safe-area-inset-top))}
-@media(prefers-reduced-motion:reduce){#paSign.on,#paSign.off{animation:none}}
+.still #paSign.on,.still #paSign.off{animation:none}
 #options{left:3%;pointer-events:none}
 #options button{pointer-events:auto}
 #options #players{margin-right:auto;color:#ffc264}
@@ -237,7 +237,7 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 .napkin{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px;pointer-events:none;z-index:4;animation:toss 1.5s .3s both}.napkin.mine{animation:splat 2.1s .3s both}
 @keyframes toss{0%{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}8%{opacity:1}50%{transform:translate(50vw,40vh) rotate(500deg) scale(.7)}80%{opacity:1}100%{transform:translate(52vw,56vh) rotate(560deg) scale(.6);opacity:0}}
 @keyframes splat{0%{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}6%{opacity:1}24%{transform:translate(50vw,34vh) rotate(700deg) scale(4.6)}29%{transform:translate(50vw,34vh) rotate(700deg) scale(4)}48%{transform:translate(50vw,35vh) rotate(702deg) scale(4);opacity:1}100%{transform:translate(54vw,72vh) rotate(735deg) scale(3.6);opacity:0}}
-@media(prefers-reduced-motion:reduce){#reacts div{animation:none}}
+.still #reacts div{animation:none}
 #lounge button{height:42px;padding:0 14px;border-radius:21px;background:#100e29ee;border-color:#ffffff40}
 .watching #look,.flat #roam,.sheeted footer{display:none!important}
 .roaming.busy #explore{display:block}.roaming #result,.roaming.rival.acting #result{top:auto;bottom:max(17%,92px)}
@@ -450,7 +450,7 @@ dialog{--side:28px;--edge:28px}
 @media(min-width:760px){#tour{width:min(94%,980px)}#stops{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}#stops>li{align-content:start}}
 @media(max-width:350px){#stops strong{flex-wrap:wrap}#soloDoors svg{display:none}}
 @media(max-height:480px) and (min-width:560px){#tour{width:min(96%,720px);padding:10px 14px}#tour h2{font-size:26px}#stops{grid-template-columns:1fr}#stops ul{display:flex;justify-content:space-between}#stops button{height:38px;margin-top:4px}#tour nav{bottom:-10px;margin-bottom:-10px;padding:8px 14px 8px}#tour nav button{height:36px}#tourMatch b{font-size:36px}}
-@media(prefers-reduced-motion:reduce){#tour *{animation:none!important}}
+.still #tour *{animation:none!important}
 #rewards{width:min(94%,440px);max-height:min(96dvh,760px);padding:20px 18px;text-align:center;line-height:1.35;background:radial-gradient(circle at 50% 18%,#6b2bd0,#1a0c3a 62%)}
 #rewards [hidden]{display:none!important}#rewards h2{font-size:34px;line-height:1.05;overflow-wrap:anywhere}
 #rewardsScore{display:flex;justify-content:center;align-items:baseline;gap:8px;margin-top:2px;color:#d9ccf5;font-size:16px}#rewardsScore b{font:30px race;color:#fff}#rewardsScore.best span{padding:2px 10px;border-radius:20px;background:#ff2f7d;color:#fff}
@@ -469,13 +469,13 @@ dialog{--side:28px;--edge:28px}
 #goalBar{display:block;width:auto;height:7px;margin-top:7px;border-radius:5px;background:#ffffff24;overflow:hidden}#goalBar i{display:block;width:0;height:100%;border-radius:5px;background:#38fff2}
 #rewards nav{position:sticky;bottom:-20px;z-index:1;display:flex;justify-content:center;gap:10px;margin:12px -18px -20px;padding:14px 18px 18px;background:linear-gradient(#1a0c3a00,#1a0c3a 26%)}#rewards nav button{height:50px;margin:0}#rewards nav .primary{width:auto;min-width:170px;padding:0 20px}
 @keyframes land{from{opacity:0;transform:scale(2.4) rotate(-14deg)}}@keyframes thump{40%{transform:scale(1.22)}}
-@media(prefers-reduced-motion:reduce){#rewards *{animation:none!important;transition:none!important}}
+.still #rewards *{animation:none!important;transition:none!important}
 #medal{text-align:center;background:radial-gradient(circle at 50% 36%,#7a35d8,#150a2e 74%)}#medal small{font:44px/1.1 script;--gas:#ff2f95;--core:#ffe3f1}#medalArt{height:min(320px,42dvh);background:center/contain no-repeat;margin:6px 0}#medalArt[hidden]{display:none}#medal p{margin:6px 0 0;font-size:16px;line-height:1.4}#medal nav{display:flex;gap:12px;justify-content:center;margin-top:18px}#medal nav button{height:50px;min-width:120px;margin:0}
 #progressNote{max-width:440px;margin-top:20px;text-align:center;font:600 14px/1.35 sign;color:#cbb9bd}
 @media(max-width:350px){.letters{font-size:22px}#marquee{padding:0 34px}#neonSign{font-size:44px}#marquee>svg{width:28px;height:28px}#marquee>svg+svg{width:22px;height:22px;top:38px}#plate{padding:15px 14px}#career #plate button{font-size:13px;letter-spacing:.2px;white-space:nowrap}#badges b{transform:scale(.92)}}
 @media(min-width:700px){#neonSign{font-size:76px}.letters{font-size:29px}#marquee>svg{width:52px;height:52px}#marquee>svg+svg{width:38px;height:38px;top:58px}#signHead,#ranks li>div,#career #ranks button{grid-template-columns:40px minmax(0,1fr) 58px 58px 58px}}
 /* With Reduce Motion the lights breathe slowly and nothing blinks. */
-@media(prefers-reduced-motion:reduce){#neonSign,#marquee>svg{animation:none}#bulbs>div{animation:breathe 6s ease-in-out infinite}#bulbs>div:nth-last-child(2){animation-delay:-4s}#bulbs>div:last-child{animation-delay:-2s}}
+.still #neonSign,.still #marquee>svg{animation:none}.still #bulbs>div{animation:breathe 6s ease-in-out infinite}.still #bulbs>div:nth-last-child(2){animation-delay:-4s}.still #bulbs>div:last-child{animation-delay:-2s}
 @keyframes breathe{50%{opacity:.55}}
 /* The lobby fills the screen. Its controls look like the alley's own signs. */
 #hall{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#150a14;overflow:hidden}
@@ -518,7 +518,7 @@ dialog{--side:28px;--edge:28px}
 #clawWon{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 44%,#7a35d8e0,#150a2ef2 68%)}#clawWon[hidden]{display:none}
 #clawWon small{font:44px/1.1 script;--gas:#ff2f95;--core:#ffe3f1}#clawArt{width:min(280px,42dvh);height:min(280px,42dvh);margin:6px}#hall #clawArt canvas{position:static;display:block;width:100%;height:100%;filter:drop-shadow(0 8px 18px #0008)}
 #clawName{font:34px/1.1 race;color:#ffd75e}#clawWon span{font-size:17px;color:#e6dcff}#clawWon>div:last-child{display:flex;gap:12px;margin-top:18px}#hall #clawWon button{height:52px;min-width:138px;font-size:18px}#hall #clawWon .primary{color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47)}#hall #clawWon [hidden]{display:none}
-@media(prefers-reduced-motion:no-preference){#clawWon #clawArt{animation:prizeIn .5s cubic-bezier(.2,1.5,.5,1)}}@keyframes prizeIn{from{transform:scale(.2) rotate(-25deg)}}
+html:not(.still) #clawWon #clawArt{animation:prizeIn .5s cubic-bezier(.2,1.5,.5,1)}@keyframes prizeIn{from{transform:scale(.2) rotate(-25deg)}}
 #hall.won #hallFoot,#hall.won #hallSay{visibility:hidden}
 #arcade{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--deep) 60%,#05030f),#05030f 78%);overflow:hidden;line-height:1.2;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #cabinet{box-sizing:border-box;height:100%;width:min(100%,82dvh);max-width:760px;margin:auto;display:flex;flex-direction:column;align-items:stretch;background:linear-gradient(90deg,#0b0817,#1c1633 9% 91%,#0b0817);border:solid var(--glow);border-width:0 3px;box-shadow:0 0 30px color-mix(in srgb,var(--glow) 55%,transparent),inset 0 0 26px #000;padding-bottom:max(8px,env(safe-area-inset-bottom))}
@@ -585,7 +585,7 @@ dialog .fader{--c:#ffb02e;--w:26px;appearance:none;-webkit-appearance:none;width
 @media(max-width:520px){#jukebox{border-radius:34vw 34vw 20px 20px}#jukeCase{margin:9px;max-height:calc(min(96dvh,860px) - 18px);border-radius:calc(34vw - 9px) calc(34vw - 9px) 11px 11px;padding:8px 8px 10px}#jukeNow{margin:0 6px 10px}#jukeList{grid-template-columns:1fr;gap:7px}#jukebox #jukeList button{height:50px}#jukebox #jukeSound{margin:8px 8px 0}}
 @media(max-width:350px){#jukebox nav{gap:6px}#jukebox nav button{font-size:15px;letter-spacing:0;padding:0}#jukeOwn>div{grid-template-columns:1fr}#jukeShelves{gap:3px;margin:0 2px 8px}#jukebox #jukeShelves button{font-size:13px;letter-spacing:0;padding:0 2px}#faders small{display:none}}
 @media(max-height:520px){#jukebox,#jukeCase{border-radius:20px}#jukeTitle{display:none}#jukeNow{margin-bottom:8px;padding:5px 12px 7px}#jukebox #jukeSound{margin-top:4px}#jukebox #jukeVolume{height:28px}#jukebox #jukeMix{height:30px}#jukeShelves{margin-bottom:5px}#jukebox #jukeShelves button{height:28px}#jukebox nav{margin-top:4px}#jukebox nav button{height:38px}}
-@media(prefers-reduced-motion:reduce){#jukebox.on::before,#jukebox.on #jukeList .playing s{animation:none}}
+.still #jukebox.on::before,.still #jukebox.on #jukeList .playing s{animation:none}
 #doors #stroll{height:42px;color:#ff8fd0;border-color:#ff5bb5}#doors #design{height:42px;color:#ffd36b;border-color:#ffd36b}#soloDoors{display:flex;gap:10px}#doors #soloDoors button{flex:1 1 0;min-width:0;font-size:15px;padding:0 6px;gap:6px;white-space:nowrap}#doors #soloDoors #design{flex-grow:1.35}#doors #touring{height:42px;color:#101027;border:0;background:linear-gradient(#7ff5ea,#35c9e0)}body.flat :is(#stroll,#design){display:none}
 @media(max-height:520px){#hallTip{display:none}#hallSay{top:10px;font-size:32px}#hall #hallSpots button{height:34px;font-size:14px;padding:0 9px}#hall.busy #hallSay{top:8px;font-size:24px}#clawPad:not([hidden]){position:absolute;left:14px;right:14px;bottom:4px;grid-template-columns:repeat(3,54px) 1fr 100px}#hall #clawDrop{margin:0}#clawCount{position:fixed;top:14px;right:12px;width:190px;font-size:14px}#clawWon:not([hidden]){display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;justify-items:start;gap:2px 34px;text-align:left}#clawArt{grid-area:1/1/5/2;width:62dvh;height:62dvh}#clawWon small{font-size:36px}#clawWon>div:last-child{margin-top:12px}}
 #shareNote{font-size:12px;color:#c6c3de}
@@ -692,7 +692,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(max-width:900px){.live #board{width:min(66vw,540px)}}
 @media(orientation:portrait){.live #angle{top:50px;bottom:auto;left:0;font-size:17px}.live #board{left:14px;width:calc(100% - 28px)}#caption{max-width:calc(100% - 28px)}#event span{display:none}}
 @media(max-height:480px){.live #roster div{padding:2px 8px}}
-@media(prefers-reduced-motion:reduce){#event em:before,#tuneOut{animation:none}}
+.still #event em:before,.still #tuneOut{animation:none}
 /* Keep the replay's words clear of the corner picture on an upright phone. */
 @media(orientation:portrait){body:not(.tv) #angle{bottom:calc(1vh + 31vw + 12px)}body:not(.tv) #replay>span{bottom:-6vh}}
 /* The page is drawn while the game is still downloading. Keep the lane controls
@@ -709,13 +709,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #entrance.entering:after{translate:101%}
 #entrance article{z-index:1;text-align:center;transition:opacity .24s,transform .35s}
 #entrance.entering article{opacity:0;transform:scale(1.16)}
-@media(prefers-reduced-motion:reduce){#entrance:before,#entrance:after{transition:opacity .5s}#entrance.entering:before,#entrance.entering:after{translate:none;opacity:0}#entrance.entering article{transform:none}}
+.still #entrance:before,.still #entrance:after{transition:opacity .5s}.still #entrance.entering:before,.still #entrance.entering:after{translate:none;opacity:0}.still #entrance.entering article{transform:none}
 #entrance .tubes{font-size:min(33vw,27vh);margin:auto;transform:rotate(-3deg)}
 #entrance em{display:block;font:min(7vw,6.5vh)/1.2 script;--gas:#ff8a12;--core:#fff0c8;margin-top:.7em;background:radial-gradient(closest-side,#0d0822 55%,transparent)}
 #entrance em path{transition:stroke .3s .9s}#entrance em .bentWord{transition:filter .3s .9s}#entrance:not(.powered) em{--gas:#56516f;--core:#8d89a6}#entrance:not(.powered) .bentWord{filter:none}#entrance .bentWord{max-width:86vw}
 #entrance button{margin:6vh auto 0;padding:0 1.6em;height:clamp(40px,9vh,62px);background:#aff;color:#110926;font:clamp(17px,4vmin,26px) race;letter-spacing:.06em;border-radius:40px;box-shadow:0 0 22px #03eaff77}
 /* The loading bar is a glass tube that fills with light. The button takes its place. */
-#wait{position:relative;display:grid;place-items:center;margin-top:6vh}#wait>*{grid-area:1/1}#entrance #wait button{margin:0 auto}body:not(.loading) #wait button{animation:welcome .35s backwards}@keyframes welcome{from{opacity:0;scale:.86}}@media(prefers-reduced-motion:reduce){@keyframes welcome{from{opacity:0}}}
+#wait{position:relative;display:grid;place-items:center;margin-top:6vh}#wait>*{grid-area:1/1}#entrance #wait button{margin:0 auto}body:not(.loading) #wait button{animation:welcome .35s backwards}@keyframes welcome{from{opacity:0;scale:.86}}.still body:not(.loading) #wait button{animation-name:surface}@keyframes surface{from{opacity:0}}
 #gauge{width:min(64vw,44vh,340px);height:12px;padding:2px;border-radius:9px;background:#0b071c;border:1px solid #6b6590;box-shadow:0 0 0 4px #0b071c80;transition:opacity .25s .1s}
 #gauge span{display:block;height:100%;border-radius:6px;overflow:hidden}#gauge i{display:block;width:100%;height:100%;border-radius:6px;background:linear-gradient(#9ff 20%,#fff 45%,#5fe9ff 80%);transform:translateX(-100%);transition:transform .3s linear}
 .loading #wait button{visibility:hidden}body:not(.loading) #gauge{opacity:0}body:not(.loading) #gauge i{transform:none!important;transition-duration:.15s!important}
@@ -756,7 +756,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #ownGo{width:100%;height:46px;font-size:16px}#ownGo:disabled{opacity:.5}
 #training nav{position:sticky;bottom:-16px;z-index:1;margin:12px -14px -16px;padding:12px 14px 14px;background:linear-gradient(#170a2c00,#170a2c 26%)}#training nav button{flex:1;height:48px;font-size:15px}
 @media(min-width:760px){#training{width:min(94%,900px);padding:20px 24px}.tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}#training nav{bottom:-20px;margin:12px -24px -20px;padding:12px 24px 18px}}
-@media(prefers-reduced-motion:reduce){#tutor *,#moves *{animation:none!important}}
+.still #tutor *,.still #moves *{animation:none!important}
 body.assisted:is([data-way=keys],[data-way=pad]) #coach:not(.seeking){display:none}
 @media(max-width:739px){body.lesson:is([data-way=keys],[data-way=pad]) #coach{display:none}}
 /* On a big screen the next step stands under her card, so it never covers the ring. */

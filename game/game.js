@@ -478,7 +478,7 @@ function highlights(){
  }
  next(0)
 }
-// The TV shows people even with reduced motion. Its cameras hold still instead.
+// The TV shows people even with animations off. Its cameras hold still instead.
 const direct=director()
 const quiet=()=>calm.matches&&!displayOnly()
 // Away from the TV the bowler reacts in the corner picture too: the victory move
@@ -2363,7 +2363,7 @@ function entrance(){
  gate.showModal()
  gate.oncancel=e=>e.preventDefault()
  // First the sign comes on, then the doors open. Another tap opens them at once. With
- // reduced motion the tubes brighten without a flicker and the doors fade away.
+ // animations off the tubes brighten without a flicker and the doors fade away.
  function enter(){
    if(!gate.open||lit)return
    lit=performance.now()

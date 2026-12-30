@@ -9,7 +9,7 @@ import {animated,setAnimated} from './motion.js'
 const switches=[
  ['Share my scores online','Finished games go on the public leaderboard. Turning this off removes yours.',sharing,share],
  ['Share the alley','People playing right now see your name, look and throws, and you see theirs.',()=>club.live!==false,setLive],
- ['Animations','Neon that flickers on, moving lights, dances and replays. Starts out the way your device is set.',animated,setAnimated],
+ ['Animations','Neon that flickers on, moving lights, dances, camera moves and replays.',animated,setAnimated],
  ['Coach','Tips and a line that turns green when you are lined up for a strike.',coaching,setCoach],
  ['PA on screen','A sign shows what the announcer says, also with the sound off.',captions,setCaptions],
  ['Reactions','Cheers, slow claps and napkins between friends on separate phones.',reacts,setReacts]
