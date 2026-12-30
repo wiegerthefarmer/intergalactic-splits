@@ -1,0 +1,90 @@
+
+/* The sign shop. Menus are black metal plates on a brick wall, and buttons are glass tubes.
+   `--g` is the gas in a tube and `--t` its core. A tube that is on glows. One that is not
+   chosen is grey glass. This sits after everything else and only changes the finish. */
+:root{--pink:#ff2f7d;--blue:#19b9ff;--amber:#ff9320;--green:#22e36f;--red:#ff3b2b;--cream:#ffd9a0;--plate:linear-gradient(#191b1e,#0b0c0e);--glass:#6f7271}
+/* A tube that is on. */
+:is(dialog:not(#jukebox,#arcade,#career,#clubhouse,#hall,#entrance,#postcard) button,#hallFoot button,#hallAlley button,#hallSnacks button,#hallClose,#hallSound,#hallEyes,header nav button,#options button,#lounge button,#emotes button,#manual,.styles,#board,.stats,#proActs button,#watch,#explore){--g:var(--cream)}
+:is(#doors,#party,#setup,#rewards,#lobby,#training,#tour,#mixer,#school,#joinGame,#medal,#locker,dialog:not([id]) nav,#hallFoot,#lounge,#proActs) button,#intro>button,header nav button,#options button,#manual,#keepsakes button,#highlights button,#hallClose,#hallSound,#hallEyes,.styles,#board{
+ --t:color-mix(in srgb,var(--g) 45%,#fff);border:1.5px solid var(--t);box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g),inset 0 0 7px -1px var(--g)}
+:is(#party,#setup,#rewards,#lobby,#training,#tour,#mixer,#school,#joinGame,#medal,#locker,dialog:not([id]) nav) button:not(.primary){background-color:#0a0b0de0}
+#intro button:active,dialog:not(#jukebox,#arcade,#career,#clubhouse) button:active{filter:brightness(1.45)}
+dialog:not(#jukebox,#arcade,#career,#clubhouse) button:disabled{--g:#0000;border-color:var(--glass);box-shadow:none}
+
+/* The wall and the plates that hang on it. */
+dialog:is(#party,#rewards,#lobby,#training,#tour,#mixer,#joinGame,#medal,#locker)::backdrop,dialog:not([id]):has(#setup:not([hidden]),#home:not([hidden]))::backdrop{backdrop-filter:none;background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='600'%3E%3Cpath d='M4 0v600' stroke='%23000' stroke-width='5' opacity='.5'/%3E%3Cpath d='M4 0v600' stroke='%23b0aca0' stroke-width='4.4' stroke-dasharray='8 3'/%3E%3Cpath d='M4 0v600' stroke='%23332e2a' stroke-width='1.8' stroke-dasharray='5 6' stroke-dashoffset='-1.500'/%3E%3C/svg%3E") calc(50% - 118px) calc(50vh - 600px) no-repeat,
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='600'%3E%3Cpath d='M4 0v600' stroke='%23000' stroke-width='5' opacity='.5'/%3E%3Cpath d='M4 0v600' stroke='%23b0aca0' stroke-width='4.4' stroke-dasharray='8 3'/%3E%3Cpath d='M4 0v600' stroke='%23332e2a' stroke-width='1.8' stroke-dasharray='5 6' stroke-dashoffset='-1.500'/%3E%3C/svg%3E") calc(50% + 118px) calc(50vh - 600px) no-repeat,
+ BRICKS,radial-gradient(130% 80% at 50% 8%,#7a4133,#38201a 60%,#1a0f0d)}
+#school{background:linear-gradient(#0b0c0ed0,#0b0c0ef2 420px),BRICKS,#3c221b}#schoolTop{background:#121416}
+dialog:is(#party,#rewards,#lobby,#training,#tour,#mixer,#joinGame,#medal,#locker,:not([id])),dialog:not([id]):has(#setup:not([hidden])),#party[open]{border:1px solid #000;border-radius:14px;
+ box-shadow:0 18px 34px #000d,inset 0 1px #ffffff2b,inset 0 0 0 1px #ffffff12;background:BOLTS,var(--plate)}
+#locker{background:var(--plate)}
+:is(dialog:not([id]),#lobby) nav,dialog:has(#setup:not([hidden])) nav{background:#0b0c0e;box-shadow:0 -14px 14px -8px #0b0c0e}
+:is(#rewards,#tour,#training) nav{background:linear-gradient(#0b0c0e00,#0b0c0e 26%)}
+
+/* Headings are written in one bent tube. */
+:is(#party,#rewards,#lobby,#training,#tour,#mixer,#joinGame,#school,#medal,#sheet) h2,dialog:not([id])>h2,dialog:has(#setup:not([hidden]))>h2{
+ --g:var(--amber);font:43px/1.12 script;color:#fff3dc;text-shadow:0 0 2px #fff6,0 0 6px var(--g),0 0 16px var(--g),0 0 34px var(--g)}
+#rewards h2,#medal h2{--g:var(--pink);color:#ffe3ec;font-size:46px;transform:rotate(-3deg)}#training h2{--g:var(--green);color:#e9ffef}#mixer h2,#lobby h2{--g:var(--blue);color:#e6f8ff}#tour h2{--g:var(--red);color:#ffe9e2}
+@keyframes catch{0%,14%,30%{opacity:.12}7%,22%,40%{opacity:1}}
+body:not(.still) dialog[open]:not(#jukebox,#arcade,#career,#clubhouse)>h2{animation:catch .55s steps(1)}
+:is(#party,#setup,#training,#mixer,#lobby,#tour) h3,#lobby .pickHead{font:600 18px/1.2 sign;letter-spacing:1.6px;text-transform:uppercase;color:#e6d9bd}
+#party h3:before,#party h3:after{background:#e6d9bd45}
+
+/* The front doors: every button keeps its own colour. */
+#doors button{background:#0c0d0fe8}
+#doors #play,.primary,#locker .primary,#lobby .primary{--g:var(--amber)}
+#doors #play,#doors #stroll{border-width:1.5px}
+#doors #play{box-shadow:inset 0 -4px #e86b12,0 0 4px #ffb84d,0 0 18px -1px var(--g)}
+#doors #stroll{--g:var(--pink);background:linear-gradient(#2a0a18f0,#12070cf0);text-shadow:0 0 9px var(--g)}#doors #stroll svg{color:#ff9cc3}
+#doors #lessonDoor,#training #rules{--g:var(--blue);background:#081116ee;color:#b9ecff}
+#doors #records{--g:var(--amber);border-color:var(--t);color:#ffc873}
+#doors #daily{--g:#1fd9c4;border-color:var(--t);background:#081311ee}#doors #daily.complete{--g:var(--green);border-color:var(--t)}
+#intro>button{background:#0c0d0fd8}#intro #watchGame{--g:var(--blue);border-color:var(--t);background:#081116ee;box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g),inset 0 0 7px -1px var(--g)}
+
+/* The gold button keeps its paint and gets a tube around it. */
+dialog .primary{border:1.5px solid #ffe2a6;box-shadow:inset 0 -4px #da6513,0 0 4px #ffb84d,0 0 16px -1px var(--amber)}
+dialog .primary:disabled{box-shadow:none}
+
+/* What is chosen is lit, and the other choices are off. */
+:is(#counts,.picks,.gear,#tabs,.wear,#ways,#hands,#tourWho,#proWays,.styles) button:not([aria-pressed=true]),#setup .gear select,#setup .ball,#setup .avatar,#setup .unfold,#setup .playerRow select{border:1.5px solid var(--glass);box-shadow:inset 0 0 0 1px #000,0 1px 2px #000}
+.styles button:not([aria-pressed=true]),#setup .unfold,#setup .ball{border-color:#0000;box-shadow:none}
+:is(#counts,.picks,.gear,#tabs,.wear,#ways,#hands,#tourWho,#proWays,.styles,#options,#locker,#school,#setup) button[aria-pressed=true]:not(.swatches *){--g:var(--blue);--t:#c9efff;color:#e6f8ff;background-color:#07202c;border:1.5px solid var(--t);text-shadow:0 0 8px var(--g);box-shadow:0 0 3px var(--g),0 0 12px -1px var(--g),inset 0 0 8px -1px var(--g)}
+#modes button[aria-pressed=true]{--g:var(--green)!important;--t:#d2ffdf!important;color:#e9ffef!important;background-color:#07220f!important}
+#themes button[aria-pressed=true]{--g:var(--pink)!important;--t:#ffd0e0!important;color:#ffe9f0!important;background-color:#2a0a18!important}
+#setup .playerRow,#setup .fold{background:#ffffff08;border-color:#ffffff1f}#setup .gear select,#setup .gear button:not([aria-pressed=true]){background-color:#0a0b0d}
+#setup .fold:has([aria-expanded=true]){border-color:#ffffff45}#setup input{border-color:#ffffff40;background:#00000059}
+
+/* Ways out, and the smaller buttons. */
+dialog:not(#jukebox,#arcade,#career,#clubhouse) :is(.exit,#schoolClose){--g:var(--red);--t:#ffc4ba;border:1.5px solid var(--t);background:#160605e8;box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g),inset 0 0 7px -1px var(--g)}
+:is(#cancel,#home,#rewardsHome,#tourBack,#leave,#undress){--g:var(--blue)!important}:is(#rewardsStats,#change,#shuffle){--g:var(--cream)!important}
+#rewards :is(#rewardsBuy,#goalPlay){border:1.5px solid #ffe2a6;box-shadow:0 0 4px #ffb84d,0 0 14px -1px var(--amber)}#rewards #goalPlay{--g:var(--green);border-color:#d2ffdf;background:linear-gradient(#8dfcb0,#27cf67);color:#03210e;box-shadow:0 0 3px var(--g),0 0 14px -1px var(--g)}#rewards #rewardsBuy:disabled{border-color:var(--glass);box-shadow:none}
+#rewards section{background:#00000059;border-color:#ffffff24}
+#party .routes button{--g:var(--cream);background:#0a0b0de0;border-color:var(--t)}#party #solo{--g:var(--blue);background:#07161de8;border-color:var(--t);color:#c9efff}#party #touring{--g:var(--amber);background:#1d0f05e8;border-color:var(--t)}#party #club{--g:var(--green);border-color:var(--t);background:#07180ee8}
+#party #resume,#party #rejoin{--g:var(--pink);background:#2a0a18e8;color:#ffe3ec;border-color:var(--t)}
+
+/* Over the lane the tubes are dimmer, so the pins stay the brightest thing. */
+header nav button,#options button,#manual,.styles,#board{box-shadow:0 0 8px -2px var(--g);border-width:1px;border-color:color-mix(in srgb,var(--g) 60%,#0000)}
+header nav button,#options button,#manual,.styles,.stats{background-color:#0b0c0ee0}#board{--g:var(--amber)}#options,#manual,.styles{--g:var(--blue)}#options button{--g:var(--blue)}#options #players{--g:var(--amber)}
+#doors #stroll{border-color:var(--t);box-shadow:0 0 4px var(--g),0 0 16px -1px var(--g),inset 0 0 10px -2px var(--g)}
+#doors #play{border-color:#ffe9bd}
+#training h2{font-size:36px}#training h3 small{text-transform:none}
+/* A long list of tubes would only be glare, so here just the next lesson is on. */
+#training :is(.tiles,#ownPins) button:not(.next,[aria-pressed=true]),#prefs button{border:1px solid #ffffff30;box-shadow:none}
+#training .tiles .next{--g:var(--amber);border-color:var(--t)}
+#setup .fold button[role=switch],#setup .fold :is(#pro,#assist){border:1px solid #ffffff30;box-shadow:none}#setup .fold button[role=switch][aria-checked=true]{--g:var(--green);border-color:#d2ffdf;box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g)}
+:is(#themes,#hallAlleys) button:before{box-shadow:0 0 0 1px #ffffff70}
+#locker #starWhy{border:0;box-shadow:none;background:none}#locker h2{--g:var(--amber);font:38px/1.1 script;color:#fff3dc;text-shadow:0 0 6px var(--g),0 0 16px var(--g)}
+nav:has(>#home:not([hidden]))>#cancel{--g:var(--green)!important}
+
+/* Walking around: the same tubes on the same black metal. */
+#hall :is(#hallFoot,#hallAlley,#hallSnacks) button:not([data-spot=bowl],.primary,[aria-pressed=true]),#hall :is(#hallClose,#hallSound,#hallEyes){background:#0b0c0ee8}
+#hall :is(#hallAlley,#hallSnacks){background:var(--plate);border:1px solid #000;box-shadow:0 12px 26px #000b,inset 0 1px #ffffff2b}
+#hall #hallFoot button{--g:var(--blue)}#hall #hallFoot [data-spot=bowl]{--g:var(--amber)}
+#hall #hallAlley button:not([aria-pressed=true]){border:1px solid #ffffff30;box-shadow:none}
+#hall #hallAlley button[aria-pressed=true]{--g:var(--pink);color:#ffe9f0;background:#2a0a18;border:1.5px solid #ffd0e0;box-shadow:0 0 3px var(--g),0 0 12px -1px var(--g),inset 0 0 8px -1px var(--g)}
+#hall #hallAlleyDone{--g:var(--blue);border:1.5px solid #c9efff!important;box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g)!important}
+@media(max-width:360px){#party h2{font-size:35px;padding-right:36px}}
+.tv #lobby{background:BOLTS,var(--plate);border-color:#000}.tv #lobby #lobbyNote{color:#e6d9bd}
+#entrance button{background:#12070cf0;color:#ffe3ec;border:1.5px solid #ffc7da;text-shadow:0 0 9px var(--pink);box-shadow:0 0 4px var(--pink),0 0 20px -1px var(--pink),inset 0 0 11px -2px var(--pink)}

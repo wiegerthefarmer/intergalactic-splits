@@ -381,6 +381,8 @@ The page loads the music, the announcements and the voice from `game/audio/` aft
 
 The front doors, `#entrance` in `game/template.html`, are also the loading screen. `game/doors.js` is a small script of its own that runs before the game arrives. It puts one of the taglines under the sign, never the same one twice in a row, so add new ones to the list in `game/taglines.js` and record a welcome for each. It also moves the bar with the part of the game's script that has arrived, and calls `playGame`, which holds the whole bundle, once the last stretch of the bar is on its way. Links that go straight to a room or a page skip the doors when loading is done.
 
+The menus look like a neon sign shop: black metal plates on a brick wall, headings in script tubes and a thin tube around every button. `game/neon.css` holds that finish, and `build.py` puts it after the styles in `game/template.html`. `--g` is the colour of a tube. What is chosen is lit, and other choices are grey glass. The boards, the corkboard, the jukebox and the arcade are objects of their own and keep their look. `game/bricks.txt` and `game/bolts.txt` are the wall and the bolts.
+
 The picture that shows when somebody shares the link is `icons/preview.jpg`.
 
 The game was called Neon Lanes until the end of 2026, and some names behind the scenes stay that way. Saves in the browser keep their `neon-lanes.` keys, because a new name would lose them, and so do the Worker, the offline copy, the icons and the theme song's file. The old address, `/neon-lanes/`, forwards here from the `wiegerthefarmer.github.io` repository. Its room links are still accepted in `game/join.js`.

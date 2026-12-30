@@ -6,7 +6,10 @@ for p in sorted(Path('game/audio').rglob('*.*')):sounds.update(p.as_posix().enco
 bundle=subprocess.check_output(['node_modules/.bin/esbuild','game/game.js','--bundle','--minify','--loader:.css=text','--loader:.html=text',f'--define:SOUNDS="{sounds.hexdigest()[:8]}"'], text=True)
 # What shows while the game itself is still downloading.
 doors=subprocess.check_output(['node_modules/.bin/esbuild','game/doors.js','--bundle','--minify',f'--define:CODE_SIZE={len(bundle)}'], text=True)
-s=Path('game/template.html').read_text().replace('DOORSJS',doors).replace('GAMEJS',bundle)
+# The finish of the menus goes after the other styles. Bricks and bolts are used in a few places.
+neon=Path('game/neon.css').read_text()
+for name in ['BRICKS','BOLTS']:neon=neon.replace(name,Path(f'game/{name.lower()}.txt').read_text().strip())
+s=Path('game/template.html').read_text().replace('</style>',neon+'</style>',1).replace('DOORSJS',doors).replace('GAMEJS',bundle)
 for font,key in [('barlow-condensed','800-italic'),('barlow','700-normal'),('barlow-condensed','600-normal'),('yellowtail','400-normal')]:
  p=Path(f'node_modules/@fontsource/{font}/files/{font}-latin-{key}.woff2')
  s=s.replace(key+'FONT',base64.b64encode(p.read_bytes()).decode())
