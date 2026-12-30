@@ -16,18 +16,14 @@ export function welcomeBack(names,daily=goal()){
    detail='Compare scores and see your achievements'
  }else if(first?.stats.some(s=>s.games)){
    const i=first.stats.findIndex(s=>s.games),s=first.stats[i],stars=balance(first)
-   heading='Welcome back, '+names[0]
+   heading='Stats · '+names[0]
    detail=modes[i].name+' · Best '+highOf(s)+' · Avg '+(s.sum/s.games).toFixed(1)+(Number.isFinite(stars)?' · '+stars+' ★':'')
  }
  return {heading,detail,amount,target,group}
 }
 
-export function showWelcome(names,assist,board,live){
+export function showWelcome(names){
  const $=s=>document.querySelector(s)
- const who=names.length>1?names.length+' players':names[0]||'Solo'
- $('#quick small').textContent=who+' · Classic · 10 frames'+(assist?' · Assist':'')
- const online=board&&live?'Online: name, look, throws & scores':board?'Online: name & scores':live?'Live: name, look & throws':'Score and alley sharing off'
- $('#shareStatus span').textContent=online+' ·'
  const daily=goal(),{heading,detail,amount,target,group}=welcomeBack(names,daily)
  $('#records b').textContent=heading;$('#records small').textContent=detail
  $('#records').setAttribute('aria-label',heading+'. '+detail+'. View stats and season')

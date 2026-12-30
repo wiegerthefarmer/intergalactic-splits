@@ -112,8 +112,10 @@ function tag(f){
 }
 let drawn=''
 function render(){
- const door=$('#club b'),waiting=waitingGames()
- door.hidden=!waiting;door.textContent=waiting;door.setAttribute('aria-label',waiting+(waiting===1?' game is waiting for you':' games are waiting for you'))
+ const waiting=waitingGames()
+ for(const door of [$('#club b'),$('#play b')]){
+   door.hidden=!waiting;door.textContent=waiting;door.setAttribute('aria-label',waiting+(waiting===1?' game is waiting for you':' games are waiting for you'))
+ }
  if(!box.open)return
  const has=!!club.card&&!draft
  for(const f of [...chosen])if(!club.friends.some(o=>o.id===f))chosen.delete(f)

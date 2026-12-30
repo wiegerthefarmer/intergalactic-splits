@@ -45,12 +45,9 @@
 #buzzHome{margin:0;padding:12px 14px 12px 34px;border-radius:4px;background:#fffef0;color:#29252c;font:600 16px/1.35 sign;letter-spacing:.2px}#buzzHome li+li{margin-top:6px}#buzzHome b{color:#a30f1a}
 #addFriend>div,#claim>div,#plateRow{display:flex;gap:8px;margin-top:6px}#plateRow{margin:0}
 #clubPlate button,#claim button{height:44px;padding:0 16px;border:2px solid #29252c;color:#f3e9da;background:linear-gradient(#4b4650,#2d2931)}#plateRow button{flex:1}
-#club b:not([hidden]){font:15px bar;background:#ff3d6e;color:#fff;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px}
-#doors #club{height:42px;color:#7dffbf;border-color:#36ff9c80}
-#alleyDoors{display:grid;grid-template-columns:1fr 1.7fr;gap:8px}#alleyDoors button{padding:0 6px;font-size:15px;gap:7px}.flat #alleyDoors{grid-template-columns:1fr}
+:is(#club,#play) b:not([hidden]){font:15px bar;background:#ff3d6e;color:#fff;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px}
 #ahead{position:fixed;right:14px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 64px);z-index:2;border-radius:21px;padding:0 16px;background:#100e29ee;border-color:#ffffff60}#ahead[hidden]{display:none}
 @media(min-width:700px){#clubSign{font-size:76px}}
-@media(max-height:520px){#doors #club{height:34px}}
 
 #beside{position:absolute;top:140px;left:max(8px,1%);display:grid;gap:6px;justify-items:start;z-index:1}#beside button{display:flex;align-items:center;gap:8px;min-width:0;height:38px;padding:0 3px;border-radius:19px;background:#100d29eb;border:1px solid #ffffff40;font-size:14px;max-width:60vw}#beside .pal{border-color:var(--gold)}
 #beside button:not(.hot,:hover,:focus-visible) span{display:none}#beside button:is(.hot,:hover,:focus-visible){padding-right:14px}#beside img{width:28px;height:28px;border-radius:50%;background:#4b3a8c}#beside span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#beside .hot{border-color:var(--gold);color:var(--gold)}
