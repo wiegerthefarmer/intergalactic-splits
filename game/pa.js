@@ -27,7 +27,7 @@ export const announcements=[
  ['pa/prizes','The claw machine’s been restocked. Good luck with that penguin.'],
  ['pa/pepperoni','One large pepperoni pizza for lane nine. Come and get it!'],
  ['pa/courtesy','A little lane courtesy, folks. Let the bowler on your right go first.'],
- ['pa/welcome','Welcome to Neon Lanes. It’s bowling night!'],
+ ['pa/welcome','Welcome to Intergalactic Splits. It’s bowling night!'],
  ['pa/wings','Lane three, your chicken wings are up. Bring napkins.'],
  ['pa/pretzel','Lane eleven, your pretzel is ready. It’s bigger than your head.'],
  ['pa/rings','Lane five, your onion rings are ready. No, you can’t wear them.'],

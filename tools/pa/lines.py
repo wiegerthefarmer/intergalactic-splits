@@ -1,6 +1,7 @@
 """What the PA says. record.py turns each line into an MP3 with the same name."""
 # The alley's announcements, in game/audio/pa/. The older recordings there are the voice's model.
 LINES={
+ 'welcome':"Welcome to Intergalactic Splits. It's bowling night!",
  'wings':'Lane three, your chicken wings are up. Bring napkins.',
  'pretzel':"Lane eleven, your pretzel is ready. It's bigger than your head.",
  'rings':"Lane five, your onion rings are ready. No, you can't wear them.",

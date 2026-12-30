@@ -29,7 +29,7 @@ export function keepsakes(players,mode,alley,models,frames=10){
    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }
  $('sendPrint').onclick=async()=>{
-   try{await navigator.share({files:[file],title:'Neon Lanes'})}
+   try{await navigator.share({files:[file],title:'Intergalactic Splits'})}
    catch(e){if(e.name!=='AbortError')$('printNote').textContent='Save the PNG to share it from your device.'}
  }
  async function paint(){
@@ -55,7 +55,7 @@ export function keepsakes(players,mode,alley,models,frames=10){
    c.save();c.transform(1,0,-.45,1,0,0)
    for(let i=0;i<3;i++){c.fillStyle=[light,accent,'#fff'][i];c.fillRect(804+i*34,0,19,143)}
    c.restore()
-   type('NEON LANES',48,84,76,accent)
+   type('INTERGALACTIC SPLITS',48,84,76,accent,'left',735)
    type([mode,alley].filter(Boolean).join('   /   ').toUpperCase(),52,129,31)
    type(photo?players.length===1?'TONIGHT’S BOWLER':all?'TEAM PHOTO':winners.length>1?'WINNERS':'WINNER':players.length===1?'FINAL SCORE':'FINAL SCORES',1150,120,44,'#ffcd68','right')
    if(photo){
@@ -98,7 +98,7 @@ export function keepsakes(players,mode,alley,models,frames=10){
    canvas.toBlob(blob=>{
      if(revision!==version)return
      if(!blob){$('printNote').textContent='Image could not be saved.';return}
-     file=new File([blob],photo?'neon-lanes-photo.png':'neon-lanes-score.png',{type:'image/png'})
+     file=new File([blob],photo?'intergalactic-splits-photo.png':'intergalactic-splits-score.png',{type:'image/png'})
      $('savePrint').disabled=false
      $('sendPrint').hidden=!navigator.canShare?.({files:[file]})
    })

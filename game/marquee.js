@@ -48,18 +48,18 @@ export function bulbs(strings){
 export function tubeSign(wide,low){
  const off=.09
  const group=new T.Group(),[w,h]=rowSize,s=wide/w,fixed=kit(),tubes=[]
- for(const [name,x,y,slant] of row){
-   const lean=Math.tan(slant*Math.PI/180),at=([a,b])=>[(x+a+lean*b-w/2)*s,(h/2-y-b)*s,0],[color,core]=gas[name],pieces=bends(name,8)
+ for(const [name,x,y,size] of row){
+   const at=([a,b])=>[(x+a*size-w/2)*s,(h/2-y-b*size)*s,0],[color,core]=gas[name],pieces=bends(name,8/size)
    const k=kit()
    for(const p of pieces){
-     const line=p.map(at),radius=p.thick/2*s;k.pipe(0xffffff,line,radius,{smooth:false,steps:1,n:10,kind:'plain'})
+     const line=p.map(at),radius=p.thick/2*size*s;k.pipe(0xffffff,line,radius,{smooth:false,steps:1,n:10,kind:'plain'})
      for(const end of [line[0],line.at(-1)])k.ball(0xffffff,end,[radius],{n:10,kind:'plain'})
    }
    const tube=new T.Mesh(k.parts().plain,glass(color,core))
    // The light around the tube.
    const air=new T.Mesh(new T.PlaneGeometry(wide*1.16,h*s*1.8),additive(texture(1024,Math.round(1024*h*1.8/(w*1.16)),(c,cw,ch)=>{
      const q=cw/(w*1.16);c.translate(cw/2,ch/2);c.scale(q/s,-q/s);c.lineJoin=c.lineCap='round';c.lineWidth=7*s;c.strokeStyle=c.shadowColor=color
-     for(const blur of [70,34,12]){c.shadowBlur=blur;c.globalAlpha=name==='Ball'?.12:.5;for(const p of pieces){c.beginPath();for(const q of p)c.lineTo(...at(q));c.stroke()}}
+     for(const blur of [70,34,12]){c.shadowBlur=blur;c.globalAlpha=name==='Ball'?.25:.5;for(const p of pieces){c.beginPath();for(const q of p)c.lineTo(...at(q));c.stroke()}}
    })))
    air.position.z=-off;air.renderOrder=2;group.add(air,tube)
    // The ends are painted black and go back into the frame.

@@ -7,7 +7,7 @@ function invite(text){
  try{
    const url=new URL(text),code=url.searchParams.get('join')?.toUpperCase()
    if(!['https:','http:'].includes(url.protocol)||!code||!/^[A-Z2-9]{5}$/.test(code))return
-   if(url.origin!==location.origin&&!(url.origin==='https://wiegerthefarmer.github.io'&&url.pathname.startsWith('/neon-lanes/')))return
+   if(url.origin!==location.origin&&!(url.origin==='https://wiegerthefarmer.github.io'&&/^\/(intergalactic-splits|neon-lanes)\//.test(url.pathname)))return
    return {code,role:url.searchParams.has('remote')?'remote':''}
  }catch{}
 }
@@ -27,7 +27,7 @@ export function joinPicker(join){
  function submit(value){
    const ticket=invite(value)
    if(!ticket){
-     note.textContent='Use a Neon Lanes QR code, room code or invite link.'
+     note.textContent='Use an Intergalactic Splits QR code, room code or invite link.'
      return
    }
    stop();dialog.close();join(ticket)

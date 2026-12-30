@@ -21,7 +21,7 @@ ROLL = dict(s='...............o', t='........X.X.....', m='...........XX...', f=
 
 # ---- 1. Synthwave: the song from the title screen, in full ----
 def neon_lanes():
-    s = Song('Neon Lanes', 116, seed=11, room='hall')
+    s = Song('Intergalactic Splits', 116, seed=11, room='hall')
     kit = s.part(drums=True, synth=drumbox(), level=1.28, reverb=.05, squash=4, loose=0)
     bass = s.part(synth=analog(detune=(-6, 6), cut=420, open=2600, sweep=.12, decay=.3, keep=.55, release=.05, sub=.35, spread=.15), level=.88, reverb=0, duck=.45, loose=0)
     pad = s.part(synth=analog(detune=(-12, -5, 0, 6, 11), cut=2600, open=1300, sweep=.8, attack=.28, keep=1, release=.5, spread=.95), level=.62, reverb=.3, duck=.3, low=170)

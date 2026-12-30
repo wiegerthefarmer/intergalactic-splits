@@ -1,4 +1,4 @@
-# Neon Lanes
+# Intergalactic Splits
 
 A ten-frame bowling game for one to four players, or up to four teams online, rendered in Three.js. WebGL 2 enables the 3D alley, first-person approach, reflections and tracking camera. Browsers without WebGL 2 use the simpler canvas view. After the first visit the game also opens without a connection.
 
@@ -8,7 +8,7 @@ Choose **Standard** for a one-handed throw, **2 hands** for a bigger hook or **G
 
 With **2 hands** both hands stay on the ball until the line. The same bend hooks about half as much again, and the ball spins harder, so the pins fly further. The price is that it strays half as much again from your line and hook, which shows on spares. Bowl the first ball with two hands and the spare with one if you like. It cannot be used in [ranked games](#ranked-seasons) yet.
 
-The Neon Lanes sign is bent out of glass tubes and hangs dark until you come in. The first tap or key switches it on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With reduced motion the signs light up without flickering.
+The Intergalactic Splits sign is bent out of glass tubes and hangs dark until you come in. The first tap or key switches it on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With reduced motion the signs light up without flickering.
 
 Set up the shot, then throw:
 
@@ -116,7 +116,7 @@ There are seven oils, and everyone in the world bowls on the same one. It change
 
 Choose **Walk around the alley** on the title screen. Tap the floor to walk and drag to look around, use the arrow keys or WASD, or use a controller's sticks. You see the alley through your bowler's eyes. The buttons at the top right, **V**, or **Y** on a controller switch between first and third person, and the choice is kept on the device. On an upright phone the first person view is wider and stops further from each thing, so that all of it fits. In first person the left and right arrows turn, and **A** and **D** step sideways. The buttons along the bottom walk to each place: the High Scores and My Stats signs, the pro shop for shoes and outfits, the ball rack, the jukebox, the claw machine, the arcade, the snack bar and the lanes. **Change alley** next to them swaps the alley, or its black light, while you walk around in it (**Menu** on a controller), and the next game is played there. Tap any arcade machine to walk up to it. Changes in the shop are saved for the first bowler in the last lineup, who is also the one walking.
 
-Behind the lanes is one open hall. The arcade is on the left, the boards and the pro shop are along the back, and the jukebox, the dance floor and the snack bar are on the right. Order at the snack bar and your bowler carries the snack around. **Take a bite** or **Take a sip**, **E**, or **X** on a controller eats it, and four of them finish it. The bulbs around the boards and along the canopy of the front doors chase each other, and so do the ones in the arrows of the diner. With reduced motion they breathe slowly. The Neon Lanes sign stands on the canopy, and its ball has a loose wire. `game/marquee.js` has these lights. `game/lounge.js` makes the floors, seats and ceiling of the hall for each alley, and `game/wings.js` the arcade, the jukebox and the snack bar. The snacks and the hand that holds them are in `game/snacks.js`.
+Behind the lanes is one open hall. The arcade is on the left, the boards and the pro shop are along the back, and the jukebox, the dance floor and the snack bar are on the right. Order at the snack bar and your bowler carries the snack around. **Take a bite** or **Take a sip**, **E**, or **X** on a controller eats it, and four of them finish it. The bulbs around the boards and along the canopy of the front doors chase each other, and so do the ones in the arrows of the diner. With reduced motion they breathe slowly. The Intergalactic Splits sign stands on the canopy, and the planet has a loose wire. `game/marquee.js` has these lights. `game/lounge.js` makes the floors, seats and ceiling of the hall for each alley, and `game/wings.js` the arcade, the jukebox and the snack bar. The snacks and the hand that holds them are in `game/snacks.js`.
 
 Local bots bowl on the sixteen side lanes while you walk around. Other visitors check the boards, try on outfits and use the claw machine. The claw demonstration leaves your goes and the prize pile untouched.
 
@@ -345,7 +345,7 @@ Their heads, hands, tails and tricks are in `game/creatures.js`. `game/mind.js` 
 
 `game/plan.js` holds the floor plan: 17 lanes, with yours in the middle. `game/kit.js` builds scenery out of simple colored shapes and merges it, so a whole building takes a few draw calls. `game/building.js` raises the hall of each theme with it, `game/machines.js` the pin setters and ball returns, and `game/surfaces.js` the floor with its lamps and reflections, the back wall and the lane numbers. The colors, floors and painted back walls are in `game/themes.js`. To add an alley, add an entry there and a hall with the same name to `styles` in `game/building.js`.
 
-The Neon Lanes sign is drawn once, as the paths under `tubing` in `game/template.html`. `game/sign.js` lights it on the page and hands the same tubes to `game/marquee.js` for the one in the hall. The colors and the order in which the tubes catch are in `gas` there. The other neon words, on the walls of the hall and at the top of the pages, come from `game/letters.js`. Its script letters are single lines that run on into the next letter, so each word is bent out of one tube. `bendText` turns a heading into neon and `neonWord` paints a word on a wall.
+The Intergalactic Splits sign is drawn once, as the paths under `tubing` in `game/template.html`. `game/sign.js` lights it on the page and hands the same tubes to `game/marquee.js` for the one in the hall. The colors and the order in which the tubes catch are in `gas` there. The other neon words, on the walls of the hall and at the top of the pages, come from `game/letters.js`. Its script letters are single lines that run on into the next letter, so each word is bent out of one tube. The script on the sign is made of the same letters. `bendText` turns a heading into neon and `neonWord` paints a word on a wall.
 
 `game/glow.js` makes neon and lamps bloom. The four lanes on each side of yours have full pin physics. On the four beyond those the pins fall by a simple rule, and the bowlers only appear when the camera looks that way. If a device cannot keep up, the game lowers the resolution first, then leaves out the far bowlers and finally the bloom.
 
@@ -363,6 +363,8 @@ The PA's announcements are listed in `game/pa.js` and its calls for strikes, spa
 The page loads the music, the announcements and the voice from `game/audio/` after the title is up, through `game/sounds.js`. That keeps the first download at about 1.6 MB instead of 6.3. The build marks their addresses with a hash of the whole folder, so a changed sound is fetched again. A copy of `index.html` opened as a file gets them from the live game.
 
 The picture that shows when somebody shares the link is `icons/preview.jpg`.
+
+The game was called Neon Lanes until the end of 2026, and some names behind the scenes stay that way. Saves in the browser keep their `neon-lanes.` keys, because a new name would lose them, and so do the Worker, the offline copy, the icons and the theme song's file. The old address, `/neon-lanes/`, forwards here from the `wiegerthefarmer.github.io` repository. Its room links are still accepted in `game/join.js`.
 
 Run the checks that cover what you changed. The reset check needs Node 22.15 or newer.
 
@@ -411,4 +413,4 @@ The first tap or key press starts one intro. Each page load rotates through Disc
 
 The alley starts on the first interaction, 1.2 seconds before the music. The same room continues under the song and comes forward as the song fades over 3.5 seconds. Starting a game early shortens the fade to 1.2 seconds. The room stays quieter during play and the song stays off when returning to the menu. The PA shuffles 77 announcements and saves the remaining rotation locally between visits. Subsequent calls are spaced 150–225 seconds apart and wait for a break in play. A call to the bowlers cuts an announcement short. Only real games call bowlers by name. The speaker button controls everything.
 
-`game/soundtrack.js` manages playback. The additional music, crowd, bowling effects and first 27 announcements were generated with Sound and mixed for Neon Lanes.
+`game/soundtrack.js` manages playback. The additional music, crowd, bowling effects and first 27 announcements were generated with Sound and mixed for this game.

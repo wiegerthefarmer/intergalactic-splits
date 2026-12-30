@@ -1,4 +1,4 @@
-// The Neon Lanes sign, bent out of glass tubes. Its tubes are drawn once, under
+// The Intergalactic Splits sign, bent out of glass tubes. Its tubes are drawn once, under
 // `tubing` in template.html, and `darkSign` there is the whole sign without power.
 // This lays the light of each tube over the glass, so they can come on in turn.
 import {blend} from './letters.js'
@@ -6,19 +6,19 @@ const $=s=>document.querySelector(s)
 // The color of the gas, the color of its bright middle, and how many seconds after
 // the switch a tube starts to flicker.
 export const gas={
- Frame:['#ff7d0a','#ffe0a6',0],Neon:['#ff125f','#ffc4d8',.12],Ball:['#ff7d0a','#ffe0a6',.5],
- Lanes:['#00b4ff','#d8f8ff',.62],Pin:['#8fb8ff','#ffffff',.92],Stripes:['#ff1208','#ff9a80',1]
+ Frame:['#ff7d0a','#ffe0a6',0],Intergalactic:['#ff125f','#ffc4d8',.12],Ball:['#ff7d0a','#ffe0a6',.5],Ring:['#b04bff','#efd6ff',.56],
+ Splits:['#00b4ff','#d8f8ff',.62],Pin:['#8fb8ff','#ffffff',.92],Stripes:['#ff1208','#ff9a80',1]
 }
 // Until the last tube burns steadily, in milliseconds.
 export const warmUp=1250
 // Both words on one line, for the top of the screen and over the front door of the
-// alley: a tube, where it goes and its slant in degrees.
-export const row=[['Neon',28,8,-10],['Ball',28,8,-10],['Lanes',312,20,-6]],rowSize=[680,130]
+// alley: a tube, where it goes and its size.
+export const row=[['Intergalactic',6,96,1.45],['Ball',487,15,.58],['Ring',487,15,.58],['Splits',527,16,1],['Pin',716,2,.93],['Stripes',716,2,.93]],rowSize=[894,134]
 
 const use=(name,at,kind,what='tube')=>`<use href="#${what}${name}" transform="${at}" class="${kind}"/>`
 // Hangs the sign in `el`, on its board or on one line.
 export function hangSign(el,flat=false){
- const list=flat?row.map(([name,x,y,slant])=>[name,`translate(${x} ${y}) skewX(${slant})`])
+ const list=flat?row.map(([name,x,y,size])=>[name,`translate(${x} ${y}) scale(${size})`])
    :[...document.querySelectorAll('#darkSign .tubeGlass')].map(u=>[u.getAttribute('href').slice(5),u.getAttribute('transform')??''])
  const box=`viewBox="0 0 ${flat?rowSize.join(' '):'420 282'}"`,all=(...kinds)=>kinds.map(kind=>list.map(([name,at])=>use(name,at,kind)).join('')).join('')
  const lit=(kind,draw)=>list.map(([name,at])=>{
