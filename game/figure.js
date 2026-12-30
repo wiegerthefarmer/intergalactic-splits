@@ -1,7 +1,7 @@
 // Turns a look into a jointed 3D bowler that faces +z.
 import * as T from 'three'
 import {holes} from './skins.js'
-import {sculptor,vinyl,rounded,front,patterns,unpack,frontOf,finer} from './sculpt.js'
+import {sculptor,vinyl,rounded,ringAt,front,patterns,unpack,frontOf,finer} from './sculpt.js'
 import {heads} from './sculpts.js'
 import {tones,dyes,colorOf} from './looks.js'
 import {standUp,coatOf} from './pelt.js'
@@ -9,6 +9,7 @@ import {hairdo} from './hair.js'
 import {dressed,costumeOf} from './costumes.js'
 import {crowning,regalia,hoods} from './regalia.js'
 import {panels,angleOf} from './skirt.js'
+import {trousers} from './trousers.js'
 import {odd,joints,cordName,cordRows,cordMost,plate,auraMesh,linen,ghostly} from './creatures.js'
 
 const mix=T.MathUtils.lerp,smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp
@@ -597,7 +598,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    at['fingers'+side]=[hx+x*.012*palm,hy-.035*palm,0];at['tips'+side]=[hx+x*.018*palm,hy-.085*palm,0];at['thumb'+side]=[hx-x*.02*palm,hy+.01,.055*palm]
    at['leg'+side]=[x*legX,hip-.05,0];at['knee'+side]=[x*legX,knee,0];at['ankle'+side]=[x*legX,ankle,0];at['toe'+side]=[x*legX,.03,.11]
  }
- const top=look.top,b=B.belly,mid=hip+.33*tall
+ const top=look.top,b=B.belly,mid=hip+.33*tall,tin=hosed(look.kind)
  // Torso under the clothes, then the clothes a little outside it.
  // Width of each ring from the hips up. Builds differ in outline, not only in size.
  const outline={Classic:[.96,.95,.9,1.02,1.08,1.08,1.05],Tall:[.95,.94,.88,1,1.08,1.06,1],Strong:[.93,.92,.9,1.12,1.16,1.12,1.5],Stout:[1.02,1.04,1.06,1.02,1.02,1.04,1.15],Small:[.97,.95,.9,.98,1.04,1.06,1.02]}
@@ -605,7 +606,10 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const shape=her?curves[look.build]:grown?outline[look.build]:0,bust=her?.022:0,pecs=grown&&!her?{Strong:.024,Classic:.01,Tall:.006}[look.build]??0:0
  const trunk=grow=>rounded([[hip-.1,.19*W+grow,.15*W+grow,0,2.3],[hip,.222*W+grow,.17*W+grow+b*.4,b*.3,2.3],[hip+.15*tall,.217*W+grow+b*.5,.172*W+grow+b*.75,b*.7,2.3],[hip+.33*tall,.238*W*mix(1,B.shoulder,.6)+grow+b*.12,.178*W+grow+b*.3,b*.2,2.4],[neck-.16*tall,.262*W*B.shoulder+grow,.162*W+grow,0,2.4],[neck-.08*tall,.248*W*B.shoulder+grow,.14*W+grow,0,2.2],[neck-.02*tall,.125*W,.1*W],[neck+.015,nw-.002+grow*.3,nd-.002+grow*.3,nz],[neck+.02,nw-.02,nd-.02,nz]].map(([y,w,d,z,p],i)=>shape&&i<7?[y,w*shape[i],d*(i===3||i===4?1+bust*4:her&&i<2?1.05:1),(z??0)+(i===3?bust*.8+pecs*.7:i===4?bust*.7+pecs:i===5&&grown?-.012:i===1&&grown?-.012:0),p]:[y,w,d,z,p]).map(([y,w,d,z,p],i)=>i===6?[y,Math.max(w,nw+.03)+grow,Math.max(d,nd+.022)+grow,nz*.7,p]:[y,w,d,z,p]),5)
  // The back curves over three joints, and each shoulder carries its side of the chest.
- const bend=(x,y)=>{
+ const trail=y=>.5*smooth(hip-.05-y,0,.06)
+ const bend=(x,y,z=0)=>{
+   // In front and behind, the end of a long shirt follows the legs.
+   if(y<hip-.05)return stride(x<0?'R':'L',trail(y)*smooth(Math.abs(z),.02*W,.14*W))(x,y)
    const low=smooth(y,hip-.03*tall,hip+.13*tall),high=smooth(y,hip+.17*tall,hip+.31*tall)
    const lift=.85*smooth(Math.abs(x),Math.max(.09*W,nw),Math.max(.25*W,nw+.1))*smooth(y,shoulderY-.17*tall,shoulderY-.01)
    return [[id.hips,1-low],[id.spine,low*(1-high)],[id.chest,low*high*(1-lift)],[x<0?id.clavR:id.clavL,low*high*lift]]
@@ -641,43 +645,68 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    }
  }
  const thick=top==='Space suit'?.052:top==='Hoodie'||top==='Varsity'?.034:grown&&top!=='Sweater'?.016:.022
- const shirt=trunk(thick),hem=look.bottom==='Overalls'?hip+.01:look.bottom==='Skirt'?hip-.015:top==='Bowling shirt'||top==='Tuxedo'?hip-.12:hip-.045,worn=shirt.filter(r=>r[0]>=hem)
+ // Under a skirt even a big leg starts slim, or it would hold the cloth up.
+ const bulk=(thin[look.kind]??1)*Math.min(1.12,B.arm),thighs=look.bottom==='Skirt'?Math.min(1.12,bulk):bulk
+ // On a robot, space pants are its own metal legs.
+ const cut=look.bottom,skirt=cut==='Skirt'&&!own?.draped,bareLegs=cut==='Shorts'||skirt||tin&&cut==='Space pants',straight=!bareLegs&&cut!=='Jeans'&&cut!=='Flares'
+ // The pants, from the waist down. A leg is given as points from the top down and how
+ // wide it is along the way.
+ const along=(path,radii)=>radii.map((r,i)=>{
+   const y=mix(path[0][1],path.at(-1)[1],i/(radii.length-1)),k=Math.max(1,path.findIndex(p=>p[1]<=y+1e-6)),[a,b]=[path[k-1],path[k]],t=(y-a[1])/(b[1]-a[1])
+   return [y,mix(a[0],b[0],t),r,mix(a[2],b[2],t)]
+ }).reverse()
+ const high=hip-.05,girth=(...list)=>list.map(r=>r*W)
+ const leg=cut==='Shorts'?along([[legX,high,0],[legX,knee+.055,0]],[Math.max(.125*W,.112*W*bulk),Math.max(.122*W,.095*bulk)])
+   :cut==='Flares'?along([[legX,high,0],[legX,knee,.006],[legX*1.05,knee*.55,0],[legX*1.1,.055,.012]],[.12*W,.086*W,.115,.175])
+   :cut==='Jeans'?along([[legX,high,0],[legX,knee,.008],[legX,.1,-.004]],grown?girth(.122,.116,.1,.082,.09,.082,.077):[.121*W,.092*W,.082*Math.max(.94,W*.95)])
+   :along([[legX,high,0],[legX,knee,.006],[legX,.095,-.004]],grown?girth(.124,.12,.104,.088,.093,.086,.082):[.122*W,.1*W,.09*Math.max(1,W*.95)])
+ const crotch=high-.08*W,bibbed=cut==='Overalls'&&!metal
+ const pants=trousers({rings:trunk(metal?-.012:bibbed?thick+.014:.012),leg,top:hip+(bibbed?.15*tall:.07),seat:hip+.02,crotch,knee:knee+.05,gap:cut==='Shorts'?.004:.013})
+ // Cloth over the hip joint goes with the leg below the fold of the groin and with
+ // the body above it. In the middle both legs have the same share of it.
+ const stride=(side,part=1)=>(x,y)=>{
+   const out=Math.abs(x)-legX,fold=smooth(out*(out<0?.2:.55)-(y-high)*.83,0,.11*W),low=smooth(y,hip-.03*tall,hip+.13*tall),k=smooth(y,knee-.08,knee+.08)
+   const own=Math.max(smooth(Math.abs(x),0,.1*W),smooth(crotch-y,0,.06)),t=part*fold*(1-smooth(y,hip-.04,hip+.02))*mix(.7,1,own)*(1-low),other=low?0:t*(.5-.5*own)
+   return [[id['leg'+side],(t-other)*k],[id['knee'+side],(t-other)*(1-k)],[id.hips,(1-low)-t],low?[id.spine,low]:[id[side==='R'?'legL':'legR'],other]]
+ }
+ const hem=cut==='Overalls'?hip+.01:cut==='Skirt'?hip-.015:top==='Bowling shirt'||top==='Tuxedo'?hip-.12:hip-.045
+ // Below the waist a shirt hangs over the pants, however wide they are. Overalls and
+ // skirts go over the shirt.
+ const shirt=trunk(thick).map(([y,w,d,z,p])=>{
+   if(bibbed||skirt||y>hip+.05)return [y,w,d,z,p]
+   const [side,front,back]=pants.room(y,p,high,.3-.2*trail(y)),out=.009+.02*trail(y),ahead=Math.max(z+d,front+out),behind=Math.min(z-d,back-out)
+   return [y,Math.max(w,side+out),(ahead-behind)/2,(ahead+behind)/2,p]
+ }),worn=[[hem,...ringAt(shirt,hem).slice(1)],...shirt.filter(r=>r[0]>hem+.004)]
  const bare=look.kind==='Skeleton'?{...c.hide}:c.hide
 
  // Legs.
  const kneeBend=(k,side)=>(x,y)=>{const t=smooth(y,knee-.08,knee+.08);return [[k,1-t],[id['leg'+side],t]]}
  // A robot's own body: a tin box with ringed hoses for arms and legs.
- const tin=hosed(look.kind),steel={color:shade(c.skin,-.42),gloss:1,hard:true},hose={color:'#23252f',gloss:.15}
+ const steel={color:shade(c.skin,-.42),gloss:1,hard:true},hose={color:'#23252f',gloss:.15}
  const rings=(x,from,to,r,n)=>{for(let i=0;i<n;i++){const y=mix(from,to,(i+.5)/n);s.tube(Array.from({length:13},(_,k)=>{const a=k/12*Math.PI*2;return [x+Math.cos(a)*r,y,Math.sin(a)*r]}),[.0135,.0135],c.hide,{segs:5,steps:14,blunt:false})}}
  const box=metal&&[[hip-.075,.16*W,.12*W],[hip-.06,.19*W+b*.4,.145*W+b*.5],[hip-.03,.2*W+b*.6,.155*W+b*.7],[mid,.232*W*mix(1,B.shoulder,.6)+b*.5,.172*W+b*.6],[neck-.12*tall,.25*W*B.shoulder,.175*W+b*.2],[neck-.085*tall,.245*W*B.shoulder,.17*W+b*.15],[neck-.06*tall,.215*W*B.shoulder,.14*W],[neck-.052*tall,.13*W,.11*W]].map(([y,w,d],i)=>[y,w,d,i>1&&i<5?b*.35:0,6])
- s.joint(bend);if(metal)s.loft([[hip-.14,.1*W,.1*W],[hip-.13,.15*W,.125*W],[hip-.06,.172*W,.135*W+b*.4]].map(r=>[...r,0,4]),steel);else s.loft(trunk(.012).filter(r=>r[0]<hip+.08),c.pants)
- // Under a skirt even a big leg starts slim, or it would hold the cloth up.
- const bulk=(thin[look.kind]??1)*Math.min(1.12,B.arm),thighs=look.bottom==='Skirt'?Math.min(1.12,bulk):bulk
- // On a robot, space pants are its own metal legs.
- const cut=look.bottom,skirt=cut==='Skirt'&&!own?.draped,bareLegs=cut==='Shorts'||skirt||tin&&cut==='Space pants',straight=!bareLegs&&cut!=='Jeans'&&cut!=='Flares'
+ s.joint(bend);if(metal)s.loft([[hip-.14,.1*W,.1*W],[hip-.13,.15*W,.125*W],[hip-.06,.172*W,.135*W+b*.4]].map(r=>[...r,0,4]),steel)
+ // A skirt has plain shorts underneath, and so do a robot's own legs.
+ if(!skirt&&!(tin&&cut==='Space pants'))pants.sew(s,c.pants,stride)
+ else if(!metal)s.loft(trunk(.012).filter(r=>r[0]<hip+.08),c.pants)
  for(const [side,x] of [['R',-1],['L',1]]){
-   const lx=x*legX,leg=id['leg'+side],shin=id['knee'+side],k=bulk
+   const lx=x*legX,shin=id['knee'+side],k=bulk
    s.joint(kneeBend(shin,side))
    if(bareLegs&&tin){
      s.tube([[lx,hip-.06,0],[lx,knee,.004],[lx,.1,0]],[.07*W,.056,.05],hose,{steps:14});rings(lx,hip-.09,.13,.066,Math.round((hip-.2)/.058))
      s.tube([[lx,.15,0],[lx,.085,0]],[.06,.075],steel,{blunt:false,segs:16})
    }else if(bareLegs){
-     // Legs start inside the shorts, so the hips never show above them.
-     const y0=hip-.06,y1=mix(hip,knee,.45),wide=grown?[.105*W*k,.098*k,.078*k,.062*k,.077*k,.062*k,.046*k]:[.1*W*k,.074*k,.062*k]
+     // Legs start inside the shorts and bend with them, so the hips never show above them.
+     if(!skirt)s.joint(stride(side))
+     const y0=hip-.06,y1=Math.min(skirt?hip:crotch-.035,mix(hip,knee,.45)),wide=grown?[.105*W*k,.098*k,.078*k,.062*k,.077*k,.062*k,.046*k]:[.1*W*k,.074*k,.062*k]
      const at=q=>{const u=mix((y0-y1)/(y0-.12),1,q)*(wide.length-1),i=Math.min(wide.length-2,Math.floor(u));return mix(wide[i],wide[i+1],u-i)}
      s.tube([[lx,y1,.005],[lx,knee,.012],[lx,.12,0]],wide.map((_,i)=>{const q=i/(wide.length-1);return at(q)*mix(thighs/k,1,smooth(q,0,(y1-knee)/(y1-.12)))}),bare,{blunt:false,steps:grown?14:10})
      s.tube([[lx,.3*Math.min(1,hip/.8),0],[lx,.1,0]],[.077*Math.max(.8,k),.073*Math.max(.8,k)],{color:white,gloss:.05,pattern:patterns.ribs},{blunt:false})
      for(const y of [.255,.215])s.tube([[lx,(y+.018)*Math.min(1,hip/.8),0],[lx,y*Math.min(1,hip/.8),0]],[.08*Math.max(.8,k),.08*Math.max(.8,k)],c.seam,{blunt:false})
    }
-   if(cut==='Shorts')s.tube([[lx,hip-.05,0],[lx,knee+.055,0]],[Math.max(.125*W,.112*W*k),Math.max(.122*W,.095*k)],c.pants,{blunt:false,steps:6})
-   if(straight)s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx,.095,-.004]],grown?[.124*W,.12*W,.104*W,.088*W,.093*W,.086*W,.082*W]:[.122*W,.1*W,.09*Math.max(1,W*.95)],c.pants,{blunt:false,steps:grown?20:14})
-   if(cut==='Jeans'){
-     s.tube([[lx,hip-.05,0],[lx,knee,.008],[lx,.1,-.004]],grown?[.122*W,.116*W,.1*W,.082*W,.09*W,.082*W,.077*W]:[.121*W,.092*W,.082*Math.max(.94,W*.95)],c.pants,{blunt:false,steps:grown?20:14})
-     s.tube([[lx,.15,-.003],[lx,.098,-.004]],[.09*Math.max(.94,W*.95),.09*Math.max(.94,W*.95)],{...c.pants,color:shade(c.legs,.3)},{blunt:false})
-   }
-   if(cut==='Flares')s.tube([[lx,hip-.05,0],[lx,knee,.006],[lx*1.05,knee*.55,0],[lx*1.1,.055,.012]],[.12*W,.086*W,.115,.175],c.pants,{blunt:false,steps:16})
-   if(cut==='Track pants'||cut==='Suit pants'||cut==='Flares')s.tube([[lx+x*.118*W,hip-.08,0],[lx+x*.1*W,knee,.006],[lx+x*(cut==='Flares'?.165:.092*Math.max(1,W*.95)),.1,0]],[.013,.013],cut==='Track pants'?{color:c.seam.color,glow:1}:c.seam,{flat:2.2})
-   if(cut==='Space pants'&&!tin)for(const y of [knee+.09,knee-.07])s.tube([[lx,y+.022,0],[lx,y-.022,0]],[.118*W,.118*W],c.seam,{blunt:false})
+   if(cut==='Jeans')s.tube([[lx,.15,-.003],[lx,.098,-.004]],[.09*Math.max(.94,W*.95),.09*Math.max(.94,W*.95)],{...c.pants,color:shade(c.legs,.3)},{blunt:false})
+   if(cut==='Track pants'||cut==='Suit pants'||cut==='Flares'){s.joint(stride(side));s.sheet(24,2,(v,u)=>{const y=mix(.1,hip-.02,v);return [x*(pants.side(y)+(u===.5?.012:.002)),y,pants.middle(y)+x*(.5-u)*.05]},cut==='Track pants'?{color:c.seam.color,glow:1}:c.seam);s.joint(kneeBend(shin,side))}
+   if(cut==='Space pants'&&!tin)for(const y of [knee+.09,knee-.07])pants.band(s,x,y,.044,.016,c.seam)
    // Rental shoes: a different color on each half.
    s.joint((x,y,z)=>{const t=smooth(z,.075,.145);return [[id['ankle'+side],1-t],[id['toe'+side],t]]})
    const o=lx+x*.012,big=look.kind==='Yeti'?1.2:her?.84:grown?.94:1,foot=(y,grow,z=0)=>[y,(.078+grow)*big,(.148+grow)*big,.052+z,2.7]
@@ -752,7 +781,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const placket=(paint,buttons)=>{patch(-.017,.017,up(open+.01),up(neck-.09*tall),paint,{lift:.004,cols:2,rows:14});for(let i=0;i<4;i++){const y=mix(open+.07,neck-.17*tall,i/3);s.orb(0,y,front(shirt,0,y)+.006,.0135,.0135,.007,buttons,{segs:8})}}
  const lapel=(paint,reach,wide,lift=.014)=>{for(const x of [-1,1])patch(x<0?-.13*W:.012,x<0?-.012:.13*W,v=>mix(neck-reach*tall,neck-.055*tall,clamp((Math.abs(v)-.012)/(.12*W),0,1)),v=>Math.min(neck-.045*tall,mix(neck-(reach-wide)*tall,neck-.02*tall,clamp((Math.abs(v)-.012)/(.09*W),0,1))),paint,{lift,cols:8})}
  const vee=(paint,reach,wide,rise=.035)=>patch(-wide,wide,v=>mix(neck-reach*tall,neck-(rise+.015)*tall,Math.abs(v)/wide),up(neck-rise*tall),paint,{lift:.007,cols:14,rows:20})
- const ringed=(y,h,out,paint)=>s.loft([0,.5,1].map(t=>{const r=ringAtHeight(shirt,y+h*t);return [y+h*t,r[1]+out,r[2]+out,r[3],r[4]]}),paint,{open:true})
+ const ringed=(y,h,out,paint)=>s.loft([0,.5,1].map(t=>{const r=ringAt(shirt,y+h*t);return [y+h*t,r[1]+out,r[2]+out,r[3],r[4]]}),paint,{open:true})
  if(top==='Bowling shirt'){
    vee(bare,.17,.075,-.022);placket(c.edge,{color:white,gloss:.9})
    lapel({color:c.trim,gloss:.16},.24,.1)
@@ -788,7 +817,6 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  // Overalls go over any shirt.
  if(bib){
    const denim=c.pants
-   s.loft(shirt.filter(r=>r[0]<hip+.15*tall).map(([y,w,d,z,p])=>[y,w+.014,d+.014,z,p]),denim)
    patch(-.135*W,.135*W,up(hip+.1*tall),up(mid+.055*tall),denim,{lift:.017,cols:12,rows:10});patch(-.07*W,.07*W,up(mid-.06*tall),up(mid+.02*tall),{color:shade(c.legs,-.2),pattern:patterns.denim},{lift:.022})
    for(const x of [-1,1]){
      for(const back of [false,true])s.sheet(12,2,(v,u)=>{const y=mix(mid+(back?-.12:.03)*tall,neck-.045*tall,v),px=x*mix(back?.02:.105,.125,back?v:1)*W+(u-.5)*.055,f=front(shirt,px,y),z=ringAtHeight(shirt,y)[3];return [px,y,back?2*z-f-.016:f+.018]},denim)
@@ -823,13 +851,12 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const sewn=hex=>({color:shade(hex,new T.Color(hex).getHSL({}).l>.6?-.32:.5)})
  if(!tin&&detail>=.8){
    if(top!=='Tank top'&&top!=='Tuxedo'&&top!=='Space suit')for(let i=0;i<26;i++){
-     const y=hem+.052,[,w,d,z,p]=ringAtHeight(shirt,y),at=q=>{const a=(i+q)/26*Math.PI*2,pow=v=>Math.sign(v)*Math.abs(v)**(2/p);return [(w+.007)*pow(Math.sin(a)),y,(z??0)+(d+.007)*pow(Math.cos(a))]}
+     const y=hem+.052,[,w,d,z,p]=ringAt(shirt,y),at=q=>{const a=(i+q)/26*Math.PI*2,pow=v=>Math.sign(v)*Math.abs(v)**(2/p);return [(w+.007)*pow(Math.sin(a)),y,(z??0)+(d+.007)*pow(Math.cos(a))]}
      s.tube([at(.2),at(.75)],[.0048,.0048],sewn(c.main),{segs:4,steps:2})
    }
    if(straight&&cut!=='Space pants'||cut==='Jeans')for(const [side,x] of [['R',-1],['L',1]]){
-     const wide=grown?[.124,.12,.104,.088,.093,.086,.082]:[.122,.111,.1,.097,.094,.092,.09]
-     s.joint(kneeBend(id['knee'+side],side))
-     const at=q=>{const t=q*6,i=Math.min(5,Math.floor(t)),r=mix(wide[i],wide[i+1],t-i)*(grown?W:Math.max(W,1));return [x*(legX+r+.002),mix(hip-.05,.12,q),.004]}
+     s.joint(stride(side))
+     const at=q=>{const y=mix(high,.12,q);return [x*(pants.side(y)+.002),y,pants.middle(y)]}
      for(let i=1;i<15;i++)s.tube([at((i+.2)/16),at((i+.75)/16)],[.0048,.0048],sewn(c.legs),{segs:4,steps:2})
    }
    s.joint(bend)
