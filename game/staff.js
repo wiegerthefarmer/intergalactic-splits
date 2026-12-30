@@ -1,13 +1,12 @@
-// The two behind the counters. Shelby, a snail with a bowling ball for a shell, sits
-// on the counter of the pro shop and keeps one eye on your face and the other on your
-// shoes. Webster, a fuzzy spider, runs the snack bar with all eight legs. Nobody can
-// bowl as them: like the bowlers in creatures.js, each is a body that figure.js
-// builds, and here is also what they do and say. `bare` ones have no clothes, arms or
-// legs of a person, only what `body` gives them.
+// The two behind the counters. Gloop, a see-through blob, sits on the counter of the pro
+// shop with half the stock afloat inside, and grows arms to polish a shoe. Webster, a
+// fuzzy spider, runs the snack bar with all eight legs. Nobody can bowl as them: like
+// the bowlers in creatures.js, each is a body that figure.js builds, and here is also
+// what they do and say. `bare` ones have no clothes, arms or legs of a person, only
+// what `body` and `live` give them.
 import * as T from 'three'
-import {patterns,sculptor,vinyl} from './sculpt.js'
+import {blackLight,patterns,sculptor,vinyl} from './sculpt.js'
 import {placeOf,sides,outward} from './limbs.js'
-import {drift,swing} from './cords.js'
 
 const {sin,cos,PI,min,max,abs,hypot}=Math,mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>max(a,min(b,v))
 const smooth=(v,a,b)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)},range=n=>Array.from({length:n},(_,i)=>i)
@@ -33,7 +32,6 @@ function glance(f,side,at,k){
  way.subVectors(at,way).applyQuaternion(turn.invert())
  b.quaternion.slerp(flip.setFromEuler(euler.set(clamp(-Math.atan2(way.y,hypot(way.x,way.z)),-.6,.75),clamp(Math.atan2(way.x,way.z),-.85,.85),0,'YXZ')),k)
 }
-const place=(f,bone,mesh,at)=>{placeOf(f,f.bone[bone],spot,turn);mesh.position.copy(way.set(...at).applyQuaternion(turn)).add(spot)}
 // A soft body along `path`, as thick as `wide` and `deep` there. `each` colours it from
 // how far along (0 to 1) and how far around (0 is the front, or the top where it lies flat).
 function trunk(s,path,wide,deep,paint,each,rows=44,cols=40){
@@ -45,97 +43,124 @@ function trunk(s,path,wide,deep,paint,each,rows=44,cols=40){
  },{...paint,each:i=>each(Math.floor(i/(cols+1))/rows,i%(cols+1)/cols)},{wrap:true})
 }
 
-// ---- Shelby ----
-const stalk=4,tipOf=side=>'cord'+(side==='R'?0:1)+'-'+(stalk-1)
-// A bowling ball that grew: the coil winds out from the middle of one side.
-function shell(s,at,size,tilt){
- const q=Q().setFromEuler(new T.Euler(...tilt)),put=(x,y,z)=>way.set(x*.84,y,z).multiplyScalar(size).applyQuaternion(q).add(spot.set(...at)).toArray()
- const rows=52,cols=72,groove=(v,u)=>{const r=v*6.4-u;return r-Math.floor(r)},wound=v=>1-smooth(v,.38,.47)
- const night=new T.Color('#3b1470'),plum=new T.Color('#b02fc4'),pink=new T.Color('#ff6fb5'),c=new T.Color()
- s.sheet(rows,cols,(v,u)=>{const b=v*PI,a=u*2*PI,r=1+.15*(sin(PI*groove(v,u))**.55-1)*wound(v)+.16*(1-smooth(v,0,.3));return put(cos(b)*r,sin(b)*cos(a)*r,sin(b)*sin(a)*r)},{color:'#7d2bb0',gloss:.35,hard:true,each:i=>{
-   const v=Math.floor(i/(cols+1))/rows,u=i%(cols+1)/cols,g=groove(v,u),marble=.5+.5*sin(u*2*PI*2+v*9+1.4*sin(v*7+u*2*PI))
-   c.copy(night).lerp(plum,marble).lerp(pink,.75*smooth(marble,.72,1));return c.lerp(pink,.45*wound(v)*smooth(sin(g*PI),.5,1)).lerp(night,.9*wound(v)*(1-smooth(min(g,1-g),.02,.17))).toArray()
- }},{wrap:true})
- // Drilled for two fingers and a thumb.
- for(const [b,a,r] of [[1.42,-.62,.1],[1.42,-.98,.1],[1.12,-.8,.12]]){
-   const n=[cos(b),sin(b)*cos(a),sin(b)*sin(a)],e=new T.Euler().setFromQuaternion(q.clone().multiply(Q().setFromUnitVectors(V(0,0,1),V(...n).normalize())))
-   s.orb(...put(...n),r*size,r*size,.012,{color:'#0d0714',gloss:.2},{turn:[e.x,e.y,e.z],segs:16})
+// ---- Gloop ----
+const bowlingShoe=()=>prop(s=>{
+ const foot=(y,k,z=0)=>[y,.062*k,.135*k,z,2.6];s.loft([foot(-.012,.98),foot(.0,1.06),foot(.016,1.06),foot(.02,1)],{color:'#f2e4cb'},{segs:24})
+ s.orb(0,.02,.0,.06,.075,.13,{color:'#e2283f',gloss:.9,hard:true},{segs:20,to:PI/2});s.orb(0,.02,.068,.061,.058,.072,{color:'#1fc7bd',gloss:.9,hard:true},{segs:18,to:PI/2});s.orb(0,.03,-.07,.057,.1,.062,{color:'#fff1d6',gloss:.9,hard:true},{segs:18,to:PI/2})
+ s.orb(0,.125,-.055,.036,.012,.046,{color:'#17131f'},{segs:14});for(let i=0;i<3;i++)s.tube([[-.03,.1-i*.012,.0+i*.026],[.03,.1-i*.012,.0+i*.026]],[.0065,.0065],{color:'#fffaf0'},{segs:5})
+})
+// A blob is a smooth union of round lumps and two arms, given as a distance that is
+// negative inside. The graphics card walks each line of sight to where it goes in and on to
+// where it comes out, so the arms melt into the body and thick goo hides more than thin.
+const links=3,far=`
+ uniform vec4 lumps[3],arms[${2*(links+1)}];uniform float clock;
+ float join(float a,float b,float k){float h=max(0.,k-abs(a-b))/k;return min(a,b)-h*h*k*.25;}
+ float body(vec3 p){
+   vec3 q=(p-lumps[0].xyz)/vec3(1.,.42,.86);float a=atan(q.x,q.z);
+   float wave=(.024*sin(a*5.+clock*.8)+.01*sin(a*8.-clock))*smoothstep(.1,.45,length(q.xz))*(1.-smoothstep(.1,.6,q.y));
+   float d=(length(q)-lumps[0].w-wave)*.6;
+   for(int i=1;i<3;i++){vec3 r=p-lumps[i].xyz;r.z/=.92;d=join(d,length(r)-lumps[i].w,.2);}
+   return d;
  }
+ float arm(vec3 p,int from){
+   float d=9.;
+   for(int i=from;i<from+${links};i++){vec4 a=arms[i],b=arms[i+1];vec3 u=b.xyz-a.xyz;float t=clamp(dot(p-a.xyz,u)/dot(u,u),0.,1.);d=join(d,length(p-a.xyz-u*t)-mix(a.w,b.w,t),.05);}
+   return d;
+ }
+ float goo(vec3 p){return max(join(join(body(p),arm(p,0),.12),arm(p,${links+1}),.12),ground-p.y);}`
+function jelly(ground){
+ const lumps=range(3).map(()=>new T.Vector4()),arms=range(2*(links+1)).map(()=>new T.Vector4()),low=V(-1.15,ground,-.7),high=V(1.15,ground+1.35,1.05)
+ const paint=new T.ShaderMaterial({transparent:true,side:T.BackSide,uniforms:{lumps:{value:lumps},arms:{value:arms},clock:{value:0},ground:{value:ground},low:{value:low},high:{value:high},blackLight},
+   vertexShader:`varying vec3 at;varying vec3 eye;void main(){at=position;eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`uniform vec3 low,high;uniform float ground,blackLight;uniform mat4 modelMatrix,modelViewMatrix,projectionMatrix;varying vec3 at,eye;
+     ${far}
+     void main(){
+       vec3 way=normalize(at-eye),a=(low-eye)/way,b=(high-eye)/way,first=min(a,b);float t=max(0.,max(first.x,max(first.y,first.z))),end=length(at-eye),d=1.,grain=length(fwidth(way)),best=1.,near=t;
+       for(int i=0;i<40;i++){d=goo(eye+way*t);if(d/t<best){best=d/t;near=t;}if(d<.0015||t>end)break;t+=d;}
+       // A line that only just misses still counts for a part, so that the outline is smooth.
+       float cover=1.;if(d>.012||t>end){cover=1.-best/grain;if(cover<=0.)discard;t=near;}
+       vec3 p=eye+way*t;vec2 e=vec2(1.,-1.)*.004;
+       vec3 n=normalize(e.xyy*goo(p+e.xyy)+e.yyx*goo(p+e.yyx)+e.yxy*goo(p+e.yxy)+e.xxx*goo(p+e.xxx));
+       // On through the goo.
+       float deep=.02;for(int i=0;i<12;i++){float inside=-goo(p+way*deep);if(inside<.002)break;deep+=max(.012,inside);}
+       float edge=pow(clamp(1.-abs(dot(n,way)),0.,1.),1.8),up=smoothstep(.1,1.05,p.y-ground);
+       vec3 color=mix(vec3(.0,.5,.44),vec3(.08,.78,.24),up);
+       color*=.62+.38*n.y+.35*smoothstep(.0,.5,deep)*.5;color+=mix(vec3(.1,.95,.75),vec3(.5,1.,.5),up)*edge*1.1;
+       // Light from a window up to the left, a lamp to the right, and what comes through from behind.
+       vec3 back=reflect(way,n);float shine=smoothstep(.94,.985,dot(back,normalize(vec3(-.5,.8,.75))))+.5*smoothstep(.965,.99,dot(back,normalize(vec3(.75,.55,.7))));
+       color+=vec3(.9,1.,.96)*shine*.7+vec3(.1,.7,.4)*pow(max(0.,dot(way,normalize(vec3(.3,.5,-.8)))),3.)*.3;color*=1.+blackLight*.5;
+       vec4 spot=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_FragDepth=spot.z/spot.w*.5+.5;
+       gl_FragColor=vec4(color,min(.97,.34+.46*(1.-exp(-deep*2.8))+.65*edge+.45*shine)*cover);
+       #include <tonemapping_fragment>
+       #include <colorspace_fragment>
+     }`})
+ const box=new T.BoxGeometry(high.x-low.x,high.y-low.y,high.z-low.z).translate((high.x+low.x)/2,(high.y+low.y)/2,(high.z+low.z)/2),skin=new T.Mesh(box,paint);skin.renderOrder=5
+ // The same body for the mouth, which lies on it.
+ const blend=(a,b,k)=>{const h=max(0,k-abs(a-b))/k;return min(a,b)-h*h*k*.25},n=V(),e=.012
+ const body=(x,y,z)=>{let d=(hypot(x-lumps[0].x,(y-lumps[0].y)/.42,(z-lumps[0].z)/.86)-lumps[0].w)*.6;for(const l of lumps.slice(1))d=blend(d,hypot(x-l.x,y-l.y,(z-l.z)/.92)-l.w,.2);return d}
+ const lay=(p,out)=>{
+   for(let i=0;i<3;i++){const {x,y,z}=p,a=body(x+e,y-e,z-e),b=body(x-e,y-e,z+e),c=body(x-e,y+e,z-e),d=body(x+e,y+e,z+e);n.set(a-b-c+d,-a-b+c+d,-a+b-c+d).normalize();p.addScaledVector(n,-(a+b+c+d)/4)}
+   return p.addScaledVector(n,out)
+ }
+ return {skin,lumps,arms,lay,clock:paint.uniforms.clock}
 }
-const Snail={bare:true,
- skin:'#8fdcc0',skull:[[-.34,.1,.12,.03],[-.31,.2,.2,.03],[-.2,.285,.3,.03],[-.06,.285,.3,.01],[.08,.265,.27,-.01],[.2,.19,.2,-.01],[.26,.09,.1,-.01],[.28,.03,.03,-.01]],
- neck:[.13,.95,.06],thin:.86,bald:true,wrap:true,pale:[.0,.2,'#fdf3d2',.75],
- head({s,c,puppet,balls,stud,id,shade,face,f}){
-   puppet(false,'',{eyes:false,nose:false,frown:false})
-   const [ex,ey,ez]=Snail.eye;balls(ex,ey,ez,.112,false,{seat:q=>id[tipOf(q<0?'R':'L')],lid:{color:shade(c.skin,-.14),pattern:patterns.felt}})
-   // Two short feelers under the nose, and freckles.
-   for(const q of [-1,1])s.tube([[q*.17,.0,f(.17,0)-.03],[q*.23,.02,f(.2,0)+.05],[q*.27,.065,f(.2,0)+.1]],[.03,.024,.027],c.hide,{segs:10})
-   for(const [x,y,z,r] of [[.6,.5,.35,.03],[.8,.2,.3,.022],[.5,.8,-.2,.035],[.9,.3,-.2,.03]])for(const q of [-1,1])stud([q*x,y,z],r,{color:shade(c.skin,-.24),pattern:patterns.felt},{tall:.2})
-   return {rig:{eye:Snail.eye,w:face.mouth.w,deep:face.mouth.deep,mouth:face.mouth,brow:[ex,.2,ez],room:.05,bulge:0}}
- },
- eye:[.225,.57,.13],
- body(space){
-   const {s,c,cord,headY,B,owners,neck,hip,at,id,shade}=space,k=B.head,[ex,ey,ez]=Snail.eye,g=hip-.12
-   for(const side of sides){
-     const x=outward(side);cord('head',[[.125,.2,.05],[.145,.3,.055],[.17,.39,.075],[.2,.48,.105],[ex,ey,ez]].map(([a,b,d])=>[x*a*k,headY+b*k,d*k]),[.078,.06,.052,.05,.062].map(r=>r*k),c.hide,{segs:16})
-     for(const n of ['lid','low','look'])owners[n+side]=tipOf(side)
-   }
-   // The foot stays put, and the front of the body rises from it to the head.
-   const rise=[at.hips[1]+.02,at.spine[1]+.05,at.chest[1]+.05,at.neck[1],neck+.09],names=['hips','spine','chest','neck','head']
-   s.joint((x,y,z)=>{
-     if(z<-.32)return [[id.hips,1]]
-     let i=0;while(i<4&&y>rise[i+1])i++
-     const q=i>3?0:smooth(y,rise[i],rise[i+1]);return i>3?[[id.head,1]]:[[id[names[i]],1-q],[id[names[i+1]],q]]
-   })
-   const skin=new T.Color(c.skin),cream=new T.Color('#fdf3d2'),moss=new T.Color(shade(c.skin,-.32)),paint=new T.Color(),felt={color:c.skin,pattern:patterns.felt}
-   trunk(s,[[0,g+.03,-1.02],[0,g+.07,-.8],[0,g+.13,-.5],[0,g+.17,-.2],[0,g+.26,.03],[0,g+.45,.085],[0,mix(g+.45,neck,.55),.05],[0,neck+.0,.005],[0,neck+.12,0]],
-     [.015,.1,.2,.25,.26,.23,.2,.18,.16],[.012,.06,.12,.17,.2,.2,.185,.17,.15],felt,(v,u)=>{
-       // Paler down the front, with moss-green spots in rows along the back.
-       const up=v>.45,belly=up?smooth(cos(u*2*PI),.45,.9)*smooth(v,.45,.58):0,spot=sin(v*58+2*sin(u*12))*sin(u*2*PI*7+Math.floor(v*18.5)*1.3)
-       return paint.copy(skin).lerp(moss,.75*smooth(spot,.45,.7)*(1-belly)).lerp(cream,.8*belly).toArray()
-     },60,44)
-   // The hem of the foot, in soft waves.
-   s.joint(id.hips)
-   const edge=(a,r)=>{const z=cos(a),x=sin(a),w=z>0?.275:.275*(1-.8*smooth(-z,.35,1)),wave=1+.035*sin(a*17);return [x*w*r*wave,(z>0?.36*z:.98*z)*r*wave-.04]}
-   s.sheet(10,96,(v,u)=>{const a=u*2*PI,e=v*PI*.5,[x,z]=edge(a,.62+.38*sin(e));return [x,g+.012+.075*cos(e)+.012*sin(a*17)*sin(e),z]},{color:shade(c.skin,.35),pattern:patterns.felt},{wrap:true})
-   s.sheet(2,96,(v,u)=>{const [x,z]=edge(u*2*PI,1-v*.95);return [x,g+.002,z]},{color:'#fdf3d2',gloss:.6},{wrap:true})
-   s.joint([[id.hips,.8],[id.spine,.2]]);shell(s,[0,g+.61,-.5],.5,[-.12,0,.1])
- },
- // A snail glides along, and leans over to whoever comes up.
+const Blob={bare:true,
+ skin:'#5fe0a4',skull:[[-.3,.12,.12],[-.2,.26,.26],[0,.34,.34],[.2,.26,.26],[.3,.12,.12],[.33,.03,.03]],neck:[.13,.95,.06],thin:.86,bald:true,wrap:true,
+ head({balls,c,shade}){const [x,y,z]=Blob.eye;balls(x,y,z,.125,false,{lid:{color:shade(c.skin,-.08),gloss:.9,hard:true}});return {rig:{eye:Blob.eye,w:.17,deep:.1,mouth:{y:-.15},brow:[x,y+.2,z],room:.05,bulge:0}}},
+ eye:[.142,.05,.285],
+ body(){},
+ // It sways like a jelly, and leans over to whoever comes up.
  before(f){
    const {bone,own}=f;if(!own)return
-   const t=f.still?0:own.clock,near=own.near,yaw=mix(.5+.35*sin(t*.23),clamp(Math.atan2(own.at.x,own.at.z),-1.3,1.3),near),hello=near*smooth(own.since,.1,.6)*(1-smooth(own.since,2.4,3.2)),joy=f.part==='joy'?1:0
-   bone.hips.position.set(f.rest.hips[0],f.rest.hips[1],f.rest.hips[2]+.07*sin(t*.35));bone.hips.rotation.set(0,0,0)
-   const nod=.05*sin(t*.9)+.08*near,lean=.05*sin(t*.55)
-   bone.spine.rotation.set(nod*.6,yaw*.2,lean);bone.chest.rotation.set(nod,yaw*.25,-lean*.6);bone.neck.rotation.set(-nod*.8,yaw*.2,0)
-   bone.head.rotation.set(-.08*near-.05*sin(t*.9)-.12*joy,yaw*.35,.13*hello*sin(own.clock*3)+.04*sin(t*.5))
+   const t=f.still?0:own.clock,near=own.near,yaw=mix(.45*sin(t*.23),clamp(Math.atan2(own.at.x,own.at.z),-.8,.8),near),joy=f.part==='joy'?1:0
+   bone.hips.position.set(f.rest.hips[0],f.rest.hips[1]+.018*sin(t*1.7)+.06*joy*sin(t*11),f.rest.hips[2]);bone.hips.rotation.set(0,0,0)
+   bone.spine.rotation.set(.04*sin(t*.8)+.04*near,yaw*.2,.05*sin(t*.6));bone.chest.rotation.set(.03*sin(t*.8+1),yaw*.25,.05*sin(t*.6-.7));bone.neck.rotation.set(0,yaw*.2,0)
+   bone.head.rotation.set(-.05*near,yaw*.35,.06*sin(t*.6-1.4))
  },
- live(f,{hip}){
-   const ground=hip-.12,shoe=prop(s=>{
-     const foot=(y,k,z=0)=>[y,.062*k,.135*k,z,2.6];s.loft([foot(-.012,.98),foot(.0,1.06),foot(.016,1.06),foot(.02,1)],{color:'#f2e4cb'},{segs:24})
-     s.orb(0,.02,.0,.06,.075,.13,{color:'#e2283f',gloss:.9,hard:true},{segs:20,to:PI/2});s.orb(0,.02,.068,.061,.058,.072,{color:'#1fc7bd',gloss:.9,hard:true},{segs:18,to:PI/2});s.orb(0,.03,-.07,.057,.1,.062,{color:'#fff1d6',gloss:.9,hard:true},{segs:18,to:PI/2})
-     s.orb(0,.125,-.055,.036,.012,.046,{color:'#17131f'},{segs:14});for(let i=0;i<3;i++)s.tube([[-.03,.1-i*.012,.0+i*.026],[.03,.1-i*.012,.0+i*.026]],[.0065,.0065],{color:'#fffaf0'},{segs:5})
-   })
-   shoe.scale.setScalar(1.7);shoe.position.set(.5,ground+.02,.12);shoe.rotation.y=1.5
-   f.base=ground;f.group.add(shoe);const eye=V(),feet=V(),job=V(),far=V(),goal=V()
+ live(f,{hip,headY,at,B}){
+   const ground=hip+.1,soft=jelly(ground),bubble=new T.MeshPhongMaterial({color:0xeafff6,transparent:true,opacity:.6,depthWrite:false,shininess:120,specular:0xffffff}),top=headY-at.head[1],size=.36*B.head
+   // Afloat inside: what it sells, what it lost, and bubbles.
+   const ball=prop(s=>{s.orb(0,0,0,.13,.13,.13,{color:'#ff3f9a',gloss:1,hard:true},{segs:28});for(const [x,y] of [[-.03,.03],[.03,.035],[.0,-.025]])s.orb(x,y,(.13**2-x*x-y*y)**.5,.014,.014,.005,{color:'#1a0714'},{segs:12})}),
+     pin=prop(s=>{const white={color:'#fffaf0',gloss:.8,hard:true};s.loft([[-.17,.03,.03],[-.165,.04,.04],[-.08,.062,.062],[-.02,.055,.055],[.06,.026,.026],[.1,.03,.03],[.13,.036,.036],[.16,.026,.026],[.17,.008,.008]],white,{segs:22});for(const y of [.05,.075])s.tube([[0,y,0],[0,y+.012,0]],[.031,.031],{color:'#e2283f',gloss:.6},{segs:16,blunt:false})}),
+     lost=bowlingShoe(),shoe=bowlingShoe(),cloth=prop(s=>{s.sheet(8,24,(v,u)=>{const a=u*2*PI,r=.13*v;return [sin(a)*r,-.035*v*v+.016*v*sin(a*5),cos(a)*r]},{color:'#ffd23b',tone:'#fffaf0',pattern:patterns.felt},{wrap:true})})
+   const inside=[[ball,-.15,.3,.04,1],[lost,.17,.27,.05,1.05],[pin,.03,.6,-.12,1]],air=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),bubble,9),matrix=new T.Matrix4();air.renderOrder=3;air.frustumCulled=false
+   shoe.scale.setScalar(1.35);for(const [m,,,,k] of inside)m.scale.setScalar(k)
+   // The mouth lies on the skin, and opens to talk.
+   const wide=16,deep=6,lips=new T.BufferGeometry(),dots=new Float32Array((wide+1)*(deep+1)*3),dye=[],faces=[],dark=new T.Color('#3a0b2e'),pink=new T.Color('#ff6f91'),shade=new T.Color()
+   for(let i=0;i<=deep;i++)for(let j=0;j<=wide;j++){shade.copy(dark).lerp(pink,smooth(i/deep,.5,.72)*(1-smooth(abs(j/wide*2-1),.45,.75)));dye.push(shade.r,shade.g,shade.b);if(i<deep&&j<wide){const a=i*(wide+1)+j;faces.push(a,a+wide+1,a+1,a+1,a+wide+1,a+wide+2)}}
+   lips.setAttribute('position',new T.BufferAttribute(dots,3).setUsage(T.DynamicDrawUsage));lips.setAttribute('color',new T.Float32BufferAttribute(dye,3));lips.setIndex(faces)
+   const mouth=new T.Mesh(lips,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));mouth.frustumCulled=false
+   const extras=[ball,lost,pin,shoe,cloth,air,mouth,soft.skin];f.base=ground;f.group.add(...extras)
+   const eye=V(),goal=V(),hands=[V(),V()],elbow=V(),from=V(),middle=V(),aim=Q(),p=V();let open=.25
    f.step=dt=>{
-     const own=guest(f,dt),by=drift(f),t=own.clock,joy=f.part==='joy'?1:0
-     feet.set(own.at.x,ground-1,own.at.z);job.copy(shoe.position)
-     // Now and then both eyes agree. Most of the time each has its own business.
-     const beat=t%9,both=smooth(beat,5.4,5.8)*(1-smooth(beat,7.6,8))
-     for(const [i,side] of sides.entries()){
-       const s=outward(side),mine=i?1:0,drop=mine?own.near*smooth(own.since,1.1,1.6)*(1-both):0
-       eye.copy(own.at).lerp(feet,drop)
-       far.set(2.4+2.4*sin(t*.31+i*2.1),ground+.9+.5*sin(t*.23+i),3.5);if(mine)far.lerp(job,1-both)
-       goal.copy(far).lerp(eye,own.near)
-       swing(f,f.cords[i],dt,by,(j,g,u)=>{
-         const w=u*u,up=.07*sin(t*1.3+i*2)+.06*own.near+.13*joy*(.5+.5*sin(t*9+i*PI))
-         g.x+=w*(s*.03*sin(t*.9+i)+clamp(goal.x-g.x,-1,1)*.1+s*.07*drop);g.y+=w*(up-.17*drop);g.z+=w*(.05*sin(t*.8+i*1.4)+.1*own.near+.16*drop)
-       },{firm:60,slow:9,floor:0})
-       glance(f,side,goal,.92)
+     const own=guest(f,dt),t=f.still?0:own.clock,near=own.near,joy=f.part==='joy'?1:0
+     placeOf(f,f.bone.head,spot,aim);middle.set(0,top,0).applyQuaternion(aim).add(spot)
+     const {lumps,arms}=soft,breath=sin(t*1.7),hello=near*smooth(own.since,.1,.6)*(1-smooth(own.since,2.4,3.1))
+     lumps[0].set(0,ground+.09,0,.55-.012*breath);lumps[1].set(middle.x*.4,ground+.37+.01*breath,middle.z*.4,.42-.006*breath);lumps[2].set(middle.x,middle.y,middle.z,size)
+     // The left hand holds up a shoe and the right one rubs it, or waves.
+     const rub=sin(t*2.6);hands[1].set(.36,ground+.36+.012*breath,.52)
+     hands[0].set(mix(.1+.08*rub,-.66+.07*sin(own.clock*7),hello),ground+mix(.52+.012*cos(t*5.2),.98,hello),mix(.58,.3,hello))
+     for(const [k,hand] of hands.entries()){
+       const s=k?1:-1;from.set(lumps[1].x+s*.32,ground+.5,.1);elbow.lerpVectors(from,hand,.5);elbow.x+=s*mix(k?.34:.5,.2,k?0:hello);elbow.y-=mix(.12,.2,k?0:hello)
+       for(let i=0;i<=links;i++){const q=i/links;p.copy(from).multiplyScalar((1-q)**2).addScaledVector(elbow,2*q*(1-q)).addScaledVector(hand,q*q);arms[k*(links+1)+i].set(p.x,p.y,p.z,[.14,.09,.078,.115][i])}
      }
+     soft.clock.value=t
+     shoe.position.copy(hands[1]).add(way.set(-.08,.07,.02));shoe.rotation.set(.35,-1.2+.1*sin(t*.7),.05)
+     cloth.position.copy(hands[0]).add(way.set(0,mix(-.055,.02,hello),mix(.03,.1,hello)));cloth.rotation.set(mix(.5,1.5,hello),t*0,.15*rub)
+     for(const [i,[m,x,y,z]] of inside.entries()){m.position.set(x+lumps[1].x+.03*sin(t*.5+i*2),ground+y+.035*sin(t*.7+i*1.7),z+.02*cos(t*.4+i));m.rotation.set(.35*sin(t*.31+i)+(i===2?.3:.1),i===1?.9+.5*sin(t*.2):.6*sin(t*.27+i*2),(i===2?.5:.15)+.25*sin(t*.37+i*3))}
+     for(let i=0;i<air.count;i++){const q=(t*(.07+.013*(i%4))+i*.37)%1,k=(.012+.007*(i%3))*sin(q*PI)**.5;matrix.makeScale(k,k,k).setPosition(lerpX(q)+.2*sin(i*2.4)*(1-.3*q)+.015*sin(t*2+i),ground+.1+1.0*q,.2*cos(i*2.4)*(1-.3*q));air.setMatrixAt(i,matrix)}
+     air.instanceMatrix.needsUpdate=true
+     // Smiling, wide when it is glad, and chattering while it says hello.
+     open=glide(open,max(joy,near*(own.since<2.6?.55+.45*sin(own.clock*13):.3),.12),dt,16)
+     for(let i=0;i<=deep;i++)for(let j=0;j<=wide;j++){
+       const u=j/wide*2-1,edge=max(0,1-u*u)**.5,y=-.15+.065*u*u-(.014+.11*open)*edge*(i/deep);p.set(u*.175,y,.36).multiplyScalar(B.head).applyQuaternion(aim).add(middle);soft.lay(p,.007).toArray(dots,(i*(wide+1)+j)*3)
+     }
+     lips.attributes.position.needsUpdate=true
+     const busy=smooth(t%8,5,5.4)*(1-smooth(t%8,7.2,7.6));goal.set(1.6*sin(t*.31),ground+.7,3).lerp(shoe.position,busy);eye.copy(own.at);if(own.since>1.2&&own.since<2.3)eye.set(own.at.x,ground-1,own.at.z);goal.lerp(eye,near)
+     for(const side of sides)glance(f,side,goal,.9)
+     function lerpX(q){return mix(0,middle.x,q)}
    }
-   return [shoe]
+   return extras
  }
 }
 
@@ -242,10 +267,10 @@ const Spider={bare:true,
    return [dough,shaker,rag]
  }
 }
-export const staff={Snail,Spider}
+export const staff={Blob,Spider}
 
-// What they say: Shelby when you walk up, and Webster over each snack.
-export const greetings=['Shelby: No rush. Ever.','Shelby: One eye on your shoes!','Shelby: I carry the best ball here.','Shelby: Size nine? Or is that a six?']
+// What they say: Gloop when you walk up, and Webster over each snack.
+export const greetings=['Gloop: Need a hand? I grow my own.','Gloop: Size nine? In here somewhere!','Gloop: Everything in me is for sale!','Gloop: Only digested once. Like new.']
 export const orders={
  'Strawberry shake':'Strawberry shake! Leg four shook it.',Popcorn:'Popcorn! Popped by a passing comet.','Blue slush':'Blue slush! Fresh from Neptune.',
  'Hot dog':'Hot dog! One light year long.',Donut:'Donut! The black hole is free.','Slice of pizza':'Pizza! Eight legs, zero drops.'

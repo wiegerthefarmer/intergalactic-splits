@@ -166,8 +166,8 @@ export function lobby({pinGeo,mats,skin,reflect}){
  const regulars=[[locals[0],[cafe[0][0]-.95,cafe[0][1]-.55],.9,guests],[locals[1],[settees[1]-.7,settleZ-.53],pi,guests,true]].map(([who,[x,z],turn,parent,seated])=>{
    const f=figure(who.look,{detail:.5});f.group.position.set(x,seated?.42*f.hip:0,z);f.group.rotation.y=turn;parent.add(f.group);return {f,seated}
  })
- // Shelby minds the shop from on top of the counter, side on, so that the shell shows.
- const keeper=figure(keepers.shop.look,{detail:.69});keeper.group.scale.setScalar(.7);keeper.group.position.set(sx-.45,1.068-.7*keeper.base,sz+.04);keeper.group.rotation.y=pi-.8;east.add(keeper.group)
+ // Gloop minds the shop from on top of the counter.
+ const keeper=figure(keepers.shop.look,{detail:.69});keeper.group.scale.setScalar(.84);keeper.group.position.set(sx-.42,1.068-.84*keeper.base,sz+.04);keeper.group.rotation.y=pi;east.add(keeper.group)
  const staff=[keeper,rooms.cook]
  let built=[]
  const people=[...rooms.people,keeper,...regulars.map(r=>r.f)],spot=new T.Vector3()

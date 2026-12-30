@@ -105,7 +105,7 @@ export const locals=[
 ]
 // Who stands behind the counters. Their kinds are in staff.js, and not for sale.
 export const keepers={
- shop:bowler('Shelby','Snail, Classic, Fern, Happy, None, None, None, Ink, None, Shirt, Stripes, Cream, Turquoise, Trousers, Brown, Shuffle'),
+ shop:bowler('Gloop','Blob, Classic, Fern, Happy, None, None, None, Ink, None, Shirt, Stripes, Cream, Turquoise, Trousers, Brown, Shuffle'),
  snacks:bowler('Webster','Spider, Classic, Grape, Happy, None, None, None, Ink, None, T-shirt, Stripes, Hot pink, Cream, Trousers, Ink, Disco')
 }
 // The regulars nobody plays as bowl on the lanes next door, a mix of both.

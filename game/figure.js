@@ -628,7 +628,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const trimmed=(steps,paint)=>s.sheet(steps.length-1,40,(_,u,i)=>over((u-.5)*Math.PI*2,...steps[i]),paint,{wrap:true})
  // The neck grows out of the shoulders and opens up to meet the head all the way round.
  const nape=()=>{
-   if(pinned)return
+   if(pinned||own?.bare)return
    s.joint(throat)
    if(own?.nape)own.nape({s,c,shade,around,neck,seat,nw,nz})
    else if(hosed(look.kind)){
