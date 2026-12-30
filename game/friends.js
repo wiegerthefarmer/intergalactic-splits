@@ -4,7 +4,7 @@ import css from './friends.css'
 import {club,onClub,sync,ask,resetCard,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,setLive,waitingGames} from './card.js'
 import {home,drawCode,sure} from './online.js'
 import {lastLineup,nameOf} from './setup.js'
-import {progressOf} from './progress.js'
+import {progressOf,highOf} from './progress.js'
 import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
 import {modes} from './modes.js'
@@ -150,7 +150,7 @@ function render(){
  $('#memberFace').style.backgroundImage='url('+face(me.look)+')'
  $('#memberName').textContent=me.name
  $('#memberClaim').textContent=club.claimed?'This name is yours.':'Someone else has this name. Change yours below.'
- $('#memberStats').textContent=games+(games===1?' game':' games')+(p.stats[0].best?' · high '+p.stats[0].best:'')
+ $('#memberStats').textContent=games+(games===1?' game':' games')+(p.stats[0].best?' · high '+highOf(p.stats[0]):'')
  $('#memberCode b').textContent=dash(club.code)
  const qr=$('#memberQr');if(qr.dataset.link!==link()){drawCode(qr,link());qr.dataset.link=link()}
  $('#inviteLink').textContent=navigator.share?'Invite a friend':'Copy invite link'

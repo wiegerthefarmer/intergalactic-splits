@@ -21,7 +21,7 @@ export function openRewards(rows,{who,keep,mode,again,leave,play,sfx,still,model
    const r=rows[at],p=who(r.name),before=progressOf(r.name),purse=balance(before)
    const badges=r.earned.map(code=>awards.findIndex(a=>a[0]===code)).filter(i=>i>=0),games=1,extra=2*badges.length,strikes=Math.max(0,r.stars-games-extra)
    $('#rewardsWho').textContent=rows.length>1?r.name:'Nice bowling!'
-   $('#rewardsScore').replaceChildren(el('b',r.score),el('span',r.best?'Personal best!':modes.indexOf(mode)?mode.name:'points'));$('#rewardsScore').classList.toggle('best',!!r.best)
+   $('#rewardsScore').replaceChildren(el('b',r.score+(r.assisted?'*':'')),el('span',r.best?'Personal best!':modes.indexOf(mode)?mode.name:'points'));$('#rewardsScore').classList.toggle('best',!!r.best)
    const sum=[['Game finished',games],strikes&&[strikes+(strikes===1?' strike':' strikes'),strikes],extra&&[badges.length+(badges.length===1?' badge':' badges'),extra]].filter(Boolean)
    $('#starSum').replaceChildren(...sum.map(([text,n])=>{const li=el('li',text+' ');li.append(el('b','+'+n));return li}))
    const patches=badges.map((i,k)=>{
@@ -29,7 +29,8 @@ export function openRewards(rows,{who,keep,mode,again,leave,play,sfx,still,model
      li.style.setProperty('--felt',felt[i%felt.length]);li.style.setProperty('--tilt',(i*5%9-4)*2+'deg');li.title=about;li.append(patch,el('strong',name));return li
    })
    $('#rewardsBadges').replaceChildren(...patches);$('#rewardsBadges').hidden=!patches.length
-   $('#rewardsNote').hidden=!r.railed;$('#rewardsNote').textContent=r.railed?'Bumper games stay off the leaderboard.':''
+   const note=[r.assisted&&'* Bowled with Assist.',r.railed&&'Bumper games stay off the leaderboard.'].filter(Boolean).join(' ')
+   $('#rewardsNote').hidden=!note;$('#rewardsNote').textContent=note
    if(r.ranked)seasonOf(r.name).then(text=>{if(text&&rows[at]===r&&box.open){$('#rewardsNote').hidden=false;$('#rewardsNote').textContent=text}}).catch(()=>{})
    shop(r,p);aim(r)
    const last=at===rows.length-1
