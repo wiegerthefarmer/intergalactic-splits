@@ -28,17 +28,17 @@ const pinGroup=2
 // Where the ball enters the simulation, just short of the head pin.
 export const entry=pins=>Math.min(...pins.map(p=>p.z))-.55
 const up = new Vec3(0,1,0)
-// The alley tour has lanes with less gravity or with ice. See tour.js. For `revs` see shots.js.
-export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1,whirl=0,{gravity=1,slick=1,revs=0}={}) {
+// The alley tour has lanes with less gravity, ice, water and other pins or balls. See tour.js. For `revs` see shots.js.
+export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1,whirl=0,{gravity=1,slick=1,revs=0,bounce=1,stone=1,cannon=1,water=0}={}) {
   const world = new World({gravity:new Vec3(0,-18.6*gravity,0),allowSleep:true})
   world.broadphase.useBoundingBoxes=true
   const crowded=pins.length>10
   const maple=new Material('maple'), resin=new Material('resin'), urethane=new Material('urethane'), rubber=new Material('rubber')
   // USBC pins rebound at .605 to .735 of the impact speed.
   const surfaces={
-    maple:{friction:.22*slick,restitution:.3},
-    resin:{friction:.12,restitution:.67},
-    urethane:{friction:.1+.1*Math.abs(revs),restitution:.67},
+    maple:{friction:.22*slick,restitution:Math.min(.9,.3*bounce)},
+    resin:{friction:.12,restitution:Math.min(.9,.67*bounce)},
+    urethane:{friction:.1+.1*Math.abs(revs),restitution:Math.min(.9,.67*bounce)},
     rubber:{friction:.3,restitution:.4}
   }
   world.solver=new ContactSolver((a,b)=>surfaces[a===resin?b.name:a.name])
@@ -60,7 +60,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
   panel(rubber,0,.12,16.34,2*half+.6,1.42,.15)
   panel(rubber,0,.96,15.15,2*half+.6,.16,2.4)
   for(const p of pins){
-    const b=p.body=new Body({mass:1.55,material:resin,position:new Vec3(p.x,pinCenter+.001,p.z),linearDamping:.04,angularDamping:.12,sleepTimeLimit:.38,collisionFilterGroup:pinGroup})
+    const b=p.body=new Body({mass:1.55*stone,material:resin,position:new Vec3(p.x,pinCenter+.001,p.z),linearDamping:.04+water,angularDamping:.12+water,sleepTimeLimit:.38,collisionFilterGroup:pinGroup})
     const base=new Cylinder(.082,.046,.112,12)
     b.addShape(base,new Vec3(0,.056-pinCenter,0))
     // Matching cylinders is slow. In a big rack the flat base only meets the
@@ -76,8 +76,8 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
     if(crowded)for(const shape of b.shapes)if(shape!==base)shape.collisionFilterGroup=pinGroup
     // Replace Cannon's box approximation after all colliders are attached.
     // Transverse and axial moments from the same profile at 1.55 kg.
-    b.inertia.set(.044,.0063,.044)
-    b.invInertia.set(1/.044,1/.0063,1/.044)
+    b.inertia.set(.044*stone,.0063*stone,.044*stone)
+    b.invInertia.set(1/.044/stone,1/.0063/stone,1/.044/stone)
     b.updateInertiaWorld(true)
     world.addBody(b)
     b.addEventListener('collide',e=>{
@@ -88,7 +88,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
   // The ball has its real mass, so each pin it strikes slows and deflects it.
   // It stays on the lane: linearFactor removes only the vertical motion.
   const radius=.185,dt=crowded?1/120:1/240
-  const ball=new Body({mass,material:urethane,shape:new Sphere(radius),allowSleep:false,linearDamping:0,
+  const ball=new Body({mass:mass*cannon,material:urethane,shape:new Sphere(radius),allowSleep:false,linearDamping:0,
     collisionFilterMask:pinGroup,
     position:new Vec3(x,radius,start),velocity:new Vec3(side,0,speed),linearFactor:new Vec3(1,0,1)})
   // Its spin comes from rolling, not from pin contact.

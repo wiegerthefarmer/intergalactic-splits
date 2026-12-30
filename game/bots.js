@@ -47,8 +47,8 @@ export function seatBots(names,level,people,balls){
  return seated
 }
 // Where a bot stands and aims. `full` is the size of a fresh rack.
-export function plan(pins,{name,hand,granny,two,bot},full,random=Math.random,ice=false){
+export function plan(pins,{name,hand,granny,two,bot},full,random=Math.random,lane={}){
  const {miss,spare,wild}=levelOf(bot)??levels[1],style=styleOf(name),fresh=pins.length===full
  const off=(fresh?miss:spare)*(random()<wild?2.6:1)
- return lineUp(pins,{hand,granny,two,spin:style.spin,pace:style.pace,miss:off,ice},full)
+ return lineUp(pins,{hand,granny,two,spin:style.spin,pace:style.pace,miss:off,lane},full)
 }
