@@ -9,7 +9,7 @@ import {makeKeys,seal,sign,topic,pushHost} from './push.js'
 import {rude} from '../game/names.js'
 
 const minute=60*1000,hour=60*minute,day=24*hour
-const home='https://wiegerthefarmer.github.io/neon-lanes/'
+const home='https://wiegerthefarmer.github.io/intergalactic-splits/'
 const limits={friends:50,games:20,devices:8,nudge:6*hour,kick:3*day}
 const lanes=8
 const letters='ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -339,7 +339,7 @@ export class Club extends DurableObject{
  async test(me,{device}){
    const row=this.one('SELECT * FROM buzzers WHERE member=? AND device=?',me.id,text(device,40))
    if(!row)return {test:0}
-   try{return {test:await this.send(row,{title:'Notifications work',body:'You’ll hear from Neon Lanes when it’s your turn.',tag:'test'})}}
+   try{return {test:await this.send(row,{title:'Notifications work',body:'You’ll hear from Intergalactic Splits when it’s your turn.',tag:'test'})}}
    catch(e){console.log('Push failed',e.message);return {test:-1}}
  }
  // Apple wants a signature kept for at least an hour, so it is stored.

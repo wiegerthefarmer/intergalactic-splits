@@ -20,7 +20,7 @@ export default {
  async fetch(request,env){
    const {pathname}=new URL(request.url),origin=request.headers.get('Origin')
    const cors={'Access-Control-Allow-Origin':allowed(origin)?origin:'https://wiegerthefarmer.github.io','Vary':'Origin'}
-   if(pathname==='/')return new Response('Neon Lanes rooms',{headers:cors})
+   if(pathname==='/')return new Response('Intergalactic Splits rooms',{headers:cors})
    if(!allowed(origin))return new Response('Not allowed',{status:403,headers:cors})
    if(pathname==='/rooms'&&request.method==='POST'){
      for(let i=0;i<5;i++){

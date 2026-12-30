@@ -159,7 +159,7 @@ function render(){
  $('#buzzHome').hidden=buzz!=='home'
  $('#buzzTest').hidden=buzz!=='on'
  $('#buzz').checked=buzz==='on';$('#buzz').disabled=['home','none','blocked'].includes(buzz)
- $('#buzzRow small').textContent={home:'iPhone and iPad only allow this when Neon Lanes is on your Home Screen.',none:'This browser can’t show notifications. Your turn also shows on the main menu.',blocked:'Notifications are blocked for this site. Allow them in your browser’s settings.'}[buzz]??''
+ $('#buzzRow small').textContent={home:'iPhone and iPad only allow this when the game is on your Home Screen.',none:'This browser can’t show notifications. Your turn also shows on the main menu.',blocked:'Notifications are blocked for this site. Allow them in your browser’s settings.'}[buzz]??''
 }
 onClub(render);onNearby(render)
 async function refresh(){
@@ -215,7 +215,7 @@ $('#rename').onclick=()=>{draft=cardBowler();$('#signName').value=draft.name;ren
 $('#tagsEdit').onclick=()=>{editing=!editing;chosen.clear();render()}
 $('#start').onsubmit=e=>{e.preventDefault();start([...chosen],modes[mode].name,$('#startGo'))}
 $('#inviteLink').onclick=async()=>{
- if(navigator.share){navigator.share({title:'Neon Lanes',text:'Bowl with me in Neon Lanes, one frame at a time',url:link()}).catch(()=>{});return}
+ if(navigator.share){navigator.share({title:'Intergalactic Splits',text:'Bowl with me in Intergalactic Splits, one frame at a time',url:link()}).catch(()=>{});return}
  try{await navigator.clipboard.writeText(link());note('Invite link copied.')}catch{note(link(),true)}
 }
 $('#addFriend').onsubmit=async e=>{e.preventDefault();if(await befriend(undash($('#friendCode').value)))$('#friendCode').value='';box.scrollTop=0}
@@ -227,7 +227,7 @@ $('#buzz').onchange=async e=>{
 $('#sideBySide').onchange=e=>setLive(e.target.checked)
 $('#buzzTest').onclick=async()=>{
  const {test,error}=await testBuzz()
- note(error?why[error]??why.offline:test>=200&&test<300?'Sent. If nothing pops up within a minute, open your phone’s Settings, then Notifications, then Neon Lanes, and allow banners and sounds. Check that no Focus is on.':'The notification didn’t go out (code '+(test??'none')+'). Turn the switch off and on, then try again.',true)
+ note(error?why[error]??why.offline:test>=200&&test<300?'Sent. If nothing pops up within a minute, open your phone’s Settings, then Notifications, then the game, and allow banners and sounds. Check that no Focus is on.':'The notification didn’t go out (code '+(test??'none')+'). Turn the switch off and on, then try again.',true)
  box.scrollTop=0
 }
 $('#resetCard').onclick=async e=>{

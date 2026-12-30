@@ -5,7 +5,7 @@ import {cleanLook,cast} from './looks.js'
 import {portrait} from './stage.js'
 import {showTeams,teamNote} from './league.js'
 
-const server='https://neon-lanes-rooms.aaron-visser.workers.dev',live='https://wiegerthefarmer.github.io/neon-lanes/',version=1
+const server='https://neon-lanes-rooms.aaron-visser.workers.dev',live='https://wiegerthefarmer.github.io/intergalactic-splits/',version=1
 const $=s=>document.querySelector(s)
 const page=/^https?:$/.test(location.protocol)?location.origin+location.pathname:live
 export const home=page
@@ -177,7 +177,7 @@ export function showLobby(room,on,{playing,about,models,bowlers}){
  $('#leave').textContent=playing?'Quit & leave':'Leave'
  if(playing&&bowlers.some(b=>b.quit))sure($('#leave'),'Quit for good?',on.leave);else $('#leave').onclick=on.leave
  $('#share').hidden=!navigator.share
- $('#share').onclick=()=>navigator.share({title:'Neon Lanes',text:'Bowl with me in Neon Lanes',url:room.link}).catch(()=>{})
+ $('#share').onclick=()=>navigator.share({title:'Intergalactic Splits',text:'Bowl with me in Intergalactic Splits',url:room.link}).catch(()=>{})
  $('#copy').onclick=async()=>{
    let done=true
    try{await navigator.clipboard.writeText(room.link)}

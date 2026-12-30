@@ -1,6 +1,6 @@
 // Music and voices are files next to the page in game/audio, so that the game opens
 // before they arrive. A copy of the page on its own gets them from the live game.
-const home=location.protocol==='file:'?'https://wiegerthefarmer.github.io/neon-lanes/':document.baseURI
+const home=location.protocol==='file:'?'https://wiegerthefarmer.github.io/intergalactic-splits/':document.baseURI
 const pending=new Map()
 // The build puts in a mark that changes with the sounds.
 const mark=typeof SOUNDS==='undefined'?'':'?v='+SOUNDS

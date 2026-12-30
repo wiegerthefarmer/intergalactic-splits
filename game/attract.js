@@ -19,7 +19,7 @@ const number=p=>numbers[spots.reduce((best,s,i)=>Math.hypot(s.x-p.x,s.z-p.z)<Mat
 const place=n=>{const {x,z}=spots[numbers.indexOf(n)];return [x,z]}
 // What a first ball tends to leave. Common ones are listed twice.
 const leaves=[[10],[10],[7],[7],[4],[6],[9],[8],[5],[6,10],[6,10],[4,7],[4,7],[2,8],[3,9],[3,10],[2,7],[7,10],[5,7],[1,2,4],[1,3,6],[2,4,5,8],[3,5,6,9],[3,6,10],[2,4,7,8],[1,2,4,7]]
-const events=['Neon Lanes Open','Midnight Masters','Gutterball Classic','Cosmic Cup','Golden Pin Invitational']
+const events=['Intergalactic Open','Midnight Masters','Gutterball Classic','Cosmic Cup','Golden Pin Invitational']
 const rounds=['Quarterfinal','Semifinal','Final']
 
 // Two to four regulars, already somewhere between the fourth and eighth frame.

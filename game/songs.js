@@ -6,7 +6,7 @@ import {shuffler} from './shuffle.js'
 // Every shelf of the jukebox, in the order the songs play.
 const wall={
  'Dance floor':[
-  {file:'neon-lanes',title:'Neon Lanes',style:'Synthwave',bpm:116,long:204},
+  {file:'neon-lanes',title:'Intergalactic Splits',style:'Synthwave',bpm:116,long:204},
   {file:'seven-ten-split',title:'Seven Ten Split',style:'Disco',bpm:117,long:218},
   {file:'split-personality',title:'Split Personality',style:'Funk',bpm:103,long:177},
   {file:'half-past-closing',title:'Half Past Closing',style:'House',bpm:122,long:194},
@@ -101,7 +101,7 @@ export function play(i){
  if(!tape)build()
  index=(i+songs.length)%songs.length;order.played(index);wanted=true;trouble=''
  const song=songs[index];tape.src=new URL('songs/'+song.file+'.mp3',document.baseURI).href
- if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:song.title,artist:'The Neon Lanes House Band',album:'Jukebox'})
+ if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:song.title,artist:'The Intergalactic House Band',album:'Jukebox'})
  start()
 }
 // A newer choice interrupts an older one, and that is not a failure.
