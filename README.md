@@ -197,6 +197,8 @@ The device side is in `game/card.js` and `game/progress.js`, and the server side
 
 ## Stats and daily challenges
 
+Every screen leads back to the main menu. After a game, **Main menu** is on the results and on the rewards, also in a shared room, which you leave that way. An invite can be turned down with **Main menu** too.
+
 After a solo game, the Stats button shows your high score, average and stars to spend. It shows Classic if you have a Classic score, then Pin Pile-Up or Mega Rack. The **Daily challenge** button shows your best effort today, or how many of your group have finished the challenge. Select it to set up the featured mode.
 
 Select the trophy under **Stats & scores** or your welcome message to open your records. The tabs at the top go to **My Stats**, **High Scores** and the [ranked **Season**](#ranked-seasons). High Scores ranks bowlers by best score, with the total games played, for everyone online or for this device only. When your own place is further down, or outside the top 50, your row also stands above the list. Finished games are sent with the bowler's name unless **Share my scores online** is switched off, which also removes the scores already sent. Games bowled with bumpers count for your stats but stay off the leaderboard. My Stats shows one bowler's games, average, personal best and achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
@@ -421,6 +423,8 @@ node tools/tour-test.mjs
 # The pro's lessons, bowled the way she explains them
 node tools/training-test.mjs
 node --experimental-sqlite tools/assist-test.mjs
+# Every screen, opened in Chromium on a phone-sized page, leads back to the main menu. It needs Playwright.
+NODE_PATH=$(npm root -g) node tools/ways-out-test.mjs
 # The PA's announcements and their words
 node tools/pa-test.mjs
 # Fur, hair and skin that stay under the clothes
