@@ -1,6 +1,6 @@
 // Opens the screens of the built game in a phone-sized browser and checks that each one
 // leads back to the main menu, by tapping what is on screen, and that a controller can
-// leave the ones it reaches. Needs Playwright. Run with: node tools/ways-out-test.mjs
+// leave the ones it reaches. The words on every button must stand out from it. Needs Playwright. Run with: node tools/ways-out-test.mjs
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
@@ -103,6 +103,22 @@ const cases=[
  ['TV',{query:'?join=ABCDE&screen=1',says:room({you:2,members:[{n:2,online:true,players:[]}],boss:0})},async()=>{},'lobby'],
  ['TV podium',{query:'?join=ABCDE&screen=1',says:room({you:2,members:[{n:0,online:true,players:[bob]},{n:1,online:true,players:[me]},{n:2,online:true,players:[]}],game:shared(two.rolls)})},async()=>{},'dialog'],
 ]
+// The words on each button against its own colour, also on buttons that are hidden for now.
+const faint=page=>page.evaluate(()=>{
+ const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),dim=[]
+ const paint=color=>{c.clearRect(0,0,1,1);c.fillStyle=color;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data]}
+ const light=rgb=>rgb.slice(0,3).reduce((sum,v,i)=>sum+[.2126,.7152,.0722][i]*((v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4),0)
+ for(const b of document.querySelectorAll('button:not(:disabled)')){
+   if(!b.textContent.trim())continue
+   const look=getComputedStyle(b),solid=paint(look.backgroundColor)
+   let under=look.backgroundImage.includes('gradient')?(look.backgroundImage.match(/(rgba?|color)\([^()]*\)/g)??[]).map(paint).filter(p=>p[3]>127):[]
+   if(!under.length&&solid[3]>100)under=[solid]
+   if(!under.length)continue
+   const a=light([0,1,2].map(i=>under.reduce((n,p)=>n+p[i],0)/under.length)),t=light(paint(look.color))
+   if((Math.max(a,t)+.05)/(Math.min(a,t)+.05)<3)dim.push((b.id||b.className)+' "'+b.textContent.trim().slice(0,24)+'"')
+ }
+ return dim
+})
 const only=process.argv[2],wrong=[]
 async function check([name,options,go,expected]){
  let page
@@ -110,6 +126,7 @@ async function check([name,options,go,expected]){
    page=await visit(options);await go(page);await page.waitForTimeout(500)
    assert.equal(await front(page),expected,'opened the wrong screen')
    if(shots)await page.screenshot({path:shots+'/'+name.replaceAll(' ','-')+'.png'})
+   assert.deepEqual(await faint(page),[],'hard to read')
    const trail=await home(page)
    // After a game the menu is one tap away.
    if(/podium$|podium for two|^rewards|room rewards|tour goals/.test(name))assert.equal(trail.length,2,'the menu is '+(trail.length-1)+' taps away: '+trail.join(' → '))
@@ -139,7 +156,7 @@ if(!only||only==='spots'){
  for(const [spot,screen,say] of [['scores','career','Read the high scores'],['stats','career','Read my stats'],['friends','clubhouse','Open the friends board'],['shop','locker','Change shoes and outfit'],['balls','locker','Pick a ball'],['jukebox','jukebox','Pick a song'],['arcade','arcade','See all the games'],['alley',''],['snack','','Order a snack'],['claw','','Play the claw machine']])try{
    if(await front(page)!=='hall'){await page.click('#stroll');await page.waitForTimeout(300)}
    await page.locator('#hallSpots [data-spot='+spot+']').click()
-   if(say)await page.locator('#hallUse',{hasText:say}).click()
+   if(say){await page.locator('#hallUse',{hasText:say}).waitFor();assert.deepEqual(await faint(page),[],'hard to read');await page.locator('#hallUse').click()}
    if(screen){
      await page.waitForFunction(id=>document.getElementById(id).open,screen)
      await page.locator(screen==='locker'&&spot==='balls'?'#dressed':exits[screen].map(id=>id+':visible').join()).first().click();await page.waitForTimeout(300)
