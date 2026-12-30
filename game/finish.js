@@ -49,11 +49,11 @@ const styles={
  elastic:    [.65,.91,-.04,.21,.26,.35],
  fierce:     [.72,.99,.14,.04,.08,.32],
  floaty:     [-.52,1,-.1,.22,.08,.12],
- sleepy:     [-.42,.64,.21,.1,.32,.05],
+ sleepy:     [-.42,.76,.21,.1,.32,.05],
  cocky:      [.4,.94,-.12,.23,.3,.42],
  nervous:    [.25,.86,.08,.09,.2,.16],
  mechanical: [.5,.9,0,.06,.35,0],
- animal:     [.48,.72,.2,.33,.24,.22]
+ animal:     [.48,.78,.2,.33,.24,.22]
 }
 export function followPose(f,finish,recover=0){
  const type=signature(f.look),[speed,height,pitch,sweep,fold,flick]=styles[type]
