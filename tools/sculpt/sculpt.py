@@ -166,7 +166,13 @@ def mummy(c, p):
     c.add(c.ball((0, -.19, .045), (.265, .235, .29)), .13)
     c.add(c.ball((0, p['mouthY']+.02, .2), (p['mouth']*1.05, .15, .18)), .09)
     c.both(lambda s: c.ball((s*.3, -.13, .16), (.07, .1, .09)), .08, cut=True)
-forms = {'Pin': pin, 'Pumpkin': pumpkin, 'Octopus': octopus, 'Dinosaur': dinosaur, 'Dragon': dragon, 'Frog': frog, 'Fish': fish, 'Mummy': mummy}
+def spider(c, p):
+    # A round, fuzzy dome over full cheeks, with bumps for the two big eyes.
+    c.add(c.ball((0, .08, -.03), (.38, .29, .33)))
+    c.add(c.ball((0, -.13, .02), (.35, .2, .3)), .13)
+    c.add(c.ball((0, p['mouthY']+.005, .2), (p['mouth']*1.12, .13, .17)), .09)
+    c.both(lambda s: c.ball((s*.14, .05, .22), (.12, .12, .1)), .07)
+forms = {'Spider': spider, 'Pin': pin, 'Pumpkin': pumpkin, 'Octopus': octopus, 'Dinosaur': dinosaur, 'Dragon': dragon, 'Frog': frog, 'Fish': fish, 'Mummy': mummy}
 builds |= {
  'Pin': dict(base, eye=.09, gap=1.06, eyeY=.105, nose=(.045, .04, .045), noseY=.0, mouth=.18, mouthY=-.095, brow=.026, ez=.26, deep=.115),
  'Pumpkin': dict(base, nose=(.04, .04, .03), noseY=-.03, mouth=.27, mouthY=-.125, deep=.13, holes=(.165, .005, .098, .155), faces=4200),
@@ -175,6 +181,7 @@ builds |= {
  'Dragon': dict(base, eye=.092, gap=1.55, eyeY=.145, ez=.17, nose=(.02, .02, .02), mouth=.18, mouthY=-.125, deep=.115, brow=.03, faces=2600),
  'Frog': dict(base, eye=.112, gap=1.8, eyeY=.255, ez=.125, nose=(.02, .02, .02), mouth=.32, mouthY=-.095, deep=.14, brow=.022, faces=2500),
  'Fish': dict(base, eye=.11, gap=1.7, eyeY=.11, ez=.155, nose=(.02, .02, .02), mouth=.095, mouthY=-.1, deep=.085, brow=.02, back=.52),
+ 'Spider': dict(base, eye=.118, gap=1.17, eyeY=.055, ez=.27, nose=(.02, .02, .02), mouth=.205, mouthY=-.14, deep=.12, brow=.026, tall=.48),
  'Mummy': dict(base, eye=.1, eyeY=.07, nose=(.04, .04, .035), noseY=-.05, mouth=.215, mouthY=-.18, brow=.026),
 }
 def head(p, form=None):

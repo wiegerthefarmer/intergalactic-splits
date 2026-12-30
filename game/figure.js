@@ -10,8 +10,10 @@ import {dressed,costumeOf} from './costumes.js'
 import {crowning,regalia,hoods} from './regalia.js'
 import {panels,angleOf} from './skirt.js'
 import {trousers} from './trousers.js'
-import {odd,joints,cordName,cordRows,cordMost,plate,auraMesh,linen,ghostly} from './creatures.js'
+import {odd as strange,joints,cordName,cordRows,cordMost,plate,auraMesh,linen,ghostly} from './creatures.js'
+import {staff} from './staff.js'
 
+const odd={...strange,...staff}
 const mix=T.MathUtils.lerp,smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp
 const shade=(hex,by)=>{
  const c=new T.Color(hex)
@@ -58,7 +60,7 @@ const skulls={
 const covering=['Cap','Beanie','Cowboy','Propeller',...hoods]
 
 function colors(look){
- const skin=colorOf(tones,look.tone),main=colorOf(dyes,look.main),trim=colorOf(dyes,look.trim),legs=colorOf(dyes,look.legs),dye=colorOf(dyes,look.dye),hem=look.hem&&look.hem!=='Match'?colorOf(dyes,look.hem):trim
+ const skin=odd[look.kind]?.skin??colorOf(tones,look.tone),main=colorOf(dyes,look.main),trim=colorOf(dyes,look.trim),legs=colorOf(dyes,look.legs),dye=colorOf(dyes,look.dye),hem=look.hem&&look.hem!=='Match'?colorOf(dyes,look.hem):trim
  const hide={color:skin,gloss:0,pattern:look.kind==='Yeti'||look.kind==='Cat'?patterns.plush:look.kind==='Skeleton'||look.kind==='Pin'?patterns.smooth:patterns.felt}
  if(look.kind==='Robot')Object.assign(hide,{gloss:.85,hard:true,pattern:patterns.brushed})
  Object.assign(hide,odd[look.kind]?.hide?.(skin))
@@ -137,7 +139,7 @@ function headOf(s,look,c,crown,hood){
  // Two ball eyes side by side with felt lids. Everything is modelled wide awake,
  // and game/faces.js moves it.
  let rig=null,flesh=face?.flesh,beardOn=null
- const balls=(ex,ey,ez,er,her,{white={color:'#fbf8f0',gloss:.55,hard:true},pupil=[.3,.25],lid={...hide,color:shade(c.skin,-.16)}}={})=>{
+ const balls=(ex,ey,ez,er,her,{white={color:'#fbf8f0',gloss:.55,hard:true},pupil=[.3,.25],lid={...hide,color:shade(c.skin,-.16)},seat=()=>core}={})=>{
    const goofy=mood==='Goofy'
    rig={eye:[ex,ey,ez]}
    for(const side of [-1,1]){
@@ -147,7 +149,7 @@ function headOf(s,look,c,crown,hood){
        const a=size*v,b=u*Math.PI*2,q=[Math.sin(a)*Math.cos(b),Math.sin(a)*Math.sin(b),Math.cos(a)],y=q[1]*Math.cos(up)+q[2]*Math.sin(up),z=q[2]*Math.cos(up)-q[1]*Math.sin(up)
        return [at[0]+r*(q[0]*Math.cos(across)+z*Math.sin(across)),at[1]+r*y,at[2]+r*(z*Math.cos(across)-q[0]*Math.sin(across))]
      },paint)
-     s.joint(core);s.orb(...at,er,er,er,white,{segs:24})
+     s.joint(seat(side));s.orb(...at,er,er,er,white,{segs:24})
      own('look');cap(er+.0016,pupil[+goofy],{color:'#100c10',gloss:.6,hard:true},across,up)
      cap(er+.003,.075,{color:'#ffffff',glow:.8},across-.1,up+.13)
      const rim=(t,e,r)=>[at[0]+r*Math.cos(t),at[1]+r*Math.sin(t)*Math.sin(e),at[2]+r*Math.sin(t)*Math.cos(e)]
@@ -626,7 +628,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  const trimmed=(steps,paint)=>s.sheet(steps.length-1,40,(_,u,i)=>over((u-.5)*Math.PI*2,...steps[i]),paint,{wrap:true})
  // The neck grows out of the shoulders and opens up to meet the head all the way round.
  const nape=()=>{
-   if(pinned)return
+   if(pinned||own?.bare)return
    s.joint(throat)
    if(own?.nape)own.nape({s,c,shade,around,neck,seat,nw,nz})
    else if(hosed(look.kind)){
@@ -909,7 +911,9 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    cords.push({name,from,path,root:at[from],long:points.slice(1).map((p,j)=>p.distanceTo(points[j])),ways:points.slice(1).map((p,j)=>p.clone().sub(points[j]).normalize())})
    return weigh
  }
- const space={s,look,c,B,W,tall,hip,neck,shoulderY,shoulderX,mid,b,headY,at,id,cord,owners,shade,detail,wrist,elbow,ankle,knee,legX,shirt,thickArm:.064*A,bareArms:!longSleeves.includes(top),bareLegs}
+ const space={s,look,c,B,W,tall,hip,neck,shoulderY,shoulderX,mid,b,headY,at,id,cord,owners,shade,detail,wrist,elbow,ankle,knee,legX,shirt,nw,hand:(x,y,side,joint)=>hand(s,c,look,x,y,0,side,palm,false,[joint,joint,joint,joint]),thickArm:.064*A,bareArms:!longSleeves.includes(top),bareLegs}
+ // Some are no shape a person could dress in, so only their own body is left.
+ if(own?.bare)s.empty()
  own?.body?.(space)
  // There is nothing under the sheet but the head that holds it up.
  if(own?.draped)s.empty()

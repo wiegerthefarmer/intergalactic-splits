@@ -21,7 +21,7 @@ export function visitors(scene,claw){
    scene.add(f.group,shadow)
    return {look,f,shadow,stride:.3}
  }
- const shopper=guest(10,mirrorAt[0]-1.7,shopStand,0),gamer=guest(11,clawAt[0],clawAt[1]-1.5,0),fan=guest(12,-6,5,-1.57)
+ const shopper=guest(8,mirrorAt[0]-1.7,shopStand,0),gamer=guest(9,clawAt[0],clawAt[1]-1.5,0),fan=guest(10,-6,5,-1.57)
  const styles=[{}, {top:'Bowling shirt',pattern:'Flames',main:'Ink',trim:'Tangerine',hat:'Cowboy'},
    {top:'Hoodie',pattern:'Stars',main:'Violet',trim:'Sunshine',hat:'Headphones'}]
  let outfit=0,working=0
