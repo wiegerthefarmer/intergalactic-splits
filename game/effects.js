@@ -326,6 +326,11 @@ function shout(kind,level,delay,always=false){
  hold(seconds,delay)
  return voice
 }
+// The PA's welcome, for when the front doors open. It is fetched while they are still shut.
+export function welcome(line){
+ sound(line[0]+'.mp3').catch(()=>{})
+ return ()=>background?.say(line,.8)
+}
 // Keeps announcements out of the way of a call to the bowlers.
 function hold(seconds,wait=0){
  if(!levels.pa)return
