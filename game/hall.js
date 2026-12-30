@@ -32,7 +32,7 @@ import {fluff} from './pelt.js'
 import {heldFood} from './moves.js'
 import {laneSpacing,hallWide,returnLines,sides,near as nearLanes,deep,offset} from './plan.js'
 import {openJukebox} from './jukebox.js'
-import {openArcade,openMachine} from './arcade.js'
+import {openArcade,openMachine,cabinetRun,machines as cabinets} from './arcade.js'
 import {minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {clawGoes,takeGo,winPrize,progressOf} from './progress.js'
 import {missing,unlocked,title} from './unlocks.js'
@@ -75,7 +75,7 @@ function makeHall(){
 
  const {group,claw,hang:letter,animate,serve,looking,mats:shiny,dress:decorate,clear}=lobby({pinGeo,mats,reflect:true,skin:coat})
  scene.add(group)
- const bustle=visitors(scene,claw),guests=company(scene)
+ const bustle=visitors(scene,claw),guests=company(scene,shiny)
  let action='',since=0
  const panel=$('#hallPeople'),list=document.createElement('div')
  list.id='hallLive'
@@ -119,7 +119,31 @@ function makeHall(){
  const host=document.createElement('button')
  host.textContent='Host a game'
  host.onclick=()=>{close();call.host()}
- panel.append(sit,host,list)
+ const challenges=document.createElement('div')
+ challenges.id='hallChallenges'
+ panel.append(sit,host,challenges,list)
+ let nextUpdate=0,lastGames=''
+ function games(){
+   const players=[...nearby.values()].filter(o=>cabinets[o.walk?.machine])
+   const stamp=JSON.stringify(players.map(o=>[o.player.name,o.walk.machine,o.walk.score]))
+   if(stamp===lastGames)return
+   lastGames=stamp
+   challenges.replaceChildren(...players.map(o=>{
+     const b=document.createElement('button'),{machine,score}=o.walk
+     b.textContent='Play '+cabinets[machine].name+' with '+o.player.name+(score==null?'':' · '+score)
+     b.onclick=()=>{
+       panel.hidden=true
+       const target=spots.find(s=>s.use==='machine'&&s.name===cabinets[machine].name)
+       if(target)go(target,true)
+       else openMachine(machine,null,known())
+     }
+     return b
+   }))
+ }
+ function sharePosition(action,where=z,extra={}){
+   const round=v=>Math.round(v*100)/100
+   stroll(player,{x:round(x),z:round(where),yaw:round(Math.atan2(Math.sin(heading),Math.cos(heading))),action,...extra})
+ }
  $('#hallSocial').onclick=()=>{panel.hidden=!panel.hidden}
  for(const move of ['Wave','Clap','Cheer','Dance']){
    const b=document.createElement('button')
@@ -501,6 +525,19 @@ function makeHall(){
  function frame(now){
    if(!running)return
    requestAnimationFrame(frame)
+   if(!document.hidden&&now>=nextUpdate){
+     nextUpdate=now+350
+     if($('#arcade').open){
+       const run=cabinetRun()
+       sharePosition('Arcade',z,run)
+       const rivals=[...nearby.values()].filter(o=>run.machine!=null&&o.walk?.machine===run.machine)
+         .sort((a,b)=>(b.walk.score??0)-(a.walk.score??0))
+       const leader=rivals[0]
+       const line=$('#cabinetRival')
+       line.hidden=!leader
+       if(leader)line.textContent='In the alley · '+leader.player.name+' · '+(leader.walk.score??'Ready')
+     }else if(!panel.hidden)games()
+   }
    if(document.hidden||$('#career').open||$('#locker').open||$('#arcade').open){last=now;keys.clear();return}
    if(now-last<14)return
    const dt=Math.min(.05,(now-last)/1000);last=now
@@ -523,13 +560,13 @@ function makeHall(){
    chew(dt);pictures(dt);name()
    const food=treat?.kind??-1,up=risen(),meal=bite<chewed?{up,chew:bite>biteAt&&!sipping?1-swing((bite-chewed+.4)/.4):0,left:1-.28*Math.min(eaten,helpings-1)}:undefined
    if(pace>.06||action!=='Sit'&&action!=='Watch'&&elapsed-since>(action==='Wave'?1.45:2.8))action=''
-   const round=v=>Math.round(v*100)/100
    const seated=action==='Sit',bodyZ=seated?settleZ-.53:z
-   stroll(player,{x:round(x),z:round(bodyZ),yaw:round(Math.atan2(Math.sin(heading),Math.cos(heading))),action:action||(playing?'Claw':treat?'Snack':'')})
+   sharePosition(action||(playing?'Claw':treat?'Snack':''),bodyZ,treat&&!action&&!playing?{food}:undefined)
    const label=hallOnline()?'Social':'Emotes';if($('#hallSocial').textContent!==label)$('#hallSocial').textContent=label
    if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,food,eat:meal});else if(!gesture(me,action,elapsed-since,player.hand))act(me,'idle',t,{hand:player.hand,food,eat:meal})
    soften(me,dt);me.group.position.set(x,seated?.42*me.hip:0,bodyZ);me.group.rotation.y=heading
-   if(treat){me.group.updateWorldMatrix(true,true);heldFood(me,player.hand,food,treat)}
+   if(treat)treat.visible=!action
+   if(treat&&!action){me.group.updateWorldMatrix(true,true);heldFood(me,player.hand,food,treat)}
    shade.position.set(x,.03,z);shade.visible=view<.5
    animate(t,dt,visitor.set(x,eyes(),z));greet()
    elapsed+=dt

@@ -50,9 +50,9 @@ function bitten(mat){
  return m
 }
 // What the walker carries after ordering, with some of it `eaten`.
-export function snack(i,mats,eaten=0){
+export function snack(i,mats,eaten=0,visitor=false){
  const k=kit(),g=new T.Group();snackShape[i](k,1-eaten/helpings);g.add(...k.meshes(mats));g.dispose=()=>{for(const m of g.children)m.geometry.dispose()}
- if(marks[i]){
+ if(!visitor&&marks[i]){
    marks[i].forEach(([x,y,z,r],n)=>cuts.value[n].set(x,y,z,n<eaten?r:0))
    for(const m of g.children)m.material=bitten(m.material)
  }

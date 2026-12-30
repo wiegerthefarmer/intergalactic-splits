@@ -3,7 +3,8 @@
 import {nearby} from './live.js'
 import {figure} from './figure.js'
 import {tagFor} from './nametag.js'
-import {walk,act,soften,cycleOf} from './moves.js'
+import {snack} from './snacks.js'
+import {walk,act,soften,cycleOf,heldFood} from './moves.js'
 import {sameLook} from './looks.js'
 
 export function gesture(f,action,t,hand){
@@ -12,10 +13,11 @@ export function gesture(f,action,t,hand){
  act(f,move,t,{hand})
  return true
 }
-export function company(scene){
+export function company(scene,mats){
  const people=new Map()
  function remove(id){
-   const {f,tag}=people.get(id)
+   const {f,tag,treat}=people.get(id)
+   if(treat){scene.remove(treat);treat.dispose()}
    scene.remove(f.group,tag);f.dispose();tag.material.map.dispose();tag.material.dispose()
    people.delete(id)
  }
@@ -42,15 +44,34 @@ export function company(scene){
      p.x+=dx*k;p.z+=dz*k
      const turn=goal.yaw-f.group.rotation.y
      f.group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*12))
-     if(o.action!==goal.action){o.action=goal.action;o.since=t}
+     if(o.action!==goal.action){
+       o.action=goal.action;o.since=t
+       const label={Claw:'Claw',Snack:'Snack',Arcade:'Arcade',Watch:'Watching'}[o.action]
+       const next=tagFor(o.name+(label?' · '+label:''))
+       tag.material.map.dispose();tag.material.dispose();tag.material=next.material;tag.scale.copy(next.scale)
+     }
+     if(o.food!==goal.food){
+       if(o.treat){scene.remove(o.treat);o.treat.dispose();o.treat=null}
+       o.food=goal.food
+       if(mats&&Number.isInteger(o.food)){o.treat=snack(o.food,mats,0,true);scene.add(o.treat)}
+     }
      const seated=o.action==='Sit'
      p.y=seated?.42*f.hip:0
      tag.position.set(p.x,p.y+f.height+(seated?-.24:.34),p.z)
      tag.visible=f.group.visible=Math.hypot(cam.x-p.x,cam.z-p.z)>gap
+     if(o.treat)o.treat.visible=tag.visible
      if(!tag.visible)continue
-     if(speed>.15&&!seated)walk(f,{phase:o.stride+=d*k/cycleOf(f,speed),speed},t,{hand:player.hand})
-     else if(!gesture(f,o.action,t-o.since,player.hand))act(f,'idle',t,{hand:player.hand})
+     const food=o.food??-1
+     if(speed>.15&&!seated)walk(f,{phase:o.stride+=d*k/cycleOf(f,speed),speed},t,{hand:player.hand,food})
+     else if(!gesture(f,o.action,t-o.since,player.hand))act(f,'idle',t,{hand:player.hand,food})
+     if(o.action==='Arcade'||o.action==='Claw'){
+       for(const side of ['R','L']){
+         f.bone['arm'+side].rotation.x=-.8
+         f.bone['elbow'+side].rotation.x=-.65+.15*Math.sin(t*7+(side==='L'?3:0))
+       }
+     }
      soften(f,dt)
+     if(o.treat){f.group.updateWorldMatrix(true,true);heldFood(f,player.hand,food,o.treat)}
    }
  }
  return {step,clear(){for(const id of people.keys())remove(id)}}
