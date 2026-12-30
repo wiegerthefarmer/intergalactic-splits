@@ -322,6 +322,8 @@ dialog{--side:28px;--edge:28px}
 /* The main button stays in sight at the bottom, however long the rest gets. */
 :is(dialog:not([id]),#lobby){max-height:min(94dvh,100dvh - 20px);overflow:auto;overscroll-behavior:contain}
 :is(dialog:not([id]),#lobby) nav{position:sticky;bottom:calc(0px - var(--edge));margin:14px calc(0px - var(--side)) calc(0px - var(--edge));padding:12px var(--side) max(14px,env(safe-area-inset-bottom));background:#101027;box-shadow:0 -14px 14px -8px #101027;z-index:2}
+/* After a game there are three ways on: the big one has a row of its own when they do not fit. */
+#home[hidden]{display:none}dialog:not([id]) nav:has(#home:not([hidden])){flex-wrap:wrap;justify-content:center}nav:has(>#home:not([hidden]))>#ok{flex:1 0 100%;order:-1}nav>#home:not([hidden]),nav:has(>#home:not([hidden]))>#cancel{flex:1}
 #intro{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:max(5vh,20px) 24px max(4vh,20px);border:0;border-radius:0;box-shadow:none;background:linear-gradient(#080618d9,#08061833 38%,#08061826 60%,#080618e6);overflow:hidden auto}
 #intro::backdrop{background:none;backdrop-filter:none}
 #intro[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);justify-items:center;gap:8px}
@@ -479,7 +481,7 @@ dialog .exit{position:sticky;top:0;z-index:4;flex:none;display:block;width:42px;
 #offerArt{flex:none;width:74px;height:92px;background:center/contain no-repeat}#offerArt.ball{height:74px}
 #rewardsBuy,#goalPlay{height:38px;margin-top:7px;padding:0 14px;border-radius:12px;font-size:15px;background:linear-gradient(#ffe07a,#ffb52f);color:#2b1204;border:0}#rewardsBuy:disabled{background:#ffffff1f;color:#cfc4ea}#goalPlay{flex:none;margin:0}
 #goalBar{display:block;width:auto;height:7px;margin-top:7px;border-radius:5px;background:#ffffff24;overflow:hidden}#goalBar i{display:block;width:0;height:100%;border-radius:5px;background:#38fff2}
-#rewards nav{position:sticky;bottom:-20px;z-index:1;display:flex;justify-content:center;gap:10px;margin:12px -18px -20px;padding:14px 18px 18px;background:linear-gradient(#1a0c3a00,#1a0c3a 26%)}#rewards nav button{height:50px;margin:0}#rewards nav .primary{width:auto;min-width:170px;padding:0 20px}
+#rewards nav{position:sticky;bottom:-20px;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px -18px -20px;padding:14px 18px 18px;background:linear-gradient(#1a0c3a00,#1a0c3a 26%)}#rewards nav button{height:50px;margin:0}#rewardsHome,#rewardsStats{flex:1 0 auto;padding:0 14px}#rewards nav .primary{flex:2 0 auto;width:auto;min-width:130px;padding:0 14px}
 @keyframes land{from{opacity:0;transform:scale(2.4) rotate(-14deg)}}@keyframes thump{40%{transform:scale(1.22)}}
 .still #rewards *{animation:none!important;transition:none!important}
 #medal{text-align:center;background:radial-gradient(circle at 50% 36%,#7a35d8,#150a2e 74%)}#medal small{font:44px/1.1 script;--gas:#ff2f95;--core:#ffe3f1}#medalArt{height:min(320px,42dvh);background:center/contain no-repeat;margin:6px 0}#medalArt[hidden]{display:none}#medal p{margin:6px 0 0;font-size:16px;line-height:1.4}#medal nav{display:flex;gap:12px;justify-content:center;margin-top:18px}#medal nav button{height:50px;min-width:120px;margin:0}
@@ -1013,7 +1015,7 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <div id=networkPlayPanel hidden><button id=joinLane hidden>Join game · Scan QR or enter code</button><button id=invite><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1M14 19v1M18 18h2v2h-2z"/></svg>Host game on separate phones</button></div></div>
 </div>
 <div id=shareNote><span></span><button id=shareOptions aria-haspopup=dialog>Settings</button></div>
-</div><nav><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
+</div><nav><button id=home hidden>Main menu</button><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
 <dialog id=career aria-labelledby=neonSign>
 <div id=careerBar><div id=views role=group aria-label="Boards"><button data-view=stats>My Stats</button><button data-view=scores>High Scores</button><button data-view=season>Season</button></div><button id=careerClose class=exit aria-label=Close>×</button></div>
 <div id=marquee><h2 id=neonSign></h2><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg></div><div id=plate><label id=whose class=mine>Bowler<select id=profileName></select></label><div id=statModes></div><div id=seasons class=high hidden><button id=seasonBack>Previous season</button><button id=seasonOn>Next season</button></div><div id=scopes class=high></div><button id=seasonPlay class=high hidden>Play a ranked game</button></div>
@@ -1031,7 +1033,7 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <dialog id=rewards aria-labelledby=rewardsWho><h2 id=rewardsWho></h2><div id=rewardsScore></div><div id=starBox><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.2L12 18l-6.3 3.5L7 14.300 1.800 9.300l7.100-.9z"/></svg><b id=starCount></b><span class=spoken>stars earned</span></div><ul id=starSum></ul><ul id=rewardsBadges></ul><p id=rewardsNote hidden></p>
 <section id=rewardsShop><i id=offerArt aria-hidden=true></i><div><small>In the pro shop</small><strong id=offerName></strong><span id=offerText></span><button type=button id=rewardsBuy></button></div></section>
 <section id=rewardsGoal><div><small>Next up</small><strong id=goalName></strong><span id=goalWhat></span><i id=goalBar aria-hidden=true><i></i></i></div><button type=button id=goalPlay></button></section>
-<nav><button id=rewardsStats>Stats</button><button id=rewardsOn class=primary></button></nav></dialog>
+<nav><button id=rewardsHome>Main menu</button><button id=rewardsStats>Stats</button><button id=rewardsOn class=primary></button></nav></dialog>
 <dialog id=medal aria-labelledby=medalName aria-describedby=medalText><small>You won!</small><div id=medalArt aria-hidden=true></div><h2 id=medalName></h2><p id=medalText></p><nav><button id=medalWear class=primary>Wear it now</button><button id=medalLater>Later</button></nav></dialog>
 <dialog id=entrance open aria-label="Enter Intergalactic Splits"><article><div id=hung class=tubes aria-hidden=true><svg viewBox="0 0 420 282"><use href="#darkSign"/></svg></div><em></em><div id=wait><div id=gauge role=progressbar aria-label=Loading><span><i></i></span></div><button autofocus>ENTER THE ALLEY</button></div></article></dialog>
 <script>DOORSJS</script>

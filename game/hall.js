@@ -133,7 +133,7 @@ function makeHall(){
    if(!blocked(tx,tz))path.push([tx,tz])
    return path
  }
- function head(tx,tz,spot,then){arrived=false;const path=route(tx,tz),end=path.at(-1);goal=end?{x:end[0],z:end[1],path,spot,then}:null;stuck=0}
+ function head(tx,tz,spot,then){arrived=false;asked=null;const path=route(tx,tz),end=path.at(-1);goal=end?{x:end[0],z:end[1],path,spot,then}:null;stuck=0}
  function go(spot,then){head(...first?footing(spot):spot.at,spot,then)}
  // An upright phone sees little to the sides. Eyes open wider there, and stop
  // further from a thing, until its whole width fits or something is in the way.
@@ -339,7 +339,7 @@ function makeHall(){
    running=false;keys.clear();goal=null;modal.close()
  }
  function back(){if(waitingOpen())leaveArcade();else if(hungry)browse(false);else if(picking)pick(false);else if(won)playOn();else if(playing)play(false);else{close();call.done()}}
- let lit
+ let lit,asked=null
  function move(dt){
    let ax=held('right')-held('left'),ay=held('down')-held('up')
    // Through the bowler's own eyes the left and right arrows turn, and A and D step sideways.
@@ -350,7 +350,7 @@ function makeHall(){
    if(playing){if(!thumb.x&&!thumb.y)claw.steer(ax,ay);else claw.steer(thumb.x,thumb.y);return}
    let vx=0,vz=0
    if(ax||ay){
-     goal=null;arrived=false
+     goal=null;arrived=false;asked=null
      // Up walks away from the camera.
      const s=Math.sin(yaw),c=Math.cos(yaw);vx=-ay*s-ax*c;vz=-ay*c+ax*s
    }else if(goal){
@@ -358,7 +358,7 @@ function makeHall(){
      const [tx,tz]=goal.path[0],dx=tx-x,dz=tz-z,far=goal.path.length>1?1:Math.hypot(dx,dz),long=Math.hypot(dx,dz)||1
      if(far<.12||stuck>.5){
        const {spot,then}=goal;goal=null
-       if(spot&&far<1.2){arrived=true;heading=Math.atan2(spot.face[0]-x,spot.face[1]-z);if(then)use(spot)}
+       if(spot&&far<1.2){arrived=true;asked=spot;heading=Math.atan2(spot.face[0]-x,spot.face[1]-z);if(then)use(spot)}
      }else{const v=Math.min(1,far*2.2+.25);vx=dx/long*v;vz=dz/long*v}
    }
    const size=Math.hypot(vx,vz)
@@ -381,7 +381,8 @@ function makeHall(){
    if(pad[3]&&first){tilt=clamp(tilt-pad[3]*dt*1.6,-1.2,1.1);looked=true}
    // The body faces where its eyes look.
    if(first&&!goal)heading=turnTo(heading,yaw,Math.min(1,dt*11))
-   const from=s=>Math.min(...[s.at,footing(s)].map(p=>Math.hypot(p[0]-x,p[1]-z))),found=goal?null:spots.map(s=>[from(s),s]).filter(([d,s])=>d<(s.use==='bowl'?1.7:1.25)).sort((a,b)=>a[0]-b[0])[0]?.[1]??null
+   // Two things can share a footing, so the one that was asked for comes first.
+   const from=s=>s===asked?0:Math.min(...[s.at,footing(s)].map(p=>Math.hypot(p[0]-x,p[1]-z))),found=goal?null:spots.map(s=>[from(s),s]).filter(([d,s])=>d<(s.use==='bowl'?1.7:1.25)).sort((a,b)=>a[0]-b[0])[0]?.[1]??null
    const sign=spotButtons.get(goal?.spot?.use??found?.use)
    if(sign!==lit){lit?.removeAttribute('aria-current');lit=sign;lit?.setAttribute('aria-current','location')}
    if(found!==near){near=found;if(hungry)browse(false);if(!near&&document.activeElement===$('#hallUse'))canvas.focus({preventScroll:true});$('#hallUse').hidden=!near;if(near)$('#hallUse').textContent=near.say}
@@ -535,7 +536,7 @@ function makeHall(){
  function open(options){
    if(!elapsed)bowlers.fill([options.player.look])
    extra.deal()
-   call=options;player=options.player;x=2.3;z=5.6;heading=yaw=Math.PI;pitch=tilt=0;goal=null;near=null;pace=0;view=0;arrived=false;showView()
+   call=options;player=options.player;x=2.3;z=5.6;heading=yaw=Math.PI;pitch=tilt=0;goal=asked=null;near=null;pace=0;view=0;arrived=false;showView()
    redecorate(options.theme)
    works.work({phase:-1,deep:0,crowd:0,spots:[]})
    const as=JSON.stringify([known(),player.look]);if(as!==dressedAs){dressedAs=as;claw.forget()}

@@ -1070,6 +1070,8 @@ function finale(){
  }else if(league)modal(headline(room.lanes),own,'Continue',lobby)
  else modal(title,order.map(p=>p.name+'   ·   '+total(p)+' / '+most+(gaveUp(p)?'   ·   quit':'')).join('\n'),displayOnly()?'Show QR code':gameId?'Continue':'Play again',()=>gameId?lobby():setup())
  if(league)showRanking(room.lanes,room.game.team,results)
+ // Whoever still waits for the other lanes can leave with the button at the top.
+ if(!league||results)$('#home').hidden=false
  if(mode.stop){
    const person=players.find(p=>!p.bot),{stop}=mode
    $('#ok').textContent='See your goals'
@@ -1089,7 +1091,7 @@ function finale(){
    const again=gameId?'Continue':'Play again',leave=()=>gameId?lobby():setup(),quick=$('#cancel')
    $('#ok').textContent='See your rewards'
    $('#ok').onclick=()=>{
-     openRewards(mineOnly,{mode,again,leave,sfx,still:quiet(),models:!!view,who:name=>stayed.find((p,i)=>rows[i]&&p.name===name),keep:keepBowler,
+     openRewards(mineOnly,{mode,again,leave,home:mainMenu,sfx,still:quiet(),models:!!view,who:name=>stayed.find((p,i)=>rows[i]&&p.name===name),keep:keepBowler,
        play:gameId?undefined:index=>{setup();pickedMode=index;showChoices()}})
      dlg.close()
    }
@@ -1280,7 +1282,7 @@ function clearShot(){
  busy=false;document.body.classList.remove('busy')
 }
 function modal(title,text,label,action){
- rushed=undefined
+ rushed=undefined;$('#home').hidden=true
  $('#keepsakes').hidden=$('#ranking').hidden=true
  $('#highlights').hidden=true
  $('#setup').hidden=$('#podium').hidden=true
@@ -1799,6 +1801,11 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false,solo=false){
  $('#joinLane').hidden=!!room||inviting
  $('#invite').hidden=!!room||!ended||inviting
  if(ended&&!room){$('#cancel').hidden=false;$('#cancel').style.display='';$('#cancel').textContent='Back'}
+ // Nobody has to join a room they were invited to. Those who did go back to it.
+ if(ended&&room){
+   $('#cancel').hidden=false;$('#cancel').style.display='';$('#cancel').textContent=room.joined?'Back':'Main menu'
+   if(!room.joined)rushed=mainMenu
+ }
  const openRoom=async()=>{
    const chosen=read(),button=inviting?$('#ok'):$('#invite'),label=button.lastChild,idle=label.textContent
    remember(chosen);store('mode',modes[pickedMode].name)
@@ -1825,7 +1832,7 @@ function enter(code,chosen,joined,role=''){
 // Out of the room, to player setup or to the main menu.
 function leaveRoom(menu){
  if(room?.role==='screen')menu=true
- document.body.classList.remove('tv')
+ document.body.classList.remove('tv');connecting=false
  greeting?.()
  const last=room?.mine??[]
  room?.leave();room=null;hideLobby()
@@ -1839,7 +1846,8 @@ function leaveRoom(menu){
 }
 // Stop playing. A game on this device stays saved, so it can be resumed.
 function mainMenu(){
- if(room){leaveRoom(true);return}
+ // Also when the room is gone, because another tab took this seat.
+ if(room||gameId||document.body.classList.contains('tv')){leaveRoom(true);return}
  if(lesson)endLessons()
  greeting?.()
  if(busy){location.assign(location.pathname);return}
@@ -2020,7 +2028,7 @@ function heard(m){
  else if(['gone','full','old','moved','unreachable'].includes(m.type)){
    connecting=false
    const why={gone:'This invite has expired. Ask for a new link, or start your own game.',full:'That room is full. You can start your own game.',old:'This page is out of date. Reload it to join.',moved:'This game is now open in another tab.',unreachable:'Could not reach the game room. Check your connection.'}[m.type]
-   if(m.type==='moved'||m.type==='unreachable'&&room){const link=displayOnly()?location.href:room.link;if(m.type==='unreachable'&&room.joined){$('#lobbyNote').textContent=why;return}if(m.type==='unreachable')return void($('dialog p').textContent=why);room=null;hideLobby();ended=true;modal('Opened elsewhere',why,'Play here',()=>location.assign(link));return}
+   if(m.type==='moved'||m.type==='unreachable'&&room){const link=displayOnly()?location.href:room.link;if(m.type==='unreachable'&&room.joined){$('#lobbyNote').textContent=why;return}if(m.type==='unreachable')return void($('dialog p').textContent=why);room=null;hideLobby();ended=true;modal('Opened elsewhere',why,'Play here',()=>location.assign(link));$('#home').hidden=false;return}
    leaveRoom();$('dialog p').textContent=why
  }
 }
@@ -2061,6 +2069,11 @@ dlg.onclose=()=>{
  if(!ended||dlg.open||['#lobby','#intro','#rewards','#tour','#training'].some(id=>$(id).open))return
  if(resting())watch();else if(room?.joined)lobby();else setup()
 }
+$('#home').onclick=()=>{
+ rushed=undefined;dlg.close();mainMenu()
+ // The address may still hold the invite to a room that is gone.
+ if(!room)try{history.replaceState(null,'',location.pathname)}catch{}
+}
 // After a game this button goes on without the rewards, and before one it goes back.
 let rushed
 $('#cancel').onclick=()=>{
@@ -2077,6 +2090,8 @@ $('#reset').onclick=()=>{
  const text=room?.slow?'Your frames are saved. Carry on from Friends whenever you like.':gameId?inGame?'You will be out of this game for good.'+(others?' The others can carry on without you.':''):'You will leave the room.'
    :lesson?'The lessons you finished stay finished.':rolls.length?'You can pick this game up again with Resume game.':'This game has not started yet.'
  modal('Quit to main menu?',text,'Quit',mainMenu)
+ // Also for a team that is done and watches the others.
+ $('#cancel').hidden=false;$('#cancel').style.display=''
 }
 // The techniques page. The title crew rests while it covers them.
 function learn(){
@@ -2373,11 +2388,11 @@ controller({
  used(){unlock();teachFor('pad')},stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#entrance','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#entrance','#postcard','#medal','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#rewards','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
    if($('#mixer').open)return $('#mixer').close()
    if($('#arcade').open)return stepBack()
-   for(const id of ['#jukebox','#joinGame','#tour'])if($(id).open){$(id).close();return}
+   for(const id of ['#postcard','#medal','#jukebox','#joinGame','#tour',...$('#career').open?[]:['#rewards']])if($(id).open){$(id).close();return}
    const menu=['#school','#training','#locker','#clubhouse','#career','dialog','#lobby'].map($).find(d=>d.open)
    if(skippable())skippable()()
    // The pro shop has its own way back, because it may have a question open.
@@ -2468,7 +2483,7 @@ const invitation=invited()
 if(invitation){
  // Wait for the room before asking anything, so a reload lands back in the game.
  connecting=true
- modal('Join the game','Connecting…','Start my own game',leaveRoom)
+ modal('Join the game','Connecting…','Start my own game',leaveRoom);$('#home').hidden=false
  const params=new URLSearchParams(location.search),tv=params.has('screen')
  enter(invitation,[],tv,tv?'screen':params.has('remote')?'remote':'')
 }else{

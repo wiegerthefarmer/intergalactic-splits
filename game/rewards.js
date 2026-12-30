@@ -12,8 +12,8 @@ const $=s=>document.querySelector(s),box=$('#rewards')
 const felt=['#b3202c','#1d6d77','#c98312','#2c3f86','#7a2a6b','#2f7040']
 const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 // `rows` are what record() in progress.js returned, one for each bowler on this device.
-// `who` finds a bowler by name, and `keep` saves what they put on.
-export function openRewards(rows,{who,keep,mode,again,leave,play,sfx,still,models}){
+// `home` goes to the main menu. `who` finds a bowler by name, and `keep` saves what they put on.
+export function openRewards(rows,{who,keep,mode,again,leave,home,play,sfx,still,models}){
  let at=0,timers=[],rush=()=>{}
  const later=(ms,action)=>timers.push(setTimeout(action,ms))
  function page(){
@@ -36,6 +36,7 @@ export function openRewards(rows,{who,keep,mode,again,leave,play,sfx,still,model
    const last=at===rows.length-1
    $('#rewardsOn').textContent=last?again:'Next: '+rows[at+1].name
    $('#rewardsOn').onclick=()=>{if(last){box.close();return}at++;page()}
+   $('#rewardsHome').onclick=()=>{leave=home;box.close()}
    $('#rewardsStats').onclick=()=>openProgress([r.name,...rows.filter(o=>o!==r).map(o=>o.name)],mode)
    // The show: first the badges, then the stars.
    const steps=[...patches.map(li=>()=>{li.classList.add('in');sfx('gleam')})],count=n=>{$('#starCount').textContent=n}
