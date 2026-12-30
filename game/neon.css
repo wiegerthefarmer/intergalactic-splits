@@ -112,3 +112,4 @@ nav:has(>#home:not([hidden]))>#cancel{--g:var(--green)!important}
 #hallPeople:not([hidden]){position:absolute;z-index:6;top:calc(max(12px,env(safe-area-inset-top)) + 58px);right:12px;display:flex;flex-wrap:wrap;gap:8px;width:min(340px,90vw);max-height:60vh;overflow:auto;background:#16112bf5;border:1px solid #65ffb6;border-radius:18px;padding:12px;box-sizing:border-box}
 #hall #hallPeople button{flex:auto;min-height:44px;font-size:16px}
 #hall.busy :is(#hallSocial,#hallPeople){display:none}
+#hallLive{display:grid;width:100%;gap:6px}#hallLive:empty{display:none}

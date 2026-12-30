@@ -53,7 +53,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
    // Puts someone on the lane, with their own look, hand and ball.
    function wear(p){
      granny=p.granny===true;two=p.two===true&&!granny
-     if(live.skin!==p.skin){live.skin=p.skin;dressBall(projectile,p.skin,ball.material(p.skin))}
+     if(live.skin!==p.skin){live.skin=p.skin;dressBall(projectile,p.skin,stroll?coat(p.skin):ball.material(p.skin))}
      if(sameLook(live.look,p.look)&&live.who===p.name)return
      live.look=p.look;live.who=p.name
      if(guest){scene.remove(guest.group);guest.dispose()}
@@ -69,7 +69,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
    function topple(since){
      pins.forEach((p,i)=>{
        const luck=Math.sin(i*37.7+last*12.3+index),t=since-.03-(p.startZ-14)*.16-(luck+1)*.05
-       if(t<0||Math.abs(aim)>.42&&luck>-.2||luck>.93)return
+       if(t<0||(live?!p.falls:Math.abs(aim)>.42&&luck>-.2||luck>.93))return
        const k=Math.min(1,t/.34),way=(p.startX-aim*.7)*1.6+luck*.5
        p.down=true;p.x=p.startX+way*.34*k;p.z=p.startZ+.34*k;p.height=pinCenter*(1-k*k)+.1*k*k;p.lean=k*k*1.5;p.way=way
      })
@@ -267,7 +267,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
  }
  const ready=()=>{for(const m of [extras,distant])m.instanceMatrix.needsUpdate=true;works.rakes.ready();works.tables.ready()}
  // Walk-around uses an offset lane group, with no player and no bumpers.
- if(stroll)return {fill,step(time,sfx){
+ if(stroll)return {fill,host,throwFor,laneOf,step(time,sfx){
    arrive(true)
    for(const p of people)p.update(time,sfx,0,false,true)
    spares.step(time);ready()
@@ -276,12 +276,12 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
  // first, and anyone already bowling keeps their lane. `only` leaves the rest empty.
  function host(here,only=false){
    for(const p of people)if(p.taken&&!here.some(([id])=>id===p.taken))p.seat()
-   const free=[-1,1,-2,2,-3,3,-4,4].map(lane=>people.find(p=>p.lane===lane))
+   const free=Array.from({length:stroll?sides:near},(_,i)=>[-i-1,i+1]).flat().map(lane=>people.find(p=>p.lane===lane))
    for(const [id,at] of here)(people.find(p=>p.taken===id)??(at.lane===undefined?free.find(p=>!p.taken):people.find(p=>p.lane===at.lane)))?.seat(id,at)
    for(const p of people)p.close(only&&!p.taken)
  }
- const throwFor=(id,shot)=>people.find(p=>p.taken===id)?.throw(shot)
- const laneOf=id=>people.find(p=>p.taken===id)?.lane
+ function throwFor(id,shot){people.find(p=>p.taken===id)?.throw(shot)}
+ function laneOf(id){return people.find(p=>p.taken===id)?.lane}
  // The balls of this game wait on the middle return, and a wheel in its mouth
  // sends them up. House balls take the places that are left.
  const hood=new T.Group();hood.position.set(1.43,0,3.05);scene.add(hood)
