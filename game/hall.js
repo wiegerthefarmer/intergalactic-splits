@@ -76,7 +76,7 @@ function makeHall(){
  const {group,claw,hang:letter,animate,serve,looking,mats:shiny,dress:decorate,clear}=lobby({pinGeo,mats,reflect:true,skin:coat})
  scene.add(group)
  const bustle=visitors(scene,claw),guests=company(scene,shiny)
- let action='',since=0
+ let action='',since=0,previousView=null
  const panel=$('#hallPeople'),list=document.createElement('div')
  list.id='hallLive'
  function seats(){
@@ -144,12 +144,12 @@ function makeHall(){
    const round=v=>Math.round(v*100)/100
    stroll(player,{x:round(x),z:round(where),yaw:round(Math.atan2(Math.sin(heading),Math.cos(heading))),action,...extra})
  }
- $('#hallSocial').onclick=()=>{panel.hidden=!panel.hidden}
+ $('#hallSocial').onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)games()}
  for(const move of ['Wave','Clap','Cheer','Dance']){
    const b=document.createElement('button')
    b.textContent=move;b.onclick=()=>{
      panel.hidden=true;goal=null;action=move;since=elapsed
-     if(first){first=false;showView()}
+     if(first){previousView=true;first=false;showView()}
    }
    panel.append(b)
  }
@@ -302,6 +302,7 @@ function makeHall(){
    fill(i);lift();offer();serve(performance.now()/1000);tell(orders[snacks[i]]);call.sfx('gleam');quiet=elapsed+3.2
  }
  function look(through){
+   previousView=null
    first=through;looked=true;try{localStorage.setItem(viewKey,first?'first':'third')}catch{}
    tilt=0;arrived=false;showView()
  }
@@ -416,10 +417,11 @@ function makeHall(){
  function close(){
    if(hungry)browse(false);if(picking)pick(false);if(playing)play(false);if(waitingOpen())leaveArcade()
    putAway()
+   if(previousView!==null){first=previousView;previousView=null}
    stroll(null);guests.clear();bowlers.host([]);action='';panel.hidden=true
    running=false;keys.clear();goal=null;modal.close()
  }
- function back(){if(waitingOpen())leaveArcade();else if(hungry)browse(false);else if(picking)pick(false);else if(won)playOn();else if(playing)play(false);else{close();call.done()}}
+ function back(){if(!panel.hidden){panel.hidden=true;return}if(waitingOpen())leaveArcade();else if(hungry)browse(false);else if(picking)pick(false);else if(won)playOn();else if(playing)play(false);else{close();call.done()}}
  let lit,asked=null
  function move(dt){
    let ax=held('right')-held('left'),ay=held('down')-held('up')
@@ -442,7 +444,7 @@ function makeHall(){
        if(spot&&far<1.2){arrived=true;asked=spot;heading=Math.atan2(spot.face[0]-x,spot.face[1]-z);if(spot.use==='Watch'||spot.use==='Sit'){
            asked=null;heading=yaw=Math.PI;looked=true;tilt=0;pace=0
            action=spot.use;since=elapsed
-           if(action==='Sit'){first=false;showView()}
+           if(action==='Sit'){previousView??=first;first=false;showView()}
          }else if(then)use(spot)}
      }else{const v=Math.min(1,far*2.2+.25);vx=dx/long*v;vz=dz/long*v}
    }
@@ -560,6 +562,7 @@ function makeHall(){
    chew(dt);pictures(dt);name()
    const food=treat?.kind??-1,up=risen(),meal=bite<chewed?{up,chew:bite>biteAt&&!sipping?1-swing((bite-chewed+.4)/.4):0,left:1-.28*Math.min(eaten,helpings-1)}:undefined
    if(pace>.06||action!=='Sit'&&action!=='Watch'&&elapsed-since>(action==='Wave'?1.45:2.8))action=''
+   if(!action&&previousView!==null){first=previousView;previousView=null;showView()}
    const seated=action==='Sit',bodyZ=seated?settleZ-.53:z
    sharePosition(action||(playing?'Claw':treat?'Snack':''),bodyZ,treat&&!action&&!playing?{food}:undefined)
    const label=hallOnline()?'Social':'Emotes';if($('#hallSocial').textContent!==label)$('#hallSocial').textContent=label

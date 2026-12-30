@@ -172,12 +172,14 @@ export class Club extends DurableObject{
    if(mine&&!mine.off)return {added:them.id}
    for(const id of [me.id,them.id])if(this.one('SELECT COUNT(*) n FROM friends WHERE a=? AND off=0',id).n>=limits.friends)deny('friends')
    for(const [a,b] of [[me.id,them.id],[them.id,me.id]])this.sql.exec('INSERT INTO friends(a,b) VALUES(?,?) ON CONFLICT DO UPDATE SET off=0',a,b)
+   this.walkTargets=null
    this.tell([them.id],{title:JSON.parse(me.card).name+' is now your friend',body:'Challenge them to a game whenever you like.',tag:'friend-'+me.id})
    return {added:them.id}
  }
  // The other person cannot come back with an old invite.
  remove(me,{id}){
    if(!this.friend(me.id,id))return
+   this.walkTargets=null
    this.sql.exec('UPDATE friends SET off=1 WHERE a=? AND b=?',me.id,id)
    this.sql.exec('DELETE FROM friends WHERE a=? AND b=? AND off=0',id,me.id)
  }
@@ -378,6 +380,17 @@ export class Club extends DurableObject{
    return this.ctx.getWebSockets().filter(o=>o!==ws).map(o=>({ws:o,...o.deserializeAttachment()}))
      .filter(o=>o.v&&!(me.id&&o.id===me.id)).map(o=>({...o,pal:pals.has(o.id)})).filter(o=>o.pal||me.house&&o.house===me.house)
  }
+ // Reuse the audience between steps. Membership and friend changes
+ // invalidate the cache. Hibernation drops it with the rest of the instance.
+ audience(ws,me){
+   this.walkTargets??=new WeakMap()
+   let sockets=this.walkTargets.get(ws)
+   if(!sockets){
+     sockets=this.around(ws,me).filter(o=>o.hall&&o.at).map(o=>o.ws)
+     this.walkTargets.set(ws,sockets)
+   }
+   return sockets
+ }
  // Friends learn which card it is, so their friends board can say so.
  seat(who,at,pal){return {type:'at',id:who.v,at,...pal?{pal:who.id}:{}}}
  async webSocketMessage(ws,raw){
@@ -403,13 +416,13 @@ export class Club extends DurableObject{
      me={...me,at,house:!at?0:me.house||this.house(ws)}
      ws.serializeAttachment(me)
      for(const o of this.around(ws,at?me:was))this.post(o.ws,this.seat(me,!o.hall&&(at?.walk||at?.offer)?null:at,o.pal))
-     if(me.house!==was.house)this.meet(ws,me)
+     if(me.house!==was.house){this.walkTargets=null;this.meet(ws,me)}
    }else if(m.type==='walk'&&me.at?.walk){
      const walk=cleanWalk(m.walk)
      if(!walk||Date.now()-(me.moved??0)<140)return
      me.moved=Date.now();me.at.walk=walk
      ws.serializeAttachment(me)
-     for(const o of this.around(ws,me))if(o.hall&&o.at)this.post(o.ws,{type:'walk',id:me.v,walk})
+     for(const target of this.audience(ws,me))this.post(target,{type:'walk',id:me.v,walk})
    }else if(m.type==='shot'&&!me.at?.walk&&me.at&&m.shot&&typeof m.shot==='object'){
      const shot=cleanShot(m.shot)
      for(const o of this.around(ws,me))this.post(o.ws,{type:'shot',id:me.v,shot})
@@ -432,6 +445,7 @@ export class Club extends DurableObject{
  gone(ws){
    const me=ws.deserializeAttachment()
    if(!me?.at)return
+   this.walkTargets=null
    ws.serializeAttachment({...me,at:null,house:0})
    for(const o of this.around(ws,me))this.post(o.ws,this.seat(me,null,o.pal))
  }

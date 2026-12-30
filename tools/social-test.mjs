@@ -44,3 +44,20 @@ assert.deepEqual(cleanWalk(play),play)
 assert.equal(cleanWalk({...play,machine:88}).machine,undefined)
 assert.equal(cleanWalk({...walk,action:'Snack',food:2}).food,2)
 assert.equal(cleanWalk({...walk,action:'Snack',food:-1}).food,undefined)
+
+// A thirteenth connection gets another house. Reuse movement recipients
+// until someone leaves, and never route steps to an old client.
+const crowd=Array.from({length:13},(_,i)=>socket('player'+i,0))
+for(const s of crowd)s.state.at=null
+crowd[1].state.hall=false
+club.ctx.getWebSockets=()=>crowd
+const arrive=s=>club.webSocketMessage(s,JSON.stringify({type:'at',at:{player:{name:'Test'},walk}}))
+for(const s of crowd)await arrive(s)
+assert.equal(crowd[11].state.house,1)
+assert.equal(crowd[12].state.house,2)
+assert.equal(club.audience(crowd[0],crowd[0].state).length,10)
+club.gone(crowd[2])
+assert.equal(club.audience(crowd[0],crowd[0].state).length,9)
+await arrive(crowd[2])
+assert.equal(club.audience(crowd[0],crowd[0].state).length,10)
+console.log('Live alley checks passed')

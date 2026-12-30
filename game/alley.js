@@ -4,6 +4,7 @@ import {spares,rollIn,resting,hoodZ} from './house.js'
 import {pinCenter,freshRack,rackShape} from './physics.js'
 import {laneTrail,golden} from './trails.js'
 import {skins,holes,small,sharpen,warm} from './skins.js'
+import {company} from './social.js'
 import {populate} from './neighbors.js'
 import {figure,forearm,kneecap,seeThrough} from './figure.js'
 import {blackLight} from './sculpt.js'
@@ -162,12 +163,13 @@ export function alley(canvas,context){
  }
  // The lobby behind the bowlers. It is only drawn when a camera can see it, and
  // it is built once the first game is under way, so the start screen stays quick.
- let lounge,opening,greeted,owner
+ let lounge,opening,greeted,owner,walkers
  async function furnish(){
    await Promise.all(['600 40px sign','40px script'].map(f=>document.fonts.load(f)))
    await new Promise(done=>setTimeout(done,400))
    await warm();extra.deal()
    lounge=lobby({pinGeo:pinShape(16),mats:{plaster,oak,darkOak,cyan,pink},skin:coat})
+   walkers=company(lounge.group,lounge.mats,offset)
    lounge.group.position.z=offset;lounge.widen(shift);if(theme)lounge.dress(theme,toneOf(theme));scene.add(lounge.group)
    // Get everything ready for the graphics chip now, not in the middle of a throw.
    renderer.compile(scene,cam)
@@ -684,6 +686,7 @@ export function alley(canvas,context){
      else if(!seen)lounge.group.removeFromParent()
      if(seen){
        lounge.animate(now/1000,pace/2.6)
+       walkers.step(pace/2.6,now/1000,cam.position,1.35,tier)
        if(!greeted&&(look.active||approach&&!own)){greeted=true;lounge.hang(owner)}
      }
    }
