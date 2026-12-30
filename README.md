@@ -310,7 +310,7 @@ A bowler you change is saved under **Made by you**, up to twelve for each player
 
 Your bowler's sleeves and glove show while you throw. Strikes and spares play the victory move, one of twelve with three variations each, while the pins reset. Eight or nine pins on the first ball get a fist pump, fewer than half of them or a missed spare gets despair, and a gutter ball gets a sulk. Every mood has its own way of showing it, and even the fierce ones smile when it goes well. `reaction` in `game/moves.js` decides which it is. During the game the players on the bench clap or wince, and the whole team celebrates on the podium at the end. These need WebGL 2, and the reactions are off when **Animations** is. The regulars nobody plays bowl on the lanes next door.
 
-The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk and throws in `game/moves.js`. `game/dances.js` has the celebrations: every victory move is a set of three routines, and each celebration does the next one. `game/pelt.js` makes the fleece of the skin, the fur and the light on the hair, and `game/hair.js` combs each hairstyle into soft clumps of strands. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. `game/skirt.js` drapes skirts and dresses over the legs.
+The options and regulars live in `game/looks.js`, the models in `game/figure.js`, and the walk and throws in `game/moves.js`. `game/dances.js` has the celebrations: every victory move is a set of three routines, and each celebration does the next one. `game/pelt.js` makes the fleece of the skin, the fur and the light on the hair, and `game/hair.js` combs each hairstyle into soft clumps of strands. The puppet heads are sculpted by `tools/sculpt/sculpt.py`, which needs Blender's `bpy` Python package and writes `game/sculpts.js`. `game/faces.js` holds the expressions for each mood and how bowlers react to a throw. `game/limbs.js` keeps planted feet still and bends the back, neck and shoulders. `game/trousers.js` sews the pants in one piece from the waist into both legs, and `game/skirt.js` drapes skirts and dresses over the legs.
 
 Eight of the characters have a trick of their own:
 
@@ -377,6 +377,8 @@ npx esbuild tools/motion-test.mjs --bundle --platform=node --format=esm --outfil
 npx esbuild tools/creatures-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/creatures-test.mjs && node /tmp/creatures-test.mjs
 # The propeller hat with every hairstyle
 node tools/propeller-test.mjs
+# Pants are one piece, and shirts keep hanging over them.
+node tools/trousers-test.mjs
 # Bowlers made in the pro shop
 node tools/closet-test.mjs
 # Resetting a bowling card, against the server code
