@@ -2,13 +2,17 @@
 
 A ten-frame bowling game for one to four players, or up to four teams online, rendered in Three.js. WebGL 2 enables the 3D alley, first-person approach, reflections and tracking camera. Browsers without WebGL 2 use the simpler canvas view. After the first visit the game also opens without a connection.
 
-Each game starts by entering the players, with a look, ball, throwing hand, throw style and bumpers for each. Whoever leaves the name empty goes by a nickname, the same one every time. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
+**Quick bowl** starts ten frames of Classic on house lanes. The first time you play, you get a bowler and a nickname. Next time, Quick bowl uses the last local lineup, including styles, balls and bumpers. The line below the button tells you what others can see and opens Settings. If you have an unfinished game, **Resume game** takes the place of Quick bowl.
+
+Choose **Play together** to pass one device between players, host a room, join a game or use a TV. **Learn to bowl** opens Rollanda’s practice lane. **Controls & rules** shows how to play with a swipe, mouse, keyboard or controller.
+
+Choose **Set up game** to change players, add bots, pick another mode or customize the alley. Each player can pick a look, ball, throwing hand, throw style and bumpers. Whoever leaves the name empty goes by a nickname, the same one every time. Names and settings are saved in the browser on that device. The last group is filled in next time, and tapping a name under **Previous players** adds or removes that bowler. Select **Edit** to forget one.
 
 Choose **Standard** for a one-handed throw, **2 hands** for a bigger hook or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style on the start screen, and press **G** or tap the style under the lane to switch before any ball, also between the first and the second of a frame. The game remembers the last one each player used.
 
 With **2 hands** both hands stay on the ball until the line. The same bend hooks about half as much again, and the ball spins harder, so the pins fly further. The price is that it strays half as much again from your line and hook, which shows on spares. Bowl the first ball with two hands and the spare with one if you like. It cannot be used in [ranked games](#ranked-seasons) yet.
 
-The game starts at its front doors, where the Intergalactic Splits sign hangs, bent out of glass tubes and still dark. The line under it, like “It’s Bowling Night.” or “Gravity not included.”, changes with every visit. A bar fills while the game loads, and then turns into **Tap to enter**. The first tap, click, key or controller button switches the sign on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With **Animations** off the tubes brighten one after the other without flickering, and the doors fade away instead of sliding.
+The game starts at its front doors, where the Intergalactic Splits sign hangs, bent out of glass tubes and still dark. The line under it, like “It’s Bowling Night.” or “Gravity not included.”, changes with every visit. A bar fills while the game loads, and then turns into **Enter the alley**. A tap, click, key (except **M** for mute) or controller selection switches the sign on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With **Animations** off the tubes brighten one after the other without flickering, and the doors fade away instead of sliding.
 
 Set up the shot, then throw:
 
@@ -43,7 +47,7 @@ Lining up looks exactly the same in both, and the same swipe makes the same thro
 
 Nobody throws a ball they did not get first. After each throw, if you are up again, you pick it up from the return as the pins are set, with your own hands or, in third person, as your bowler. At the start of a game or of a turn, the next bowler walks up from the bench for theirs. A tap skips this. With **Animations** off the ball is just there.
 
-Choose **How to play** on the title screen or **?** during a game. Scroll past the game basics to see every throw demonstrated with swipes, keyboard or controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
+Choose **Controls & rules** on the title screen or **?** during a game. Scroll past the game basics to see every throw demonstrated with swipes, keyboard or controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
 
 Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
 
@@ -75,7 +79,7 @@ A stop is an entry in `game/tour.js`: the alley, the champion, what is different
 
 ## Lessons with a pro
 
-Choose **Lessons with a pro** on the title screen for a training lane with Rollanda, who bowls for a living. She has 24 short lessons:
+Choose **Learn to bowl** on the title screen for a training lane with Rollanda, who bowls for a living. She has 24 short lessons:
 
 | Chapter | Lessons |
 | --- | --- |
@@ -163,7 +167,7 @@ The slider button on the title screen, and the speaker in a game, in the lobby a
 
 At 5 a part is as loud as the game was mixed. Moving a slider plays a sample of that part, and the jukebox plays a few bars when no music is on. The switch at the top turns all sound off, and so does **M** from anywhere. The device remembers the volumes. `game/mixer.js` runs the volumes, and `game/effects.js` sends every sound out through the volume of its part, so a new sound only has to name its part.
 
-Below the volumes are the switches: **Share my scores online**, **Share the alley**, **Animations**, **Coach**, **PA on screen** and **Reactions**. **Animations** covers the flicker of the neon, moving lights, dances, camera moves and replays. It is on for everyone until they turn it off, also on a device that asks for reduced motion, like Windows with Animation effects off. Code asks `calm` in `game/motion.js`, and the style sheet has `.still`. **PA on screen** shows the words of each announcement on a sign over the lanes, also when the sound is off. It is off until you turn it on. They are in `game/settings.js`, and the sign is in `game/captions.js`. `privacy.html`, linked under them, says what the game stores and who can see it. Update it when that changes.
+Below the volumes are the switches: **Share my scores online**, **Share the alley**, **Animations**, **Coach**, **PA on screen** and **Reactions**. **Animations** covers the flicker of the neon, moving lights, dances, camera moves and replays. On a first visit it follows the device’s reduced motion setting. Once you change it, the game remembers your choice. Code asks `calm` in `game/motion.js`, and the style sheet has `.still`. **PA on screen** shows the words of each announcement on a sign over the lanes, also when the sound is off. It is off until you turn it on. They are in `game/settings.js`, and the sign is in `game/captions.js`. `privacy.html`, linked under them, says what the game stores and who can see it. Update it when that changes.
 
 Names that strangers see go through `game/names.js`. A rude one shows as a nickname on the lanes and as Bowler on the boards, and cannot be used for a bowling card. The server checks names with the same file once it is deployed.
 
@@ -184,7 +188,9 @@ The device side is in `game/card.js` and `game/progress.js`, and the server side
 
 ## Stats and daily challenges
 
-Choose **Stats, season & daily challenge** on the title screen. The **Season & leaderboard** button turns to the [ranked season](#ranked-seasons) and the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share my scores online** is switched off, which also removes the scores already sent. Games bowled with bumpers count for your stats but stay off the leaderboard. The first board shows one bowler's games, average, personal best and achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
+After a solo game, the title screen welcomes you back with your high score, average and stars to spend. It shows Classic if you have a Classic score, then Pin Pile-Up or Mega Rack. The **Daily challenge** button shows your best effort today, or how many of your group have finished the challenge. Select it to set up the featured mode.
+
+Select the trophy under **Stats & season** or your welcome message to open your records. The **Season & leaderboard** button turns to the [ranked season](#ranked-seasons) and the High Scores board, which ranks bowlers by best score, with the total games played, for everyone online or for this device only. Finished games are sent with the bowler's name unless **Share my scores online** is switched off, which also removes the scores already sent. Games bowled with bumpers count for your stats but stay off the leaderboard. The first board shows one bowler's games, average, personal best and achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
 
 Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
@@ -236,7 +242,7 @@ The rules are in `game/season.js`, which the server reads too. The server side i
 
 ## Phone as controller
 
-Open **TV mode · Phone controllers** on the TV or computer. Scan its QR code on up to four phones. The first bowler chooses the game and alley, then starts the match. The TV only displays the game. All four seats stay available for phones, and the TV cannot take over a disconnected player’s turn. The existing online room service carries aim, throws and scores.
+Open **Play together → TV mode · Phone controllers** on the TV or computer. Scan its QR code on up to four phones. The first bowler chooses the game and alley, then starts the match. The TV only displays the game. All four seats stay available for phones, and the TV cannot take over a disconnected player’s turn. The existing online room service carries aim, throws and scores.
 
 Swipe up to throw, swipe faster for power, or curve your swipe to hook. Tap the sliders for manual adjustments. Vibration on release and pin contact depends on browser support.
 
@@ -250,17 +256,17 @@ Leave the main menu alone for 45 seconds and it tunes in to a match already unde
 
 The 3D game rotates among three replay cameras. After a strike or spare the bowler celebrates in a corner picture during the replay, then collects the ball from the return if they are up again. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Turning **Animations** off disables autoplay, except on a TV display.
 
-After the podium, **See your rewards** opens a screen with the stars and badges the game earned, something in the pro shop to spend them on, and one thing to go for next. **Play again** skips it. It is in `game/rewards.js`.
+The podium celebrates your first finished game, personal bests and completed daily challenges. **See your rewards** opens a screen with the stars and badges the game earned, something in the pro shop to spend them on, and one thing to go for next. **Play again** skips it. It is in `game/rewards.js`.
 
 Choose **Scorecard** at the results screen to save a PNG or share it on supported devices. In 3D, **Photo booth** lets you choose a backdrop, pose and winning bowlers or the full group.
 
 ## Joining from inside the game
 
-Select **Join game** on the main menu or open **Players → Join game** between local throws. Scan the host’s QR code, enter the room code including the TV- prefix when shown, or paste the invitation link. Camera frames are decoded on the device. You can resume a local match with completed throws from the main menu. Once an online match starts, new arrivals watch until the next match.
+Select **Play together → Join game** on the main menu or open **Players → Join game** between local throws. Scan the host’s QR code, enter the room code including the TV- prefix when shown, or paste the invitation link. Camera frames are decoded on the device. You can resume a local match with completed throws from the main menu. Once an online match starts, new arrivals watch until the next match.
 
 ## Playing on separate phones
 
-Select **Host game** on the title screen or **Host game on separate phones** on the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them or remove them. After closing the game, open it again and tap **Rejoin your game** on the title screen. A room lasts a day.
+Select **Play together → Host game** on the title screen or **Host game on separate phones** on the player screen to open a room, then have friends scan the QR code or send them the link. Up to four players can join, on any mix of devices, and each device can bring more than one. The host starts the game. Everyone sees each other aim and throw. Reloading or losing signal keeps your place, and if someone drops out the host can bowl for them or remove them. After closing the game, open it again and tap **Rejoin your game** on the title screen. A room lasts a day.
 
 To quit while the others carry on, tap **Room** and then **Quit** beside your name. The others skip your turns and your score stays on the board. In a game on one device, the same choice is under **Players**, and an unfinished game can be picked up with **Resume game**.
 
@@ -387,6 +393,8 @@ node --experimental-sqlite tools/reset-test.mjs
 node --experimental-sqlite tools/season-test.mjs
 # Team league rooms
 node tools/league-test.mjs
+# Title, milestones, first throw and reduced motion
+node tools/welcome-test.mjs
 # Bots, the coach's green line and the name filter
 node tools/bots-test.mjs
 # The claw machine's free goes and prizes

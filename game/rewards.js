@@ -73,7 +73,7 @@ export function openRewards(rows,{who,keep,mode,again,leave,play,sfx,still,model
  }
  function aim(r){
    const goal=nextGoal(r.name),card=$('#rewardsGoal')
-   $('#goalName').textContent=goal.title;$('#goalWhat').textContent=goal.text
+   $('#goalName').textContent=goal.title+(goal.target?' · '+goal.at+' / '+goal.target:'');$('#goalWhat').textContent=goal.text
    const bar=$('#goalBar');bar.hidden=!goal.target;if(goal.target)bar.firstChild.style.width=Math.round(100*goal.at/goal.target)+'%'
    // Another game than this one needs a way there.
    const go=$('#goalPlay');go.hidden=!play||goal.mode===undefined||modes[goal.mode]===mode;go.textContent='Play '+(modes[goal.mode]?.name??'')

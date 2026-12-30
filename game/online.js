@@ -162,7 +162,7 @@ export function showLobby(room,on,{playing,about,models,bowlers}){
  showTeams(room,on,{playing,models,here})
  const late=room.game&&!playing?here.filter(m=>m.online&&m.n!==room.you&&m.ready!==room.game.id).flatMap(m=>m.players.map(p=>p.name)):[]
  $('#lobbyNote').textContent=!room.live?'Connecting…':playing?'A game is under way.'
-   :tv?count?'Start the game on '+host+'’s phone.':'On your phone, select Join game and scan the QR code or enter the room code. Up to four players can join.'
+   :tv?count?'Start the game on '+host+'’s phone.':'On your phone, select Play together → Join game and scan the QR code or enter the room code. Up to four players can join.'
    :room.role&&room.running?'Choose Players & game to set the alley. Start when everyone is ready.'
    :late.length&&room.running?late.join(' and ')+(late.length>1?' are':' is')+' still looking at the scores.'
    :league?teamNote(room,here,host)
