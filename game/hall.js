@@ -219,7 +219,12 @@ function makeHall(){
    first=through;looked=true;try{localStorage.setItem(viewKey,first?'first':'third')}catch{}
    tilt=0;arrived=false;showView()
  }
- function showView(){for(const b of $('#hallEyes').children)b.setAttribute('aria-pressed',(b.value==='first')===first)}
+ function showView(){
+   const b=$('#hallEyes'),next=first?'3rd person':'1st person'
+   b.dataset.person=first?'0':'1'
+   b.title='Switch to '+next+' (V)'
+   b.setAttribute('aria-label','Switch to '+next)
+ }
  const known=()=>nameOf(player)
  const noGoes='Bowl a game for another go'
  // While aiming, the line at the top names what the ring is on, in green if it will hold.
@@ -318,6 +323,7 @@ function makeHall(){
    running=false;keys.clear();goal=null;modal.close()
  }
  function back(){if(waitingOpen())leaveArcade();else if(picking)pick(false);else if(won)playOn();else if(playing)play(false);else{close();call.done()}}
+ let lit
  function move(dt){
    let ax=held('right')-held('left'),ay=held('down')-held('up')
    // Through the bowler's own eyes the left and right arrows turn, and A and D step sideways.
@@ -360,6 +366,8 @@ function makeHall(){
    // The body faces where its eyes look.
    if(first&&!goal)heading=turnTo(heading,yaw,Math.min(1,dt*11))
    const from=s=>Math.min(...[s.at,footing(s)].map(p=>Math.hypot(p[0]-x,p[1]-z))),found=goal?null:spots.map(s=>[from(s),s]).filter(([d,s])=>d<(s.use==='bowl'?1.7:1.25)).sort((a,b)=>a[0]-b[0])[0]?.[1]??null
+   const sign=spotButtons.get(goal?.spot?.use??found?.use)
+   if(sign!==lit){lit?.removeAttribute('aria-current');lit=sign;lit?.setAttribute('aria-current','location')}
    if(found!==near){near=found;if(!near&&document.activeElement===$('#hallUse'))canvas.focus({preventScroll:true});$('#hallUse').hidden=!near;if(near)$('#hallUse').textContent=near.say}
  }
  const tipped=new T.Quaternion(),across=new T.Vector3(1,0,0),from=new T.Vector3(),to=new T.Vector3(),aimAt=new T.Vector3(),eyes=()=>me.headY+.03*me.headSize
@@ -489,11 +497,13 @@ function makeHall(){
  for(const type of ['blur','pagehide'])addEventListener(type,()=>keys.clear())
  document.addEventListener('visibilitychange',()=>keys.clear())
  modal.oncancel=e=>{e.preventDefault();back()}
- $('#hallClose').onclick=back;for(const b of $('#hallEyes').children)b.onclick=()=>{look(b.value==='first');canvas.focus({preventScroll:true})}
+ $('#hallClose').onclick=back
+ $('#hallEyes').onclick=()=>{look(!first);canvas.focus({preventScroll:true})}
  $('#hallUse').onclick=()=>use();$('#hallEat').onclick=()=>eat()
  $('#hallAlleyDone').onclick=()=>pick(false);$('#hallUv').onclick=()=>{black=!black;repaint()}
- $('#hallSpots').replaceChildren(...spots.filter(s=>!s.extra).map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.name;b.onclick=()=>{go(s,false);canvas.focus({preventScroll:true})};return b}))
- {const b=document.createElement('button');b.type='button';b.textContent='Change alley';b.onclick=()=>pick(true);$('#hallSpots').lastChild.before(b)}
+ $('#hallSpots').replaceChildren(...spots.filter(s=>!s.extra).map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.name;b.dataset.spot=s.use;b.onclick=()=>{go(s,false);canvas.focus({preventScroll:true})};return b}))
+ {const b=document.createElement('button');b.type='button';b.textContent='Change alley';b.dataset.spot='alley';b.onclick=()=>pick(true);$('#hallSpots').lastChild.before(b)}
+ const spotButtons=new Map([...$('#hallSpots').children].map(b=>[b.dataset.spot,b]))
  const thumb={x:0,y:0}
  for(const b of $('#clawPad').querySelectorAll('[data-x]')){
    const set=on=>{thumb.x=on?+b.dataset.x:0;thumb.y=on?+b.dataset.y:0}

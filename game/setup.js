@@ -69,7 +69,7 @@ try{
 }catch{}
 try{for(const [i,p] of load().lineup.entries())if(!p.name&&p.look)nameOf(p,i)}catch{}
 export const lastLineup=()=>load().lineup
-// Everyone who can be dressed from the title screen: the last lineup first.
+// Saved bowlers for the Alley Tour, with the last lineup first.
 export function regulars(){
  const {lineup,known}=load(),all=lineup.map((p,i)=>({...p,seat:i,called:nameOf(p,i)}))
  for(const p of known)if(!all.some(o=>same(o.called,p.name)))all.push({...p,called:p.name})

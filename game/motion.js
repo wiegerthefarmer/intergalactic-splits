@@ -1,9 +1,11 @@
-// The Animations switch in the settings. It is on for everyone until somebody turns it off,
-// also on a device that asks for reduced motion. While it is off the game holds still: no
-// flicker, moving lights, dances, camera moves or replays. The style sheet has `.still`.
+// Follow the device until the bowler chooses a setting. Apply it before the
+// entrance lights up so the very first visit can be free of flicker too.
 const key='neon-lanes.animations'
-let still=false
-try{still=localStorage.getItem(key)==='off'}catch{}
+let still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false
+try{
+ const saved=localStorage.getItem(key)
+ if(saved==='on'||saved==='off')still=saved==='off'
+}catch{}
 const mark=()=>document.documentElement.classList.toggle('still',still)
 // Read it each time, because the switch can move while the game is open.
 export const calm={get matches(){return still}}

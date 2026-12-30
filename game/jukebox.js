@@ -24,13 +24,13 @@ try{app=apps.find(a=>a.name===localStorage.getItem(appKey))??app}catch{}
 const own=document.createElement('div'),plug=document.createElement('button'),desk=document.createElement('div')
 own.id='jukeOwn';plug.type='button'
 plug.innerHTML='<i>♫</i><b>Your own music</b><span>YouTube Music, Spotify or another app</span>'
-desk.innerHTML='<p>Start a song in its own app, then come back and bowl. The slider below sets the game, and the buttons of your phone set both. On an iPhone, turn silent mode off to hear the game.</p><div role=group aria-label="Music app"></div><input type=search enterkeyhint=search maxlength=80 autocomplete=off placeholder="Song or artist"><a target=_blank rel="noopener noreferrer"></a>'
+desk.innerHTML='<p>Open or search in a new tab or app. Start a song there, then come back and bowl. The slider below sets the game, and the buttons of your phone set both. On an iPhone, turn silent mode off to hear the game.</p><div role=group aria-label="Music app"></div><input type=search enterkeyhint=search maxlength=80 autocomplete=off placeholder="Song or artist"><a target=_blank rel="noopener noreferrer"></a>'
 own.append(plug,desk)
 const [,pick,wish,door]=desk.children
 function aim(){
  const words=wish.value.trim()
  door.textContent=words?'Search':'Open';door.href=words?app.find+encodeURIComponent(words):app.home
- door.setAttribute('aria-label',(words?'Search in ':'Open ')+app.name);wish.setAttribute('aria-label','Search '+app.name)
+ door.setAttribute('aria-label',(words?'Search in ':'Open ')+app.name+' (new tab or app)');wish.setAttribute('aria-label','Search '+app.name)
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(apps[i]===app)))
 }
 const buttons=apps.map(a=>{

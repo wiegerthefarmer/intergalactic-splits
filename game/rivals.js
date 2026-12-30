@@ -1,4 +1,4 @@
-// The bots on the start screen: how good they are, how many and who. What was
+// The bots in game setup: how good they are, how many and who. What was
 // picked last stays on this device.
 import {levels,levelOf,dealBot,seatBots} from './bots.js'
 import {cast} from './looks.js'
@@ -12,8 +12,10 @@ function load(){
  }catch{return {level:'',names:[]}}
 }
 // `people` reads the players chosen so far. Returns a function that reads the bots.
-export function botSetup({people,models}){
+export function botSetup({people,models,solo}){
  let {level,names}=load()
+ // Solo never silently adds opponents from the last group.
+ if(solo)level=''
  const open=()=>seats-people().length
  // Who bowls, after leaving room for the people and swapping anyone they look like.
  const seated=()=>level?seatBots(names.slice(0,open()),level,people(),skins.length):[]
@@ -32,6 +34,7 @@ export function botSetup({people,models}){
      return b
    }))
    const bots=seated()
+   $('#rivalsSummary').textContent=bots.length?bots.length+' · '+level:'None'
    $('#botAbout').textContent=!free?'All four spots are taken.':level?levelOf(level).about+' Tap a bot to swap them.':'Bowl against up to three of the regulars.'
    row.hidden=!bots.length
    row.replaceChildren(...bots.map((bot,i)=>{

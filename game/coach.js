@@ -32,7 +32,8 @@ export function advice({fresh,good,ways}){
  if(!state.on)return ''
  if(!fresh)return ways.point+' at the pins that are left, then '+ways.go+'.'
  if(good)return '<b>That’s the pocket.</b> Now '+ways.go+'.'
- return (middle?'The middle leaves a split. ':'')+ways.move+' until the line turns <b>green</b>.'
+ if(middle)return 'Aim just off center. '+ways.move+' until the line turns <b>green</b>.'
+ return ways.move+' until the line turns <b>green</b>, then '+ways.go+'.'
 }
 export const words={
  touch:{move:'Slide the ball sideways',point:'Slide the lane to aim',go:'swipe up',bend:'bend your swipe to hook the ball'},

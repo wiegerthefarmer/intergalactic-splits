@@ -4,7 +4,8 @@ import {errandTime} from './errand.js'
 import {reaction as reactionTo,feelingOf} from './moves.js'
 import {watchBuild} from './updates.js'
 import {sharing} from './leaderboard.js'
-import {record,honor,observe,specials,showResults,openProgress,goal,claimPrizes,onTrophy} from './progress.js'
+import {record,honor,observe,specials,showResults,openProgress,goal,today,claimPrizes,onTrophy} from './progress.js'
+import {showWelcome,milestone} from './welcome.js'
 import {photographer,photo} from './fame.js'
 import {prizeOf} from './costumes.js'
 import {monthOf} from './season.js'
@@ -53,7 +54,7 @@ import {cast,cleanLook,dealLook,sameLook} from './looks.js'
 import {palette} from './figure.js'
 import {stage,portrait} from './stage.js'
 import {openFriends,closeFriends} from './friends.js'
-import {club,sync,ask} from './card.js'
+import {club,sync,ask,onClub} from './card.js'
 import {slowRoom} from './slow.js'
 import {standing as tellAlley,shareShot} from './live.js'
 import {neighbors,describe} from './beside.js'
@@ -248,6 +249,9 @@ function choices(el,list,chosen,choose){
 }
 function showChoices(){
  choices($('#modes'),modes,pickedMode,i=>{pickedMode=i;showChoices()})
+ const daily=goal()
+ $('#setupGoal').hidden=daily.mode!==pickedMode
+ $('#setupGoal').textContent='Daily challenge · '+daily.task
  $('#about').textContent=modes[pickedMode].about+' Best possible score: '+perfect(modes[pickedMode])+'.'
  choices($('#themes'),[{name:'Surprise me'},...themes],pickedTheme+1,i=>{pickedTheme=i-1;showChoices()})
  // One of the alleys never turns its black light off.
@@ -255,6 +259,9 @@ function showChoices(){
  uv.setAttribute('aria-checked',String(always||pickedCosmic));uv.disabled=always
  $('#pro').setAttribute('aria-checked',String(pickedPro))
  $('#assist').setAttribute('aria-checked',String(pickedAssist))
+ const venue=themes[pickedTheme]
+ $('#venueSummary').textContent=(venue?.name??'Surprise me')+(pickedCosmic&&!always?' · Black light':'')
+ $('#helpLevelSummary').textContent=pickedPro?'Pro lanes':pickedAssist?'Assist':'House lanes'
  $('#oil').textContent=(pickedMode?'Harder. A':'For ranked games. A')+' short aim line, and '+oilAt(Date.now()).name+' oil that moves the ball'
 }
 $('#uv').onclick=()=>{pickedCosmic=!pickedCosmic;showChoices()}
@@ -1074,6 +1081,10 @@ function finale(){
  if(mode.stop)$('#highlights').hidden=true
  else if(league||!mineOnly.length)showResults(rows,mode)
  else{
+   // Put milestones on the podium even if someone skips the reward screen.
+   const notes=mineOnly.map(row=>milestone(row,players.length>1)).filter(Boolean)
+   $('#highlights').textContent=notes.join('  ·  ')
+   $('#highlights').hidden=!notes.length
    // The rewards come after the podium. Whoever is in a hurry can go straight on.
    const again=gameId?'Continue':'Play again',leave=()=>gameId?lobby():setup(),quick=$('#cancel')
    $('#ok').textContent='See your rewards'
@@ -1291,15 +1302,16 @@ let opening=true
 let featured
 function intro(){
  document.body.classList.add('title');$('#intro').showModal();takeLane();song(true);checkBuild();claimPrizes().then(trophy)
- featured=[]
+ featured=lastLineup().filter(p=>p.look).slice(0,3).map(p=>({...p,name:''}))
  while(featured.length<3)featured.push({name:'',hand:1,look:dealLook(featured.map(p=>p.look))})
  if(view)draw()
  showCrew()
- $('#resume').hidden=!keptGame();$('#rejoin').hidden=true
- $('#play').textContent=$('#resume').hidden?'Play':'New game';$('#today').textContent='Today: '+goal().short
+ $('#rejoin').hidden=true
+ refreshTitle()
  lastRoom().then(found=>{
    if(!found||room||!$('#intro').open)return
    $('#rejoin').hidden=false
+   gameNotice()
    $('#rejoin').textContent=found.playing?'Rejoin your game':'Back to '+found.others[0]+'’s room'
    $('#rejoin').onclick=()=>{
      closeIntro();connecting=true
@@ -1307,24 +1319,44 @@ function intro(){
      enter(found.code,[],false,found.role)
    }
  })
- const primary=$('#resume').hidden?$('#play'):$('#resume')
- primary.focus({preventScroll:true})
+ $('#play').focus({preventScroll:true})
 }
+function gameNotice(){
+ const note=$('#gameNotice')
+ note.textContent=!$('#resume').hidden?'Resume game available':!$('#rejoin').hidden?'Rejoin your room':''
+ note.hidden=!note.textContent
+}
+function refreshTitle(){
+ if(!$('#intro').open)return
+ const paused=keptGame()
+ $('#resume').hidden=!paused
+ if(paused)$('#resume small').textContent=paused.mode+' · '+paused.players.map(p=>p.name).join(', ')
+ gameNotice()
+ showWelcome(lastLineup().map(nameOf))
+}
+onClub(refreshTitle)
+for(const id of ['#career','#locker','#hall','#clubhouse','#mixer'])$(id).addEventListener('close',refreshTitle)
+window.addEventListener('focus',refreshTitle)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshTitle()})
+window.addEventListener('storage',e=>{if(e.key===saved||e.key==='neon-lanes.players')refreshTitle()})
 function showCrew(){
  if(view){
    stage().crew(featured);stage().open($('#crew'))
  }
 }
 let connecting=false
-// Left alone, the main menu tunes in to a match that is already under way. The
+// Watch and the idle menu tune in to a match already under way. The
 // bowlers come from attract.js. Any touch, key or button brings the menu back.
 let stirredAt=performance.now(),deaf=0,roamed=0,pointer=null
-function tuneIn(){
+$('#watchGame').onclick=()=>tuneIn(true)
+function tuneIn(manual=false){
  stirredAt=performance.now()
  if(show||room||connecting||!$('#intro').open)return
- show={kept:{players,current,mode,match,rolls,played}};pro=assist=false
+ show={manual,kept:{players,current,mode,match,rolls,played}};pro=assist=false
  closeIntro();song(false);document.body.classList.add('tv','live')
- $('#live').hidden=false;$('#tuneOut').textContent=(clicks||document.body.classList.contains('pad')?'Press any key':'Tap')+' to play'
+ $('#live').hidden=false
+ const exit=document.body.classList.contains('pad')?'Press a button':clicks?'Click':'Tap'
+ $('#tuneOut').textContent=manual?exit+' for menu':exit+' to play'
  roamed=0;pointer=null;nextMatch();requestAnimationFrame(bowlShow)
 }
 function nextMatch(){
@@ -1387,6 +1419,8 @@ for(const type of ['pointerdown','pointermove','pointerup','click','keydown','ke
  if(spent&&type==='pointerup')deaf=now+400
  // A nudged table should not end the event, but a hand on the mouse should.
  if(show&&type==='pointermove'){
+   // People who chose Watch can move the cursor out of the picture.
+   if(show.manual)return
    roamed+=pointer?Math.hypot(e.screenX-pointer.x,e.screenY-pointer.y):0
    pointer={x:e.screenX,y:e.screenY}
    if(roamed<40)return
@@ -1396,18 +1430,29 @@ for(const type of ['pointerdown','pointermove','pointerup','click','keydown','ke
  if(stirred()||spent&&type!=='pointermove'){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()}
 },{capture:true,passive:false})
 setInterval(()=>{
+ if($('#intro').open&&+$('#daily').dataset.day!==today())refreshTitle()
  const menu=$('#intro').open&&!room&&!connecting&&!document.hidden&&!$('#bigScreen').disabled&&!document.querySelector('dialog[open]:not(#intro)')
  if(!menu)stirredAt=performance.now()
  else if(performance.now()-stirredAt>patience*1000)tuneIn()
 },1000)
 function closeIntro(){
  if(view)stage().close()
+ $('#party').close()
  $('#intro').close();document.body.classList.remove('title')
 }
-function leaveIntro(inviting){
- const saved=lastLineup()
+function bowling(){
+ if(!$('#intro').open)intro()
+ const box=$('#party')
+ box.showModal();box.scrollTop=0
+ ;($('#resume').hidden?$('#solo'):$('#resume')).focus({preventScroll:true})
+}
+function leaveIntro(route){
+ const lineup=lastLineup(),host=route==='host',fromParty=$('#party').open
+ if(host||route==='solo')lineup.splice(1)
+ while(lineup.length<(route==='local'?2:1))lineup.push({name:'',hand:1,bumpers:false})
  closeIntro();pickedPro=lastLanes()
- setup(saved.length?inviting?saved.slice(0,1):saved:[{name:'',hand:1,bumpers:false}],inviting)
+ setup(lineup,host,route==='solo')
+ if(fromParty)rushed=bowling
 }
 $('#records').onclick=()=>{
  const saved=lastLineup()
@@ -1418,13 +1463,6 @@ $('#records').onclick=()=>{
    pickedMode=index;pickedPro=ranked;showChoices()
  })
 }
-// The character designer: the pro shop without a game, for anyone who bowls here.
-function design(at=0){
- const all=regulars(),{seat,called,...saved}=all[at]??{},p={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved.skin??0,look:saved.look??dealLook([])},name=called??nameOf(p)
- openLocker(p,{title:'Character designer',name,others:all.length>1?all.map(o=>o.called):[],sfx,swap:design,
-   done(){keepBowler(p,seat);featured[0]={name:'',hand:p.hand,look:p.look};showCrew();$('#design').focus({preventScroll:true})}})
-}
-$('#design').onclick=()=>design()
 // Somebody here finished a season in the top three. The news waits for the title
 // screen or the season board, so it never lands in the middle of a game.
 const trophies=[]
@@ -1459,16 +1497,23 @@ $('#stroll').onclick=()=>{
    // The hall changes at once, and the lanes and the next game follow when the walker is done choosing.
    alleys:{at:()=>[theme,cosmic],always:i=>!!themes[i].cosmic,shown,choices:(el,chosen,choose)=>choices(el,themes,chosen,choose),
      keep(i,black){dress(i,black);store('cosmic',black?'on':'off');pickedTheme=i;pickedCosmic=black;toured=true}},
-   bowl:()=>leaveIntro(false),done:showCrew})
+   bowl:()=>{showCrew();bowling()},done:showCrew})
 }
-$('#play').onclick=()=>leaveIntro(false)
+$('#play').onclick=bowling
+$('#solo').onclick=()=>leaveIntro('solo')
+$('#daily').onclick=()=>{
+ const daily=goal()
+ leaveIntro('daily');pickedMode=daily.mode;pickedPro=false;showChoices()
+}
+$('#partyBack').onclick=()=>$('#party').close()
+$('#localBowl').onclick=()=>leaveIntro('local')
 // The alley tour. See tour.js.
 function tour(match){
  const people=regulars()
  if(!people.length)people.push({name:'',hand:1,bumpers:false,granny:false,skin:0,look:dealLook([])})
  for(const p of people)p.called??=nameOf(p)
  if(match&&!people.some(p=>p.called===match.who)){const p=players.find(p=>p.name===match.who);people.unshift({...p,called:p.name})}
- openTour({people,match,sfx,still:quiet(),models:!!view,leave:intro,play(stop,{called,seat,...p}){
+ openTour({people,match,sfx,still:quiet(),models:!!view,leave:match?intro:bowling,play(stop,{called,seat,...p}){
    mode=stop.mode;pro=assist=false;opening=toured=false
    if($('#intro').open)closeIntro()
    dress(themes.findIndex(t=>t.name===stop.alley))
@@ -1653,7 +1698,7 @@ function endLessons(){
  mode=modes[0];players=[players[0]];current=0;frames=players[0].frames=[[]];rolls=[];played=0;rack()
 }
 $('#resume').onclick=resume
-$('#friends').onclick=()=>leaveIntro(true)
+$('#friends').onclick=()=>leaveIntro('host')
 const openJoin=joinPicker(({code,role})=>{
  if(room)return
  if(!ended)keepGame()
@@ -1666,17 +1711,24 @@ const openJoin=joinPicker(({code,role})=>{
 $('#join').onclick=$('#joinLane').onclick=()=>openJoin(!ended&&rolls.length>0)
 $('#bigScreen').onclick=async e=>{
  const button=e.currentTarget
- const label=button.lastChild
+ const label=button.firstChild
  button.disabled=true;label.textContent='Opening room…'
  try{
    const code=await createRoom()
-   if($('#intro').open){closeIntro();enter(code,[],true,'screen')}
-   label.textContent='TV mode · Phone controllers'
+   if($('#party').open){closeIntro();enter(code,[],true,'screen')}
+   label.textContent='TV mode'
  }catch{label.textContent='Connection failed · Retry'}
  finally{button.disabled=false}
 }
-$('#rules').onclick=learn
+$('#rules').onclick=()=>openSchool(lesson?players[0].hand:lastLineup()[0]?.hand??1)
 $('#intro').oncancel=e=>e.preventDefault()
+function startLocal(chosen,game,ranked,alley,black){
+ mode=game
+ // The alley behind the first start screen is already a random one.
+ dress(alley<0?opening?theme:randomTheme():alley,black)
+ opening=toured=false;pro=ranked;assist=pickedAssist&&!pro;oil=oilAt(Date.now())
+ restart(chosen)
+}
 function restart(settings=players){
  reel=[]
  match=newMatch()
@@ -1692,14 +1744,28 @@ let refreshSetup
 // Says who else gets to see these names, for as long as anyone does.
 function shareNote(){
  const board=sharing(),live=club.live!==false,parts=[]
- if(board)parts.push('Finished games go on the online leaderboard under these names.')
- if(live)parts.push('People bowling right now can see your name, look and throws.')
- $('#shareNote').hidden=!parts.length
- $('#shareNote').textContent=parts.length?parts.join(' ')+' You can turn '+(parts.length>1?'both':'that')+' off in Settings.':''
+ if(board)parts.push('Names and scores appear on the public leaderboard.')
+ if(live)parts.push('Others in the alley see your name, look and throws.')
+ $('#shareNote span').textContent=parts.join(' ')||'Leaderboard and live sharing are off.'
+}
+$('#shareOptions').onclick=()=>{
+ openMixer()
+ $('#prefs').scrollIntoView({block:'start'})
+ $('#prefs button').focus({preventScroll:true})
 }
 // Spots left for this device once the others in the room have theirs.
 const openSeats=()=>4-(room?.members??[]).filter(m=>m.n!==room.you&&m.online&&(!room.teams||m.team===room.members.find(o=>o.n===room.you)?.team)).reduce((n,m)=>n+m.players.length,0)
-function setup(lineup=players.filter(p=>!p.bot),inviting=false){
+// Keep the current choices visible even with the optional panels folded.
+function expandOption(button,open){
+ button.setAttribute('aria-expanded',String(open))
+ const panel=document.getElementById(button.getAttribute('aria-controls'))
+ panel.hidden=!open
+ if(open)button.parentElement.scrollIntoView({block:'nearest'})
+}
+const optionButtons=document.querySelectorAll('#setup .unfold')
+for(const b of optionButtons)b.onclick=()=>expandOption(b,b.getAttribute('aria-expanded')!=='true')
+function setup(lineup=players.filter(p=>!p.bot),inviting=false,solo=false){
+ for(const b of optionButtons)expandOption(b,false)
  if(ended)song(true)
  const host=room?.members.find(m=>m.n===room.boss)?.players[0]?.name
  const firstPhone=room?.role==='remote'&&!host
@@ -1707,21 +1773,18 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false){
  pickedTheme=(room||toured)&&pickedTheme>=0?pickedTheme:-1;if(!room)pickedCosmic=cosmic;pickedMode=ended||room?recall('mode',modes):Math.max(0,modes.indexOf(mode));showChoices()
  let rivals
  const read=playerSetup(lineup,()=>$('#ok').click(),!!view,openSeats,()=>rivals?.refresh())
- rivals=botSetup({people:read,models:!!view})
+ rivals=botSetup({people:read,models:!!view,solo})
  refreshSetup=read.refresh
- $('#rivals').hidden=$('#pro').hidden=$('#assist').hidden=!!room||inviting
- const title=firstPhone?'Set up the lane':guest?'Join the game':inviting?'Host game':ended?'Who’s bowling?':'Players'
- const about=firstPhone?'You’re the first phone. Pick your bowler, game and alley for the big screen.':guest?(host?host+' invited you. ':'')+'Pick your name and look. If more of you share this phone, choose how many.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
+ $('#rivals').hidden=$('#helpLevel').hidden=$('#networkPlay').hidden=!!room||inviting
+ $('#networkPlaySummary').textContent=ended?'Host or join':'Join game'
+ const title=firstPhone?'Set up the lane':guest?'Join the game':inviting?'Host game':ended?'Game setup':'Players'
+ const about=firstPhone?'You’re the first phone. Pick your bowler, game and alley for the big screen.':guest?(host?host+' invited you. ':'')+'Pick your name and look. If more of you share this phone, choose how many.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?keptGame()?'Starting a new game replaces your paused game.':'Leave a name blank for a nickname.':'Pass this device after each frame. Starting a new game clears all scores.'
  modal(title,about,guest||firstPhone?'Join':room?'Done':'Start game',()=>{
    const chosen=read()
    remember(chosen);store('mode',modes[pickedMode].name);store('cosmic',pickedCosmic?'on':'off')
    if(room){room.lineup(chosen);room.joined=true;if(room.game&&!gameOver())catchUp();else lobby();return}
-   mode=modes[pickedMode]
-   // The alley behind the first start screen is already a random one.
-   dress(pickedTheme<0?opening?theme:randomTheme():pickedTheme,pickedCosmic)
-   opening=toured=false;pro=pickedPro;assist=pickedAssist&&!pro;oil=oilAt(Date.now())
    const {names,level}=rivals.read()
-   restart([...chosen,...seatBots(names,level,chosen,skins.length)])
+   startLocal([...chosen,...seatBots(names,level,chosen,skins.length)],modes[pickedMode],pickedPro,pickedTheme,pickedCosmic)
  })
  shareNote()
  $('#setup').hidden=false;$('#setup').classList.toggle('guest',guest)
@@ -1750,7 +1813,7 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false){
  }
  $('#invite').onclick=openRoom
  if(inviting){$('#ok').textContent='Host game';$('#ok').onclick=openRoom}
- $('#ok').focus({preventScroll:true})
+ dlg.scrollTop=0;$('#ok').focus({preventScroll:true})
 }
 const gameOver=()=>ended&&gameId===room?.game?.id&&!(inLeague()&&!room.game.results)
 function enter(code,chosen,joined,role=''){
@@ -1993,7 +2056,11 @@ dlg.oncancel=e=>{
  if(!$('#cancel').hidden)$('#cancel').click()
 }
 // Browsers can force a dialog closed. Without a game in progress, return to setup.
-dlg.onclose=()=>{if(ended&&!dlg.open&&!$('#lobby').open&&!$('#intro').open&&!$('#rewards').open&&!$('#tour').open){if(resting())watch();else if(room?.joined)lobby();else setup()}}
+dlg.onclose=()=>{
+ // The close event can arrive after the player has already opened another menu.
+ if(!ended||dlg.open||['#lobby','#intro','#rewards','#tour','#training'].some(id=>$(id).open))return
+ if(resting())watch();else if(room?.joined)lobby();else setup()
+}
 // After a game this button goes on without the rewards, and before one it goes back.
 let rushed
 $('#cancel').onclick=()=>{
@@ -2008,7 +2075,7 @@ $('#reset').onclick=()=>{
  if(drag||dlg.open)return
  const inGame=gameId&&own().some(p=>p.quit===undefined),others=players.some(p=>p.owner!==room?.you)
  const text=room?.slow?'Your frames are saved. Carry on from Friends whenever you like.':gameId?inGame?'You will be out of this game for good.'+(others?' The others can carry on without you.':''):'You will leave the room.'
-   :lesson?'The lessons you finished stay finished.':rolls.length?'You can pick this game up again with Resume last game.':'This game has not started yet.'
+   :lesson?'The lessons you finished stay finished.':rolls.length?'You can pick this game up again with Resume game.':'This game has not started yet.'
  modal('Quit to main menu?',text,'Quit',mainMenu)
 }
 // The techniques page. The title crew rests while it covers them.
@@ -2306,16 +2373,17 @@ controller({
  used(){unlock();teachFor('pad')},stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#entrance','#mixer','#training','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#school','dialog','#lobby','#hall','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#entrance','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
    if($('#mixer').open)return $('#mixer').close()
    if($('#arcade').open)return stepBack()
-   for(const id of ['#jukebox','#joinGame'])if($(id).open){$(id).close();return}
-   const menu=['#training','#locker','#clubhouse','#career','#school','dialog','#lobby'].map($).find(d=>d.open)
+   for(const id of ['#jukebox','#joinGame','#tour'])if($(id).open){$(id).close();return}
+   const menu=['#school','#training','#locker','#clubhouse','#career','dialog','#lobby'].map($).find(d=>d.open)
    if(skippable())skippable()()
    // The pro shop has its own way back, because it may have a question open.
    else if(menu?.id==='locker')menu.dispatchEvent(new Event('cancel',{cancelable:true}))
    else if(menu)[...menu.querySelectorAll('#trainingBack,#clubClose,#careerClose,#schoolClose,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
+   else if($('#party').open)$('#party').close()
    else if($('#hall').open)inHall().back()
    else if(waitingOpen())closeWaiting()
    else if(look.active)faceLane()
@@ -2386,6 +2454,8 @@ function entrance(){
    if(e.ctrlKey||e.altKey||e.metaKey||['Tab','Shift','Control','Alt','Meta'].includes(e.key))return
    e.stopImmediatePropagation()
    e.preventDefault()
+   if(e.key.toLowerCase()==='m'){if(!e.repeat)toggleSound();return}
+   if(e.repeat)return
    try{unlock()}finally{press()}
  }
  window.addEventListener('keydown',key,true)
