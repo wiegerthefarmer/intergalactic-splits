@@ -1,7 +1,13 @@
 """What the PA says. record.py turns each line into an MP3 with the same name."""
-# The alley's announcements, in game/audio/pa/. The older recordings there are the voice's model.
+# The alley's announcements, in game/audio/pa/. The welcomes end with the taglines in game/taglines.js. The older recordings there are the voice's model.
 LINES={
- 'welcome':"Welcome to Intergalactic Splits. It's bowling night!",
+ 'welcome1':"Welcome to Intergalactic Splits. It's Bowling Night.",
+ 'welcome2':"Welcome to Intergalactic Splits. All species welcome.",
+ 'welcome3':"Welcome to Intergalactic Splits. Strikes across the universe.",
+ 'welcome4':"Welcome to Intergalactic Splits. Shoes required. Feet optional.",
+ 'welcome5':"Welcome to Intergalactic Splits. Open till the stars go out.",
+ 'welcome6':"Welcome to Intergalactic Splits. Gravity not included.",
+ 'welcome7':"Welcome to Intergalactic Splits. Mind the gutter, and the black hole.",
  'wings':'Lane three, your chicken wings are up. Bring napkins.',
  'pretzel':"Lane eleven, your pretzel is ready. It's bigger than your head.",
  'rings':"Lane five, your onion rings are ready. No, you can't wear them.",

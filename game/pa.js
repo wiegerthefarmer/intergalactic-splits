@@ -1,3 +1,5 @@
+import {taglines} from './taglines.js'
+
 // What the PA announces around the alley: the files in game/audio, and their words for
 // the sign over the lanes. tools/pa/lines.py has the lines that were recorded with it.
 export const announcements=[
@@ -27,7 +29,6 @@ export const announcements=[
  ['pa/prizes','The claw machine’s been restocked. Good luck with that penguin.'],
  ['pa/pepperoni','One large pepperoni pizza for lane nine. Come and get it!'],
  ['pa/courtesy','A little lane courtesy, folks. Let the bowler on your right go first.'],
- ['pa/welcome','Welcome to Intergalactic Splits. It’s bowling night!'],
  ['pa/wings','Lane three, your chicken wings are up. Bring napkins.'],
  ['pa/pretzel','Lane eleven, your pretzel is ready. It’s bigger than your head.'],
  ['pa/rings','Lane five, your onion rings are ready. No, you can’t wear them.'],
@@ -77,3 +78,5 @@ export const announcements=[
  ['pa/highfive','If your neighbor gets a strike, give them a high five. House rules.'],
  ['pa/towels','Lane sixteen, please stop juggling the bowling balls.']
 ]
+// What it says as the front doors open, for each of the taglines that can hang there.
+export const welcomes=taglines.map((line,i)=>['pa/welcome'+(i+1),'Welcome to Intergalactic Splits. '+line])

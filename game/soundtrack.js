@@ -45,6 +45,8 @@ export function soundtrack(audio,out,canAnnounce,audible,duck){
  const room=audio.createGain()
  room.gain.value=0
  room.connect(out.room)
+ const under=audio.createGain()
+ under.connect(out.music)
  let menu=false,record=false,started=false,music,ready=false,callAt
  // How loud the room is under the jukebox, on the title screen and in a game.
  const bustle=()=>record?.2:menu?.52:.26
@@ -59,7 +61,9 @@ export function soundtrack(audio,out,canAnnounce,audible,duck){
    // Audio time pauses with the tab. Never catch up missed announcements.
    if(audio.currentTime<callAt||!canAnnounce()||!audible()&&!captions())return
    callAt=audio.currentTime+150+Math.random()*75
-   const [file,words]=calls[nextCall()]
+   say(calls[nextCall()])
+ }
+ function say([file,words],level){
    // With the sound off, the sign over the lanes still has the news.
    if(!audible()){hang(words,6);return}
    decode(file).then(buffer=>{
@@ -67,7 +71,10 @@ export function soundtrack(audio,out,canAnnounce,audible,duck){
      hang(words,buffer.duration+.4)
      const gain=audio.createGain(),src=play(buffer,gain)
      // The PA is as loud as the room, except over a song, which goes down for it.
-     gain.gain.value=record?.8:bustle();gain.connect(out.pa);if(record)duck(buffer.duration)
+     gain.gain.value=level??(record?.8:bustle());gain.connect(out.pa);if(record)duck(buffer.duration)
+     // The title song waits in the background, also when it starts halfway.
+     const now=audio.currentTime
+     under.gain.setTargetAtTime(.3,now,.07);under.gain.setTargetAtTime(1,now+buffer.duration,.5)
      speaking=gain.gain
      src.onended=()=>gain.disconnect()
      src.start()
@@ -91,7 +98,7 @@ export function soundtrack(audio,out,canAnnounce,audible,duck){
    const offset=name==='original'?original.lead:0
    const duration=name==='original'?original.length:song.duration
    const gain=audio.createGain()
-   gain.connect(out.music)
+   gain.connect(under)
    const src=play(song,gain)
    music={src,gain}
    src.onended=()=>{music=null;gain.disconnect()}
@@ -133,5 +140,5 @@ export function soundtrack(audio,out,canAnnounce,audible,duck){
    for(let c=0;c<n;c++){const from=song.getChannelData(c),to=out.getChannelData(c);for(let i=0;i<long;i++)to[i]=from[i]*Math.min(1,(long-i)/fade)}
    return out
  }
- return {scene,hush,bars,singing:()=>!!music}
+ return {scene,say,hush,bars,singing:()=>!!music}
 }

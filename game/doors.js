@@ -1,23 +1,17 @@
 // The front doors, which are also the loading screen. This small script comes long before
 // the rest of the game: it puts a tagline under the sign and moves the loading bar.
 import {bendText} from './letters.js'
+import {taglines} from './taglines.js'
 
-// One of these hangs under the sign, a different one than last time.
-const taglines=[
- 'It’s Bowling Night.',
- 'All species welcome.',
- 'Strikes across the universe.',
- 'Shoes required. Feet optional.',
- 'Open till the stars go out.',
- 'Gravity not included.',
- 'Mind the gutter, and the black hole.'
-]
+// A different tagline than last time.
 const $=s=>document.querySelector(s),key='neon-lanes.tagline'
 let last
 try{last=localStorage.getItem(key)}catch{}
 const fresh=taglines.filter(t=>t!==last),tagline=fresh[Math.floor(Math.random()*fresh.length)]
 try{localStorage.setItem(key,tagline)}catch{}
 bendText($('#entrance em'),tagline)
+// For the PA, which reads it out as the doors open.
+$('#entrance').dataset.tagline=taglines.indexOf(tagline)
 
 // While the page downloads, the bar follows how much of the game's own script has arrived,
 // up to 70%. Starting the game then keeps the page too busy to draw, so the rest is one slow

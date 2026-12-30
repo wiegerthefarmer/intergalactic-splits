@@ -11,7 +11,7 @@ import {monthOf} from './season.js'
 import {oils,oilNamed,oilAt,oiled,tidy,proof} from './oil.js'
 import {gesture} from './trails.js'
 import {skins,picture,warm} from './skins.js'
-import {sfx,celebrate,callUp,slowCrash,unlock,theme as song} from './effects.js'
+import {sfx,celebrate,callUp,slowCrash,unlock,welcome,theme as song} from './effects.js'
 import {call} from './caller.js'
 import {flair} from './flair.js'
 import {liveMatch,lineUp,remark,verdict,patience} from './attract.js'
@@ -26,6 +26,7 @@ import {joinPicker} from './join.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
 import {hangSign,warmUp} from './sign.js'
+import {welcomes} from './pa.js'
 import {bendText} from './letters.js'
 import {playerSetup,lastLineup,savedBowler,regulars,remember,keepBowler,nameOf} from './setup.js'
 import {unnamed} from './names.js'
@@ -2355,7 +2356,7 @@ dress(randomTheme())
 window.onresize=resize;rack();resize();update()
 document.fonts.ready.then(draw)
 function entrance(){
- const gate=$('#entrance')
+ const gate=$('#entrance'),greet=welcome(welcomes[gate.dataset.tagline])
  let lit=0,doors
  // The signs stay dark and the doors shut until someone comes in, also in a browser
  // that would let the sound start without a tap.
@@ -2373,7 +2374,7 @@ function entrance(){
  }
  function open(){
    if(gate.classList.contains('entering'))return
-   clearTimeout(doors);gate.classList.add('entering')
+   clearTimeout(doors);gate.classList.add('entering');greet()
    setTimeout(()=>{
      gate.close()
      window.removeEventListener('keydown',key,true)
