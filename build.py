@@ -4,7 +4,9 @@ import base64, hashlib, subprocess
 sounds=hashlib.sha256()
 for p in sorted(Path('game/audio').rglob('*.*')):sounds.update(p.as_posix().encode()+p.read_bytes())
 bundle=subprocess.check_output(['node_modules/.bin/esbuild','game/game.js','--bundle','--minify','--loader:.css=text','--loader:.html=text',f'--define:SOUNDS="{sounds.hexdigest()[:8]}"'], text=True)
-s=Path('game/template.html').read_text().replace('CODE_SIZE',str(len(bundle))).replace('GAMEJS',bundle)
+# What shows while the game itself is still downloading.
+doors=subprocess.check_output(['node_modules/.bin/esbuild','game/doors.js','--bundle','--minify',f'--define:CODE_SIZE={len(bundle)}'], text=True)
+s=Path('game/template.html').read_text().replace('DOORSJS',doors).replace('GAMEJS',bundle)
 for font,key in [('barlow-condensed','800-italic'),('barlow','700-normal'),('barlow-condensed','600-normal'),('yellowtail','400-normal')]:
  p=Path(f'node_modules/@fontsource/{font}/files/{font}-latin-{key}.woff2')
  s=s.replace(key+'FONT',base64.b64encode(p.read_bytes()).decode())
