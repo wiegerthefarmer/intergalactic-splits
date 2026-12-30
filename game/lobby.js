@@ -21,6 +21,7 @@ import {fuse,kit} from './kit.js'
 import {bulbs,tubeSign} from './marquee.js'
 import {neonWord} from './letters.js'
 import {settees,settleZ,street,island,boards,planters,arcadeEdge,snackEdge,roomOf,stone,carpet,checks,shadow,pool,bay,fluorescent,shell,roof,floorLight,settee,banquette,grow,planter,entrance,fame,doorWide,doorHigh} from './lounge.js'
+import {calm} from './motion.js'
 
 export const clawAt=[-13.05,deep-.85],shopAt=[10.95,deep-1.75],ballsAt=[7.95,deep-.55],mirrorAt=[13.45,deep-.12],prizeAt=[6.42,deep-.85]
 // Where the bulbs of a letter board sit in its picture, once around the edge.
@@ -157,7 +158,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
  for(const g of [middle,east]){fuse(g,Object.values(mats));pack(g)}
  // The sign on top of the canopy of the front doors, a row of bulbs under it, and the
  // bulbs around the two letter boards. Everything in here has its back to the wall.
- const front=new T.Group(),name=tubeSign(6.2,.6),calm=matchMedia('(prefers-reduced-motion: reduce)');front.position.z=deep;front.rotation.y=pi;middle.add(front)
+ const front=new T.Group(),name=tubeSign(6.2,.6);front.position.z=deep;front.rotation.y=pi;middle.add(front)
  const chasing=bulbs([Array.from({length:25},(_,i)=>[-3.36+i*.28,doorHigh+.35,1.085,.042]),...[boards.scores,boards.stats].map(([x,w])=>rim.map(([a,b])=>[(a/900-.5)*w-x,2.44+(.5-b/1000)*w/.9,.18,.032]))])
  name.group.position.set(0,doorHigh+1.1,.98);front.add(name.group,chasing.group)
  const rooms=wings(west,east,middle)

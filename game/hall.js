@@ -34,8 +34,9 @@ import {clawGoes,takeGo,winPrize,progressOf} from './progress.js'
 import {missing,unlocked,title} from './unlocks.js'
 import {freshRack,pinCenter} from './physics.js'
 import {glowing} from './kit.js'
+import {calm} from './motion.js'
 
-const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion: reduce)')
+const $=s=>document.querySelector(s)
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
 // Whether the walk is seen through the bowler's eyes or from behind them. Kept on this device.
 const viewKey='neon-lanes.view',recallView=()=>{try{return localStorage.getItem(viewKey)!=='third'}catch{return true}}

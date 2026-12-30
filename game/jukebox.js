@@ -2,6 +2,7 @@
 import {songs,shelves,play,pause,resume,skip,state,listen,shuffling,shuffle} from './songs.js'
 import {onLevels,ownMusic,setOwnMusic} from './effects.js'
 import {openMixer,slide,show as showLevel} from './mixer.js'
+import {calm} from './motion.js'
 
 const $=s=>document.querySelector(s),dialog=$('#jukebox'),clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 const strips=songs.map((song,i)=>{
@@ -49,9 +50,9 @@ listen(show)
 // The strips hang under the name of their shelf. A tab for each shelf jumps there.
 const list=$('#jukeList'),heads=shelves.map(name=>Object.assign(document.createElement('h3'),{textContent:name}))
 list.replaceChildren(own,...shelves.flatMap((name,n)=>[heads[n],...strips.filter((_,i)=>songs[i].shelf===name)]))
-const still=matchMedia('(prefers-reduced-motion: reduce)'),tabs=heads.map(head=>{
+const tabs=heads.map(head=>{
  const b=document.createElement('button');b.type='button';b.textContent=head.textContent
- b.onclick=()=>list.scrollTo({top:head.offsetTop-8,behavior:still.matches?'auto':'smooth'})
+ b.onclick=()=>list.scrollTo({top:head.offsetTop-8,behavior:calm.matches?'auto':'smooth'})
  return b
 })
 $('#jukeShelves').replaceChildren(...tabs)
@@ -65,7 +66,7 @@ volume.oninput=()=>slide(part(),+volume.value)
 onLevels(gauge)
 $('#jukeMix').onclick=openMixer
 // A song that was not picked by hand can be anywhere on the wall.
-const find=()=>strips[state().index]?.scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'})
+const find=()=>strips[state().index]?.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})
 $('#jukePlay').onclick=()=>{if(state().wanted)return pause();setOwnMusic(false);resume();find()}
 $('#jukeNext').onclick=()=>{skip(1);find()}
 $('#jukeShuffle').onclick=()=>shuffle(!shuffling())

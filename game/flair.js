@@ -1,6 +1,6 @@
 // A burst of neon over the lane. It runs only while something is on screen.
+import {calm} from './motion.js'
 const colors=['#ff3d9a','#38fff2','#ffc53d','#a45cff','#ffffff']
-const calm=matchMedia('(prefers-reduced-motion: reduce)')
 export function flair(canvas){
  const c=canvas.getContext('2d')
  let sparks=[],rings=[],glow=0,last=0,frame=0,W=0,H=0
