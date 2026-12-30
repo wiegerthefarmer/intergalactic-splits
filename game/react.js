@@ -25,7 +25,7 @@ function noise(kind,look){
 }
 const paper='<svg viewBox="0 0 60 60"><path fill="#fffdf6" d="M7 12l20-6 24 5 4 21-6 21-23 3-20-7-2-20z"/><path fill="#e4ddcd" d="M27 6l4 22-24-16zM31 28l24 4-6 21zM31 28l-5 28-20-7z"/><path fill="none" stroke="#ff7b9c" stroke-width="1.6" stroke-dasharray="3 3" d="M12 15l15-5 20 4 3 17-5 18-18 3-16-6-2-15z"/></svg>'
 // `free` says whether nobody here has a finger on the ball. A reaction waits for that,
-// so it never gets in the way of a throw. `still` is for reduced motion.
+// so it never gets in the way of a throw. `still` is for when animations are off.
 export function reactor({models,free,still}){
  const wait=action=>{let n=0;(function look(){if(free()||++n>30)action();else setTimeout(look,100)})()}
  // `target` is true on the phone of whoever is up.

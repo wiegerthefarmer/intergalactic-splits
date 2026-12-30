@@ -7,8 +7,8 @@ import {act,soften,posing,span,heldBall,heldTurn} from './moves.js'
 import {fittingRoom} from './shop.js'
 import {showpiece} from './showpiece.js'
 import {costumeOf} from './costumes.js'
+import {calm} from './motion.js'
 
-const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function lights(scene){
  scene.add(new T.HemisphereLight(0xffefff,0x8f77c9,1.5))
  for(const [at,color,power] of [[[2,4,4],0xfff1d8,2.2],[[-4,2,2],0x84dfff,1.2],[[-1,3,-4],0xff70d9,2.4]]){
@@ -99,7 +99,7 @@ function makeStage(){
  }
  // Everyone in finishing order. The whole team celebrates: the
  // winner dances throughout, and the others mix their own move with cheering.
- // `lively` keeps them moving with reduced motion, for the TV.
+ // `lively` keeps them moving with animations off, for the TV.
  function podium(players,lively){
    clear();mode='podium';party=!!lively;ball.visible=false;dancing=null;turn=0
    const spots=[[0,.0,.62],[-1.32,-.1,.38],[1.32,-.1,.2],[2.5,-.35,.08]]

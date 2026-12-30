@@ -58,6 +58,7 @@ import {standing as tellAlley,shareShot} from './live.js'
 import {neighbors,describe} from './beside.js'
 import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './online.js'
 import {showStandings,stillBowling,showRanking,headline,ranked} from './league.js'
+import {calm} from './motion.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
@@ -477,7 +478,7 @@ function highlights(){
  }
  next(0)
 }
-// The TV shows people even with reduced motion. Its cameras hold still instead.
+// The TV shows people even with animations off. Its cameras hold still instead.
 const direct=director()
 const quiet=()=>calm.matches&&!displayOnly()
 // Away from the TV the bowler reacts in the corner picture too: the victory move
@@ -797,7 +798,6 @@ function callShot(){
  el.className='';if(name==='Straight ball')return
  el.textContent=name;void el.offsetWidth;el.className='show'
 }
-const calm=matchMedia('(prefers-reduced-motion: reduce)')
 // Strikes in a row for this player, counting a roll n that is still to be added.
 function streak(...n){
  const marks=frames.flatMap((f,i)=>{
@@ -2363,7 +2363,7 @@ function entrance(){
  gate.showModal()
  gate.oncancel=e=>e.preventDefault()
  // First the sign comes on, then the doors open. Another tap opens them at once. With
- // reduced motion the tubes brighten without a flicker and the doors fade away.
+ // animations off the tubes brighten without a flicker and the doors fade away.
  function enter(){
    if(!gate.open||lit)return
    lit=performance.now()

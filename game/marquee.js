@@ -7,7 +7,7 @@ import {bends,gas,row,rowSize} from './sign.js'
 
 // Every third bulb is wired together, and the three layers light in turn. This is how
 // bright layer `k` is, in the same rhythm as the boards of the stats page. With
-// reduced motion (`still`) they breathe slowly instead.
+// animations off (`still`) they breathe slowly instead.
 export function chase(time,k,still){
  if(still)return .775+.225*Math.cos((time/6-k/3)*2*Math.PI)
  const p=((time/.96-k/3)%1+1)%1

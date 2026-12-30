@@ -1,7 +1,8 @@
 // The techniques page: every throw with a moving demo of the hand and the lane.
 import {lessons,shot,route,film,swipePoints} from './lessons.js'
 import {freshRack} from './physics.js'
-const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion: reduce)')
+import {calm} from './motion.js'
+const $=s=>document.querySelector(s)
 const tall=320,aqua='#32e1d6',gold='#ffb443'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=q=>q*q*(3-2*q)
 let way=0,hand=1,paused=false,cards=[],running=false,last=0,onclose
