@@ -327,9 +327,9 @@ export function wings(west,east,middle){
  // A player at a cabinet, two at air hockey, the cook and a guest.
  const place=(who,x,z,turn,parent,detail=.5)=>{const f=figure(who.look,{detail});f.group.position.set(x,0,z);f.group.rotation.y=turn;parent.add(f.group);return f}
  const player=place(locals[2],cabinets[2]+.66,cabinetZ-1.16,cabinetTurn-pi,west),rivals=[place(locals[3],hockey[0]-1.6,hockey[1],pi/2,west),place(locals[4],hockey[0]+1.6,hockey[1],-pi/2,west)]
- const cook=place(keepers.snacks,counter[0]+.35,counter[1]+.86,pi,east,.8),guest=place(locals[5],stools[4],counter[1]-1,0,east);guest.group.position.y=.76-.58*guest.hip
- // The bear is bigger than anyone else here, and `bar` is how high the counter is to it.
- cook.group.scale.setScalar(1.18);cook.bar=1.2/1.18
+ const cook=place(keepers.snacks,counter[0]+.22,counter[1]+.86,pi,east,.8),guest=place(locals[5],stools[4],counter[1]-1,0,east);guest.group.position.y=.76-.58*guest.hip
+ // The spider is bigger than anyone else here, and `bar` is how high the counter is to it.
+ cook.group.scale.setScalar(1.1);cook.bar=1.2/1.1
  const reach=(f,up,side,bend)=>{f.bone.armR.rotation.set(-up,0,side);f.bone.elbowR.rotation.x=-bend}
  // The dance floor lights up tile by tile, and two regulars wait for a song.
  const tiles=8,step=danceFloor[2]/tiles,glass=new T.InstancedMesh(new T.PlaneGeometry(step*.93,step*.93).rotateX(-pi/2),glowing(new T.MeshBasicMaterial()),tiles*tiles),hue=new T.Color()

@@ -1,5 +1,5 @@
-// Checks the two behind the counters: nobody can bowl as them, their hands stay at
-// their work, and they look at whoever comes up.
+// Checks the two behind the counters: nobody can bowl as them, the spider stays on
+// its feet, and they look at whoever comes up.
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {figure} from '../game/figure.js'
@@ -35,8 +35,8 @@ for(const {name,look} of Object.values(keepers))for(const still of [false,true])
  }
  run(f,2.4,'Cheer');f.notice=null;run(f,3,'idle')
  assert.ok(most<.22,`${name} jumps ${most}`)
- if(look.kind==='Bear')run(f,4,'idle',()=>{
-   for(const s of ['R','L'])assert.ok(Math.abs(at(f.bone['fin'+s]).y-f.bar)<.05,'a hand of Big Dipper leaves the counter')
+ if(look.kind==='Spider')run(f,4,'idle',()=>{
+   for(let i=4;i<8;i++){const y=at(f.bone['limb'+i+'c']).y;assert.ok(y>.2&&y<.45,'a leg of Webster leaves the floor '+y)}
  })
  f.dispose()
 }

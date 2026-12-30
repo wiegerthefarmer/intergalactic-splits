@@ -912,6 +912,8 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
    return weigh
  }
  const space={s,look,c,B,W,tall,hip,neck,shoulderY,shoulderX,mid,b,headY,at,id,cord,owners,shade,detail,wrist,elbow,ankle,knee,legX,shirt,nw,hand:(x,y,side,joint)=>hand(s,c,look,x,y,0,side,palm,false,[joint,joint,joint,joint]),thickArm:.064*A,bareArms:!longSleeves.includes(top),bareLegs}
+ // Some are no shape a person could dress in, so only their own body is left.
+ if(own?.bare)s.empty()
  own?.body?.(space)
  // There is nothing under the sheet but the head that holds it up.
  if(own?.draped)s.empty()

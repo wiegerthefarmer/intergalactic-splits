@@ -15,7 +15,7 @@ const smooth=(v,a,b)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)},wave=t=>.5
 const during=(t,a,b,c,d)=>smooth(t,a,b)*(1-smooth(t,c,d))
 // Tails and tentacles share these joints.
 export const cordMost=4,cordRows=7,cordName=k=>'cord'+k+'-'
-export const joints=['fish','fin','finR','finL','sac','crank','wingR','wingL','foldR','foldL',...range(cordMost).flatMap(k=>range(cordRows).map(j=>cordName(k)+j))]
+export const joints=['fish','fin','finR','finL','sac','crank','wingR','wingL','foldR','foldL',...range(cordMost).flatMap(k=>range(cordRows).map(j=>cordName(k)+j)),...range(8).flatMap(i=>['a','b','c'].map(k=>'limb'+i+k))]
 
 const ivory={color:'#f6ecd2',gloss:.5,hard:true},steel={color:'#c9cfdd',gloss:1,hard:true},loose=vinyl()
 const V=()=>new T.Vector3(),spot=V(),way=V(),turn=new T.Quaternion(),flip=new T.Quaternion(),euler=new T.Euler()
