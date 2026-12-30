@@ -629,7 +629,8 @@ function mark(f,j,frame=frames.length){
 function takeLane(){
  const p=mine()?players[current]:own()[0]
  // Only the teams share the alley in a league.
- tellAlley(p&&!apart()&&!room?.game?.league&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p),perfect:mode.name==='Classic'&&p.frames.flat().length>=7&&p.frames.flat().every(n=>n===10)}:null)
+ tellAlley(p&&!apart()&&!room?.game?.league&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p),perfect:mode.name==='Classic'&&p.frames.flat().length>=7&&p.frames.flat().every(n=>n===10)}:null,
+   {room:room&&!room.slow&&!room.listed&&!displayOnly()?room.code:null,watch:room?.role==='screen'?room.code:null})
 }
 // Look over at a lane beside this one, and back again.
 let facing=null

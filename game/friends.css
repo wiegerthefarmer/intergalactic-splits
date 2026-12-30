@@ -51,7 +51,9 @@
 
 #beside{position:absolute;top:140px;left:max(8px,1%);display:grid;gap:6px;justify-items:start;z-index:1}#beside button{display:flex;align-items:center;gap:8px;min-width:0;height:38px;padding:0 3px;border-radius:19px;background:#100d29eb;border:1px solid #ffffff40;font-size:14px;max-width:60vw}#beside .pal{border-color:var(--gold)}
 #beside button:not(.hot,:hover,:focus-visible) span{display:none}#beside button:is(.hot,:hover,:focus-visible){padding-right:14px}#beside img{width:28px;height:28px;border-radius:50%;background:#4b3a8c}#beside span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#beside .hot{border-color:var(--gold);color:var(--gold)}
-.title #beside,.tv #beside,.replaying #beside,.acting #beside,.flat #beside{display:none}
+.title #beside,.live #beside,.replaying #beside,.acting #beside,.flat #beside{display:none}
 @media(max-width:1100px){#beside{top:176px}}@media(max-width:900px){#beside{top:212px}}@media(max-height:570px){#beside{top:110px}}
+/* Nobody points at a TV, so the names are always out. */
+.tv #beside{pointer-events:none}.tv #beside button{height:auto;padding:4px 14px 4px 4px;border-radius:99px;font-size:clamp(14px,1.3vw,26px);max-width:30vw}.tv #beside button span{display:block}.tv #beside img{width:2.2em;height:2.2em}
 .tag.live i{background:#1f8a5a}
 #cardMore{color:#29252c;font-size:14px}#cardMore summary{padding:8px 0;cursor:pointer;width:max-content}#cardMore p{margin:0 0 8px;font-size:14px;line-height:1.4}#cardMore[hidden]{display:none}

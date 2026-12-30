@@ -60,4 +60,53 @@ club.gone(crowd[2])
 assert.equal(club.audience(crowd[0],crowd[0].state).length,9)
 await arrive(crowd[2])
 assert.equal(club.audience(crowd[0],crowd[0].state).length,10)
+
+// A TV has no bowler. It sees the alley of a phone in its room, takes no lane
+// and nobody sees it.
+{
+ const [phone,second,stranger,far,tv]=['phone','second','stranger','far','tv'].map(v=>{const s=socket(v,0);s.state.at=null;return s})
+ let here=[phone,second,stranger,far,tv]
+ const club=Object.assign(Object.create(Club.prototype),{ctx:{getWebSockets:()=>here}})
+ club.pals=id=>new Set(id==='P'?['F']:id==='F'?['P']:[])
+ phone.state.id='P';far.state.id='F'
+ const say=(s,m)=>{s.count=0;return club.webSocketMessage(s,JSON.stringify(m))}
+ const at=name=>({player:{name},mode:'Classic',frame:1,score:0}),seen=()=>{
+   const ids=new Map()
+   for(const m of tv.messages)if(m.type==='clear')ids.clear();else if(m.type==='at')m.at?ids.set(m.id,m):ids.delete(m.id)
+   return ids
+ }
+ await say(stranger,{type:'at',at:at('Stranger')})
+ await say(tv,{type:'watch',room:'AB2CD'})
+ assert.deepEqual([...seen().keys()],[])
+ await say(phone,{type:'at',at:at('Phone'),room:'AB2CD'})
+ assert.deepEqual([...seen().keys()],['stranger'])
+ // A friend in another alley shows on the TV too, without their card.
+ far.state.house=2
+ await say(far,{type:'at',at:at('Friend')})
+ assert.deepEqual([...seen().keys()],['stranger','far'])
+ assert.equal(seen().get('far').pal,true)
+ assert.equal(phone.messages.at(-1).pal,'F')
+ await say(stranger,{type:'shot',shot:{n:3}})
+ assert.equal(tv.messages.at(-1).type,'shot')
+ // The TV gets a throw once, with two phones in the room.
+ await say(second,{type:'at',at:at('Second'),room:'AB2CD'})
+ const before=tv.messages.length
+ await say(stranger,{type:'shot',shot:{n:4}})
+ assert.equal(tv.messages.length,before+1)
+ // Nobody hears of the TV, and the room code goes to nobody.
+ for(const s of here)assert(!s.messages.some(m=>m.id==='tv'||JSON.stringify(m).includes('AB2CD')))
+ assert.equal(tv.state.house,0)
+ // When the first phone leaves, the TV goes on with the second.
+ club.gone(phone);here=here.filter(s=>s!==phone)
+ assert.deepEqual([...seen().keys()],['stranger'])
+ await say(stranger,{type:'at',at:null})
+ assert.deepEqual([...seen().keys()],[])
+ await say(stranger,{type:'at',at:at('Stranger')})
+ club.gone(second)
+ assert.deepEqual([...seen().keys()],[])
+ // Another room's TV sees nothing.
+ await say(tv,{type:'watch',room:'ZZZZZ'})
+ await say(second,{type:'at',at:at('Second'),room:'AB2CD'})
+ assert.deepEqual([...seen().keys()],[])
+}
 console.log('Live alley checks passed')
