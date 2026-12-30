@@ -107,3 +107,8 @@ nav:has(>#home:not([hidden]))>#cancel{--g:var(--green)!important}
 #hallSpots :is([aria-current],[data-spot=bowl]) svg{color:inherit;filter:none}
 #hall #hallSpots [data-spot=bowl]{flex-direction:row;gap:9px;font:28px race}#hallSpots [data-spot=bowl] svg{width:30px;height:30px}
 @media(max-height:520px){#hall #hallSpots button{flex-direction:row;gap:5px;height:34px}#hallSpots svg{width:17px;height:17px}#hall #hallSpots [data-spot=bowl]{font-size:22px}#hallSpots [data-spot=bowl] svg{width:22px;height:22px}}
+
+#hall #hallSocial{position:absolute;top:max(12px,env(safe-area-inset-top));right:124px;min-width:0;padding:0 9px;--tube:#65ffb6}
+#hallPeople:not([hidden]){position:absolute;z-index:6;top:calc(max(12px,env(safe-area-inset-top)) + 58px);right:12px;display:flex;flex-wrap:wrap;gap:8px;width:min(340px,90vw);max-height:60vh;overflow:auto;background:#16112bf5;border:1px solid #65ffb6;border-radius:18px;padding:12px;box-sizing:border-box}
+#hall #hallPeople button{flex:auto;min-height:44px;font-size:16px}
+#hall.busy :is(#hallSocial,#hallPeople){display:none}

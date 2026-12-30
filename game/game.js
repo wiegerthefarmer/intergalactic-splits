@@ -1749,7 +1749,7 @@ let refreshSetup
 function shareNote(){
  const board=sharing(),live=club.live!==false,parts=[]
  if(board)parts.push('Names and scores appear on the public leaderboard.')
- if(live)parts.push('Others in the alley see your name, look and throws.')
+ if(live)parts.push('Others see your name, look, throws and movement in Walk Around.')
  $('#shareNote span').textContent=parts.join(' ')||'Leaderboard and live sharing are off.'
 }
 $('#shareOptions').onclick=()=>{

@@ -1,3 +1,5 @@
+import {company,gesture} from './social.js'
+import {stroll,hallOnline} from './live.js'
 // The lobby: walk around the alley, read the signs on the wall, change clothes
 // and balls in the pro shop, and play the claw machine.
 import {nameOf} from './setup.js'
@@ -72,7 +74,18 @@ function makeHall(){
 
  const {group,claw,hang:letter,animate,serve,looking,mats:shiny,dress:decorate,clear}=lobby({pinGeo,mats,reflect:true,skin:coat})
  scene.add(group)
- const bustle=visitors(scene,claw)
+ const bustle=visitors(scene,claw),guests=company(scene)
+ let action='',since=0
+ const panel=$('#hallPeople')
+ $('#hallSocial').onclick=()=>{panel.hidden=!panel.hidden}
+ for(const move of ['Wave','Clap','Cheer','Dance']){
+   const b=document.createElement('button')
+   b.textContent=move;b.onclick=()=>{
+     panel.hidden=true;goal=null;action=move;since=elapsed
+     if(first){first=false;showView()}
+   }
+   panel.append(b)
+ }
  let elapsed=0,quiet=Infinity
  // Things that stop a walker: x, z, half width, half depth.
  const solids=[...settees.map(x=>[x,settleZ+.05,1.78,.6]),[shopAt[0],shopAt[1]+.7,1.8,1.1],[ballsAt[0],ballsAt[1],1.12,.5],[mirrorAt[0],deep-.2,.85,.25],[...prizeAt,.42,.5],[clawAt[0],clawAt[1],.9,.95],...planters.map(([x,z])=>[x,z,.4,.4]),
@@ -336,6 +349,7 @@ function makeHall(){
  function close(){
    if(hungry)browse(false);if(picking)pick(false);if(playing)play(false);if(waitingOpen())leaveArcade()
    putAway()
+   stroll(null);guests.clear();action='';panel.hidden=true
    running=false;keys.clear();goal=null;modal.close()
  }
  function back(){if(waitingOpen())leaveArcade();else if(hungry)browse(false);else if(picking)pick(false);else if(won)playOn();else if(playing)play(false);else{close();call.done()}}
@@ -461,7 +475,11 @@ function makeHall(){
    if(modal.classList.contains('served'))rest()
    chew(dt);pictures(dt);name()
    const food=treat?.kind??-1,up=risen(),meal=bite<chewed?{up,chew:bite>biteAt&&!sipping?1-swing((bite-chewed+.4)/.4):0,left:1-.28*Math.min(eaten,helpings-1)}:undefined
-   if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,food,eat:meal});else act(me,'idle',t,{hand:player.hand,food,eat:meal})
+   if(pace>.06||elapsed-since>(action==='Wave'?1.45:2.8))action=''
+   const round=v=>Math.round(v*100)/100
+   stroll(player,{x:round(x),z:round(z),yaw:round(Math.atan2(Math.sin(heading),Math.cos(heading))),action:action||(playing?'Claw':treat?'Snack':'')})
+   const label=hallOnline()?'Social':'Emotes';if($('#hallSocial').textContent!==label)$('#hallSocial').textContent=label
+   if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,food,eat:meal});else if(!gesture(me,action,elapsed-since,player.hand))act(me,'idle',t,{hand:player.hand,food,eat:meal})
    soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading
    if(treat){me.group.updateWorldMatrix(true,true);heldFood(me,player.hand,food,treat)}
    shade.position.set(x,.03,z);shade.visible=view<.5
@@ -471,7 +489,7 @@ function makeHall(){
    // Nobody stands right in front of the lens, but eyes can come closer than a camera behind them.
    const gap=first?.55:1.55;bustle(dt,elapsed,x,z,playing,cam.position,gap)
    marker.visible=!!goal;if(goal){marker.position.set(goal.x,.035,goal.z);marker.scale.setScalar(calm.matches?1:1+.15*Math.sin(t*7))}
-   shoot(dt);clear(cam.position,gap)
+   shoot(dt);clear(cam.position,gap);guests.step(dt,t,cam.position,gap,tier)
  }
  function resize(){
    const w=innerWidth,h=innerHeight
