@@ -1492,7 +1492,7 @@ $('#stroll').onclick=()=>{
  hall({player,theme:lit(),sfx,keep:keepBowler,
    shop:(p,done,start)=>openLocker(p,{title:'Pro Shop',name:nameOf(p),done,sfx,start}),
    balls:(p,done)=>openBalls(p,{title:'Pick a ball',name:nameOf(p),done,sfx}),
-   sign:(scores,done)=>openProgress([nameOf(player)],modes[0],setUp,scores,done),
+   sign:(view,done)=>openProgress([nameOf(player)],modes[0],setUp,view,done),
    friends:()=>friendsBoard(),
    // The hall changes at once, and the lanes and the next game follow when the walker is done choosing.
    alleys:{at:()=>[theme,cosmic],always:i=>!!themes[i].cosmic,shown,choices:(el,chosen,choose)=>choices(el,themes,chosen,choose),

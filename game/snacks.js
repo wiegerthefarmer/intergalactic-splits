@@ -3,7 +3,7 @@ import * as T from 'three'
 import {snackHand} from './figure.js'
 import {kit} from './kit.js'
 
-export const snacks=['Strawberry shake','Popcorn','Blue slush','Hot dog','Donut','Slice of pizza']
+export const snacks=['Strawberry shake','Popcorn','Blue slush','Hot dog','Donut','Slice of pizza'],prices=['4.50','3.00','3.00','4.00','2.00','4.50']
 const pi=Math.PI,q=pi/2,both=make=>{make(-1);make(1)},range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i)
 // A drink up to where the cup is still full. It shows through the side of the cup.
 const level=(k,color,through,full,o)=>{const y=-.115+.15*full,wide=(y,out)=>.045+out+.03*(y+.13)/.18;k.post(color,[0,y,0],[wide(y,-.0015),wide(y,-.0015),.006],{n:16,...o});k.lathe(through,[[wide(-.122,.001),-.122],[wide(y,.001),y]],[0,0,0],{kind:'gloss'})}

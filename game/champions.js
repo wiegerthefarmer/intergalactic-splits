@@ -55,10 +55,10 @@ export function openTour({people,play,leave,sfx,still,models,match}){
    const on=$('#tourNext');on.hidden=!next||!isOpen(earned,at+1)
    if(next){on.textContent='Next: '+next.alley;on.onclick=()=>start(next)}
    $('#tourAll').hidden=!match;$('#tourAll').onclick=()=>{match=null;fresh=[];page();box.scrollTop=0}
-   $('#tourBack').textContent=match?'Main menu':'Back'
+   $('#tourBack').textContent='Main menu';$('#tourBack').hidden=!match
  }
  const have=(earned,stop)=>reached(earned,stop).some(Boolean)
- $('#tourBack').onclick=()=>box.close()
+ $('#tourBack').onclick=$('#tourClose').onclick=()=>box.close()
  box.onclose=()=>{for(const t of timers.splice(0))clearTimeout(t);going()}
  page();box.showModal();box.scrollTop=0
  ;(match&&!$('#tourNext').hidden?$('#tourNext'):$('#stops button'))?.focus({preventScroll:true})

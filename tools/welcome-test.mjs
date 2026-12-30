@@ -19,7 +19,7 @@ assert.equal(advice({fresh:true,good:false,ways:words.keys}),'')
 
 const daily=goal(11),menu=(names,day=daily)=>welcomeBack(names,day)
 assert.equal(daily.metric,'strikes')
-assert.equal(menu([]).heading,'Stats & season')
+assert.equal(menu([]).heading,'Stats & scores')
 assert.equal(menu(['Sky']).amount,0)
 const frame=n=>Array.from({length:10},(_,i)=>i<n?[10]:[4,1])
 const first=record('first','Sky',frame(1),modes[0],[],false,daily.day)

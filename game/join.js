@@ -69,6 +69,6 @@ export function joinPicker(join){
  return paused=>{
    input.value='';note.textContent=''
    $('joinInfo').textContent=paused?'Your current game will be saved under Resume game.':'Scan the code on the TV or another player’s screen.'
-   dialog.showModal()
+   dialog.showModal();if(!$('scan').hidden)$('scan').focus({preventScroll:true})
  }
 }

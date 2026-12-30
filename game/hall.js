@@ -3,7 +3,7 @@
 import {nameOf} from './setup.js'
 import * as T from 'three'
 import {figure,seeThrough} from './figure.js'
-import {snacks,snack,raise,helpings,drinks,inCup} from './snacks.js'
+import {snacks,prices,snack,raise,helpings,drinks,inCup} from './snacks.js'
 import {act,walk,soften,cycleOf} from './moves.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
@@ -87,7 +87,7 @@ function makeHall(){
   {name:'Pro shop',say:'Change shoes and outfit',beside:1.05,at:[shopAt[0],shopAt[1]-1.35],face:[shopAt[0],deep],hit:[shopAt[0],2,deep-1,3.8,4,2.2],use:'shop'},
   {name:'Mirror',say:'Change shoes and outfit',beside:.75,at:[mirrorAt[0],deep-1.9],face:mirrorAt,hit:[mirrorAt[0],1.5,deep-.1,1.6,2.8,.5],use:'shop',extra:true},
   {name:'Costume of the month',say:'See the costume of the month',beside:.8,at:[prizeAt[0],prizeAt[1]-1.6],face:prizeAt,hit:[prizeAt[0],1.4,prizeAt[1],1.1,2.8,1],use:'shop',tab:'Prizes',extra:true},
-  {name:'Bowler of the month',say:'See the bowlers of the month',at:[boards.stats[0],deep-3.4],face:[boards.stats[0],deep],hit:[boards.stats[0],5.6,deep,7.8,2,.6],use:'scores',look:3.4,extra:true},
+  {name:'Bowler of the month',say:'See the bowlers of the month',at:[boards.stats[0],deep-3.4],face:[boards.stats[0],deep],hit:[boards.stats[0],5.6,deep,7.8,2,.6],use:'season',look:3.4,extra:true},
   {name:'Balls',say:'Pick a ball',beside:-1,at:[ballsAt[0],ballsAt[1]-1.7],face:ballsAt,hit:[ballsAt[0],1,ballsAt[1],2,2,1],use:'balls'},
   {name:'Jukebox',say:'Pick a song',beside:-.9,at:[jukebox[0],deep-1.75],face:[jukebox[0],deep],hit:[jukebox[0],1.3,deep-.3,2,2.8,.9],use:'jukebox'},
   {name:'Claw machine',say:'Play the claw machine',beside:1,at:[clawAt[0],clawAt[1]-1.8],face:clawAt,hit:[clawAt[0],1.6,clawAt[1],1.8,3.2,1.5],use:'claw'},
@@ -163,18 +163,18 @@ function makeHall(){
    else if(spot.use==='friends')call.friends()
    else if(spot.use==='arcade'){keys.clear();openArcade({name:'Mini games',about:'Pin Pop, Gutter Run and Bowler Pairs',open:arcade},known())}
    else if(spot.use==='machine'){keys.clear();openMachine(spot.name,null,known())}
-   else if(spot.use==='snack')order()
+   else if(spot.use==='snack')browse()
    else if(spot.use==='jukebox'){keys.clear();openJukebox()}
    else if(spot.use==='bowl'){close();call.bowl()}
-   else call.sign(spot.use==='scores',hang)
+   else call.sign(spot.use,hang)
  }
  // The mini games open on top of the lobby.
  function arcade(){keys.clear();modal.append($('#sheet'));minigames()}
  function leaveArcade(){closeWaiting();document.body.append($('#sheet'))}
- // One of everything on the menu, in turn. It stays in hand until the next one.
+ // What was ordered stays in hand until the next one.
  // `sip` is the same snack in the hand that the bowler's own eyes see. The mirror leaves it out.
  // `bite` runs from the moment the hand starts to rise, and `eaten` counts what is gone.
- let treat=null,sip=null,menu=0,eaten=0,bite=Infinity,bitten=true,sipping=false
+ let treat=null,sip=null,eaten=0,bite=Infinity,bitten=true,sipping=false
  const biteAt=.5,lowered=1.05,chewed=1.9
  function lift(){
    if(sip){scene.remove(sip);sip.dispose()}
@@ -204,16 +204,21 @@ function makeHall(){
      bitten=true;eaten++;const {kind}=treat,gone=eaten===helpings
      call.sfx(drinks(kind)?'slurp':'bite')
      if(gone&&!inCup(kind))putAway();else{fill(kind);sip.fill(treat);sip.traverse(o=>o.layers.set(1))}
-     if(gone){say('All gone!');quiet=elapsed+2.4}
+     if(gone){tell('All gone!');quiet=elapsed+2.4}
    }
    // The empty cup goes once the hand is down again.
    if(treat&&eaten===helpings&&bite>=lowered)putAway()
  }
  const swing=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},risen=()=>bite<lowered?Math.min(swing(bite/.42),swing((lowered-bite)/.4)):0
- function order(){
+ // The menu of the snack bar, open at the counter.
+ let hungry=false
+ function browse(on=true){
+   if(on===hungry)return
+   hungry=on;keys.clear();modal.classList.toggle('picking',on);$('#hallSnacks').hidden=!on;if(on){say('');$('#hallMenu').firstChild.focus({preventScroll:true})}else canvas.focus({preventScroll:true})
+ }
+ function order(i){
    putAway();eaten=0;bite=Infinity
-   const i=menu++%snacks.length
-   fill(i);lift();offer();serve(performance.now()/1000);say(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
+   fill(i);lift();offer();serve(performance.now()/1000);tell(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
  }
  function look(through){
    first=through;looked=true;try{localStorage.setItem(viewKey,first?'first':'third')}catch{}
@@ -305,7 +310,7 @@ function makeHall(){
  // Another alley, or its black light, while walking around in it.
  let picking=false,alley=0,black=false
  function pick(on=!picking){
-   if(on===picking||playing)return
+   if(on===picking||playing||hungry)return
    picking=on;modal.classList.toggle('picking',on);$('#hallAlley').hidden=!on
    if(on){[alley,black]=call.alleys.at();showAlleys();$('#hallAlleys').children[alley].focus({preventScroll:true})}
    else{call.alleys.keep(alley,black);canvas.focus({preventScroll:true})}
@@ -316,13 +321,15 @@ function makeHall(){
    uv.setAttribute('aria-checked',String(always||black));uv.disabled=always
  }
  function repaint(){call.sfx('click');showAlleys();redecorate(call.alleys.shown(alley,black))}
- function say(text){$('#hallSay').textContent=text}
+ function say(text){$('#hallSay').textContent=text;modal.classList.remove('served')}
+ // At the counter the line stands above the buttons, clear of the menu on the wall.
+ function tell(text){say(text);if(near?.use==='snack'){modal.style.setProperty('--foot',innerHeight-$('#hallFoot').getBoundingClientRect().top+10+'px');modal.classList.add('served')}}
  function close(){
-   if(picking)pick(false);if(playing)play(false);if(waitingOpen())leaveArcade()
+   if(hungry)browse(false);if(picking)pick(false);if(playing)play(false);if(waitingOpen())leaveArcade()
    putAway()
    running=false;keys.clear();goal=null;modal.close()
  }
- function back(){if(waitingOpen())leaveArcade();else if(picking)pick(false);else if(won)playOn();else if(playing)play(false);else{close();call.done()}}
+ function back(){if(waitingOpen())leaveArcade();else if(hungry)browse(false);else if(picking)pick(false);else if(won)playOn();else if(playing)play(false);else{close();call.done()}}
  let lit
  function move(dt){
    let ax=held('right')-held('left'),ay=held('down')-held('up')
@@ -368,7 +375,7 @@ function makeHall(){
    const from=s=>Math.min(...[s.at,footing(s)].map(p=>Math.hypot(p[0]-x,p[1]-z))),found=goal?null:spots.map(s=>[from(s),s]).filter(([d,s])=>d<(s.use==='bowl'?1.7:1.25)).sort((a,b)=>a[0]-b[0])[0]?.[1]??null
    const sign=spotButtons.get(goal?.spot?.use??found?.use)
    if(sign!==lit){lit?.removeAttribute('aria-current');lit=sign;lit?.setAttribute('aria-current','location')}
-   if(found!==near){near=found;if(!near&&document.activeElement===$('#hallUse'))canvas.focus({preventScroll:true});$('#hallUse').hidden=!near;if(near)$('#hallUse').textContent=near.say}
+   if(found!==near){near=found;if(hungry)browse(false);if(!near&&document.activeElement===$('#hallUse'))canvas.focus({preventScroll:true});$('#hallUse').hidden=!near;if(near)$('#hallUse').textContent=near.say}
  }
  const tipped=new T.Quaternion(),across=new T.Vector3(1,0,0),from=new T.Vector3(),to=new T.Vector3(),aimAt=new T.Vector3(),eyes=()=>me.headY+.03*me.headSize
  function shoot(dt,jump){
@@ -500,6 +507,7 @@ function makeHall(){
  $('#hallClose').onclick=back
  $('#hallEyes').onclick=()=>{look(!first);canvas.focus({preventScroll:true})}
  $('#hallUse').onclick=()=>use();$('#hallEat').onclick=()=>eat()
+ $('#hallMenu').replaceChildren(...[3,5,1,4,0,2].map(i=>{const b=document.createElement('button');b.type='button';b.textContent=snacks[i]+' · '+prices[i];b.onclick=()=>{browse(false);order(i)};return b}));$('#hallSnacksShut').onclick=()=>browse(false)
  $('#hallAlleyDone').onclick=()=>pick(false);$('#hallUv').onclick=()=>{black=!black;repaint()}
  $('#hallSpots').replaceChildren(...spots.filter(s=>!s.extra).map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.name;b.dataset.spot=s.use;b.onclick=()=>{go(s,false);canvas.focus({preventScroll:true})};return b}))
  {const b=document.createElement('button');b.type='button';b.textContent='Change alley';b.dataset.spot='alley';b.onclick=()=>pick(true);$('#hallSpots').lastChild.before(b)}
@@ -532,7 +540,7 @@ function makeHall(){
    sky.color.set(theme.sky[0]);sky.groundColor.set(theme.sky[1]);sky.intensity=theme.sky[2]
    lamps.forEach((l,i)=>{l.color.set(theme.lamps[i][0]);l.intensity=theme.lamps[i][1]})
  }
- return Object.assign(open,{back,use,close,steer(a,b,c,d=0){pad[0]=a;pad[1]=b;pad[2]=c;pad[3]=d},flip(){if(!playing)look(!first)},eat,pick,picking:()=>picking||!!won,
+ return Object.assign(open,{back,use,close,steer(a,b,c,d=0){pad[0]=a;pad[1]=b;pad[2]=c;pad[3]=d},flip(){if(!playing)look(!first)},eat,pick,picking:()=>picking||hungry||!!won,
    // For tests: jump somewhere and run the clock without waiting for frames.
    peek:()=>({x,z,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,near:near?.name,first,yaw,tilt,heading,goal:!!goal,playing,claw:claw.peek()}),run(seconds,draw=true){for(let i=0;i<seconds*40;i++)tick(.025,performance.now()/1000+i*.025);renderer.info.reset();if(draw)render()},go(name){go(spots.find(s=>s.name===name),false)},from(...a){cam.position.set(...a.slice(0,3));cam.lookAt(...a.slice(3));renderer.info.reset();render()},stand(a,b,turn,eye=turn){x=a;z=b;heading=turn;yaw=eye;goal=near=null;looked=true;shoot(0,true)},eye:()=>cam.position.toArray()})
 }
