@@ -58,6 +58,7 @@ import {standing as tellAlley,shareShot} from './live.js'
 import {neighbors,describe} from './beside.js'
 import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './online.js'
 import {showStandings,stillBowling,showRanking,headline,ranked} from './league.js'
+import {calm} from './motion.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
@@ -797,7 +798,6 @@ function callShot(){
  el.className='';if(name==='Straight ball')return
  el.textContent=name;void el.offsetWidth;el.className='show'
 }
-const calm=matchMedia('(prefers-reduced-motion: reduce)')
 // Strikes in a row for this player, counting a roll n that is still to be added.
 function streak(...n){
  const marks=frames.flatMap((f,i)=>{

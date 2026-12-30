@@ -7,8 +7,8 @@ import {act,soften,posing,span,heldBall,heldTurn} from './moves.js'
 import {fittingRoom} from './shop.js'
 import {showpiece} from './showpiece.js'
 import {costumeOf} from './costumes.js'
+import {calm} from './motion.js'
 
-const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function lights(scene){
  scene.add(new T.HemisphereLight(0xffefff,0x8f77c9,1.5))
  for(const [at,color,power] of [[[2,4,4],0xfff1d8,2.2],[[-4,2,2],0x84dfff,1.2],[[-1,3,-4],0xff70d9,2.4]]){
