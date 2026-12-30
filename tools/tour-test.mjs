@@ -16,6 +16,9 @@ const {earn,progressOf}=await import('../game/progress.js')
 const {balance}=await import('../game/unlocks.js')
 const run=s=>{for(;;){const r=s.next();if(r.done)return r.value}}
 
+// Every alley of the game is on the tour once, and so is each rule and champion.
+assert.deepEqual(stops.map(s=>s.alley).sort(),themes.map(t=>t.name).sort())
+for(const key of ['champion','rule'])assert.equal(new Set(stops.map(s=>s[key])).size,stops.length)
 // Every stop has an alley, a champion and goals of its own.
 for(const s of stops){
  assert(themes.some(t=>t.name===s.alley),s.alley);assert(cast.some(c=>c.name===s.champion),s.champion);assert(levelOf(s.level))
@@ -30,7 +33,7 @@ assert.equal(scores([X,[7,3],[4,4],[0,0],[9,1]],mode)[4],'')
 // The goals look at the person's own throws.
 const me={frames:[X,[7,3],[4,4],[0,10],[10,9,1]]},foe={frames:[[1,1],[1,1],[1,1],[1,1],[1,1]]}
 const r=summary(me,foe,mode,[-40,0,0,0,0,0,0,5,0,0])
-assert.deepEqual(r,{score:82,theirs:10,won:true,strikes:2,spares:3,filled:4,hooked:1})
+assert.deepEqual(r,{score:82,theirs:10,won:true,strikes:2,spares:3,filled:4,hooked:1,straight:1,misses:1,run:1})
 assert.equal(summary(foe,foe,mode).won,false,'a tie does not beat the champion')
 assert.deepEqual(goalsMet(stops[0],r),[true,true,true])
 // One goal opens the next alley, and no goal counts twice.
@@ -46,7 +49,7 @@ assert.equal(curve(9,{...hook,spin:0,ice:true}),curve(9,{...hook,spin:0}))
 const still={aim:0,spin:0,speed:1},ball={offset:.42,aim:0,spin:0},leave=lane=>JSON.stringify(run(bowlQuietly(freshRack(),ball,{wobble:still,lane})))
 assert.equal(leave({}),leave());assert.notEqual(leave(stops[0].lane),leave());assert.notEqual(leave(stops[2].lane),leave())
 for(const s of stops){
- let n=0;for(let i=0;i<8;i++)n+=run(bowlQuietly(freshRack(),plan(freshRack(),{name:s.champion,hand:1,granny:false,bot:'Hard'},10,Math.random,s.lane.ice),{wobble:still,lane:s.lane})).n
+ let n=0;for(let i=0;i<8;i++)n+=run(bowlQuietly(freshRack(),plan(freshRack(),{name:s.champion,hand:1,granny:false,bot:'Hard'},10,Math.random,s.lane),{wobble:still,lane:s.lane})).n
  assert(n/8>7,s.champion+' knocks down '+n/8)
 }
 console.log('Alley tour checks passed')

@@ -14,13 +14,17 @@ export function lift(z,loft){
  const far=flight(loft)
  return z>0&&z<far?.62*loft*Math.sin(Math.PI*z/far):0
 }
-// Sideways position after rolling t units of the 14 to the head pin. On ice the ball
-// slides first, and a hook takes late.
-export function curve(t,{offset,aim,spin,granny,two,snap=0,loft=0,whirl=0,pace=9.75,ice=false}){
+// Sideways position after rolling t units of the 14 to the head pin. The alleys of the tour
+// change it. See tour.js.
+//   ice   the ball slides first, and a hook takes late
+//   grip  how much of a hook the lane takes, 1 on a usual one
+//   wind  how far the ball is blown to the right by the time it is at the pins
+//   hole  how much of the way to the middle the ball is pulled, from 0 to 1
+export function curve(t,{offset,aim,spin,granny,two,snap=0,loft=0,whirl=0,pace=9.75,ice=false,grip=1,wind=0,hole=0}){
  const q=t/14,air=flight(loft),h=Math.max(0,(t-air)/(14-air))
  const bite=(granny?.003:two?.009:.006)*clamp((9.75/pace)**.55,.78,1.28)*(whirl?.12:1)
- if(ice)return offset+aim*.011*q+1.15*spin*bite*Math.max(0,(h-.5)/.5)**(1.8+snap*.7)
- return offset+aim*.011*q+spin*bite*h**(3+snap*(snap>0?2.2:1.35))
+ const turn=ice?1.15*spin*bite*Math.max(0,(h-.5)/.5)**(1.8+snap*.7):spin*bite*h**(3+snap*(snap>0?2.2:1.35))
+ return (offset+aim*.011*q+grip*turn+wind*h*h)*(1-hole*Math.min(1,q)**4)
 }
 // The styles in the order that a key or a button goes through them. Players, throws and
 // lessons carry `two` or `granny`, and neither for the standard one.

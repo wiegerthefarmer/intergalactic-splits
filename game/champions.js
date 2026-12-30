@@ -61,5 +61,8 @@ export function openTour({people,play,leave,sfx,still,models,match}){
  $('#tourBack').onclick=$('#tourClose').onclick=()=>box.close()
  box.onclose=()=>{for(const t of timers.splice(0))clearTimeout(t);going()}
  page();box.showModal();box.scrollTop=0
- ;(match&&!$('#tourNext').hidden?$('#tourNext'):$('#stops button'))?.focus({preventScroll:true})
+ // With this many alleys, start at the first one that is still waiting for a goal.
+ const waiting=$('#stops .primary')
+ if(!match&&waiting&&waiting!==$('#stops button'))waiting.closest('li').scrollIntoView({block:'center'})
+ ;(match&&!$('#tourNext').hidden?$('#tourNext'):waiting??$('#stops button'))?.focus({preventScroll:true})
 }

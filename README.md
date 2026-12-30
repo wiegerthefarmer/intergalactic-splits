@@ -72,10 +72,19 @@ Choose **Go Bowling → Alley Tour** for a match of five frames against the cham
 | Space | Glorp | Low gravity. The pins float when they are hit. |
 | Haunted | Boolinda | Fading pins. What a first ball leaves standing vanishes, but the lamps over the pins still show it. |
 | Winter | Brrnard | Black ice. The ball slides straight and a hook bites late and hard, and the pins skate. |
+| Diner | Duke | Greasy lane. A hook hardly bites. |
+| Beach | Biscuit | Sea breeze. The wind blows every ball to the right. |
+| Deep Sea | Octavia | Under water. The pins are slow and stop early. |
+| Candy Shop | Gumbo | Bouncy pins. They bounce off the lane, the walls and each other. |
+| Wild West | Slim Bones | Cannonball. The ball is four times as heavy, and the pins cannot turn it. |
+| Tokyo Nights | Bolt | Bullet train. Every ball runs 60% faster than it was thrown. |
+| Neon | Disco Ray | Blown fuse. Most of the aim line is out. |
+| Jungle Temple | Wrecks | Stone pins. They are more than twice as heavy and push the ball aside. |
+| Cosmic Bowling | Kingpin | Black hole. Every ball is pulled to the middle, so corner pins are hard to reach. |
 
 Every alley has three goals. A goal stays reached and earns two stars for the pro shop, and one goal opens the next alley. The champions get harder along the way. The tour is for one person on one device, and it stays out of the stats, the leaderboard, the daily challenge and the seasons, so the usual games are as they were.
 
-A stop is an entry in `game/tour.js`: the alley, the champion, what is different about the lane and the goals. `game/champions.js` shows the board. The checks are in `tools/tour-test.mjs`.
+A stop is an entry in `game/tour.js`: the alley, the champion, what is different about the lane and the goals. A new alley needs one, and the check fails without it. `game/champions.js` shows the board. The checks are in `tools/tour-test.mjs`.
 
 ## Lessons with a pro
 
