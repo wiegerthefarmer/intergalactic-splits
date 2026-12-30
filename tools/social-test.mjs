@@ -12,7 +12,7 @@ registerHooks({resolve(spec,context,next){
 }})
 const {Club}=await import('../server/club.js')
 const socket=(v,house)=>({
- state:{v,house,id:null,at:{player:{}}},messages:[],
+ state:{v,house,hall:true,id:null,at:{player:{}}},messages:[],
  serializeAttachment(m){this.state=structuredClone(m)},
  deserializeAttachment(){return structuredClone(this.state)},
  send(msg){this.messages.push(JSON.parse(msg))}
@@ -34,3 +34,8 @@ replayThrow({throwFor:(id,shot)=>played.push([id,shot])},'visitor',{standing:[[0
 assert.equal(played[0][0],'visitor')
 assert.equal(played[0][1].left.length,1)
 assert.equal(played[0][1].pins[0].falls,true)
+
+const {cleanAt}=await import('../server/clean.js')
+assert.equal(cleanAt({offer:'12345<script>'}).offer,undefined)
+assert.equal(cleanAt({offer:'AB2CD'}).offer,'AB2CD')
+assert.equal(cleanAt({}).offer,undefined)

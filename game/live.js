@@ -15,7 +15,7 @@ const polite=p=>unnamed(p.name)||rude(p.name)?{...p,name:nickname(p.look)}:p
 export const onNearby=action=>{watchers.add(action)}
 const tell=(id,shot)=>{for(const action of watchers)action(id,shot)}
 const pack=({name,hand,granny,two,skin,look})=>({name,hand,granny:!!granny,two:!!two,skin:skins[skin]?.name,look})
-let hall=false,visitor=null,lastMove=0,socket,ready=false,here=null,sent='',tries=0,retry,pulse,answered=0
+let hall=false,offer=null,visitor=null,lastMove=0,socket,ready=false,here=null,sent='',tries=0,retry,pulse,answered=0
 const wanted=()=>club.live!==false&&!document.hidden
 function close(){
  clearTimeout(retry);clearInterval(pulse)
@@ -27,7 +27,7 @@ function connect(){
  const ws=socket=new WebSocket(server)
  answered=Date.now()
  ws.onopen=()=>{
-   ws.send(JSON.stringify({type:'hello',key:club.key}))
+   ws.send(JSON.stringify({type:'hello',key:club.key,hall:true}))
    pulse=setInterval(()=>{if(Date.now()-answered>70000)lost();else if(ws.readyState===1)ws.send('ping')},30000)
  }
  ws.onmessage=({data})=>{
@@ -53,7 +53,7 @@ function check(){
  if(!socket)connect()
 }
 function report(){
- const text=JSON.stringify({type:'at',at:hall&&visitor?visitor:here})
+ const text=JSON.stringify({type:'at',at:hall?(visitor??offer??here):here})
  if(ready&&text!==sent&&socket.readyState===1){sent=text;socket.send(text)}
 }
 // What this phone's bowler is doing, or nothing when no game is under way.
@@ -78,4 +78,10 @@ export function stroll(player,walk){
  if(JSON.stringify(visitor.walk)===JSON.stringify(walk))return
  visitor.walk=walk
  if(hallOnline()&&socket.readyState===1&&socket.bufferedAmount<4096)socket.send(JSON.stringify({type:'walk',walk}))
+}
+
+// Room links stay private until the host explicitly lists a waiting lobby.
+export function advertise(player,code){
+ offer=player?{player:pack(player),offer:code}:null
+ report()
 }

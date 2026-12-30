@@ -80,9 +80,15 @@ function makeHall(){
  const panel=$('#hallPeople'),list=document.createElement('div')
  list.id='hallLive'
  function seats(){
-   const live=[...nearby].filter(([,at])=>!at.walk).sort((a,b)=>!!b[1].pal-!!a[1].pal||!!b[1].perfect-!!a[1].perfect).slice(0,11)
+   const live=[...nearby].filter(([,at])=>!at.walk&&!at.offer).sort((a,b)=>!!b[1].pal-!!a[1].pal||!!b[1].perfect-!!a[1].perfect).slice(0,11)
    bowlers.host(live)
-   list.replaceChildren(...live.map(([id,at])=>{
+   const offers=[...nearby.values()].filter(at=>at.offer).map(at=>{
+     const b=document.createElement('button')
+     b.textContent='Join '+at.player.name+'’s lane'
+     b.onclick=()=>{if([...nearby.values()].includes(at)){close();call.join(at.offer)}}
+     return b
+   })
+   list.replaceChildren(...offers,...live.map(([id,at])=>{
      const b=document.createElement('button')
      b.textContent=(at.perfect?'★ Perfect run · ':'Watch ')+at.player.name+' · '+at.score
      b.onclick=()=>{
@@ -110,7 +116,10 @@ function makeHall(){
    if(seat===undefined){say('All seats taken');return}
    head(seat,0,{face:[seat,-20],use:'Sit'},true)
  }
- panel.append(sit,list)
+ const host=document.createElement('button')
+ host.textContent='Host a game'
+ host.onclick=()=>{close();call.host()}
+ panel.append(sit,host,list)
  $('#hallSocial').onclick=()=>{panel.hidden=!panel.hidden}
  for(const move of ['Wave','Clap','Cheer','Dance']){
    const b=document.createElement('button')
