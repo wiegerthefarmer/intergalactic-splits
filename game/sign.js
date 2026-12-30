@@ -23,7 +23,7 @@ export function hangSign(el,flat=false){
  const box=`viewBox="0 0 ${flat?rowSize.join(' '):'420 282'}"`,all=(...kinds)=>kinds.map(kind=>list.map(([name,at])=>use(name,at,kind)).join('')).join('')
  const lit=(kind,draw)=>list.map(([name,at])=>{
    const [color,core,after]=gas[name]
-   return `<svg ${box} class="tubeLit ${kind}" style="--gas:${color};--mid:${blend(color,core,.6)};--core:${core};animation-delay:${after}s">${draw(name,at)}</svg>`
+   return `<svg ${box} class="tubeLit ${kind}" style="--gas:${color};--mid:${blend(color,core,.6)};--core:${core};--after:${after}s;animation-delay:${after}s">${draw(name,at)}</svg>`
  }).join('')
  el.classList.add('tubes');el.classList.toggle('flat',flat)
  // All the light around the tubes lies under all the tubes, so none of them takes on the color of its neighbor.
