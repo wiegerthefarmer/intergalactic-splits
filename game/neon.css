@@ -79,9 +79,9 @@ header nav button,#options button,#manual,.styles,.stats{background-color:#0b0c0
 nav:has(>#home:not([hidden]))>#cancel{--g:var(--green)!important}
 
 /* Walking around: the same tubes on the same black metal. */
-#hall :is(#hallFoot,#hallAlley,#hallSnacks) button:not([data-spot=bowl],.primary,[aria-pressed=true]),#hall :is(#hallClose,#hallSound,#hallEyes){background:#0b0c0ee8}
+#hall :is(#hallFoot,#hallAlley,#hallSnacks) button:not([data-spot=bowl],:where(#hallUse,#hallEat),.primary,[aria-pressed=true]),#hall :is(#hallClose,#hallSound,#hallEyes){background:#0b0c0ee8}
 #hall :is(#hallAlley,#hallSnacks){background:var(--plate);border:1px solid #000;box-shadow:0 12px 26px #000b,inset 0 1px #ffffff2b}
-#hall #hallFoot button{--g:var(--blue)}#hall #hallFoot [data-spot=bowl]{--g:var(--amber)}
+#hall #hallFoot button{--g:var(--blue)}#hall #hallFoot #hallUse{--g:var(--amber)}#hall #hallFoot #hallEat{--g:#4fe0d0}#hall #hallFoot [data-spot=bowl]{--g:var(--amber)}
 #hall #hallAlley button:not([aria-pressed=true]){border:1px solid #ffffff30;box-shadow:none}
 #hall #hallAlley button[aria-pressed=true]{--g:var(--pink);color:#ffe9f0;background:#2a0a18;border:1.5px solid #ffd0e0;box-shadow:0 0 3px var(--g),0 0 12px -1px var(--g),inset 0 0 8px -1px var(--g)}
 #hall #hallAlleyDone{--g:var(--blue);border:1.5px solid #c9efff!important;box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g)!important}
