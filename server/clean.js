@@ -33,5 +33,11 @@ export function cleanShot(m){
 export function cleanWalk(m){
  if(!m||![m.x,m.z,m.yaw].every(Number.isFinite))return null
  const action=['Wave','Clap','Cheer','Dance','Sit','Snack','Arcade','Claw','Watch'].includes(m.action)?m.action:''
- return {x:number(m.x,25.35),z:Math.max(-6,number(m.z,14.55)),yaw:number(m.yaw,Math.PI),action}
+ const walk={x:number(m.x,25.35),z:Math.max(-6,number(m.z,14.55)),yaw:number(m.yaw,Math.PI),action}
+ if(action==='Snack'&&Number.isInteger(m.food)&&m.food>=0&&m.food<6)walk.food=m.food
+ if(action==='Arcade'&&Number.isInteger(m.machine)&&m.machine>=0&&m.machine<10){
+   walk.machine=m.machine
+   if(Number.isFinite(m.score))walk.score=whole(m.score,99999999)
+ }
+ return walk
 }

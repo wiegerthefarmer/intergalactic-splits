@@ -113,3 +113,5 @@ nav:has(>#home:not([hidden]))>#cancel{--g:var(--green)!important}
 #hall #hallPeople button{flex:auto;min-height:44px;font-size:16px}
 #hall.busy :is(#hallSocial,#hallPeople){display:none}
 #hallLive{display:grid;width:100%;gap:6px}#hallLive:empty{display:none}
+#hallChallenges:not(:empty){display:grid;gap:6px;width:100%}
+#cabinetRival:not([hidden]){position:absolute;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;white-space:nowrap;background:#12112bee;color:#65ffb6;border-radius:14px;padding:3px 12px;font:600 14px sign;pointer-events:none}

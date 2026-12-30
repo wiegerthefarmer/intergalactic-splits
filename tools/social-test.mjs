@@ -39,3 +39,8 @@ const {cleanAt}=await import('../server/clean.js')
 assert.equal(cleanAt({offer:'12345<script>'}).offer,undefined)
 assert.equal(cleanAt({offer:'AB2CD'}).offer,'AB2CD')
 assert.equal(cleanAt({}).offer,undefined)
+const play={...walk,action:'Arcade',machine:4,score:37}
+assert.deepEqual(cleanWalk(play),play)
+assert.equal(cleanWalk({...play,machine:88}).machine,undefined)
+assert.equal(cleanWalk({...walk,action:'Snack',food:2}).food,2)
+assert.equal(cleanWalk({...walk,action:'Snack',food:-1}).food,undefined)

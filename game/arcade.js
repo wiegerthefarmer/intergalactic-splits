@@ -223,3 +223,10 @@ addEventListener('keyup',e=>{
 addEventListener('blur',()=>{io.down.clear();held.clear()});addEventListener('resize',()=>{if(dialog.open)fit()})
 // For tests: run the clock by hand.
 export const bench={advance,draw,io,press,begin,peek:()=>({state,name:machine?.name,final,...game?.peek?.()})}
+
+// Only a cabinet number and points go to the alley. Keep controls local.
+export function cabinetRun(){
+ if(!dialog.open||!machine)return {}
+ const score=state==='over'?final:state==='on'?game?.peek?.().score:undefined
+ return {machine:machines.indexOf(machine),score:sharing()?score:undefined}
+}

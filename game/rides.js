@@ -23,7 +23,7 @@ export const racing={name:'Turbo 85',about:'Race to the next checkpoint',color:[
  make({io,sound,over,best}){
    const g=fresh();let time=45,hum=0,wait=2.4,bump=0
    return {
-     peek:()=>({at:g.at,time,x:g.x,speed:g.speed,cars:g.cars,curve:g.road[Math.floor(g.at/seg)]?.curve}),
+     peek:()=>({score:Math.floor(g.at/100)+g.passed*50,at:g.at,time,x:g.x,speed:g.speed,cars:g.cars,curve:g.road[Math.floor(g.at/seg)]?.curve}),
      step(dt){
        g.t+=dt;g.build()
        if(wait>0){const n=Math.ceil(wait-.4);wait-=dt;if(Math.ceil(wait-.4)!==n)sound.beep(wait<=.4?1040:520,wait<=.4?.3:.12,.1);g.note=wait>.4?String(Math.ceil(wait-.4)):'Go!';return}
