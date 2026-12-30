@@ -13,7 +13,7 @@ export function gesture(f,action,t,hand){
  act(f,move,t,{hand})
  return true
 }
-export function company(scene,mats){
+export function company(scene,mats,offset=0){
  const people=new Map()
  function remove(id){
    const {f,tag,treat}=people.get(id)
@@ -23,7 +23,7 @@ export function company(scene,mats){
  }
  function step(dt,t,cam,gap,tier){
    const walkers=[...nearby].filter(([,at])=>at.walk)
-     .sort((a,b)=>!!b[1].pal-!!a[1].pal).slice(0,[11,8,5][tier])
+     .sort((a,b)=>!!b[1].pal-!!a[1].pal).slice(0,[11,8,5][tier]??5)
    for(const [id,{f,name}] of people){
      const at=walkers.find(([key])=>key===id)?.[1]
      if(!at||!sameLook(f.look,at.player.look)||name!==at.player.name)remove(id)
@@ -58,7 +58,7 @@ export function company(scene,mats){
      const seated=o.action==='Sit'
      p.y=seated?.42*f.hip:0
      tag.position.set(p.x,p.y+f.height+(seated?-.24:.34),p.z)
-     tag.visible=f.group.visible=Math.hypot(cam.x-p.x,cam.z-p.z)>gap
+     tag.visible=f.group.visible=Math.hypot(cam.x-p.x,cam.z-offset-p.z)>gap
      if(o.treat)o.treat.visible=tag.visible
      if(!tag.visible)continue
      const food=o.food??-1
@@ -71,7 +71,7 @@ export function company(scene,mats){
        }
      }
      soften(f,dt)
-     if(o.treat){f.group.updateWorldMatrix(true,true);heldFood(f,player.hand,food,o.treat)}
+     if(o.treat){f.group.updateWorldMatrix(true,true);heldFood(f,player.hand,food,o.treat);o.treat.position.z-=offset}
    }
  }
  return {step,clear(){for(const id of people.keys())remove(id)}}

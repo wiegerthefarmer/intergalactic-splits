@@ -75,9 +75,9 @@ export function stroll(player,walk){
  if(!visitor||JSON.stringify(packed)!==JSON.stringify(visitor.player)){
    visitor={player:packed,walk};report();return
  }
- if(JSON.stringify(visitor.walk)===JSON.stringify(walk))return
+ if(JSON.stringify(visitor.walk)===JSON.stringify(walk)||hallOnline()&&socket.bufferedAmount>=4096)return
  visitor.walk=walk
- if(hallOnline()&&socket.readyState===1&&socket.bufferedAmount<4096)socket.send(JSON.stringify({type:'walk',walk}))
+ if(hallOnline()&&socket.readyState===1)socket.send(JSON.stringify({type:'walk',walk}))
 }
 
 // Room links stay private until the host explicitly lists a waiting lobby.
