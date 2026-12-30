@@ -13,17 +13,32 @@ const strips=songs.map((song,i)=>{
  return b
 })
 // The first strip is for music from another app. A web page cannot play YouTube Music
-// itself, so this opens it there and lets it play along with the game.
+// itself and Spotify allows no games, so this opens the one the bowler uses and lets it
+// play along with the game. The choice stays on this device.
+const apps=[
+ {name:'YouTube Music',home:'https://music.youtube.com/',find:'https://music.youtube.com/search?q='},
+ {name:'Spotify',home:'https://open.spotify.com/',find:'https://open.spotify.com/search/'}
+],appKey='neon-lanes.musicApp'
+let app=apps[0]
+try{app=apps.find(a=>a.name===localStorage.getItem(appKey))??app}catch{}
 const own=document.createElement('div'),plug=document.createElement('button'),desk=document.createElement('div')
 own.id='jukeOwn';plug.type='button'
-plug.innerHTML='<i>♫</i><b>Your own music</b><span>YouTube Music or another app</span>'
-desk.innerHTML='<p>Start a song in its own app, then come back and bowl. The slider below sets the game, and the buttons of your phone set both. On an iPhone, turn silent mode off to hear the game.</p><input type=search enterkeyhint=search maxlength=80 autocomplete=off placeholder="Song or artist" aria-label="Search YouTube Music"><a target=_blank rel="noopener noreferrer"></a>'
+plug.innerHTML='<i>♫</i><b>Your own music</b><span>YouTube Music, Spotify or another app</span>'
+desk.innerHTML='<p>Start a song in its own app, then come back and bowl. The slider below sets the game, and the buttons of your phone set both. On an iPhone, turn silent mode off to hear the game.</p><div role=group aria-label="Music app"></div><input type=search enterkeyhint=search maxlength=80 autocomplete=off placeholder="Song or artist"><a target=_blank rel="noopener noreferrer"></a>'
 own.append(plug,desk)
-const [,wish,door]=desk.children
+const [,pick,wish,door]=desk.children
 function aim(){
  const words=wish.value.trim()
- door.textContent=words?'Search':'YouTube Music';door.href='https://music.youtube.com/'+(words?'search?q='+encodeURIComponent(words):'')
+ door.textContent=words?'Search':'Open';door.href=words?app.find+encodeURIComponent(words):app.home
+ door.setAttribute('aria-label',(words?'Search in ':'Open ')+app.name);wish.setAttribute('aria-label','Search '+app.name)
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(apps[i]===app)))
 }
+const buttons=apps.map(a=>{
+ const b=document.createElement('button');b.type='button';b.textContent=a.name
+ b.onclick=()=>{app=a;try{localStorage.setItem(appKey,a.name)}catch{};aim()}
+ return b
+})
+pick.append(...buttons)
 aim();wish.oninput=aim
 wish.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();door.click()}}
 plug.onclick=()=>{setOwnMusic(!ownMusic());if(ownMusic())pause();show()}
