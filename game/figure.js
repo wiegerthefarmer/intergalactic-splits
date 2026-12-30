@@ -665,7 +665,7 @@ export function figure(look,{name='',hand:throws=1,detail=1}={}){
  // Cloth over the hip joint goes with the leg below the fold of the groin and with
  // the body above it. In the middle both legs have the same share of it.
  const stride=(side,part=1)=>(x,y)=>{
-   const out=Math.abs(x)-legX,fold=smooth(out*(out<0?.2:.55)-(y-high)*.83,0,.11*W),low=smooth(y,hip-.03*tall,hip+.13*tall),k=smooth(y,knee-.08,knee+.08)
+   const out=Math.abs(x)-legX,fold=smooth(out*(out<0?.2:.55)-(y-high)*.83,-.03*W,.17*W),low=smooth(y,hip-.03*tall,hip+.13*tall),k=smooth(y,knee-.08,knee+.08)
    const own=Math.max(smooth(Math.abs(x),0,.1*W),smooth(crotch-y,0,.06)),t=part*fold*(1-smooth(y,hip-.04,hip+.02))*mix(.7,1,own)*(1-low),other=low?0:t*(.5-.5*own)
    return [[id['leg'+side],(t-other)*k],[id['knee'+side],(t-other)*(1-k)],[id.hips,(1-low)-t],low?[id.spine,low]:[id[side==='R'?'legL':'legR'],other]]
  }
