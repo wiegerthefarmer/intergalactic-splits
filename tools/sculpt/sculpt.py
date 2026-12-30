@@ -166,7 +166,22 @@ def mummy(c, p):
     c.add(c.ball((0, -.19, .045), (.265, .235, .29)), .13)
     c.add(c.ball((0, p['mouthY']+.02, .2), (p['mouth']*1.05, .15, .18)), .09)
     c.both(lambda s: c.ball((s*.3, -.13, .16), (.07, .1, .09)), .08, cut=True)
-forms = {'Pin': pin, 'Pumpkin': pumpkin, 'Octopus': octopus, 'Dinosaur': dinosaur, 'Dragon': dragon, 'Frog': frog, 'Fish': fish, 'Mummy': mummy}
+def bear(c, p):
+    # A broad head on heavy cheeks, with a short muzzle that holds the mouth and round ears.
+    c.add(c.ball((0, .07, -.03), (.375, .32, .33)))
+    c.add(c.ball((0, -.15, .02), (.37, .23, .3)), .13)
+    c.add(c.ball((0, -.115, .24), (.215, .165, .2)), .08)
+    c.add(c.ball((0, p['mouthY']-.03, .2), (p['mouth']*1.1, .14, .19)), .07)
+    c.both(lambda s: c.ball((s*.285, .315, -.04), (.115, .115, .06)), .035)
+    c.both(lambda s: c.ball((s*.288, .318, .03), (.07, .07, .045)), .03, cut=True)
+def snail(c, p):
+    # A soft, narrow head that leans into a long upper lip. The eyes are up on stalks.
+    c.add(c.ball((0, .03, -.02), (.27, .235, .28)))
+    c.add(c.ball((0, -.13, .05), (.285, .2, .29)), .14)
+    c.add(c.ball((0, p['mouthY']+.01, .2), (p['mouth']*1.1, .125, .17)), .09)
+    c.both(lambda s: c.ball((s*.135, .2, .05), (.085, .1, .085)), .07)
+    c.both(lambda s: c.ball((s*.05, .0, .335), (.013, .009, .03)), .012, cut=True)
+forms = {'Bear': bear, 'Snail': snail, 'Pin': pin, 'Pumpkin': pumpkin, 'Octopus': octopus, 'Dinosaur': dinosaur, 'Dragon': dragon, 'Frog': frog, 'Fish': fish, 'Mummy': mummy}
 builds |= {
  'Pin': dict(base, eye=.09, gap=1.06, eyeY=.105, nose=(.045, .04, .045), noseY=.0, mouth=.18, mouthY=-.095, brow=.026, ez=.26, deep=.115),
  'Pumpkin': dict(base, nose=(.04, .04, .03), noseY=-.03, mouth=.27, mouthY=-.125, deep=.13, holes=(.165, .005, .098, .155), faces=4200),
@@ -175,6 +190,8 @@ builds |= {
  'Dragon': dict(base, eye=.092, gap=1.55, eyeY=.145, ez=.17, nose=(.02, .02, .02), mouth=.18, mouthY=-.125, deep=.115, brow=.03, faces=2600),
  'Frog': dict(base, eye=.112, gap=1.8, eyeY=.255, ez=.125, nose=(.02, .02, .02), mouth=.32, mouthY=-.095, deep=.14, brow=.022, faces=2500),
  'Fish': dict(base, eye=.11, gap=1.7, eyeY=.11, ez=.155, nose=(.02, .02, .02), mouth=.095, mouthY=-.1, deep=.085, brow=.02, back=.52),
+ 'Bear': dict(base, eye=.088, gap=1.5, eyeY=.1, ez=.235, nose=(.062, .044, .045), noseY=-.035, mouth=.2, mouthY=-.17, deep=.12, brow=.036, tall=.48),
+ 'Snail': dict(base, eye=.1, gap=1.5, eyeY=.1, ez=.2, nose=(.02, .02, .02), mouth=.225, mouthY=-.12, deep=.125, brow=.02),
  'Mummy': dict(base, eye=.1, eyeY=.07, nose=(.04, .04, .035), noseY=-.05, mouth=.215, mouthY=-.18, brow=.026),
 }
 def head(p, form=None):

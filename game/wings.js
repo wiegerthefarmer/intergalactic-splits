@@ -8,7 +8,7 @@ import {neonWord} from './letters.js'
 import {radiant} from './surfaces.js'
 import {figure} from './figure.js'
 import {act,soften} from './moves.js'
-import {locals} from './looks.js'
+import {locals,keepers} from './looks.js'
 import {beats} from './songs.js'
 import {hallWide as W,deep} from './plan.js'
 import {shadow,pool,bay,arcadeEdge,snackEdge} from './lounge.js'
@@ -325,17 +325,19 @@ export function wings(west,east,middle){
  const puck=new T.Mesh(new T.CylinderGeometry(.075,.075,.025,20),shiny(0xff3b4e)),grip=new T.LatheGeometry([[0,.09],[.03,.085],[.032,.03],[.075,.025],[.08,0],[0,0]].map(q=>new T.Vector2(...q)),18),mallets=[0,1].map(()=>new T.Mesh(grip,shiny(0xffffff)))
  west.add(puck,...mallets)
  // A player at a cabinet, two at air hockey, the cook and a guest.
- const place=(who,x,z,turn,parent)=>{const f=figure(who.look,{detail:.5});f.group.position.set(x,0,z);f.group.rotation.y=turn;parent.add(f.group);return f}
- const player=place(locals[3],cabinets[2]+.66,cabinetZ-1.16,cabinetTurn-pi,west),rivals=[place(locals[4],hockey[0]-1.6,hockey[1],pi/2,west),place(locals[5],hockey[0]+1.6,hockey[1],-pi/2,west)]
- const cook=place(locals[6],counter[0]+.3,counter[1]+.95,pi,east),guest=place(locals[7],stools[4],counter[1]-1,0,east);guest.group.position.y=.76-.58*guest.hip
+ const place=(who,x,z,turn,parent,detail=.5)=>{const f=figure(who.look,{detail});f.group.position.set(x,0,z);f.group.rotation.y=turn;parent.add(f.group);return f}
+ const player=place(locals[2],cabinets[2]+.66,cabinetZ-1.16,cabinetTurn-pi,west),rivals=[place(locals[3],hockey[0]-1.6,hockey[1],pi/2,west),place(locals[4],hockey[0]+1.6,hockey[1],-pi/2,west)]
+ const cook=place(keepers.snacks,counter[0]+.35,counter[1]+.86,pi,east,.8),guest=place(locals[5],stools[4],counter[1]-1,0,east);guest.group.position.y=.76-.58*guest.hip
+ // The bear is bigger than anyone else here, and `bar` is how high the counter is to it.
+ cook.group.scale.setScalar(1.18);cook.bar=1.2/1.18
  const reach=(f,up,side,bend)=>{f.bone.armR.rotation.set(-up,0,side);f.bone.elbowR.rotation.x=-bend}
  // The dance floor lights up tile by tile, and two regulars wait for a song.
  const tiles=8,step=danceFloor[2]/tiles,glass=new T.InstancedMesh(new T.PlaneGeometry(step*.93,step*.93).rotateX(-pi/2),glowing(new T.MeshBasicMaterial()),tiles*tiles),hue=new T.Color()
  for(let i=0;i<tiles*tiles;i++){o.position.set(danceFloor[0]+(i%tiles-tiles/2+.5)*step,.031,danceFloor[1]+(Math.floor(i/tiles)-tiles/2+.5)*step);o.updateMatrix();glass.setMatrixAt(i,o.matrix);glass.setColorAt(i,hue.set(0))}
  middle.add(glass)
- const dancers=[place(locals[8],danceFloor[0]-.95,danceFloor[1]-.6,2.2,middle),place(locals[9],danceFloor[0]+.95,danceFloor[1]+.15,-2,middle)]
+ const dancers=[place(locals[6],danceFloor[0]-.95,danceFloor[1]-.6,2.2,middle),place(locals[7],danceFloor[0]+.95,danceFloor[1]+.15,-2,middle)]
  let served=-9
- return {mats,people:[player,...rivals,cook,guest,...dancers],
+ return {mats,cook,people:[player,...rivals,cook,guest,...dancers],
    dress(theme,tone){
      for(const m of built){m.geometry.dispose();m.removeFromParent()}
      built=[]

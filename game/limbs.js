@@ -22,7 +22,7 @@ export function placeOf(f,bone,at,turn){
 const tmp=V(),from=V(),to=V(),bent=V(),base=Q(),spin=Q(),tilt=Q(),pose=Q(),knee=Q(),foot=Q(),turn=new T.Euler()
 // Turn a two-part limb so its end reaches `goal`. `fold` is -1 for a knee and 1
 // for an elbow. `twist` swings the middle joint around the line to the goal.
-function bend(f,parent,upper,lower,end,goal,fold,twist,outUpper,outLower){
+export function bend(f,parent,upper,lower,end,goal,fold,twist,outUpper,outLower){
  placeOf(f,parent,from,base)
  to.copy(f.bone[upper].position).applyQuaternion(base).add(from)
  to.subVectors(goal,to).applyQuaternion(base.invert())

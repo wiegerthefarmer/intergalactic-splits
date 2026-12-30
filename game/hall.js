@@ -8,6 +8,7 @@ import {act,walk,soften,cycleOf} from './moves.js'
 import {populate} from './neighbors.js'
 import {visitors} from './visitors.js'
 import {coat} from './glass.js'
+import {greetings,orders} from './staff.js'
 import {spares} from './house.js'
 import {tierOf} from './claw.js'
 import {portrait} from './stage.js'
@@ -93,7 +94,7 @@ function makeHall(){
   {name:'Claw machine',say:'Play the claw machine',beside:1,at:[clawAt[0],clawAt[1]-1.8],face:clawAt,hit:[clawAt[0],1.6,clawAt[1],1.8,3.2,1.5],use:'claw'},
   {name:'Arcade',say:'See all the games',at:[-18.4,11.7],face:[-21.4,deep-.4],hit:[-21,4,deep,5.4,1.2,.4],look:1.75,use:'arcade'},
   ...playable.map(m=>({...m,say:'Play '+m.name,use:'machine',extra:true})),
-  {name:'Snack bar',say:'Order a snack',at:[counter[0]-.2,counter[1]-1.8],face:[counter[0]-.2,deep],hit:[counter[0],1.6,counter[1],8.8,3.2,1],use:'snack'},
+  {name:'Snack bar',say:'Order a snack',beside:-1.1,at:[counter[0]-.2,counter[1]-1.8],face:[counter[0]-.2,deep],hit:[counter[0],1.6,counter[1],8.8,3.2,1],use:'snack'},
   {name:'Bowl',say:'Bowl',at:[0,-4.6],face:[0,-20],hit:[0,1,-9,2*hallWide-1,2.6,5],use:'bowl'}
  ]
  const targets=spots.map(s=>{const m=new T.Mesh(cube,new T.MeshBasicMaterial());const [x,y,z,w,h,d]=s.hit;m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrixWorld();m.spot=s;return m})
@@ -213,7 +214,7 @@ function makeHall(){
  function order(){
    putAway();eaten=0;bite=Infinity
    const i=menu++%snacks.length
-   fill(i);lift();offer();serve(performance.now()/1000);say(snacks[i]+', enjoy!');call.sfx('gleam');quiet=elapsed+3.2
+   fill(i);lift();offer();serve(performance.now()/1000);say(orders[snacks[i]],true);call.sfx('gleam');quiet=elapsed+3.2
  }
  function look(through){
    first=through;looked=true;try{localStorage.setItem(viewKey,first?'first':'third')}catch{}
@@ -230,6 +231,13 @@ function makeHall(){
  // While aiming, the line at the top names what the ring is on, in green if it will hold.
  let noted=0
  function note(text){say(text);noted=elapsed+2.4}
+ // Shelby says something once when somebody comes up to the counter.
+ const visitor=new T.Vector3();let hellos=0,met=false
+ function greet(){
+   const here=near?.use==='shop'&&near.name==='Pro shop'&&!playing
+   if(here&&!met&&quiet===Infinity){say(greetings[hellos++%greetings.length],true);quiet=elapsed+3.2}
+   met=here
+ }
  function name(){
    const on=playing&&!won&&claw.aim,line=$('#hallSay');line.classList.toggle('good',!!on?.good)
    if(!playing||won||!claw.ready||elapsed<noted)return
@@ -316,7 +324,7 @@ function makeHall(){
    uv.setAttribute('aria-checked',String(always||black));uv.disabled=always
  }
  function repaint(){call.sfx('click');showAlleys();redecorate(call.alleys.shown(alley,black))}
- function say(text){$('#hallSay').textContent=text}
+ function say(text,quote=false){const line=$('#hallSay');line.textContent=text;line.classList.toggle('quote',quote)}
  function close(){
    if(picking)pick(false);if(playing)play(false);if(waitingOpen())leaveArcade()
    putAway()
@@ -446,7 +454,7 @@ function makeHall(){
    soften(me,dt);me.group.position.set(x,0,z);me.group.rotation.y=heading
    if(treat){me.group.updateWorldMatrix(true,true);heldFood(me,player.hand,food,treat)}
    shade.position.set(x,.03,z);shade.visible=view<.5
-   animate(t,dt)
+   animate(t,dt,visitor.set(x,eyes(),z));greet()
    elapsed+=dt
    bowlers.step(elapsed,call.sfx);works.turn(calm.matches?0:elapsed,elapsed);room.step(calm.matches?0:elapsed,calm.matches);floors.light(calm.matches?0:elapsed)
    // Nobody stands right in front of the lens, but eyes can come closer than a camera behind them.
