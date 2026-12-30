@@ -391,7 +391,7 @@ export class Club extends DurableObject{
    if(m.type==='hello'){
      if(me||!secret(m.key))return
      const token=await tokenOf(m.key)
-     me={v:code(10),id:this.one('SELECT id FROM members WHERE token=?',token)?.id??null,house:0,at:null}
+     me={v:code(10),hall:m.hall===true,id:this.one('SELECT id FROM members WHERE token=?',token)?.id??null,house:0,at:null}
      ws.serializeAttachment(me);this.post(ws,{type:'ready',hall:true});this.meet(ws,me)
    }else if(!me)return
    else if(m.type==='at'){
@@ -402,14 +402,14 @@ export class Club extends DurableObject{
      }
      me={...me,at,house:!at?0:me.house||this.house(ws)}
      ws.serializeAttachment(me)
-     for(const o of this.around(ws,at?me:was))this.post(o.ws,this.seat(me,at,o.pal))
+     for(const o of this.around(ws,at?me:was))this.post(o.ws,this.seat(me,!o.hall&&(at?.walk||at?.offer)?null:at,o.pal))
      if(me.house!==was.house)this.meet(ws,me)
    }else if(m.type==='walk'&&me.at?.walk){
      const walk=cleanWalk(m.walk)
      if(!walk||Date.now()-(me.moved??0)<140)return
      me.moved=Date.now();me.at.walk=walk
      ws.serializeAttachment(me)
-     for(const o of this.around(ws,me))if(o.at)this.post(o.ws,{type:'walk',id:me.v,walk})
+     for(const o of this.around(ws,me))if(o.hall&&o.at)this.post(o.ws,{type:'walk',id:me.v,walk})
    }else if(m.type==='shot'&&!me.at?.walk&&me.at&&m.shot&&typeof m.shot==='object'){
      const shot=cleanShot(m.shot)
      for(const o of this.around(ws,me))this.post(o.ws,{type:'shot',id:me.v,shot})
@@ -425,7 +425,7 @@ export class Club extends DurableObject{
  // Start over with everyone who is here.
  meet(ws,me){
    this.post(ws,{type:'clear'})
-   for(const o of this.around(ws,me))if(o.at)this.post(ws,this.seat(o,o.at,o.pal))
+   for(const o of this.around(ws,me))if(o.at&&(me.hall||!o.at.walk&&!o.at.offer))this.post(ws,this.seat(o,o.at,o.pal))
  }
  webSocketClose(ws){this.gone(ws)}
  webSocketError(ws){this.gone(ws)}

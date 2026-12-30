@@ -56,7 +56,7 @@ import {stage,portrait} from './stage.js'
 import {openFriends,closeFriends} from './friends.js'
 import {club,sync,ask,onClub} from './card.js'
 import {slowRoom} from './slow.js'
-import {standing as tellAlley,shareShot} from './live.js'
+import {standing as tellAlley,shareShot,advertise,hallOnline} from './live.js'
 import {neighbors,describe} from './beside.js'
 import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './online.js'
 import {showStandings,stillBowling,showRanking,headline,ranked} from './league.js'
@@ -1498,6 +1498,8 @@ $('#stroll').onclick=()=>{
    balls:(p,done)=>openBalls(p,{title:'Pick a ball',name:nameOf(p),done,sfx}),
    sign:(view,done)=>openProgress([nameOf(player)],modes[0],setUp,view,done),
    friends:()=>friendsBoard(),
+   join:code=>{closeIntro();enter(code,[],false)},
+   host:()=>{closeIntro();setup([{...player,name:nameOf(player)}],true)},
    // The hall changes at once, and the lanes and the next game follow when the walker is done choosing.
    alleys:{at:()=>[theme,cosmic],always:i=>!!themes[i].cosmic,shown,choices:(el,chosen,choose)=>choices(el,themes,chosen,choose),
      keep(i,black){dress(i,black);store('cosmic',black?'on':'off');pickedTheme=i;pickedCosmic=black;toured=true}},
@@ -1833,6 +1835,7 @@ function enter(code,chosen,joined,role=''){
 }
 // Out of the room, to player setup or to the main menu.
 function leaveRoom(menu){
+ advertise(null)
  if(room?.role==='screen')menu=true
  document.body.classList.remove('tv');connecting=false
  greeting?.()
@@ -1857,6 +1860,24 @@ function mainMenu(){
  ended=true;clearShot();update();watch();intro()
 }
 let readyFor=''
+const openLane=$('#openLane')
+function listRoom(){
+ const eligible=room?.live&&room.running&&!room.role&&!room.slow&&!room.teams&&!room.game&&room.mine.length&&openSeats()>room.mine.length&&club.live!==false
+ openLane.hidden=!eligible
+ const listed=eligible&&room.listed
+ openLane.textContent=listed?'Stop listing this lane':'Invite nearby players'
+ openLane.setAttribute('aria-pressed',String(!!listed))
+ advertise(listed?room.mine[0]:null,room?.code)
+}
+openLane.onclick=()=>{
+ if(!room)return
+ if(!room.listed){
+   if(!hallOnline()){$('#lobbyNote').textContent='Live invitations are unavailable right now.';return}
+   if(!confirm('Share this room code with nearby players and friends? Anyone with the code can join. Removing the listing won’t revoke the code.'))return
+ }
+ room.listed=!room.listed;listRoom()
+}
+
 function lobby(){
  if(!room)return
  if(room.slow){leaveSlow();return}
@@ -1864,6 +1885,7 @@ function lobby(){
  if(!playing)song(true)
  // Tell the others that this phone is done with the scores.
  if(!displayOnly()&&gameOver()&&readyFor!==room.code+gameId&&room.send({type:'ready',game:gameId}))readyFor=room.code+gameId
+ listRoom()
  showLobby(room,{
    start(){room.send({type:'start',mode:modes[pickedMode].name,theme:alleyName(themes[pickedTheme<0?randomTheme():pickedTheme],pickedCosmic),after:room.game?.id})},
    edit(){setup(room.mine.length?room.mine:lastLineup().slice(0,1));hideLobby()},
@@ -1974,6 +1996,9 @@ navigator.serviceWorker?.addEventListener('message',({data})=>{
 })
 // Messages from the room.
 function heard(m){
+ if(room?.listed&&(room.game||!room.live||!room.running||room.teams||['gone','full','moved','old'].includes(m.type))){
+   room.listed=false;advertise(null)
+ }
  if(m.type==='room'){
    if(dlg.open&&!$('#setup').hidden)refreshSetup?.()
    // A device that was here before goes straight back in.
