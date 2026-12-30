@@ -5,9 +5,9 @@
 :root{--pink:#ff2f7d;--blue:#19b9ff;--amber:#ff9320;--green:#22e36f;--red:#ff3b2b;--cream:#ffd9a0;--plate:linear-gradient(#191b1e,#0b0c0e);--glass:#6f7271}
 /* A tube that is on. */
 :is(dialog:not(#jukebox,#arcade,#career,#clubhouse,#hall,#entrance,#postcard) button,#hallFoot button,#hallAlley button,#hallSnacks button,#hallClose,#hallSound,#hallEyes,header nav button,#options button,#lounge button,#emotes button,#manual,.styles,#board,.stats,#proActs button,#watch,#explore){--g:var(--cream)}
-:is(#doors,#party,#setup,#rewards,#lobby,#training,#tour,#mixer,#school,#joinGame,#medal,#locker,dialog:not([id]) nav,#hallFoot,#lounge,#proActs) button,#intro>button,header nav button,#options button,#manual,#keepsakes button,#highlights button,#hallClose,#hallSound,#hallEyes,.styles,#board{
+:is(#doors,#party,#setup,#rewards,#lobby,#training,#tour,#mixer,#school,#joinGame,#medal,#locker,dialog:not([id]) nav,#hallFoot,#lounge,#proActs) button:not(:where(.swatches *)),#intro>button,header nav button,#options button,#manual,#keepsakes button,#highlights button,#hallClose,#hallSound,#hallEyes,.styles,#board{
  --t:color-mix(in srgb,var(--g) 45%,#fff);border:1.5px solid var(--t);box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g),inset 0 0 7px -1px var(--g)}
-:is(#party,#setup,#rewards,#lobby,#training,#tour,#mixer,#school,#joinGame,#medal,#locker,dialog:not([id]) nav) button:not(.primary){background-color:#0a0b0de0}
+:is(#party,#setup,#rewards,#lobby,#training,#tour,#mixer,#school,#joinGame,#medal,#locker,dialog:not([id]) nav) button:not(.primary,:where(.swatches *)){background-color:#0a0b0de0}
 #intro button:active,dialog:not(#jukebox,#arcade,#career,#clubhouse) button:active{filter:brightness(1.45)}
 dialog:not(#jukebox,#arcade,#career,#clubhouse) button:disabled{--g:#0000;border-color:var(--glass);box-shadow:none}
 
