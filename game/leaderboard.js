@@ -29,10 +29,14 @@ function sync(){
      if(!(await post('/scores/forget',{})).ok)return
      state.forget=false;save()
    }
-   while(!state.off&&state.waiting.length){
-     const batch=state.waiting.slice(0,6)
+   // Games with Assist go to a path of their own. A server from before it does not know
+   // that path, and would show them without their *. They wait for a newer one.
+   for(const [path,helped] of [['/scores',false],['/scores/assisted',true]])for(;;){
+     const batch=state.off?[]:state.waiting.filter(g=>!!g.assisted===helped).slice(0,6)
+     if(!batch.length)break
      // How long ago, because the clock of a device can be wrong.
-     await post('/scores',{games:batch.map(({at,...g})=>({...g,age:Date.now()-at}))})
+     const reply=await post(path,{games:batch.map(({at,assisted,...g})=>({...g,age:Date.now()-at}))})
+     if(helped&&reply.status===404)break
      state.waiting=state.waiting.filter(g=>!batch.includes(g));save()
    }
    const fresh=state.off?[]:state.arcade.filter(s=>!s.sent).slice(0,20)
@@ -61,10 +65,10 @@ export function clearPending(name){
  save()
 }
 // `look` is what they wear, for the photo if they win a season. `lane` is the oil and
-// the throws of a ranked game, so the server can bowl it again.
-export function submit(id,name,frames,mode,generation,look,lane){
+// the throws of a ranked game, so the server can bowl it again. `assisted` puts a * by it.
+export function submit(id,name,frames,mode,generation,look,lane,assisted){
  if(state.off||!published)return
- state.waiting.push({id,name,mode,generation,look,...lane&&{lane},at:Date.now(),frames:frames.map(f=>[...f])})
+ state.waiting.push({id,name,mode,generation,look,...lane&&{lane},...assisted&&{assisted},at:Date.now(),frames:frames.map(f=>[...f])})
  state.waiting=state.waiting.slice(-100);save();sync()
 }
 // Sends an arcade score if it is this player's best, and returns its place in the

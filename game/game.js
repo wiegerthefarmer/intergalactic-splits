@@ -43,6 +43,7 @@ import {modeNamed,summary} from './tour.js'
 import {openTour} from './champions.js'
 import {openLessons,desk,finish as graduate,after as lessonAfter} from './pro.js'
 import {pro as teacher,look as teacherLook,needed,proShot,setPins,stands,points,settled,judge,tell,findLine} from './training.js'
+import {strikeBall,spareBall,pickLine} from './assist.js'
 import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket,styles,heldAs,sameStyle,revs} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
@@ -183,6 +184,10 @@ const rival=()=>!gameId&&!show&&!!players[current].bot
 // good balls so far, and `demo` is there while she throws one herself. See training.js.
 let lesson=null
 const training={name:'Lessons',about:'',pins:()=>10}
+// Assist gives the pro's advice in a normal game. `tip` is the throw for the ball that is
+// up, in the same form as a lesson. It has no `path` while she is still looking for a line.
+let assist=false,tip=null,search=null
+const guide=()=>lesson?.drill?lesson:tip
 // Nothing on the tour or in a lesson counts for the records or shows on other lanes.
 const apart=()=>!!mode.stop||!!lesson
 const filmed=()=>displayOnly()||rival()&&!ended&&!roaming()
@@ -207,6 +212,7 @@ function standings(){
 }
 // The chosen mode stays on this device, like the players.
 const recall=(key,list)=>{try{return Math.max(0,list.findIndex(o=>o.name===localStorage.getItem('neon-lanes.'+key)))}catch{return 0}}
+let pickedAssist=recall('assist',[{name:'off'},{name:'on'}])===1
 const store=(key,value)=>{try{localStorage.setItem('neon-lanes.'+key,value)}catch{}}
 let aiming=false
 let theme=-1,pickedTheme=-1,pickedMode=recall('mode',modes)
@@ -246,10 +252,16 @@ function showChoices(){
  const always=!!themes[pickedTheme]?.cosmic,uv=$('#uv')
  uv.setAttribute('aria-checked',String(always||pickedCosmic));uv.disabled=always
  $('#pro').setAttribute('aria-checked',String(pickedPro))
+ $('#assist').setAttribute('aria-checked',String(pickedAssist))
  $('#oil').textContent=(pickedMode?'Harder. A':'For ranked games. A')+' short aim line, and '+oilAt(Date.now()).name+' oil that moves the ball'
 }
 $('#uv').onclick=()=>{pickedCosmic=!pickedCosmic;showChoices()}
-$('#pro').onclick=()=>{pickedPro=!pickedPro;store('lanes',pickedPro?'pro':'house');showChoices()}
+// Pro lanes are bowled without help, so only one of these two can be on.
+function pickHelp(pro,help){
+ pickedPro=pro;pickedAssist=help;store('lanes',pro?'pro':'house');store('assist',help?'on':'off');showChoices()
+}
+$('#pro').onclick=()=>pickHelp(!pickedPro,!pickedPro?false:pickedAssist)
+$('#assist').onclick=()=>pickHelp(!pickedAssist?false:pickedPro,!pickedAssist)
 // The light switch also works in the middle of a game.
 function flipCosmic(){
  if(!view||theme<0||themes[theme].cosmic)return
@@ -413,10 +425,11 @@ const strikeLine=()=>full===10&&pins.length===10&&inPocket(path(13.7),{spin:+spi
 // Someone here is about to throw, with the coach at their side.
 const advised=()=>mine()&&!ended&&!busy&&!look.active&&full===10&&!pro&&!lesson
 function showAdvice(){
+ plan()
  const ways=document.body.classList.contains('pad')?words.pad:document.body.classList.contains('keyboard')?words.keys:clicks?words.mouse:words.touch
- const text=lesson?mine()&&!busy&&!look.active?tutor.next(posed()):'':houseRule()||(advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):laneNotes()),el=$('#coach')
+ const text=lesson||tip?!mine()||busy||look.active?'':guide()?.path||lesson?tutor.next(posed()):'Looking for the best line…':houseRule()||(advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):laneNotes()),el=$('#coach')
  if(el.innerHTML!==text)el.innerHTML=text
- el.classList.toggle('oil',pro||!!lesson)
+ el.classList.toggle('oil',pro||!!lesson||!!tip);el.classList.toggle('seeking',!!tip&&!tip.path)
  el.hidden=!text;document.body.classList.toggle('coached',!!text)
 }
 // How far this throw strays from the chosen line. Zero while aiming.
@@ -521,8 +534,9 @@ function draw(){
  // On Pro lanes the line of the last ball stays while its bowler sets up the next one.
  const last=(pro||lesson)&&!busy&&!ended&&mine()&&!trace.length&&players[current].line,trail=last||trace
  const opacity=last?.4:resetPhase<0?1:Math.max(0,1-resetPhase*5)
- if(lesson?.drill)guideLesson()
- if(view)return view.draw({title:$('#intro').open,lesson:lesson?.path&&{line:lesson.path,ring:lesson.want.offset,stood:stands(posed(),lesson.want),faint:busy},person:eyes(),fetch:arriving??(fetching&&resetPhase>=cutAway?sinceCut():undefined),pocket:lesson?onGold():coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,two,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,clear:clearly(),gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
+ if(plan())showAdvice()
+ const led=guide();if(led)guideThrow(led)
+ if(view)return view.draw({title:$('#intro').open,lesson:led?.path&&{line:led.path,ring:led.want.offset,stood:stands(posed(),led.want),faint:busy},person:eyes(),fetch:arriving??(fetching&&resetPhase>=cutAway?sinceCut():undefined),pocket:led?onGold():coaching()&&advised()&&strikeLine(),short:pro,tv:filmed(),live:!!show||rival(),shot:tv,still:calm.matches,away:roaming(),height:gutter?0:lift(z,loft),whirl:ball?0:whirl,hand:players[current].hand,trace:trail,opacity,granny,two,z,offset,wind,follow,path,busy,pins:replay?.pins??pins,clear:clearly(),gate,half:replay?.half??half,ball:replay?.ball??ball,gutter,ditch,spin:+spin.value,look,bumpers,returnTime,sfx,order,resetPhase,fresh:clearing,replay,current,moment,felt:{...felt,t:performance.now()/1000-felt.since}})
  if(!bg)return
  c.save()
  let zoom=1+Math.min(1,z/14)*Math.min(1.15,W/F*.41-1)
@@ -562,12 +576,12 @@ function draw(){
  if(bumpers){
    for(const sign of [-1,1])stroke('#3affeb',6,sign*F,Y,sign*L-pan(B),B)
  }
- if(lesson?.path){
+ if(led?.path){
    c.save();c.globalAlpha=busy?.45:.9;glow('#ff9a00')
-   stroke('#ffb83d',3,...lesson.path.flatMap(p=>[p.x*scale(p.z)-pan(yAt(p.z)),yAt(p.z)]));glow('',0);c.restore()
+   stroke('#ffb83d',3,...led.path.flatMap(p=>[p.x*scale(p.z)-pan(yAt(p.z)),yAt(p.z)]));glow('',0);c.restore()
  }
  if(!busy&&!show){
- const line=(lesson?onGold():coaching()&&advised()&&strikeLine())?'#35ff6b':'#fff'
+ const line=(led?onGold():coaching()&&advised()&&strikeLine())?'#35ff6b':'#fff'
  for(let t=.5;t<(pro?5.4:13);t+=.16+t*.041)oval(path(t)*scale(t)-pan(yAt(t)),yAt(t),scale(t)*.012,scale(t)*.008,line)
  let x=path(13)*scale(13)-pan(yAt(13)),y=yAt(13);if(!pro)poly(line,x,y-9,x-8,y+5,x,y+2,x+8,y+5)
  }
@@ -685,10 +699,13 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
    ;({snap=0,loft=0,whirl=0}=seen)
  }
  pace=v
- if(lesson&&!lesson.demo){
+ const led=seen||bot?null:guide()
+ if(led?.drill&&!lesson?.demo){
    // Close to her line is on it, and what counts as a straight ball goes straight at the pins.
-   if(!lesson.drill.like){settleOnGold();if(Math.abs(spin.value)<8)spin.value=0}
-   lesson.stance={offset,aim:+aim.value}
+   const {like,real}=led.drill
+   if(!like||real)settleOnGold()
+   if(!like&&Math.abs(spin.value)<8)spin.value=0
+   if(lesson)lesson.stance={offset,aim:+aim.value}
  }
  split=isSplit(pins,full)
  callShot()
@@ -818,7 +835,7 @@ const playerKey=i=>(gameId?room.code+'-'+gameId:match)+'-'+i
 function saveResult(p){
  if(apart()||!own().includes(p)||p.frames.length!==10)return
  const id=playerKey(players.indexOf(p))
- return record(id,p.name,p.frames,mode,specials(id),!!p.railed,undefined,p.look,ranks()&&{oil:oil.name,throws:p.proof})
+ return record(id,p.name,p.frames,mode,specials(id),!!p.railed,undefined,p.look,ranks()&&{oil:oil.name,throws:p.proof},assist)
 }
 function settle(start){
  const bot=rival()
@@ -879,6 +896,7 @@ function settle(start){
  keepGame()
  if(hurry&&bot){hurry=false;jumpAhead();return}
  const fresh=clearing=finished||nextFrame||!standing.length
+ if(!fresh&&assist&&mine())scout(standing)
  if(!shot&&!show&&!bot&&!displayOnly()){
    const seen=describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''})
    if(inLeague())room.send({type:'shot',game:gameId,seq:played-1,p:current,shot:seen});else if(!apart())shareShot(seen)
@@ -1002,7 +1020,7 @@ function keepGame(){
  if(gameId||room||show||lesson)return
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
-   else localStorage.setItem(saved,JSON.stringify({match,pro,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
+   else localStorage.setItem(saved,JSON.stringify({match,pro,assist,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
      players:players.map(({frames,skin,line,drift,proof,spins,...p})=>({...p,skin:skins[skin].name})),
      rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n,thrown:r.thrown,spin:r.spin})}))
  }catch{}
@@ -1021,7 +1039,7 @@ function resume(){
  gameId=0;called='';throws.clear();shot=target=null;opening=false
  mode=modeNamed(g.mode)??modes.find(m=>m.name===g.mode)??modes[0]
  const [i,black]=findAlley(g.theme);if(i>=0)dress(i,black)
- match=g.match??newMatch();pro=g.pro===true;oil=oilNamed(g.oil)??oilAt(Date.now())
+ match=g.match??newMatch();pro=g.pro===true;assist=!pro&&g.assist===true;oil=oilNamed(g.oil)??oilAt(Date.now())
  rolls=g.rolls;players=g.players;replayRolls()
  view?.gather(players);settleIn()
  if(ended){finale();return}
@@ -1133,7 +1151,7 @@ function restoreGame(){
    if(i>=0)dress(i,black)
    opening=false
  }
- pro=false;players=room.game.players;replayRolls()
+ pro=assist=false;players=room.game.players;replayRolls()
  resetPhase=-1;moment=replay=null;document.body.classList.remove('acting','replaying')
  if(look.active&&!roaming())leaveLook()
  if(fresh)view?.gather(players)
@@ -1303,7 +1321,7 @@ let stirredAt=performance.now(),deaf=0,roamed=0,pointer=null
 function tuneIn(){
  stirredAt=performance.now()
  if(show||room||connecting||!$('#intro').open)return
- show={kept:{players,current,mode,match,rolls,played}};pro=false
+ show={kept:{players,current,mode,match,rolls,played}};pro=assist=false
  closeIntro();song(false);document.body.classList.add('tv','live')
  $('#live').hidden=false;$('#tuneOut').textContent=(clicks||document.body.classList.contains('pad')?'Press any key':'Tap')+' to play'
  roamed=0;pointer=null;nextMatch();requestAnimationFrame(bowlShow)
@@ -1450,7 +1468,7 @@ function tour(match){
  for(const p of people)p.called??=nameOf(p)
  if(match&&!people.some(p=>p.called===match.who)){const p=players.find(p=>p.name===match.who);people.unshift({...p,called:p.name})}
  openTour({people,match,sfx,still:quiet(),models:!!view,leave:intro,play(stop,{called,seat,...p}){
-   mode=stop.mode;pro=false;opening=toured=false
+   mode=stop.mode;pro=assist=false;opening=toured=false
    if($('#intro').open)closeIntro()
    dress(themes.findIndex(t=>t.name===stop.alley))
    const person={...p,name:called,skin:p.skin??0}
@@ -1467,18 +1485,19 @@ function lessons(){
 $('#lessonDoor').onclick=()=>{closeIntro();lessons()}
 const tutor=desk({models:!!view,still:()=>quiet(),ask:{show:demonstrate,list:lessons,next(){const next=lessonAfter(lesson.drill);if(next)beginLesson(next)},changed(){showAdvice();draw()}}})
 // The way somebody plays right now, unless they looked up another one.
-const teachFor=way=>{if(lesson&&tutor.use(way))showAdvice()}
+const teachFor=way=>{if(guide()&&tutor.use(way))showAdvice()}
+const wayNow=()=>document.body.classList.contains('pad')?'pad':document.body.classList.contains('keyboard')?'keys':clicks?'mouse':'touch'
 const posed=()=>({offset,aim:+aim.value,spin:+spin.value,snap,loft,whirl,granny,two,aiming})
-const onGold=()=>!!lesson.path&&stands(posed(),lesson.want)&&points(posed(),lesson.want)
+const onGold=()=>{const {path,want}=guide()??{};return !!path&&stands(posed(),want)&&points(posed(),want)}
 function beginLesson(drill){
  const first=!lesson
  if(first){
    const {called,seat,...me}=regulars()[0]??{name:'',hand:1,bumpers:false,look:dealLook([])}
    if($('#intro').open)closeIntro()
-   lesson={};mode=training;pro=opening=toured=false
+   lesson={};mode=training;pro=assist=opening=toured=false
    restart([{...me,name:called??nameOf(me),granny:false,two:false},{name:teacher,hand:me.hand,granny:false,bumpers:false,look:teacherLook,skin:Math.max(0,skins.findIndex(s=>s.name==='Gold'))}])
    document.body.classList.add('lesson')
-   tutor.use(document.body.classList.contains('pad')?'pad':document.body.classList.contains('keyboard')?'keys':clicks?'mouse':'touch')
+   tutor.use(wayNow())
  }else halt()
  lesson={drill,count:0,missed:0};plotLesson()
  rack();clearShot();getReady();setStyle(drill.starts??{})
@@ -1493,8 +1512,11 @@ function beginLesson(drill){
 }
 // Her line on the lane, and marks on the sliders for whoever uses those.
 function plotLesson(){
- const {drill}=lesson,want=lesson.want=proShot(drill,players[0].hand),known=!drill.own||drill.line
- lesson.path=known?Array.from({length:92},(_,i)=>({x:curve(i*.15,want),z:i*.15})):null
+ const {drill}=lesson;plot(lesson,players[0].hand,!drill.own||drill.line)
+}
+function plot(led,hand,known){
+ const want=led.want=proShot(led.drill,hand)
+ led.path=known?Array.from({length:92},(_,i)=>({x:curve(i*.15,want),z:i*.15})):null
  for(const [input,value] of [[place,want.offset/reachable()*100],[aim,want.aim],[spin,want.spin]]){input.parentNode.style.setProperty('--goal',(value+100)/200);input.parentNode.classList.toggle('marked',!!known)}
 }
 // For a throw the bowler is on the right spot already. With pins they line up by
@@ -1506,8 +1528,9 @@ function getReady(stance){
 }
 // Close to the gold line is good enough, for a finger that lets go and for any throw.
 function settleOnGold(){
- if(!lesson?.path||look.active)return
- const {offset:x,aim:angle}=settled(posed(),lesson.want)
+ const led=guide()
+ if(!led?.path||look.active)return
+ const {offset:x,aim:angle}=settled(posed(),led.want)
  if(x===offset&&angle===+aim.value)return
  offset=x;aim.value=angle;sfx('adjust')
 }
@@ -1583,15 +1606,49 @@ function review(){
  tutor.say(said.say+(learned?drill.own?' You’ve got this one.':next?' You’ve got this one. On to the next.':' And that was the last lesson. Class dismissed!':lesson.count===1?' Once more.':''))
 }
 // Where the drawing of the movement goes, for this picture.
-function guideLesson(){
+function guideThrow({want,path:known}){
+ if(!known&&!lesson){tutor.hush();return}
  const spot=x=>view?view.onScreen(x,.185,.74):flatAt(x,0),free=!dlg.open&&!look.active&&!greeting&&resetPhase<0
- const {demo}=lesson,tracing=drag&&drag.mode==='throw'&&(drag.swing||drag.held)?[drag.x+(drag.origin??0),drag.y]:null
- tutor.follow({now:posed(),ball:spot(offset),ring:spot(lesson.want.offset),lane:view?view.at(path(4),4):flatAt(path(4),4),wide:L,idle:free&&!busy&&!drag&&!demo,tracing:free&&!busy&&!demo&&tracing,demo:free&&!busy?demo:null})
+ const demo=lesson?.demo??null,tracing=drag&&drag.mode==='throw'&&(drag.swing||drag.held)?[drag.x+(drag.origin??0),drag.y]:null
+ tutor.follow({now:posed(),ball:spot(offset),ring:spot(want.offset),lane:view?view.at(path(4),4):flatAt(path(4),4),wide:L,idle:free&&!busy&&!drag&&!demo,tracing:free&&!busy&&!demo&&tracing,demo:free&&!busy?demo:null})
+}
+// Assist. Finds the throw for the ball that is up and says whether that has changed. The
+// line stays while the ball rolls, and is gone when the pins have been counted.
+function plan(){
+ const p=players[current],up=assist&&!lesson&&!ended&&mine()&&(!busy||tip?.at===played)
+ if(!up){
+   if(!tip)return false
+   tip=null;tutor.rest();unmark();document.body.classList.remove('assisted');return true
+ }
+ if(busy)return false
+ const known=pins.length===full?true:scout(pins).line,key=[played,current,p.hand,granny,two,!!known].join()
+ if(tip?.key===key)return false
+ const style={hand:p.hand,granny,two},drill=!known?null:known===true?strikeBall(style,pins):spareBall(style,pins,known)
+ tip={key,at:played,drill,want:null,path:null}
+ document.body.classList.add('assisted')
+ if(drill){plot(tip,p.hand,true);tutor.use(wayNow());tutor.teach(drill,p.hand)}else{tutor.rest();unmark()}
+ return true
+}
+// Looks for the best line on these pins, from the moment they are all that is left. That
+// is often done before the next ball is back. After some seconds the best so far will do.
+function scout(pins){
+ const key=pins.map(p=>p.x.toFixed(3)+' '+p.z.toFixed(3)).sort().join()
+ if(search?.key===key)return search
+ const self=search={key},picking=pickLine(pins.map(({x,z})=>({x,z})))
+ let spent=0
+ function think(){
+   if(search!==self)return
+   const start=performance.now(),until=start+(busy?4:9);let step
+   while(!(step=picking.next(spent>4000)).done)if(performance.now()>until){spent+=performance.now()-start;requestAnimationFrame(think);return}
+   self.line=step.value.line
+   if(spent&&!busy)update()
+ }
+ think();return self
 }
 const flatAt=(x,t)=>[W/2+x*scale(t)-offset/half*L*(yAt(t)-Y)/(B-Y),yAt(t)-(t?0:scale(t)*.185)]
+function unmark(){for(const input of [place,aim,spin])input.parentNode.classList.remove('marked')}
 function endLessons(){
- halt();lesson=null;tutor.close();document.body.classList.remove('lesson')
- for(const input of [place,aim,spin])input.parentNode.classList.remove('marked')
+ halt();lesson=null;tutor.close();document.body.classList.remove('lesson');unmark()
  mode=modes[0];players=[players[0]];current=0;frames=players[0].frames=[[]];rolls=[];played=0;rack()
 }
 $('#resume').onclick=resume
@@ -1651,7 +1708,7 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false){
  const read=playerSetup(lineup,()=>$('#ok').click(),!!view,openSeats,()=>rivals?.refresh())
  rivals=botSetup({people:read,models:!!view})
  refreshSetup=read.refresh
- $('#rivals').hidden=$('#pro').hidden=!!room||inviting
+ $('#rivals').hidden=$('#pro').hidden=$('#assist').hidden=!!room||inviting
  const title=firstPhone?'Set up the lane':guest?'Join the game':inviting?'Host game':ended?'Who’s bowling?':'Players'
  const about=firstPhone?'You’re the first phone. Pick your bowler, game and alley for the big screen.':guest?(host?host+' invited you. ':'')+'Pick your name and look. If more of you share this phone, choose how many.':room?'These players bowl on this device.':inviting?'Pick your name and look. Next you’ll get a QR code and a link to share.':ended?'Up to four can play. Pass this device after each frame, or invite friends to join on their own phones.':'Pass this device after each frame. Starting a new game clears all scores.'
  modal(title,about,guest||firstPhone?'Join':room?'Done':'Start game',()=>{
@@ -1661,7 +1718,7 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false){
    mode=modes[pickedMode]
    // The alley behind the first start screen is already a random one.
    dress(pickedTheme<0?opening?theme:randomTheme():pickedTheme,pickedCosmic)
-   opening=toured=false;pro=pickedPro;oil=oilAt(Date.now())
+   opening=toured=false;pro=pickedPro;assist=pickedAssist&&!pro;oil=oilAt(Date.now())
    const {names,level}=rivals.read()
    restart([...chosen,...seatBots(names,level,chosen,skins.length)])
  })

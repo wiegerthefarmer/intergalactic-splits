@@ -47,6 +47,8 @@ export class Board extends DurableObject{
      CREATE TABLE IF NOT EXISTS winners(season INTEGER,device TEXT,id TEXT,name TEXT,place INTEGER,total INTEGER,at INTEGER,look TEXT,PRIMARY KEY(season,device,id)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS closed(season INTEGER PRIMARY KEY);
      CREATE TABLE IF NOT EXISTS proofs(season INTEGER,device TEXT,id TEXT,game TEXT,score INTEGER,frames TEXT,lane TEXT,fair INTEGER,PRIMARY KEY(season,device,id,game)) WITHOUT ROWID`)
+   // The best score without Assist, for lines from after it came. In older ones it is `best`.
+   if(!this.sql.exec('PRAGMA table_info(bowlers)').toArray().some(c=>c.name==='clean'))this.sql.exec('ALTER TABLE bowlers ADD COLUMN clean INTEGER')
    this.busy=new Map();this.since=Date.now()
  }
  // Keeps one address from flooding the board.
@@ -61,7 +63,8 @@ export class Board extends DurableObject{
    const reset=this.sql.exec('SELECT generation FROM fresh WHERE device=? AND id=?',device,id).toArray()[0]
    return !!reset&&(!Number.isSafeInteger(generation)||generation<reset.generation)
  }
- add(device,games,from){
+ // Games with Assist count like all others, but a best score from one gets a *.
+ add(device,games,from,assisted=false){
    if(!this.allow(from))return false
    for(const g of games.slice(0,20)){
      const index=modes.findIndex(m=>m.name===g?.mode),name=text(g?.name,12),game=text(g?.id,80)
@@ -75,9 +78,9 @@ export class Board extends DurableObject{
      // A game sent twice counts once.
      if(this.sql.exec('SELECT 1 FROM seen WHERE device=? AND game=?',device,game).toArray().length)continue
      this.sql.exec('INSERT INTO seen VALUES(?,?)',device,game)
-     this.sql.exec(`INSERT INTO bowlers VALUES(?,?,?,?,1,?,?) ON CONFLICT DO UPDATE SET
-       name=excluded.name,games=games+1,sum=sum+excluded.sum,best=max(best,excluded.best)`,device,id,index,name,score,score)
-     if(g.mode===seasonMode&&g.lane)this.rate(device,id,name,score,Math.max(0,+g.age||0),JSON.stringify(cleanLook(g.look)),game,g)
+     this.sql.exec(`INSERT INTO bowlers VALUES(?,?,?,?,1,?,?,?) ON CONFLICT DO UPDATE SET
+       name=excluded.name,games=games+1,sum=sum+excluded.sum,best=max(best,excluded.best),clean=max(COALESCE(clean,best),excluded.clean)`,device,id,index,name,score,score,assisted?0:score)
+     if(g.mode===seasonMode&&g.lane&&!assisted)this.rate(device,id,name,score,Math.max(0,+g.age||0),JSON.stringify(cleanLook(g.look)),game,g)
    }
    return true
  }
@@ -211,8 +214,8 @@ export class Board extends DurableObject{
  join(from,to){
    if(from===to)return
    this.settle()
-   this.sql.exec(`INSERT INTO bowlers SELECT ?,id,mode,name,games,sum,best FROM bowlers WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?) ON CONFLICT DO UPDATE SET
-     games=games+excluded.games,sum=sum+excluded.sum,best=max(best,excluded.best)`,to,from,to)
+   this.sql.exec(`INSERT INTO bowlers SELECT ?,id,mode,name,games,sum,best,COALESCE(clean,best) FROM bowlers WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?) ON CONFLICT DO UPDATE SET
+     games=games+excluded.games,sum=sum+excluded.sum,best=max(best,excluded.best),clean=max(COALESCE(clean,best),excluded.clean)`,to,from,to)
    this.sql.exec(`INSERT INTO arcade SELECT ?,id,game,name,best,at FROM arcade WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?) ON CONFLICT DO UPDATE SET
      name=excluded.name,best=excluded.best,at=excluded.at WHERE excluded.best>best`,to,from,to)
    this.sql.exec('INSERT OR IGNORE INTO proofs SELECT season,?,id,game,score,frames,lane,fair FROM proofs WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?)',to,from,to)
@@ -230,15 +233,15 @@ export class Board extends DurableObject{
  list(device){
    return modes.map((_,mode)=>({
      ...this.sql.exec('SELECT COUNT(*) bowlers,COALESCE(SUM(games),0) games FROM bowlers WHERE mode=?',mode).one(),
-     top:this.sql.exec('SELECT device,name,games,sum,best,device=? you FROM bowlers WHERE mode=? ORDER BY best DESC,sum*1.0/games DESC,id LIMIT ?',device,mode,shown).toArray()
+     top:this.sql.exec('SELECT device,name,games,sum,best,COALESCE(clean,best) clean,device=? you FROM bowlers WHERE mode=? ORDER BY best DESC,sum*1.0/games DESC,id LIMIT ?',device,mode,shown).toArray()
    }))
  }
 }
 // Handles the leaderboard's requests, or returns nothing for any other path.
 export async function board(request,env,pathname,headers){
- if(request.method!=='POST'||!['/leaderboard','/scores','/scores/forget','/arcade','/arcade/top','/season'].includes(pathname))return
+ if(request.method!=='POST'||!['/leaderboard','/scores','/scores/assisted','/scores/forget','/arcade','/arcade/top','/season'].includes(pathname))return
  // Test copies of the game may look, but not add scores.
- if(['/scores','/arcade'].includes(pathname)&&request.headers.get('Origin')!=='https://wiegerthefarmer.github.io')return new Response('Not allowed',{status:403,headers})
+ if(['/scores','/scores/assisted','/arcade'].includes(pathname)&&request.headers.get('Origin')!=='https://wiegerthefarmer.github.io')return new Response('Not allowed',{status:403,headers})
  const body=await request.text()
  let sent
  try{if(body.length<40000)sent=JSON.parse(body)}catch{}
@@ -254,6 +257,6 @@ export async function board(request,env,pathname,headers){
  let done=true
  if(pathname==='/scores/forget')await table.forget(sent.key)
  else if(!Array.isArray(list))return new Response('Bad request',{status:400,headers})
- else done=pathname==='/arcade'?await table.play(sent.key,list,from):await table.add(sent.key,list,from)
+ else done=pathname==='/arcade'?await table.play(sent.key,list,from):await table.add(sent.key,list,from,pathname==='/scores/assisted')
  return done?Response.json(done,{headers}):new Response('Too many',{status:429,headers})
 }

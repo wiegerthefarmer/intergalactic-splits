@@ -67,6 +67,11 @@ export function goal(day=today()){
 
 const key='neon-lanes.progress.v1'
 const normalize=name=>name.trim().toLowerCase()
+// A best score gets a * when it was made with Assist. `clean` is the best one without it,
+// and is only kept once there has been a game with it.
+const cleanOf=s=>s?.clean??s?.best??0
+const helped=s=>s.best>cleanOf(s)
+export const highOf=s=>s.best+(helped(s)?'*':'')
 let memory,temporary=false
 function read(){
  if(temporary)return memory
@@ -95,7 +100,11 @@ export function progressOf(name,data=read()){
  const own=find(data,name)??profile(name),parts=linked.name&&normalize(linked.name)===normalize(name)?linked.parts:[]
  const all={...own,card:linked.claimed&&normalize(linked.name)===normalize(name),stats:own.stats.map(s=>({...s})),earned:[...own.earned],unlocked:[...own.unlocked??[]],spent:own.spent??0,prizes:{...own.prizes}}
  for(const part of parts){
-   all.stats.forEach((s,i)=>{for(const k in s)s[k]=k==='best'?Math.max(s.best,part.stats?.[i]?.best||0):s[k]+(part.stats?.[i]?.[k]||0)})
+   all.stats.forEach((s,i)=>{
+     const more=part.stats?.[i]
+     s.clean=Math.max(cleanOf(s),cleanOf(more));s.best=Math.max(s.best,more?.best||0)
+     for(const k in s)if(k!=='best'&&k!=='clean')s[k]+=more?.[k]||0
+   })
    all.earned=[...new Set([...all.earned,...part.earned??[]])]
    all.unlocked=[...new Set([...all.unlocked,...part.unlocked??[]])]
    all.spent+=part.spent||0
@@ -144,8 +153,9 @@ export function renameProgress(from,to){
  save(data)
 }
 // `railed` games had the bumpers up. They count here, but not on the leaderboard.
-// `lane` is the oil and the throws of a ranked game. Other games have none.
-export function record(id,name,frames,mode,special=[],railed=false,day=today(),look,lane){
+// `lane` is the oil and the throws of a ranked game. Other games have none. `assisted`
+// games had the pro's advice on every ball.
+export function record(id,name,frames,mode,special=[],railed=false,day=today(),look,lane,assisted=false){
  const result=summarize(frames,mode)
  if(!result)return
  const data=read(),before=progressOf(name)
@@ -154,7 +164,9 @@ export function record(id,name,frames,mode,special=[],railed=false,day=today(),l
  let player=find(data,name)
  if(!player){player=profile(name);data.profiles.push(player)}
  const index=modes.indexOf(mode),stats=player.stats[index],daily=goal(day)
- const row={id,name,earned:[],railed,ranked:!!lane&&!railed,score:result.score,best:result.score>before.stats[index].best&&before.stats[index].games>0}
+ const row={id,name,earned:[],railed,ranked:!!lane&&!railed,assisted,score:result.score,best:result.score>before.stats[index].best&&before.stats[index].games>0}
+ if(assisted)stats.clean=cleanOf(stats)
+ else if(stats.clean!==undefined)stats.clean=Math.max(result.score,stats.clean)
  stats.games++;stats.sum+=result.score;stats.best=Math.max(result.score,stats.best)
  for(const field of ['racks','strikes','attempts','spares'])stats[field]+=result[field]
  function award(code){
@@ -185,7 +197,7 @@ export function record(id,name,frames,mode,special=[],railed=false,day=today(),l
  row.stars=starsOf(now)-starsOf(before);row.purse=balance(now)
  data.recent.length=Math.min(256,data.recent.length)
  save(data)
- if(!railed)submit(id,name,frames,mode.name,player.generation,look,lane)
+ if(!railed)submit(id,name,frames,mode.name,player.generation,look,lane,assisted)
  changed()
  return row
 }
@@ -229,7 +241,7 @@ export function showResults(rows,mode){
  box.replaceChildren()
  for(const r of rows.filter(Boolean)){
    const notes=[]
-   if(r.best)notes.push('Personal best')
+   if(r.best)notes.push('Personal best'+(r.assisted?' with Assist':''))
    if(r.daily)notes.push('Daily challenge complete')
    else if(r.target)notes.push('Daily best '+r.progress+' / '+r.target)
    for(const code of r.earned)if(code!=='daily')notes.push(awards.find(a=>a[0]===code)[2])
@@ -378,13 +390,13 @@ export async function champions(){
 // Short versions of both signs, for the lobby wall.
 export function career(name){
  const {stats,earned}=progressOf(name),s=stats[0]
- return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',awards.filter(([code])=>earned.includes(code)).length+'/'+awards.length]]
+ return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?highOf(s):'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',awards.filter(([code])=>earned.includes(code)).length+'/'+awards.length]]
 }
 export async function leaders(){
  let rows=[]
  try{rows=(await standings())[0].top}catch{}
  if(!rows.length)rows=ranking(read().profiles,0)
- return rows.slice(0,6).map(s=>[s.name,s.best])
+ return rows.slice(0,6).map(s=>[s.name,highOf(s)])
 }
 export function openProgress(names,mode=modes[0],start,ranked=false,closed){
  const modal=$('#career'),data=read(),selector=$('#profileName')
@@ -447,9 +459,9 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
      // Equal best scores share a place.
      const place=rows.findIndex(o=>o.best===s.best)+1
      const li=node('li',''),row=node(local?'button':'div','',s.you?'you':'')
-     row.append(...[place,s.name,s.games,Math.round(s.sum/s.games),s.best].map(letters))
+     row.append(...[place,s.name,s.games,Math.round(s.sum/s.games),highOf(s)].map(letters))
      if(s.guest===false)row.children[1].prepend(node('small','✓'))
-     const said=place+', '+s.name+(s.you?' (you)':'')+(s.guest?' (guest)':'')+', high game '+s.best+', average '+Math.round(s.sum/s.games)+', '+s.games+(s.games===1?' game':' games')
+     const said=place+', '+s.name+(s.you?' (you)':'')+(s.guest?' (guest)':'')+', high game '+s.best+(helped(s)?' with Assist':'')+', average '+Math.round(s.sum/s.games)+', '+s.games+(s.games===1?' game':' games')
      if(local){
        row.setAttribute('aria-label',said+'. Show stats')
        row.onclick=()=>{
@@ -459,10 +471,11 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
      }else li.append(node('span',said,'spoken'))
      li.append(row);return li
    }))
+   const star=rows.some(helped)?' A * means Assist was on.':''
    if(!rows.length)notices(known?['No scores yet','Be the first']:failed?['Sign is offline','Try again later']:['Loading'])
    rails()
    $('#signTotal').replaceChildren(node('span',known?total+' games bowled in all modes, '+bowlers+(bowlers===1?' bowler in ':' bowlers in ')+modes[active].name:'','spoken'),letters('Games bowled'),letters(known?total.toLocaleString('en'):'-'))
-   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.':'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. ✓ means the name belongs to that bowler’s card. Everyone else is a guest. Make a card under Friends to claim yours.'
+   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.'+star:'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. ✓ means the name belongs to that bowler’s card. Everyone else is a guest. Make a card under Friends to claim yours.'+star
  }
  // A real board has empty rails waiting for more names.
  function rails(){
@@ -486,7 +499,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
    $('#dailyPlay').textContent='Play '+modes[daily.mode].name
    $('#dailyPlay').onclick=start?()=>{modal.close();start(goal().mode,p.name)}:null
    $('#signMode').replaceChildren(node('h3',p.name,'spoken'),letters(p.name))
-   const lines=[[modes[active].name+' games',s.games],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?s.best:'-'],
+   const lines=[[modes[active].name+' games',s.games],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?highOf(s):'-'],
      [active?'Racks cleared':'Strikes',s.racks?pct(s.strikes,s.racks):'-'],active?['Pins',s.sum.toLocaleString('en')]:['Spares',s.attempts?pct(s.spares,s.attempts):'-'],['Challenges won',p.days],['Stars to spend',balance(progressOf(p.name,data))],['Pro shop',countOpen(progressOf(p.name,data))+'/'+allUnlocks]]
    $('#tally').replaceChildren(...lines.map(([label,value])=>{
      const li=node('li','');li.append(node('span',label+': '+(value==='-'?'none yet':value),'spoken'),letters(label),letters(value));return li
@@ -500,7 +513,7 @@ export function openProgress(names,mode=modes[0],start,ranked=false,closed){
      el.append(patch,node('strong',title),node('span',done?'Earned. ':'Not earned. ','spoken'),node('span',desc))
      return el
    }))
-   $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':(active?'A cleared rack is every pin down in one throw.':'Strikes are per fresh rack and spares per try, bonus rolls included.')+' Counts games finished on '+(linked.parts.length&&normalize(linked.name)===normalize(p.name)?'all your linked devices':'this device')+'. Use a different name for each bowler. '+starRules.replace('here','in the pro shop')
+   $('#progressNote').textContent=temporary?'Storage unavailable. Progress lasts until you close this page.':(active?'A cleared rack is every pin down in one throw.':'Strikes are per fresh rack and spares per try, bonus rolls included.')+(helped(s)?' A * means Assist was on.':'')+' Counts games finished on '+(linked.parts.length&&normalize(linked.name)===normalize(p.name)?'all your linked devices':'this device')+'. Use a different name for each bowler. '+starRules.replace('here','in the pro shop')
  }
  $('#statModes').replaceChildren(...modes.map(({name},i)=>{
    const b=node('button',name)

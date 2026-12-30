@@ -90,14 +90,16 @@ export function desk({models,ask,still}){
    $('#proCount').innerHTML=Array.from({length:needed},(_,i)=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'<span class="spoken">'+Math.min(n,needed)+' of '+needed+' done</span>'
    const on=$('#proNext');on.hidden=!next;if(next)on.textContent='Next: '+next.name
  }
+ // What to teach, for the right or the left hand. In a normal game that is all there is.
+ function teach(what,side){drill=what;hand=side;told='';use(way);from=performance.now()}
  function open(what,side){
-   drill=what;hand=side;told=''
-   use(way);from=performance.now()
+   teach(what,side)
    $('#proFace').style.backgroundImage=face(models,144);$('#proFace').hidden=!models
    $('#proTitle').firstChild.textContent=drill.name
    box.hidden=false;hint(false);say(tell(drill.says,hand))
  }
- function close(){box.hidden=true;$('#moves').hidden=true;wipe();delete document.body.dataset.way;told=''}
+ function rest(){drill=null;$('#moves').hidden=true;wipe();delete document.body.dataset.way;told=''}
+ function close(){box.hidden=true;rest()}
  const hint=on=>$('#proShow').classList.toggle('hint',on)
  function wipe(){if(!clean){c.clearRect(0,0,innerWidth,innerHeight);clean=true}}
  function fresh(){
@@ -188,5 +190,5 @@ export function desk({models,ask,still}){
    const todo=steps(drill,way,now,hand),at=todo.findIndex(o=>!o.done)
    return (todo.length>1?'<b>'+(at+1)+' of '+todo.length+'</b> ':'')+todo[at].text+(/[.!]$/.test(todo[at].text)?'':'.')
  }
- return {open,close,say,count,hint,use,follow,next,way:()=>way,hush:wipe}
+ return {open,close,teach,rest,say,count,hint,use,follow,next,way:()=>way,hush:wipe}
 }

@@ -94,6 +94,16 @@ Throws do not stray from your line in a lesson, so the same movement always make
 
 The lessons, their lines and what she says are in `game/training.js`, and `game/pro.js` shows her card, the board and the movements. `tools/training-test.mjs` bowls every lesson the way she explains it, with either hand, and checks that it works.
 
+## Assist
+
+**Assist** on the start screen brings the pro's advice to a normal game. Before every ball a gold ring marks where to stand, a gold line shows the angle, and the movement is drawn where you make it, step by step, for a finger, a mouse, the keyboard or a controller. Close to the ring or the line is good enough, and the ball snaps into place. You still make every throw yourself, and it strays as much as any other.
+
+For a full rack she asks for her strike ball, in the style you already hold the ball: a hook, a two-handed hook or a granny roll. For what is left she picks the line for exactly those pins. It is there for everyone on this device, but not for bots, and it goes with every kind of game except rooms on separate phones and Pro lanes, which are bowled without help.
+
+These games count for everything a normal game does. A high score made with Assist gets a * on the boards until you beat or equal it without.
+
+`game/assist.js` picks the throw. It knows the lines of the lessons and those in `game/leaves.js`, which `node tools/leaves.mjs` finds in a few minutes by bowling at the most common leaves the way people throw. For anything else she tries a few balls out of sight while the pins are being set. `tools/assist-test.mjs` checks the throws and the *.
+
 ## Coach and pro lanes
 
 New bowlers get a coach. The aim line turns green once it points at the pocket, the gap beside the head pin where strikes come from, and a line of text says what to do next. It leaves after three strikes, or switch it on and off in the [settings](#settings). `game/coach.js` decides what it says.
@@ -256,7 +266,7 @@ To quit while the others carry on, tap **Room** and then **Quit** beside your na
 
 After a game everyone returns to the room, and the host starts the next one. Phones that went to sleep in the last three minutes are still included.
 
-The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It accepts scores only from the published page, works out each score from the scorecard itself, and shows them under the name typed in. Arcade scores have no scorecard, so the server can only refuse impossible ones. Resetting a bowling card, linking a device and switching sharing off treat them like the other scores. Until the server knows about the arcade, scores wait on the device.
+The online leaderboard is in `server/board.js` and `game/leaderboard.js`. It accepts scores only from the published page, works out each score from the scorecard itself, and shows them under the name typed in. Arcade scores have no scorecard, so the server can only refuse impossible ones. Resetting a bowling card, linking a device and switching sharing off treat them like the other scores. Until the server knows about the arcade, scores wait on the device. Games with Assist are sent to a path of their own, `/scores/assisted`, so that a server from before it cannot show them without their *. They wait on the device until the server knows it.
 
 Rooms run on a small Cloudflare Worker in `server/`, which passes messages between the phones and forgets a room a day after its last use. The game connects to it from `game/online.js`. To deploy a change, run `npm ci` in the repository root, because the server uses the pin physics too, and then `npx wrangler deploy` in `server/`. The bowler's phone decides which pins fell, and the others follow it.
 
@@ -385,6 +395,7 @@ node tools/swipe-test.mjs
 node tools/tour-test.mjs
 # The pro's lessons, bowled the way she explains them
 node tools/training-test.mjs
+node --experimental-sqlite tools/assist-test.mjs
 # The PA's announcements and their words
 node tools/pa-test.mjs
 # Fur, hair and skin that stay under the clothes

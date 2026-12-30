@@ -16,7 +16,8 @@ export const ways=[{id:'touch',name:'Finger'},{id:'mouse',name:'Mouse'},{id:'key
 // where to stand and the angle, for a straight ball, and how hard if it matters. `enough`
 // is for layouts that nobody clears on purpose. `thin` is for a pin that has to slide
 // across the lane: what she says after a ball that is too soft, too full on that pin or
-// past it. `two` is for a spare with both hands, and `starts` for the style they come in
+// past it. `real` is a ball in a normal game, see assist.js: the bowler walks to the spot
+// and keeps their own style. `two` is for a spare with both hands, and `starts` for the style they come in
 // with if they have to switch. {in} is the side of the other hand and {out} that of the
 // bowling hand.
 const thrown=(name,says,after,mouse,extra)=>{const like={...lessons.find(l=>l.name===name),...extra};return {id:name,name,like,pins:like.pins,says,after,mouse,does:like.does}}
@@ -71,9 +72,12 @@ export const standing=(drill,hand=1)=>drill.pins?drill.like&&hand<0?drill.pins.m
 export const setPins=(drill,hand=1)=>{const up=standing(drill,hand);return spots.flatMap(({x,z},i)=>up.includes(i+1)?[{x,z,n:i+1}]:[])}
 // The throw the pro makes. On her own pins she has none until one is found.
 export function proShot(drill,hand=1){
- if(drill.like)return shot(drill.like,hand)
+ if(drill.like){
+   const s=shot(drill.like,hand),[offset,aim]=drill.spot??[s.offset,s.aim]
+   return {...s,offset,aim}
+ }
  const [offset,aim,pace=10.5]=drill.line??[0,0]
- return {offset,aim,spin:0,snap:0,whirl:0,loft:0,granny:false,two:!!drill.two,pace}
+ return {offset,aim,spin:0,snap:0,whirl:0,loft:0,granny:!!drill.granny,two:!!drill.two,pace}
 }
 export const shapeOf=(drill,hand=1)=>swipePoints(drill.like??{},hand)
 // Where the ball crosses the head pin's row, which is what has to be right.
@@ -104,8 +108,8 @@ export function steps(drill,way,now,hand=1){
  const side=d=>d<0?'left':'right',key=side=>side==='left'?'A':'D'
  const {name:to,two}=heldAs(want),times=presses(now,want)
  if(times)add('style',false,keys||pad?'Switch to '+to:(way==='mouse'?'Click ':'Tap ')+to+' under the lane',{keys:Array(times).fill(keys?'G':'Y')})
- else if(want.granny||two)add('style',true,two?'2 hands on the ball':to+' style',{keys:[keys?'G':'Y']})
- if(!free&&(!drill.like||!stands(now,want))){
+ else if((want.granny||two)&&!drill.real)add('style',true,two?'2 hands on the ball':to+' style',{keys:[keys?'G':'Y']})
+ if(!free&&(!drill.like||drill.real||!stands(now,want))){
    const done=stands(now,want),d=want.offset-now.offset
    if(keys&&!done&&now.aiming)add('back',false,'Back to moving',{keys:['Enter']})
    add('place',done,keys||pad?'Stand on the gold ring':(way==='mouse'?'Drag':'Slide')+' the ball onto the gold ring',{keys:[d<0?'←':'→'],stick:['Left stick',Math.sign(d),0]})
@@ -182,9 +186,11 @@ export function judge(drill,ball,{down,gutter},way,hand=1){
 // every pin, or of the front three in a big rack. If that leaves some, she tries to brush
 // each pin so that it slides across to the others, which takes a harder ball: `hard`. She
 // throws two paces, because the line has to work for both, and a slice at a time so a
-// phone stays awake. `n` is how many pins she can count on.
-export function* findLine(pins){
- const at=setPins({pins}),tries=[]
+// phone stays awake. `n` is how many pins she can count on. The pins are numbers, or
+// places when they no longer stand on their spots. A line that may already do goes first,
+// and next(true) asks for the best one so far.
+export function* findLine(pins,line){
+ const at=pins[0].z?pins:setPins({pins}),tries=line?[[line[0],line[0]+line[1]*.011,[9,12]]]:[]
  const goals=[...new Set((pins.length>5?at.slice(0,3):at).flatMap(p=>[0,-.1,.1,-.18,.18].map(d=>Math.round((p.x+d)*100)/100)))].filter(x=>Math.abs(x)<.78)
  for(const x of goals)for(const from of [-Math.sign(x)*.3,Math.sign(x)*.3,0])tries.push([from,x,[9,12]])
  if(pins.length<=5)for(const p of at)for(const side of [-1,1]){
@@ -197,7 +203,7 @@ export function* findLine(pins){
    const fell=[]
    for(const pace of paces){
      const ball=bowlQuietly(at.map(p=>({...p})),{offset:from,aim,spin:0,pace},{wobble:{aim:0,spin:0,speed:1}})
-     let r;while(!(r=ball.next()).done)yield
+     let r;while(!(r=ball.next()).done)if(yield)return best
      fell.push(r.value.n)
    }
    const sum=fell[0]+fell[1]
