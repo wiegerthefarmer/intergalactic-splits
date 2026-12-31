@@ -1,7 +1,7 @@
 // Player setup: who is bowling, plus the bowlers saved on this device.
 import {skins,pictureUrl} from './skins.js'
 import {cleanLook,dealLook,cast,sameLook} from './looks.js'
-import {unnamed,nickname} from './names.js'
+import {unnamed,nickname,nameLimit} from './names.js'
 import {openLocker,openBalls} from './locker.js'
 import {portrait} from './stage.js'
 import {grant,progressOf,renameProgress} from './progress.js'
@@ -15,7 +15,7 @@ const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
 // the seat, and comes from the first look that somebody bowled there with.
 const nickKey='neon-lanes.nicknames'
 function nicknames(){
- try{const list=JSON.parse(localStorage.getItem(nickKey));return Array.from({length:seats},(_,i)=>typeof list?.[i]==='string'?list[i].slice(0,12):'')}
+ try{const list=JSON.parse(localStorage.getItem(nickKey));return Array.from({length:seats},(_,i)=>typeof list?.[i]==='string'?list[i].slice(0,nameLimit):'')}
  catch{return Array(seats).fill('')}
 }
 const isDefault=name=>unnamed(name)||nicknames().some(n=>n&&same(n,name))
@@ -42,7 +42,7 @@ const blank=()=>({name:'',hand:1,bumpers:false,granny:false,skin:null,look:null}
 const skinId=name=>{const i=skins.findIndex(s=>s.name===name);return i<0?null:i}
 function clean(list,max){
  return (Array.isArray(list)?list:[]).filter(p=>typeof p?.name==='string').slice(0,max)
-  .map(p=>({name:p.name.trim().slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,two:p.two===true,skin:skinId(p.skin),look:cleanLook(p.look)}))
+  .map(p=>({name:p.name.trim().slice(0,nameLimit),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,two:p.two===true,skin:skinId(p.skin),look:cleanLook(p.look)}))
 }
 // Storage can be blocked or hold bad data. The game still starts, without saved players.
 function load(){
@@ -192,7 +192,7 @@ export function playerSetup(lineup,start,models,room=()=>seats,changed=()=>{}){
   names.replaceChildren(...rows.slice(0,count).map((p,i)=>{
    const row=document.createElement('div'),input=document.createElement('input'),hand=document.createElement('select')
    row.className='playerRow'
-   input.placeholder=nick(i);input.maxLength=12;input.value=p.name
+   input.placeholder=nick(i);input.maxLength=nameLimit;input.value=p.name
    input.autocomplete='off';input.enterKeyHint=i<count-1?'next':'go'
    const seated='Player '+(i+1);input.setAttribute('aria-label',seated+' name')
    hand.setAttribute('aria-label',seated+' throwing hand')

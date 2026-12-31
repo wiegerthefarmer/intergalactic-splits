@@ -6,7 +6,7 @@ import {modes,scores} from '../game/modes.js'
 import {cleanWalk,cleanAt,cleanPlayer,cleanRoll,cleanShot,cleanThrow,nameKey,text} from './clean.js'
 import {follow} from './turns.js'
 import {makeKeys,seal,sign,topic,pushHost} from './push.js'
-import {rude} from '../game/names.js'
+import {rude,nameLimit} from '../game/names.js'
 
 const minute=60*1000,hour=60*minute,day=24*hour
 const home='https://wiegerthefarmer.github.io/intergalactic-splits/'
@@ -16,7 +16,7 @@ const letters='ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const code=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>letters[x%letters.length]).join('')
 const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
 const tidy=(v,max)=>text(typeof v==='string'?v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').trim():'',max)
-const card=v=>({...cleanPlayer(v),name:tidy(v?.name,12)})
+const card=v=>({...cleanPlayer(v),name:tidy(v?.name,nameLimit)})
 const deny=why=>{throw Object.assign(Error(why),{refused:true})}
 const secret=v=>typeof v==='string'&&/^[0-9a-f]{32}$/.test(v)
 
@@ -62,7 +62,13 @@ export class Club extends DurableObject{
      if(m.do==='peek')return this.peek(m)
      if(m.do==='claim')return this.claim(m,token)
      let me=this.one('SELECT * FROM members WHERE token=?',token)
-     if(m.do==='enter')me=this.enter(m,token,me)
+     if(m.do==='enter'){
+       const was=me&&JSON.parse(me.card).name,owned=me&&this.one('SELECT board FROM names WHERE member=?',me.id)?.board
+       me=this.enter(m,token,me)
+       const now=this.face(me.id).name
+       // The name is already changed, so a board that fails must not undo the answer.
+       if(secret(owned)&&was!==now)try{await this.env.BOARD.getByName('everyone').rename(owned,was,now)}catch(e){console.error(e)}
+     }
      if(!me)return {none:true}
      if(m.do==='game')return this.open(me,m)
      if(m.do==='move')return this.move(m)

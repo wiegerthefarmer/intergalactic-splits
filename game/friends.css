@@ -57,3 +57,5 @@
 .tv #beside{pointer-events:none}.tv #beside button{height:auto;padding:4px 14px 4px 4px;border-radius:99px;font-size:clamp(14px,1.3vw,26px);max-width:30vw}.tv #beside button span{display:block}.tv #beside img{width:2.2em;height:2.2em}
 .tag.live i{background:#1f8a5a}
 #cardMore{color:#29252c;font-size:14px}#cardMore summary{padding:8px 0;cursor:pointer;width:max-content}#cardMore p{margin:0 0 8px;font-size:14px;line-height:1.4}#cardMore[hidden]{display:none}
+/* Long names in smaller letters. Below 16px a phone would zoom in on the field. */
+#clubhouse #signName{font-size:17px;letter-spacing:0}#memberName.long{font-size:22px;line-height:1.5}.tag.long strong{font-size:16px;line-height:1.5}

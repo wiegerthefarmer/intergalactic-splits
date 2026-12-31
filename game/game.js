@@ -30,7 +30,7 @@ import {hangSign,warmUp} from './sign.js'
 import {welcomes} from './pa.js'
 import {bendText} from './letters.js'
 import {playerSetup,lastLineup,savedBowler,regulars,remember,keepBowler,nameOf} from './setup.js'
-import {unnamed} from './names.js'
+import {unnamed,nameLimit} from './names.js'
 import {hall,inHall} from './hall.js'
 import {openJukebox} from './jukebox.js'
 import {openMixer,toggleSound} from './mixer.js'
@@ -1039,7 +1039,7 @@ function keepGame(){
 function keptGame(){
  try{
    const g=JSON.parse(localStorage.getItem(saved))
-   const list=g.players.slice(0,4).map(p=>({...p,bot:levelOf(p.bot)?.name,name:unnamed(p.name)?nameOf(p,Math.max(0,+String(p.name).slice(-1)-1||0)):String(p.name).slice(0,12),skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look}))
+   const list=g.players.slice(0,4).map(p=>({...p,bot:levelOf(p.bot)?.name,name:unnamed(p.name)?nameOf(p,Math.max(0,+String(p.name).slice(-1)-1||0)):String(p.name).slice(0,nameLimit),skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look}))
    return list.length&&g.rolls.length&&g.rolls.every(r=>Number.isInteger(r.n))?{...g,players:list}:null
  }catch{return null}
 }

@@ -1,4 +1,6 @@
 // Names that other people see. The server uses this file too.
+// The longest name. The field in friends.html has the same number.
+export const nameLimit=15
 // Words nobody should read on a public board, lightly scrambled so that nobody
 // has to read them here either. The first list counts anywhere in a name, and
 // the second only as a whole word.

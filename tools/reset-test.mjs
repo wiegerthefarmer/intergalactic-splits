@@ -66,4 +66,27 @@ arcade.play(device,[score('Stack','Alice',50,7)],'test');assert.equal(top(device
 arcade.forget(device);assert.ok(arcade.tops(device).every(g=>!g.top.length))
 for(let i=0;i<120;i++)arcade.play(device,[],'flood')
 assert.equal(arcade.play(device,[],'flood'),false)
-console.log('Owner, stale score and arcade score checks passed')
+// A card with a new name keeps its lines on the boards, and only its own.
+const {nameLimit}=await import('../game/names.js')
+assert.equal(readFileSync(new URL('../game/friends.html',import.meta.url),'utf8').match(/id=signName maxlength=(\d+)/)[1],String(nameLimit))
+const boards=new Board(context(),{}),cards=new Club(context(),{BOARD:{getByName:()=>boards}}),key='c'.repeat(32),long='WiegerTheFarmer'
+cards.keys={open:'x'}
+const enter=(name,more={})=>cards.act({do:'enter',key,device,board:device,card:{name,at:1},rename:true,...more},'test')
+const lines=()=>boards.sql.exec('SELECT device,id,name,games,best FROM bowlers ORDER BY device,id').toArray().map(r=>Object.values(r).join(' '))
+await enter('Aaron')
+boards.add(device,[game('Aaron','1'),game('Aaron','2'),game('Bob','3')],'test');boards.add(other,[game('Aaron','4')],'test')
+boards.play(device,[score('Stack','Aaron',41)],'test')
+assert.equal((await enter(long)).me.name,long)
+assert.deepEqual(lines(),[device+' bob Bob 1 60',device+' wiegerthefarmer '+long+' 2 60',other+' aaron Aaron 1 60'])
+assert.equal(boards.tops(device).find(g=>g.game==='Stack').top[0].name,long)
+// A device that is behind cannot change the name back, a new spelling shows, and two names of one card add up.
+await enter('Aaron',{rename:false});assert.equal(lines()[1],device+' wiegerthefarmer '+long+' 2 60')
+await enter('wiegerthefarmer');assert.equal(lines()[1],device+' wiegerthefarmer wiegerthefarmer 2 60')
+await enter('Bob');assert.deepEqual(lines(),[device+' bob Bob 3 60',other+' aaron Aaron 1 60'])
+// A fresh start goes along too.
+boards.resetBowler(device,'Bob',9);await enter(long);boards.add(device,[game(long,'5'),game(long,'6',9)],'test')
+assert.equal(lines()[0],device+' wiegerthefarmer '+long+' 1 60')
+// A name that is taken changes nothing.
+await cards.act({do:'enter',key:'d'.repeat(32),device:other,card:{name:'Carol',at:1}},'test')
+assert.equal((await enter('carol')).error,'taken');assert.equal(lines()[0],device+' wiegerthefarmer '+long+' 1 60')
+console.log('Owner, stale score, arcade score and new name checks passed')

@@ -1,6 +1,7 @@
 // Playing on separate devices: the connection to a room, and the invite screen.
 import qrcode from 'qrcode-generator'
 import {skins} from './skins.js'
+import {nameLimit} from './names.js'
 import {cleanLook,cast} from './looks.js'
 import {portrait} from './stage.js'
 import {showTeams,teamNote} from './league.js'
@@ -38,7 +39,7 @@ function keyFor(code,role){
 }
 // Skins travel by name, and everything from another device is checked.
 const pack=list=>list.map(({name,hand,bumpers,granny,two,skin,look})=>({name,hand,bumpers,granny:!!granny,two:!!two,skin:skins[skin].name,look}))
-export const unpack=p=>({...p,name:String(p.name).slice(0,12),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,two:p.two===true,skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look})
+export const unpack=p=>({...p,name:String(p.name).slice(0,nameLimit),hand:p.hand===-1?-1:1,bumpers:p.bumpers===true,granny:p.granny===true,two:p.two===true,skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look})
 
 export async function createRoom(){
  const reply=await fetch(server+'/rooms',{method:'POST',signal:AbortSignal.timeout?.(10000)})
