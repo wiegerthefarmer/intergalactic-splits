@@ -8,7 +8,7 @@ import {figure} from './figure.js'
 import {act,deliver,underhand,soften,heldBall,heldTurn,handoff,followTime,pickUp,standOff,paces,walk as strolls,reaction} from './moves.js'
 import {cast,sameLook} from './looks.js'
 import {impact,freshRack,pinCenter} from './physics.js'
-import {tagFor} from './nametag.js'
+import {tagFor,challenge} from './nametag.js'
 import {laneSpacing as spacing,sides,near} from './plan.js'
 
 const smooth=t=>T.MathUtils.smoothstep(t,0,1)
@@ -197,7 +197,7 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
      const from=hitTime+1.15,back=flying&&!fetching&&phase>from&&from<6.7?(phase-from)/(7.15-from):-1
      if(back>=0&&back<1){const run=back*(.4+.6*back)*18.9;projectile.position.set(x+side*1.43,.33,-19.3+run);projectile.quaternion.setFromAxisAngle(rollAxis,run/.185*.4)}
      projectile.visible=back>=0?back<1:(phase<hitTime+(missed?0:1.65)||fetching)&&projectile.position.y>0
-     if(live)live.tag.position.set(shadow.position.x,guest.height+.42,at)
+     if(live){challenge(live.tag,live.at.duel);live.tag.position.set(shadow.position.x,guest.height+.42,at)}
      ballShade.visible=projectile.visible&&flying&&!fetching&&back<0
      ballShade.position.set(projectile.position.x,.008,projectile.position.z)
      const clear=phase-hitTime-1.65
@@ -222,14 +222,16 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
    }
    return {update,lane,far,
      get taken(){return live?.id},
+     get duelTag(){return live?.at.duel?live.tag:null},
      // Gives the lane to a real person or a team, or back to a regular.
      seat(id,at){
        if(live&&(live.id!==id||!at)){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live=null;queue.length=0;last=-1;dressBall(projectile,null,shirt)}
        if(!at){this.invite(this.regular??cast[index%cast.length]);return}
        const p=at.player,name=at.tag??p.name
        closed=false
-       if(!live){live={id,shot:null,rack:freshRack(),began:0,look:null,name,tag:tagFor(name)};scene.add(live.tag)}
+       if(!live){live={id,at,shot:null,rack:freshRack(),began:0,look:null,name,tag:tagFor(name)};scene.add(live.tag)}
        else if(live.name!==name){scene.remove(live.tag);live.tag.material.map.dispose();live.tag.material.dispose();live.tag=tagFor(name);live.name=name;scene.add(live.tag)}
+       live.at=at
        // A teammate steps up once the last throw has been seen.
        if(at.tag&&(live.shot||queue.length))live.next=p;else wear(p)
      },
@@ -267,7 +269,11 @@ export function populate({scene,works,navy,cyan,extras,distant,contact,ball,spar
  }
  const ready=()=>{for(const m of [extras,distant])m.instanceMatrix.needsUpdate=true;works.rakes.ready();works.tables.ready()}
  // Walk-around uses an offset lane group, with no player and no bumpers.
- if(stroll)return {fill,host,throwFor,laneOf,step(time,sfx){
+ const tapped=ray=>{
+   const up=people.filter(p=>p.duelTag),hit=ray.intersectObjects(up.map(p=>p.duelTag))[0]?.object
+   return up.find(p=>p.duelTag===hit||p.duelTag===hit?.parent)?.taken
+ }
+ if(stroll)return {fill,host,throwFor,laneOf,tapped,step(time,sfx){
    arrive(true)
    for(const p of people)p.update(time,sfx,0,false,true)
    spares.step(time);ready()
