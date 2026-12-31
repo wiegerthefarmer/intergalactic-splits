@@ -317,7 +317,15 @@ Choose **Go Bowling → Me & Friends** or walk up to the corkboard in the lobby.
 
 **Walk Around → Social** shows nearby players. Each alley holds twelve connections and mutual friends can see one another across alleys. The game draws friends first and limits the number of visible walkers on slower devices. Local visitors and bowlers fill the room when it is quiet. Turn off **Share the alley** in Settings or on the Friends board to disconnect. No card is needed.
 
-Wave, clap, cheer or dance. Sit by the lanes or select a bowler to walk over and watch. A star marks a Classic player with at least seven consecutive strikes from the opening frame. Choose **Host a game**, then **Invite nearby players** in the waiting room to list its code. Withdrawing the listing does not revoke an already shared code.
+Wave, clap, cheer or dance. Sit by the lanes or select a bowler to walk over and watch. A star marks a Classic player with at least seven consecutive strikes from the opening frame. Hosts can also select **Go Bowling → Host game**, then **Invite nearby players** in the waiting room to list its code. Withdrawing the listing does not revoke an already shared code.
+
+### Open challenges
+
+Choose **Social → Post an open challenge** while you walk around, or **Go Bowling → Open challenge**, and pick a game. Then carry on bowling, roaming or playing the arcade. Everyone online sees the challenge in those two places, not only the players in your alley, and whoever walks around also gets a line of text when a new one goes up. When somebody accepts, a call comes up over whatever you are doing. **Start game** brings you both into a room, where the game starts by itself, and **Not now** takes the challenge down. A ball that is rolling is bowled first, and a solo game waits under **Resume game**.
+
+A challenge stays up for an hour, and one player can have one. It is hidden while the game is closed or in the background, unless notifications are on in **Me & Friends**. Then a notification comes when somebody accepts, and tapping it starts the game. Whoever accepted waits up to 15 minutes. If they leave before that, the challenge goes up again. Hosting or joining another room takes it down. It needs **Share the alley** and the updated Worker.
+
+`game/duels.js` has the board and the call, and `server/duels.js` keeps the challenges. The checks are in `tools/duel-test.mjs`.
 
 An arcade challenge takes you to the same cabinet for independent runs with a live score comparison. Score sharing controls whether points go out. The Worker forwards live actions without saving movement history. It must be deployed for online walking, invitations and challenges. Older servers still support bowling and local emotes. Run `node tools/social-test.mjs` with Node 24 to check the message handler, isolation and throw conversion.
 
