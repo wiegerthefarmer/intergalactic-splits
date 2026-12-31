@@ -4,6 +4,8 @@
 import {awards,progressOf,buy,nextGoal,seasonOf,openProgress} from './progress.js'
 import {modes} from './modes.js'
 import {pickOffer,priceOf,balance,title,stars} from './unlocks.js'
+import {seasonAt} from './season.js'
+import {sharing} from './leaderboard.js'
 import {wear} from './costumes.js'
 import {portrait} from './stage.js'
 import {skins,pictureUrl} from './skins.js'
@@ -34,7 +36,7 @@ export function openRewards(rows,{who,keep,mode,again,leave,home,play,sfx,still,
      li.style.setProperty('--felt',felt[i%felt.length]);li.style.setProperty('--tilt',(i*5%9-4)*2+'deg');li.title=about;li.append(patch,el('strong',name));return li
    })
    $('#rewardsBadges').replaceChildren(...patches);$('#rewardsBadges').hidden=!patches.length
-   const note=[r.assisted&&'* Bowled with Assist.',r.railed&&'Bumper games stay off the leaderboard.'].filter(Boolean).join(' ')
+   const note=[r.assisted&&'* Bowled with Assist.',r.railed&&'Bumper games stay off the leaderboard.',!r.ranked&&!r.railed&&!modes.indexOf(mode)&&sharing()&&seasonAt(Date.now())&&'Not ranked. Season games are bowled on Pro lanes.'].filter(Boolean).join(' ')
    $('#rewardsNote').hidden=!note;$('#rewardsNote').textContent=note
    if(r.ranked)seasonOf(r.name).then(text=>{if(text&&rows[at]===r&&box.open){$('#rewardsNote').hidden=false;$('#rewardsNote').textContent=text}}).catch(()=>{})
    invite(r,p);shop(r,p);aim(r)

@@ -30,7 +30,7 @@ import {alley} from './alley.js'
 import {hangSign,warmUp} from './sign.js'
 import {welcomes} from './pa.js'
 import {bendText} from './letters.js'
-import {playerSetup,lastLineup,savedBowler,regulars,remember,keepBowler,nameOf} from './setup.js'
+import {playerSetup,lastLineup,savedBowler,regulars,remember,keepBowler,nameOf,nameNow} from './setup.js'
 import {unnamed,nameLimit} from './names.js'
 import {hall,inHall} from './hall.js'
 import {openJukebox} from './jukebox.js'
@@ -266,6 +266,9 @@ function showChoices(){
  $('#setupGoal').hidden=daily.mode!==pickedMode
  $('#setupGoal').textContent='Daily challenge · '+daily.task
  $('#about').textContent=modes[pickedMode].about+' Best possible score: '+perfect(modes[pickedMode])+'.'
+ const season=!room&&!pickedMode&&sharing()&&seasonAt(Date.now())
+ $('#rankedNote').hidden=!season
+ $('#rankedNote').textContent=pickedPro?'Ranked · Counts for Season '+season+' with the bumpers off.':'Not ranked · Switch on Pro lanes below to play for Season '+season+'.'
  choices($('#themes'),[{name:'Surprise me'},...themes],pickedTheme+1,i=>{pickedTheme=i-1;showChoices()})
  // One of the alleys never turns its black light off.
  const always=!!themes[pickedTheme]?.cosmic,uv=$('#uv')
@@ -306,13 +309,10 @@ $('#person').onclick=changePerson
 $('#throwing').onclick=()=>nextStyle()
 setPerson(person)
 let granny=false,two=false
-// Two hands stay out of ranked games until everyone has had a while to try them. A bowler
-// who prefers them throws with one hand there, and has them back in the next game.
-const holds=p=>({granny:!!p.granny,two:!!p.two&&!p.granny&&!ranks()})
+const holds=p=>({granny:!!p.granny,two:!!p.two&&!p.granny})
 function chooseStyle(style){
  if(busy||drag||dlg.open||!mine())return
  if(document.activeElement.closest('.styles'))document.activeElement.blur()
- if(style.two&&ranks()){flash('Not in ranked games yet');return}
  setStyle(style)
  if(own().length&&!lesson)remember(own())
 }
@@ -322,15 +322,13 @@ function setStyle(style){
  ;({granny,two}=holds(p))
  styles.forEach((s,i)=>styleButtons[i].setAttribute('aria-pressed',String(sameStyle(s,{granny,two}))))
  const held=two?'2 hands':granny?'Granny':'Standard',quick=$('#throwing');quick.dataset.style=held.replace(' ','');quick.lastChild.textContent=held==='Standard'?'1 hand':held;quick.setAttribute('aria-label','Throw style: '+held)
- styleButtons[1].setAttribute('aria-disabled',String(ranks()))
  draw()
 }
 const styleButtons=[...document.querySelectorAll('.styles button')]
 styleButtons.forEach((b,i)=>b.onclick=()=>chooseStyle(styles[i]))
 // The next one, for a key or a button that goes through them all.
 function nextStyle(){
- const open=styles.filter(s=>!s.two||!ranks())
- chooseStyle(open[(open.indexOf(heldAs({granny,two}))+1)%open.length])
+ chooseStyle(styles[(styles.indexOf(heldAs({granny,two}))+1)%styles.length])
 }
 let bumpers=false,returnTime=-10
 // `clearing` means that every pin goes, and a full rack comes next.
@@ -1086,7 +1084,7 @@ function keepGame(){
 function keptGame(){
  try{
    const g=JSON.parse(localStorage.getItem(saved))
-   const list=g.players.slice(0,4).map(p=>({...p,bot:levelOf(p.bot)?.name,name:unnamed(p.name)?nameOf(p,Math.max(0,+String(p.name).slice(-1)-1||0)):String(p.name).slice(0,nameLimit),skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look}))
+   const list=g.players.slice(0,4).map(p=>({...p,bot:levelOf(p.bot)?.name,name:unnamed(p.name)?nameOf(p,Math.max(0,+String(p.name).slice(-1)-1||0)):p.bot?String(p.name).slice(0,nameLimit):nameNow(String(p.name).slice(0,nameLimit)),skin:Math.max(0,skins.findIndex(s=>s.name===p.skin)),look:cleanLook(p.look)??cast[0].look}))
    return list.length&&g.rolls.length&&g.rolls.every(r=>Number.isInteger(r.n))?{...g,players:list}:null
  }catch{return null}
 }
@@ -1830,6 +1828,18 @@ function restart(settings=players){
  if(!lesson&&(players.length>1||view&&!quiet()))greet()
 }
 let refreshSetup
+// Before their first ranked game, whoever has no bowling card can make one, so the
+// season has their name from the start. Asks once per device.
+function offerCard(chosen,begin){
+ const key='neon-lanes.ranked-card'
+ if(!pickedPro||pickedMode||!sharing()||!seasonAt(Date.now())||club.card||!navigator.onLine||chosen[0].bumpers)return false
+ try{if(localStorage.getItem(key))return false;localStorage.setItem(key,'1')}catch{return false}
+ const [p]=chosen
+ modal('Make a bowling card?','You are bowling as '+p.name+'. A card keeps your name, season scores and prizes together on every device you link. No account needed.','Make a card',
+   ()=>friendsBoard(null,{who:p.name,made(name){p.name=name},after:begin}))
+ const skip=$('#cancel');skip.hidden=false;skip.style.display='';skip.textContent='Bowl without one';rushed=begin
+ return true
+}
 // Says who else gets to see these names, for as long as anyone does.
 function shareNote(){
  const board=sharing(),live=club.live!==false,parts=[]
@@ -1871,9 +1881,12 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false,solo=false){
  modal(title,about,guest||firstPhone?'Join':room?'Done':'Start game',()=>{
    const chosen=read()
    remember(chosen);store('mode',modes[pickedMode].name);store('cosmic',pickedCosmic?'on':'off')
+   // Whoever starts on Pro lanes finds them again next time, also from the season sign.
+   if(!room&&pickedPro){store('lanes','pro');store('assist','off')}
    if(room){room.lineup(chosen);room.joined=true;if(room.game&&!gameOver())catchUp();else lobby();return}
    const {names,level}=rivals.read()
-   startLocal([...chosen,...seatBots(names,level,chosen,skins.length)],modes[pickedMode],pickedPro,pickedTheme,pickedCosmic)
+   const begin=()=>startLocal([...chosen,...seatBots(names,level,chosen,skins.length)],modes[pickedMode],pickedPro,pickedTheme,pickedCosmic)
+   if(!offerCard(chosen,begin))begin()
  })
  shareNote()
  $('#setup').hidden=false;$('#setup').classList.toggle('guest',guest)
@@ -2105,7 +2118,7 @@ function leaveSlow(){leaveRoom(true);if($('#intro').open)friendsBoard()}
 function friendsBoard(code,more){
  const strolling=$('#hall').open
  if(view&&!strolling)stage().close()
- openFriends({models:!!view,...more,play:playFromBoard,closed(){if($('#intro').open&&!$('#hall').open)showCrew()}},code)
+ openFriends({models:!!view,...more,play:playFromBoard,closed(){if(more?.after)more.after();else if($('#intro').open&&!$('#hall').open)showCrew()}},code)
 }
 $('#club').onclick=()=>friendsBoard()
 // The board also opens over the high scores and the rewards.
@@ -2232,7 +2245,7 @@ dlg.oncancel=e=>{
 // Browsers can force a dialog closed. Without a game in progress, return to setup.
 dlg.onclose=()=>{
  // The close event can arrive after the player has already opened another menu.
- if(!ended||dlg.open||['#lobby','#intro','#rewards','#tour','#training'].some(id=>$(id).open))return
+ if(!ended||dlg.open||['#lobby','#clubhouse','#intro','#rewards','#tour','#training'].some(id=>$(id).open))return
  if(resting())watch();else if(room?.joined)lobby();else setup()
 }
 $('#home').onclick=()=>{

@@ -21,6 +21,16 @@ export function rude(name){
 }
 export const unnamed=name=>/^(player( [1-9])?)?$/i.test(String(name??'').trim())
 const spare='Ace, Ziggy, Pepper, Rocket, Domino, Maple, Cosmo, Dizzy, Peaches, Turbo, Olive, Buster, Pickles, Scout, Waffles, Jet, Clover, Mango, Ringo, Tango, Poppy, Bingo, Nacho, Sparky, Pixel, Mochi, Dash, Hazel, Rusty, Kit, Lucky, Marble, Otis, Juno, Skipper, Tulip, Fizz, Bongo, Comet, Ember, Gizmo, Honey, Indigo, Jolly, Koda, Lemon, Moxie, Noodle, Onyx, Pogo'.split(', ')
+// Whoever types no name gets two of these, dealt at random, so that few people share one.
+const firsts='Cosmic, Turbo, Neon, Dizzy, Lucky, Fuzzy, Rocket, Groovy, Mighty, Sneaky, Jolly, Funky, Wobbly, Zippy, Golden, Lunar, Solar, Disco, Snappy, Bouncy, Sleepy, Speedy, Crispy, Jazzy, Breezy, Spicy, Magic, Velvet, Electro, Astro'.split(', ')
+const lasts='Waffle, Comet, Pickle, Noodle, Badger, Otter, Mango, Rocket, Moose, Taco, Pepper, Gizmo, Falcon, Domino, Pretzel, Panda, Muffin, Walrus, Llama, Bagel, Meteor, Nacho, Penguin, Raccoon, Tulip, Yeti, Biscotti, Lobster, Marble, Pancake'.split(', ')
+export function randomName(taken=[]){
+ for(let i=0;i<50;i++){
+   const name=firsts[Math.floor(Math.random()*firsts.length)]+' '+lasts[Math.floor(Math.random()*lasts.length)]
+   if(name.length<=nameLimit&&!/^(\w+) \1$/.test(name)&&!taken.some(n=>n.toLowerCase()===name.toLowerCase()))return name
+ }
+ return 'Bowler '+Math.floor(1000+Math.random()*9000)
+}
 // The same look always gets the same name.
 export function nickname(look,taken=[]){
  const n=[...Object.values(look??{}).join()].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261)
