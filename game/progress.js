@@ -289,11 +289,14 @@ new ResizeObserver(()=>{wire();fit()}).observe($('#lightbox'))
 function fit(){
  const cells=[...$('#ranks').querySelectorAll('li>:not(.spoken)>.letters:nth-child(2)')]
  for(const el of cells)el.style.fontSize=''
- const sizes=cells.map(el=>{
-   const mark=el.querySelector('small'),aside=mark?mark.offsetWidth+5:0,wide=el.scrollWidth
-   return wide>el.clientWidth?parseFloat(getComputedStyle(el).fontSize)*(el.clientWidth-aside-2)/(wide-aside):0
- })
- cells.forEach((el,i)=>{if(sizes[i])el.style.fontSize=sizes[i]+'px'})
+ // The gaps between the letters stay, so the first size can still be a little too wide.
+ for(let turn=0;turn<3;turn++){
+  const sizes=cells.map(el=>{
+    const mark=el.querySelector('small'),aside=mark?mark.offsetWidth+5:0,wide=el.scrollWidth
+    return wide>el.clientWidth?parseFloat(getComputedStyle(el).fontSize)*(el.clientWidth-aside-2)/(wide-aside):0
+  })
+  cells.forEach((el,i)=>{if(sizes[i])el.style.fontSize=sizes[i]+'px'})
+ }
 }
 // Loose plastic letters, each set a little crooked the way a hand leaves them.
 function letters(text){

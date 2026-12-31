@@ -60,6 +60,15 @@ now=Date.UTC(2027,1,1,1);assert.deepEqual([t.season(b).season,t.season(b).games]
 t.add(b,[game('Ann',90,{age:2*hour})],'x');assert.equal(t.season(b,1).games,15);assert.equal(t.season(b).games,0)
 now=Date.UTC(2027,1,3);t.add(b,[game('Ann',90,{age:3*day})],'x');assert.equal(t.season(b,1).games,15)
 assert.equal(t.season(b,99).season,2);assert.equal(t.season(b,-1).season,2);assert.equal(t.season(b,'1').season,2)
+// A new name takes the seasons along, and the games of two names count together.
+{
+ const u=fresh();now=Date.UTC(2027,1,3)
+ u.add(a,[10,20,30,40,50].map(s=>game('Ann',s)),'x');u.add(a,[game('Zed',90)],'x');u.rename(a,'Ann','Zed')
+ assert.deepEqual(u.season(a).mine.map(r=>[r.name,r.games,r.rating]),[['Zed',6,46]])
+ trust(u);now=Date.UTC(2027,2,3,1);u.season(a);u.rename(a,'Zed','Zoe')
+ assert.deepEqual(u.season(a).won.map(r=>[r.name,r.place]),[['Zoe',1]]);assert.equal(u.season(a,2).top[0].name,'Zoe')
+ now=Date.UTC(2027,1,3)
+}
 // Starting over and taking scores down clear the seasons too.
 t.add(b,[game('Bob',50)],'x');t.resetBowler(b,'Ann',7);assert.equal(t.season(b,1).games,0);assert.equal(t.season(b).games,1)
 t.add(b,[game('Ann',50)],'x');assert.equal(t.season(b).games,1)

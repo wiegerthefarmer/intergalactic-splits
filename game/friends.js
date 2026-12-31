@@ -93,7 +93,7 @@ function tag(f){
  const t=el('button','',null,editing?'tag gone':pals().has(f.id)?'tag live':'tag'),img=el('img','')
  img.alt='';img.src=face(f.look)
  t.append(el('i',editing?'Remove':pals().has(f.id)?'Bowling now':'My name is'),img,el('strong',f.name),el('span',f.won||f.lost?'You '+f.won+' – '+f.lost+' them':'No games yet'))
- t.type='button'
+ t.type='button';t.classList.toggle('long',f.name.length>11)
  if(editing){
    const label=t.firstChild;let armed=false
    t.onclick=()=>{
@@ -153,7 +153,7 @@ function render(){
  const me=cardBowler(),p=progressOf(me.name),games=p.stats.reduce((n,s)=>n+s.games,0)
  $('#cardMore').hidden=!club.claimed
  $('#memberFace').style.backgroundImage='url('+face(me.look)+')'
- $('#memberName').textContent=me.name
+ $('#memberName').textContent=me.name;$('#memberName').classList.toggle('long',me.name.length>9)
  $('#memberClaim').textContent=club.claimed?'This name is yours.':'Someone else has this name. Change yours below.'
  $('#memberStats').textContent=games+(games===1?' game':' games')+(p.stats[0].best?' · high '+highOf(p.stats[0]):'')
  $('#memberCode b').textContent=dash(club.code)

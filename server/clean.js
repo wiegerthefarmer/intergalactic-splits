@@ -1,5 +1,5 @@
 // Everything from a phone is checked before it is stored or passed on.
-import {rude,nickname} from '../game/names.js'
+import {rude,nickname,nameLimit} from '../game/names.js'
 export const text=(v,max)=>typeof v==='string'?v.slice(0,max):''
 // Names that read the same count as the same name: "Bailey", "bailey " and "Bailey!".
 export function nameKey(name){
@@ -9,7 +9,7 @@ export function nameKey(name){
 export const number=(v,max)=>Number.isFinite(v)?Math.max(-max,Math.min(max,v)):0
 export const cleanLook=look=>Object.fromEntries(Object.entries(look&&typeof look==='object'?look:{}).slice(0,24).map(([k,v])=>[k.slice(0,12),text(v,20)]))
 export const cleanPlayer=p=>({
- name:text(p?.name,12)||'Player',hand:p?.hand===-1?-1:1,bumpers:p?.bumpers===true,granny:p?.granny===true,two:p?.two===true,skin:text(p?.skin,20),look:cleanLook(p?.look)
+ name:text(p?.name,nameLimit)||'Player',hand:p?.hand===-1?-1:1,bumpers:p?.bumpers===true,granny:p?.granny===true,two:p?.two===true,skin:text(p?.skin,20),look:cleanLook(p?.look)
 })
 // How a bowler stands, and how the ball left the hand.
 export const cleanAim=m=>({offset:number(m.offset,9),aim:number(m.aim,100),spin:number(m.spin,100),wind:number(m.wind,2),granny:m.granny===true,two:m.two===true,bumpers:m.bumpers===true,
