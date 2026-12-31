@@ -24,7 +24,7 @@ import {botSetup} from './rivals.js'
 import {coaching,learn as coached,advice,words} from './coach.js'
 import {keepsakes} from './keepsakes.js'
 import {openRewards} from './rewards.js'
-import {reactions,reactor,reacts,onReacts} from './react.js'
+import {reactions,reactor,float,reacts,onReacts} from './react.js'
 import {joinPicker} from './join.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
@@ -1504,12 +1504,12 @@ function aimLive(now){
  show.plan=null;show.since=now
  roll(a.v,a)
 }
-$('#cheers').append(...reactions.map(({name},kind)=>{
- const b=document.createElement('button');b.type='button';b.textContent=name
+$('#cheers').append(...reactions.map(({name,emoji},kind)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=emoji;b.title=name;b.setAttribute('aria-label',name)
  b.onclick=()=>{
    const me=lastLineup()[0],player={hand:1,skin:0,look:me?.look??cast[0].look,...me,name:nameOf(me)}
    if(!show?.live||!cheerFor(show.live,kind,player))return
-   showReaction({player,kind,turn:played})
+   float({player,kind})
    for(const o of $('#cheers').children)o.disabled=true
    setTimeout(()=>{for(const o of $('#cheers').children)o.disabled=false},2200)
  }
@@ -1531,7 +1531,7 @@ function cutShort(){
 // Somebody who watches the broadcast reacts to the bowler here.
 onCheer((player,kind)=>{
  if(show||ended||!reactions[kind]||!reacts()||document.body.classList.contains('title'))return
- showReaction({player,kind,turn:played,viewer:true})
+ float({player,kind})
 })
 function caption(){
  says=remark({players,current,frame:frames.length,last:last(mode),pins,strikes:mode.single?0:streak(),scores:players.map(total)})
@@ -1570,7 +1570,7 @@ function uncrown(){
 }
 function tuneOut(){
  const {kept}=show
- cutShort();show=null;air.listen(false);tuneToAll(false);$('#reacts').replaceChildren()
+ cutShort();show=null;air.listen(false);tuneToAll(false);$('#floats').replaceChildren();$('#fanNote').hidden=true
  $('#live').hidden=true
  document.body.classList.remove('tv','live','real','byChoice')
  ;({players,current,mode,match,rolls,played}=kept)

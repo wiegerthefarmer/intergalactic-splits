@@ -235,11 +235,17 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #reacts{position:fixed;left:max(8px,env(safe-area-inset-left));top:44%;display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:3}
 #reacts div{position:relative;width:104px;text-align:center;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}#reacts .off{opacity:0;transform:translateX(-30px);transition:.3s}
 #reacts p{position:relative;margin:0 0 4px;padding:6px 9px;border-radius:13px;background:#fff;color:#171513;font-size:14px;line-height:1.15}#reacts p:after{content:"";position:absolute;left:50%;top:100%;border:6px solid #0000;border-top-color:#fff;transform:translateX(-50%)}
-#reacts i{display:block;width:84px;height:104px;margin:0 auto;background:center bottom/contain no-repeat;filter:drop-shadow(0 3px 5px #000a)}#reacts small{display:block;width:max-content;margin:3px 0 0 50%;transform:translateX(-50%);padding:1px 7px;border-radius:8px;background:#e3123f;font-size:11px;letter-spacing:0;text-transform:none;line-height:1.3}#reacts b{display:inline-block;max-width:100%;padding:1px 9px;border-radius:9px;background:#13110fee;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
+#reacts i{display:block;width:84px;height:104px;margin:0 auto;background:center bottom/contain no-repeat;filter:drop-shadow(0 3px 5px #000a)}#reacts b{display:inline-block;max-width:100%;padding:1px 9px;border-radius:9px;background:#13110fee;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
 .napkin{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px;pointer-events:none;z-index:4;animation:toss 1.5s .3s both}.napkin.mine{animation:splat 2.1s .3s both}
 @keyframes toss{0%{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}8%{opacity:1}50%{transform:translate(50vw,40vh) rotate(500deg) scale(.7)}80%{opacity:1}100%{transform:translate(52vw,56vh) rotate(560deg) scale(.6);opacity:0}}
 @keyframes splat{0%{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}6%{opacity:1}24%{transform:translate(50vw,34vh) rotate(700deg) scale(4.6)}29%{transform:translate(50vw,34vh) rotate(700deg) scale(4)}48%{transform:translate(50vw,35vh) rotate(702deg) scale(4);opacity:1}100%{transform:translate(54vw,72vh) rotate(735deg) scale(3.6);opacity:0}}
 .still #reacts div{animation:none}
+#floats,#fanNote{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 84px);pointer-events:none;z-index:3}
+#floats{width:70px;height:0}#floats i{position:absolute;width:auto;height:auto;margin:0;background:none;bottom:34px;left:var(--x);font:normal 26px/1 sans-serif;opacity:0;animation:float-up 2.6s ease-out both}
+@keyframes float-up{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1;transform:translate(0,-18px) scale(1)}70%{opacity:.85}100%{opacity:0;transform:translate(var(--sway),-190px)}}
+#fanNote{max-width:44vw;padding:4px 11px;border-radius:13px;background:#13110fd9;font-size:13px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fanNote[hidden]{display:none}
+body:not(.live) :is(#floats,#fanNote){bottom:calc(max(10px,env(safe-area-inset-bottom)) + 132px)}
+.still #floats{display:none}.title #floats,.title #fanNote{display:none}
 #lounge button{height:42px;padding:0 14px;border-radius:21px;background:#13110fee;border-color:#ffffff40}
 .watching #look,.flat #roam,.sheeted footer{display:none!important}
 .roaming.busy #explore{display:block}.roaming #result,.roaming.rival.acting #result{top:auto;bottom:max(17%,92px)}
@@ -773,6 +779,7 @@ body:not(.real) #event em{background:#4a4640}body:not(.real) #event em:before{di
 #fans{position:absolute;right:var(--edge);top:calc(max(2.4vh,12px,env(safe-area-inset-top)) + clamp(16px,1.5vw,30px)*2.1 + 10px);display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:auto}
 #fans[hidden],body:not(.byChoice) #fans,.replaying #fans,.crowning #fans{display:none}
 #cheers{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}#fans button{min-width:0;height:42px;padding:0 14px;border-radius:21px;font-size:15px;white-space:nowrap;border:0;background:linear-gradient(#ffe07a,#ffb52f);color:#2b1204}#fans button:disabled{opacity:.45}#fans [hidden]{display:none}
+#cheers button{width:46px;padding:0!important;font-size:22px!important;background:#0c0b0ae8!important;border:1px solid #ffffff50!important}
 #fans #nextLive{background:#0c0b0ae8;color:#fff;border:1px solid #ffffff70}
 @media(orientation:portrait){#fans{top:calc(max(2.4vh,12px,env(safe-area-inset-top)) + var(--row) + 48px)}#cheers{max-width:200px}}
 .still #event em:before,.still #tuneOut{animation:none}
@@ -1175,7 +1182,7 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <dialog id=medal aria-labelledby=medalName aria-describedby=medalText><small>You won!</small><div id=medalArt aria-hidden=true></div><h2 id=medalName></h2><p id=medalText></p><nav><button id=medalWear class=primary>Wear it now</button><button id=medalLater>Later</button></nav></dialog>
 <dialog id=entrance open aria-label="Enter Intergalactic Splits"><article><div id=hung class=tubes aria-hidden=true><svg viewBox="0 0 420 282"><use href="#darkSign"/></svg></div><em></em><div id=wait><div id=gauge role=progressbar aria-label=Loading><span><i></i></span></div><button autofocus>ENTER THE ALLEY</button></div></article></dialog>
 <script>DOORSJS</script>
-<div id=reacts aria-live=polite></div>
+<div id=reacts aria-live=polite></div><div id=floats aria-hidden=true></div><div id=fanNote role=status hidden></div>
 <div id=paSign popover=manual aria-hidden=true><svg viewBox="0 0 24 24"><path d="M3 10v4h4l9 5V5l-9 5zM19.5 9q2 3 0 6"/></svg><span></span></div>
 <dialog id=intro tabindex=-1 aria-labelledby=sign><button id=hush class=speaker aria-label=Settings aria-haspopup=dialog title=Settings><svg aria-hidden=true viewBox="0 0 24 24"><use href="#gearIcon"/></svg></button><button id=tunes aria-label="Jukebox"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="16" rx="3" ry="2.6"/></svg></button><button id=watchGame aria-label="Watch a random game" title="Watch a random game on TV"><svg aria-hidden=true viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8"/><path d="M10 8l5 3-5 3z" fill="currentColor" stroke-width="1"/></svg>Watch</button><h1 id=sign aria-label="Intergalactic Splits"><div aria-hidden=true></div></h1><div id=crew aria-hidden=true></div><div id=doors>
 <button id=play class=primary aria-haspopup=dialog><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="8" r="1"/><circle cx="12" cy="13" r="1"/></svg><span>Go Bowling<small id=gameNotice hidden></small></span><b hidden></b></button>

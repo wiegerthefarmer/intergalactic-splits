@@ -5,16 +5,30 @@ import {portrait} from './stage.js'
 import {sfx,blip} from './effects.js'
 
 export const reactions=[
- {name:'Cheer',move:'Cheer',frames:[.02,.27],beat:260,says:['Let’s go!','You’ve got this!','Woo-hoo!']},
- {name:'Slow clap',move:'Applaud',frames:[.2,.5],beat:375,says:['Clap. Clap. Clap.','Bravo. Really.','Wow. Just wow.']},
- {name:'Flex',move:'Flex',frames:[1.6,2.3],beat:420,says:['Beat that!','Too easy.','Who’s next?']},
- {name:'Napkin',move:'Toss',frames:[.4,.62],beat:430,says:['Catch!','Napkin!','You’ve got mustard on you.']}
+ {name:'Cheer',emoji:'🎉',move:'Cheer',frames:[.02,.27],beat:260,says:['Let’s go!','You’ve got this!','Woo-hoo!']},
+ {name:'Slow clap',emoji:'👏',move:'Applaud',frames:[.2,.5],beat:375,says:['Clap. Clap. Clap.','Bravo. Really.','Wow. Just wow.']},
+ {name:'Flex',emoji:'💪',move:'Flex',frames:[1.6,2.3],beat:420,says:['Beat that!','Too easy.','Who’s next?']},
+ {name:'Napkin',emoji:'🧻',move:'Toss',frames:[.4,.62],beat:430,says:['Catch!','Napkin!','You’ve got mustard on you.']}
 ]
 const key='neon-lanes.reactions',$=s=>document.querySelector(s)
 let on=true,changed=()=>{}
 try{on=localStorage.getItem(key)!=='off'}catch{}
 export const reacts=()=>on
 export function setReacts(value){on=value;if(!on)$('#reacts').replaceChildren();try{localStorage.setItem(key,on?'on':'off')}catch{}changed()}
+// Reactions from people who watch the broadcast stay out of the way: emoji float up at
+// the edge, and a small bubble at the bottom says who sent them. No sound, no puppet.
+let leaving
+export function float({player,kind}){
+ const r=reactions[kind];if(!on||!r||document.hidden)return
+ const box=$('#floats'),bubble=$('#fanNote')
+ for(let i=0;i<3;i++){
+   const e=document.createElement('i');e.textContent=r.emoji;e.style.setProperty('--x',Math.round(Math.random()*44)+'px');e.style.setProperty('--sway',Math.round(Math.random()*30-15)+'px');e.style.animationDelay=i*.22+'s'
+   box.append(e);setTimeout(()=>e.remove(),3300)
+ }
+ while(box.children.length>12)box.firstChild.remove()
+ bubble.textContent=r.emoji+' '+player.name;bubble.hidden=false
+ clearTimeout(leaving);leaving=setTimeout(()=>{bubble.hidden=true},2600)
+}
 export const onReacts=action=>{changed=action}
 
 function noise(kind,look){
@@ -29,8 +43,7 @@ const paper='<svg viewBox="0 0 60 60"><path fill="#fffdf6" d="M7 12l20-6 24 5 4 
 export function reactor({models,free,still}){
  const wait=action=>{let n=0;(function look(){if(free()||++n>30)action();else setTimeout(look,100)})()}
  // `target` is true on the phone of whoever is up.
- // `viewer` marks a reaction from someone who watches the broadcast.
- return function show({player,kind,turn=0,target=false,viewer=false}){
+ return function show({player,kind,turn=0,target=false}){
    const r=reactions[kind];if(!on||!r||document.hidden)return
    wait(()=>{
      const box=$('#reacts'),card=document.createElement('div'),bubble=document.createElement('p'),puppet=document.createElement('i'),name=document.createElement('b')
@@ -41,7 +54,7 @@ export function reactor({models,free,still}){
        if(!still())setTimeout(()=>{const pictures=r.frames.map(shot);let n=1
          const flip=setInterval(()=>{if(!card.isConnected){clearInterval(flip);return}puppet.style.backgroundImage=pictures[n++%2]},r.beat)},r.beat)
      }
-     card.append(name);if(viewer){const note=document.createElement('small');note.textContent='Watching you live';card.append(note)}while(box.children.length>2)box.firstChild.remove()
+     card.append(name);while(box.children.length>2)box.firstChild.remove()
      box.append(card);setTimeout(()=>card.classList.add('off'),2600);setTimeout(()=>card.remove(),2950)
      noise(kind,player.look)
      if(kind===3&&!still()){
