@@ -163,7 +163,7 @@ function makeHall(){
  }
  function sharePosition(action,where=z,extra={}){
    const round=v=>Math.round(v*100)/100
-   stroll(player,{x:round(x),z:round(where),yaw:round(Math.atan2(Math.sin(heading),Math.cos(heading))),action,...extra})
+   stroll({...player,name:known()},{x:round(x),z:round(where),yaw:round(Math.atan2(Math.sin(heading),Math.cos(heading))),action,...extra})
  }
  $('#hallSocial').onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)games()}
  for(const move of ['Wave','Clap','Cheer','Dance']){
@@ -622,6 +622,9 @@ function makeHall(){
    const tapped=drag.far<=9&&e.type==='pointerup';drag=null
    if(!tapped)return
    ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam)
+   // Someone with a challenge up.
+   const id=guests.pick(ray)??bowlers.tapped(ray),foe=id&&nearby.get(id)
+   if(foe?.duel){openDuels(foe.player.name+' is up for a game.');return}
    const thing=ray.intersectObjects(targets)[0],floor=ray.ray.intersectPlane(ground0,hit)
    if(thing&&!(floor&&floor.distanceTo(ray.ray.origin)<thing.distance)){go(thing.object.spot,true);return}
    if(floor)head(clamp(floor.x,-hallWide+.5,hallWide-.5),clamp(floor.z,-5.9,deep-.5))

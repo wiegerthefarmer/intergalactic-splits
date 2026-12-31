@@ -1,8 +1,8 @@
 // Open challenges: put one up, carry on bowling or playing the arcade, and get
 // called when somebody accepts. The server side is in server/duels.js.
 import {club} from './card.js'
-import {onDuels,sendDuel,packed} from './live.js'
-import {cleanLook,cast} from './looks.js'
+import {onDuels,sendDuel,packed,nearby,onNearby} from './live.js'
+import {cleanLook,cast,sameLook} from './looks.js'
 import {portrait} from './stage.js'
 import {modes} from './modes.js'
 import {sfx} from './effects.js'
@@ -43,10 +43,21 @@ function refresh(){
    const code=wanted;wanted='';clearTimeout(giveUp)
    if(now.mine?.room===code)start();else openDuels('That game is off. '+(now.mine?'Your challenge is still up.':'You can post a new challenge.'))
  }
- ring();render()
+ ring();render();mark()
  for(const action of watchers)action()
 }
 
+// Marks who has a challenge up among the people around, for the badge over their
+// name. Someone may have changed clothes since, so then the name has to do.
+function mark(){
+ const here=[...nearby.values()]
+ for(const at of here){
+   const same=now.list.filter(d=>d.name===at.player.name)
+   const d=same.find(d=>sameLook(cleanLook(d.look),at.player.look))??(same.length===1&&here.filter(o=>o.player.name===at.player.name).length===1?same[0]:null)
+   at.duel=d?.id
+ }
+}
+onNearby((id,shot)=>{if(!shot)mark()})
 // While one waits for the other in their room.
 export function watchDuel(to){room=to;if(to)follow()}
 function follow(){
