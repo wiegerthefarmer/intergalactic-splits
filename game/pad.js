@@ -4,7 +4,7 @@
 const dead=.18,trim=v=>Math.abs(v)<dead?0:(v-Math.sign(v)*dead)/(1-dead)
 const usable=el=>!el.disabled&&el.offsetParent!==null&&getComputedStyle(el).visibility!=='hidden'
 // Focus the nearest control in a direction.
-function step(menu,dx,dy){
+export function step(menu,dx,dy){
  const all=[...menu.querySelectorAll('button,input,select')].filter(usable),now=document.activeElement
  if(!all.includes(now)){(all.find(e=>e.classList.contains('primary'))??all[0])?.focus();return}
  if(now.tagName==='SELECT'&&dx){now.selectedIndex=Math.max(0,Math.min(now.options.length-1,now.selectedIndex+dx));now.dispatchEvent(new Event('change'));return}
@@ -16,6 +16,8 @@ function step(menu,dx,dy){
    if(along>4&&along+off*2.2<least){least=along+off*2.2;best=e}
  }
  if(best){best.focus();best.scrollIntoView({block:'nearest'})}
+ // With nothing further that way, scroll what is left of the page into view.
+ else if(dy)[...menu.querySelectorAll('*'),menu].find(e=>e.contains(now)&&e.scrollHeight>e.clientHeight+4&&/auto|scroll/.test(getComputedStyle(e).overflowY))?.scrollBy({top:dy*160,behavior:'smooth'})
 }
 export function controller(game){
  let held=[],repeat=0,swing=null,aiming=false,running=false,last=0

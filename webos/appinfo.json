@@ -1,0 +1,17 @@
+{
+  "id": "io.github.wiegerthefarmer.splits",
+  "version": "1.0.0",
+  "vendor": "Intergalactic Splits",
+  "type": "web",
+  "main": "index.html",
+  "title": "Intergalactic Splits",
+  "appDescription": "Ten frames of 3D bowling",
+  "icon": "icon80.png",
+  "largeIcon": "icon130.png",
+  "iconColor": "#100c25",
+  "bgColor": "#100c25",
+  "splashBackground": "splash.png",
+  "resolution": "1280x720",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

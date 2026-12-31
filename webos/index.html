@@ -1,0 +1,19 @@
+<!doctype html><html lang=en><meta charset=utf-8><title>Intergalactic Splits</title>
+<style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#100c25;color:#fff;font:28px sans-serif;text-align:center}</style>
+<p id=note></p>
+<script>
+// The TV app only opens the game on the web, so it always has the newest version.
+var game='https://wiegerthefarmer.github.io/intergalactic-splits/',note=document.getElementById('note'),timer
+function go(){
+ clearTimeout(timer)
+ fetch(game+'version.txt',{mode:'no-cors',cache:'no-store'}).then(function(){location.replace(game+'?tv')},function(){
+  note.innerHTML='No connection to the internet.<br>Press OK to try again.'
+  timer=setTimeout(go,5000)
+ })
+}
+addEventListener('keydown',function(e){
+ if(e.keyCode===13)go()
+ if(e.keyCode===461){var s=window.webOSSystem||window.PalmSystem;s&&s.platformBack?s.platformBack():window.close()}
+})
+go()
+</script>

@@ -51,6 +51,7 @@ import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPo
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
 import {controller} from './pad.js'
+import {remote,onTV,remoteKeys} from './remote.js'
 import {cast,cleanLook,dealLook,sameLook} from './looks.js'
 import {palette} from './figure.js'
 import {stage,portrait} from './stage.js'
@@ -449,7 +450,7 @@ const strikeLine=()=>full===10&&pins.length===10&&inPocket(path(13.7),{spin:+spi
 const advised=()=>mine()&&!ended&&!busy&&!look.active&&full===10&&!pro&&!lesson
 function showAdvice(){
  plan()
- const ways=document.body.classList.contains('pad')?words.pad:document.body.classList.contains('keyboard')?words.keys:clicks?words.mouse:words.touch
+ const ways=document.body.classList.contains('pad')?words.pad:document.body.classList.contains('remote')?words.remote:document.body.classList.contains('keyboard')?words.keys:clicks?words.mouse:words.touch
  const text=lesson||tip?!mine()||busy||look.active?'':guide()?.path||lesson?tutor.next(posed()):'Looking for the best line…':houseRule()||(advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):laneNotes()),el=$('#coach')
  if(el.innerHTML!==text)el.innerHTML=text
  el.classList.toggle('oil',pro||!!lesson||!!tip);el.classList.toggle('seeking',!!tip&&!tip.path)
@@ -1618,7 +1619,8 @@ function lessons(){
 $('#lessonDoor').onclick=()=>{closeIntro();lessons()}
 const tutor=desk({models:!!view,still:()=>quiet(),ask:{show:demonstrate,list:lessons,next(){const next=lessonAfter(lesson.drill);if(next)beginLesson(next)},changed(){showAdvice();draw()}}})
 // The way somebody plays right now, unless they looked up another one.
-const teachFor=way=>{if(guide()&&tutor.use(way))showAdvice()}
+// A remote has no letters, so the lessons show the throw for its pointer.
+const teachFor=way=>{if(onTV&&way==='keys')way='mouse';if(guide()&&tutor.use(way))showAdvice()}
 const wayNow=()=>document.body.classList.contains('pad')?'pad':document.body.classList.contains('keyboard')?'keys':clicks?'mouse':'touch'
 const posed=()=>({offset,aim:+aim.value,spin:+spin.value,snap,loft,whirl,granny,two,aiming})
 const onGold=()=>{const {path,want}=guide()??{};return !!path&&stands(posed(),want)&&points(posed(),want)}
@@ -2562,8 +2564,8 @@ cv.onpointercancel=e=>{
  ink.clear();document.body.classList.remove('swinging','pulling')
  drag=null;wind=0;update()
 }
-// A controller does what the drags do. See pad.js for the buttons.
-controller({
+// A controller does what the drags do. See pad.js for the buttons, and remote.js for a TV.
+const hands={
  used(){unlock();teachFor('pad')},stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
@@ -2607,7 +2609,13 @@ controller({
    if(top&&!whirl)twirl()
    roll(pace,null,false,drawn)
  }
-})
+}
+controller(hands);remote(hands)
+if(onTV){
+ manual(false)
+ $('#skipTip').textContent='Press OK to skip'
+ $('#keyHint').innerHTML=remoteKeys
+}
 let part=0
 function nudge(input,by){
  part+=by

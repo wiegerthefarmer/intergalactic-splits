@@ -37,6 +37,7 @@ export function advice({fresh,good,ways}){
 }
 export const words={
  touch:{move:'Slide the ball sideways',point:'Slide the lane to aim',go:'swipe up',bend:'bend your swipe to hook the ball'},
+ remote:{move:'Press → a few times',point:'Press OK, then ← or → to aim',go:'press OK twice',bend:'press ↑ or ↓ to hook the ball'},
  keys:{move:'Press → a few times',point:'Press Enter, then ← or → to aim',go:'press Space',bend:'press A or D to hook the ball'},
  mouse:{move:'Drag the ball sideways',point:'Drag the lane to aim',go:'click the ball and flick up',bend:'curve the flick to hook the ball'},
  pad:{move:'Push the left stick sideways',point:'Press A, then use the left stick to aim',go:'flick the right stick up',bend:'bend the flick to hook the ball'}

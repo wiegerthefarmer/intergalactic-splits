@@ -283,6 +283,12 @@ Swipe up to throw, swipe faster for power, or curve your swipe to hook. Tap the 
 
 On TV, the camera shows the bowler in third person for every style of throw. While nobody is moving the shot it cuts to the bowler’s face, a low side angle, the whole alley and the bench, where the others take turns showing off. Once the ball is away it cuts between a tracking shot, the rail, a crane, the far end of the lane and close views of the pins, in a different order from roll to roll, with the bowler leaning and reacting in a corner picture. The shots are picked in `game/director.js`. After a strike or spare the bowler does their victory move in the corner picture, through the replay. A good throw, a miss and a gutter ball each get a reaction there too, with the people on the bench behind them joining in. Before each roll the bowler collects the ball from the return, and a player whose turn is over walks back to the bench. These walks are in `game/errand.js`. TVs without WebGL 2 show the player on a simpler stage. With **Animations** off, the TV shows the same people and replays from cameras that hold still.
 
+## On an LG TV
+
+The game knows an LG TV by its browser and then listens to the remote (`?tv` in the address does the same anywhere). On the lane **← →** move and **↑ ↓** set the hook. **OK** goes on to the aim, where the arrows set angle and power, and **OK** again throws. **Back** returns to moving, and from there asks to quit. The arrows and **OK** work the menus, and **Back** leaves them. Red switches the throw style, green the bumpers, yellow the view, and blue looks around. The pointer of the Magic Remote works like a mouse. `game/remote.js` reads the remote.
+
+`webos/` is the app for the TV's home screen. It only opens the published game, so a new version of the game needs no new app. Package it with `npx -p @webos-tools/cli ares-package --no-minify webos`, and install the `.ipk` on a TV in Developer Mode with `ares-install` or [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop).
+
 ## Live event
 
 Choose **Watch** under the gear on the main menu to tune in to a random match already under way. The same broadcast starts after 45 seconds of inactivity. Two to four of the regulars bowl it with the real physics and scoring, shown with the TV cameras, live scores and a caption for every ball. After the winner is crowned another match comes on. Tap, click, press a key or press a controller button to return to the menu. Moving the mouse also ends an automatic broadcast. When you choose Watch, you can move the pointer out of the way. Your stats and paused game stay intact. Adding `?live` to the address opens it directly. The match, the bowlers' aim and the captions are in `game/attract.js`.
@@ -469,6 +475,8 @@ node --experimental-sqlite tools/assist-test.mjs
 NODE_PATH=$(npm root -g) node tools/ways-out-test.mjs
 # The PA's announcements and their words
 node tools/pa-test.mjs
+# Playing with the remote of a TV. Needs Playwright.
+NODE_PATH=$(npm root -g) node tools/remote-test.mjs
 # Fur, hair and skin that stay under the clothes
 npx esbuild tools/cover-test.mjs --bundle --platform=node --format=esm --outfile=/tmp/cover-test.mjs && node /tmp/cover-test.mjs
 ```
