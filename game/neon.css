@@ -59,7 +59,7 @@ dialog .primary:disabled{box-shadow:none}
 /* Ways out, and the smaller buttons. */
 dialog:not(#jukebox,#arcade,#career,#clubhouse) :is(.exit,#schoolClose){--g:var(--red);--t:#ffc4ba;border:1.5px solid var(--t);background:#160605e8;box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g),inset 0 0 7px -1px var(--g)}
 :is(#cancel,#home,#rewardsHome,#tourBack,#leave,#undress){--g:var(--blue)!important}:is(#rewardsStats,#change,#shuffle){--g:var(--cream)!important}
-#rewards :is(#rewardsBuy,#goalPlay){border:1.5px solid #ffe2a6;box-shadow:0 0 4px #ffb84d,0 0 14px -1px var(--amber)}#rewards #goalPlay{--g:var(--green);border-color:#d2ffdf;background:linear-gradient(#8dfcb0,#27cf67);color:#03210e;box-shadow:0 0 3px var(--g),0 0 14px -1px var(--g)}#rewards #rewardsBuy:disabled{border-color:var(--glass);box-shadow:none}
+#rewards :is(#rewardsBuy,#rewardsCardGo,#goalPlay){border:1.5px solid #ffe2a6;box-shadow:0 0 4px #ffb84d,0 0 14px -1px var(--amber)}#rewards #goalPlay{--g:var(--green);border-color:#d2ffdf;background:linear-gradient(#8dfcb0,#27cf67);color:#03210e;box-shadow:0 0 3px var(--g),0 0 14px -1px var(--g)}#rewards #rewardsBuy:disabled{border-color:var(--glass);box-shadow:none}
 #rewards section{background:#00000059;border-color:#ffffff24}
 #party .routes button{--g:var(--cream);background:#0a0b0de0;border-color:var(--t)}#party #solo{--g:var(--blue);background:#07161de8;border-color:var(--t);color:#c9efff}#party #touring{--g:var(--amber);background:#1d0f05e8;border-color:var(--t)}#party #club{--g:var(--green);border-color:var(--t);background:#07180ee8}
 #party #resume,#party #rejoin{--g:var(--pink);background:#2a0a18e8;color:#ffe3ec;border-color:var(--t)}

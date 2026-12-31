@@ -18,11 +18,11 @@ function nicknames(){
  try{const list=JSON.parse(localStorage.getItem(nickKey));return Array.from({length:seats},(_,i)=>typeof list?.[i]==='string'?list[i].slice(0,nameLimit):'')}
  catch{return Array(seats).fill('')}
 }
-const isDefault=name=>unnamed(name)||nicknames().some(n=>n&&same(n,name))
+export const isDefault=name=>unnamed(name)||nicknames().some(n=>n&&same(n,name))
 function nickFor(i,look,others=[]){
  const list=nicknames()
  if(list[i])return list[i]
- const taken=[...list,...others].filter(Boolean),regular=cast.find(c=>sameLook(c.look,look))?.name
+ const taken=[...list,...others,...load().known.map(p=>p.name)].filter(Boolean),regular=cast.find(c=>sameLook(c.look,look))?.name
  return regular&&!taken.some(n=>same(n,regular))?regular:nickname(look,taken)
 }
 function keepNick(i,name){
@@ -83,8 +83,11 @@ let noticed=()=>{}
 export const onRemember=action=>{noticed=action}
 // A bowler changed on another device. Keep the change here too.
 export function storeBowler(bowler,was=bowler.name){
- const data=load(),swap=p=>same(p.name,was)||same(p.name,bowler.name)?{...bowler}:p
- data.lineup=data.lineup.some(p=>p.name)?data.lineup.map(swap):[bowler]
+ const data=load(),nicks=nicknames(),mine=name=>!!name&&(same(name,was)||same(name,bowler.name))
+ const seated=data.lineup.map((p,i)=>mine(p.name||nicks[i]))
+ data.lineup=seated.includes(true)||data.lineup.some(p=>p.name)?data.lineup.map((p,i)=>seated[i]?{...bowler}:p):[bowler]
+ // A nickname that became a card is a name now. Whoever sits there next gets another one.
+ if(nicks.some(mine))try{localStorage.setItem(nickKey,JSON.stringify(nicks.map(n=>mine(n)?'':n)))}catch{}
  data.known=[bowler,...data.known.filter(p=>!same(p.name,was)&&!same(p.name,bowler.name))].slice(0,limit)
  save(data)
 }
