@@ -456,6 +456,8 @@ node tools/claw-test.mjs
 node tools/arcade-test.mjs
 # What is free in the pro shop, and what has to be earned
 node tools/shop-test.mjs
+# How a slow device gets a lighter picture
+node tools/pace-test.mjs
 # How swipes are read
 node tools/swipe-test.mjs
 # The alley tour
@@ -473,6 +475,7 @@ npx esbuild tools/cover-test.mjs --bundle --platform=node --format=esm --outfile
 
 Commit the regenerated `index.html` and `version.txt` alongside the source changes. The online title screen checks for a newer build on launch and when the window regains focus. The page embeds Barlow and Barlow Condensed with their SIL Open Font License.
 
+A device that falls behind gets a lighter picture: first without the beams of the black light, then with fewer pixels, then with less scenery. If fewer pixels do not help, everything comes back and it tries again later. `game/pace.js` decides.
 
 ## Title music and alley sounds
 
