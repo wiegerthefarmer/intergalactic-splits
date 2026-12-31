@@ -1,17 +1,20 @@
 // A burst of neon over the lane. It runs only while something is on screen.
 import {calm} from './motion.js'
 const colors=['#ff3d9a','#38fff2','#ffc53d','#a45cff','#ffffff']
-export function flair(canvas){
+// `most` limits the pixels, and `done` hears when the last spark is out.
+export function flair(canvas,{most=2,done}={}){
  const c=canvas.getContext('2d')
- let sparks=[],rings=[],glow=0,last=0,frame=0,W=0,H=0
+ let sparks=[],rings=[],glow=0,last=0,frame=0,late=0,W=0,H=0
  function resize(){
-   const d=Math.min(2,devicePixelRatio)
+   const d=Math.min(most,devicePixelRatio)
    W=innerWidth;H=innerHeight
    canvas.width=W*d;canvas.height=H*d
    c.setTransform(d,0,0,d,0,0)
  }
  function tick(now){
    const dt=Math.min(.05,(now-last)/1000);last=now
+   // A device that cannot keep up gets half as many.
+   if(dt>.04&&++late>5){late=0;sparks.length>>=1}
    c.clearRect(0,0,W,H)
    c.globalCompositeOperation='lighter'
    if(glow>0){
@@ -45,7 +48,7 @@ export function flair(canvas){
    c.globalAlpha=1;c.globalCompositeOperation='source-over'
    sparks=sparks.filter(s=>s.age<s.life);rings=rings.filter(r=>r.age<r.life)
    if(sparks.length||rings.length||glow>0)frame=requestAnimationFrame(tick)
-   else{frame=0;c.clearRect(0,0,W,H)}
+   else{frame=0;late=0;c.clearRect(0,0,W,H);done?.()}
  }
  // power: 1 for a good hit, 2 for a spare, 3 and up for strikes in a row.
  function burst(power,sides=false){
@@ -66,5 +69,15 @@ export function flair(canvas){
    glow=sides?0:power>1?1:.4
    if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
  }
- return {resize,burst}
+ // A small one at a point, such as a badge that lands. `size` is how far it flies in pixels.
+ function pop(x,y,power=1,size=130,tints=colors){
+   if(calm.matches)return
+   for(let i=0;i<14+10*power;i++){
+     const angle=Math.random()*Math.PI*2,speed=size*(1.2+Math.random()*2.6)
+     sparks.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-size*.8,age:0,life:.45+Math.random()*.55,size:1.2+Math.random()*2,color:tints[i%tints.length]})
+   }
+   for(let i=0;i<Math.min(3,power);i++)rings.push({x,y,age:-i*.09,life:.55,size:size*(.8+i*.35),color:tints[i%tints.length]})
+   if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
+ }
+ return {resize,burst,pop}
 }

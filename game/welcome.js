@@ -1,8 +1,9 @@
 // The title and the stats board use the same records, including other devices
 // linked to a bowling card. A group sees how many have beaten today's challenge.
-import {goal,progressOf,highOf} from './progress.js'
+import {goal,today,progressOf,highOf} from './progress.js'
 import {modes} from './modes.js'
 import {balance} from './unlocks.js'
+import {streakOf} from './streak.js'
 
 export function welcomeBack(names,daily=goal()){
  const profiles=names.map(name=>progressOf(name))
@@ -18,6 +19,10 @@ export function welcomeBack(names,daily=goal()){
    const i=first.stats.findIndex(s=>s.games),s=first.stats[i],stars=balance(first)
    heading='Stats · '+names[0]
    detail=modes[i].name+' · Best '+highOf(s)+' · Avg '+(s.sum/s.games).toFixed(1)+(Number.isFinite(stars)?' · '+stars+' ★':'')
+   // A streak takes the place of the average, and asks for today's game.
+   const {days,today:done}=streakOf(first,today())
+   if(days&&!done)detail='Bowl today to keep your '+days+'-day streak'
+   else if(days>1)detail=days+'-day streak · Best '+highOf(s)+(Number.isFinite(stars)?' · '+stars+' ★':'')
  }
  return {heading,detail,amount,target,group}
 }
@@ -44,5 +49,6 @@ export function milestone(row,group){
  if(row.earned.includes('first'))notes.push('First game complete!')
  else if(row.best)notes.push(row.assisted?'Personal best with Assist!':'Personal best!')
  if(row.daily)notes.push('Daily challenge complete!')
+ if(row.streak?.days>1)notes.push(row.streak.days+'-day streak!')
  return notes.length?(group?row.name+' · ':'')+notes.join(' '):''
 }

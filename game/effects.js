@@ -408,6 +408,11 @@ export function sfx(type,arg=0){
    case 'slurp':play('slurp',.45,{pitch:rand(.92,1.06)});break
    case 'pop':play('ping',.22,{pitch:1.5});break
    case 'gleam':for(const [i,n] of [0,4,7,12].entries())play('ping',.2,{delay:i*.07,pitch:2**(n/12)});break
+   // A badge comes down with a thud, a present rattles, and what is in it gets the fanfare.
+   case 'badge':play('clunk',.45,{pitch:.8});for(const [i,n] of [0,7,12].entries())play('ping',.2,{delay:.05+i*.06,pitch:2**((n+arg*2)/12)});break
+   case 'rattle':for(let i=0;i<4;i++)play('clunk',.22,{delay:i*.13,pitch:1.5+i*.12});break
+   case 'jackpot':play('fanfare',.5,{pitch:1.12});for(const [i,n] of [0,4,7,12,16].entries())play('ping',.18,{delay:.1+i*.07,pitch:2**(n/12)});break
+   case 'star':play('ping',.13,{pitch:2**(Math.min(24,arg)/12)});break
    case 'score':play('tick',.4,{pitch:.7});break
    // What this kind of bowler has to say about it.
    case 'cry':{

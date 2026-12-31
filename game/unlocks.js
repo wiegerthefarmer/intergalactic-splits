@@ -26,7 +26,7 @@ const cost=new Map(Object.entries({
 export const total=cost.size
 // Everything a bowler has ever earned, and what is left of it. An older claw machine
 // had prizes worth a star for each new kind, and those still count.
-export const starsOf=p=>p.stats.reduce((n,s)=>n+s.games+s.strikes+(s.earlier??0),0)+2*p.earned.length+Object.entries(p.prizes??{}).reduce((n,[kind,won])=>n+(kind==='Stars'?2*won:won>0?1:0),0)
+export const starsOf=p=>p.stats.reduce((n,s)=>n+s.games+s.strikes+(s.earlier??0),0)+2*p.earned.length+Object.entries(p.prizes??{}).reduce((n,[kind,won])=>n+(kind==='Stars'?2*won:won>0?1:0),0)+(p.bonus??0)
 export const balance=p=>Math.max(0,starsOf(p)-(p.spent??0))
 // Gifts for early players: what they wore before anything was locked, on every
 // device with the bowling card that owns the name. Kept under a hash so their names stay out of the code.
@@ -35,7 +35,13 @@ const gifts=new Map([[1185006567,'hat:Crown, top:Varsity, move:Spin, skin:Melon'
 const hash=name=>[...name.trim().toLowerCase()].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261)
 const gifted=(p,id)=>!!p.card&&!p.generation&&!!gifts.get(hash(p.name??''))?.includes(id)
 // Overalls were sold as a shirt before they were pants.
-const has=(p,id)=>!cost.has(id)&&!isPrize(id)||gifted(p,id)||!!p.unlocked?.includes(id)||id==='bottom:Overalls'&&!!p.unlocked?.includes('top:Overalls')
+// Balls for bowling this many days in a row, which stars cannot buy. See streak.js.
+const streakPrizes=new Map([['skin:Supernova',7],['skin:Black Hole',30]])
+export const daysFor=id=>streakPrizes.get(id)
+export const prizeAt=days=>[...streakPrizes].find(([,n])=>n===days)?.[0]
+// Won, in one way or another, and never for sale.
+export const wonOnly=id=>isPrize(id)||streakPrizes.has(id)
+const has=(p,id)=>!cost.has(id)&&!wonOnly(id)||gifted(p,id)||!!p.unlocked?.includes(id)||id==='bottom:Overalls'&&!!p.unlocked?.includes('top:Overalls')
 export const unlocked=p=>id=>has(p,id)
 // The same for someone dressed in this look, who also has the clothes it came with.
 export const wearable=(p,look)=>{const own=ownOf(look);return id=>own.has(id)||has(p,id)}
@@ -51,9 +57,9 @@ export function priceOf(id,when=day()){
 }
 export const onSale=p=>[...cost.keys()].filter(id=>!has(p,id)&&priceOf(id).sale)
 // The price tag on something that is not theirs yet, short and in full.
-export const tag=id=>isPrize(id)?'Top 3':'★ '+priceOf(id).price
+export const tag=id=>daysFor(id)?daysFor(id)+' days':isPrize(id)?'Top 3':'★ '+priceOf(id).price
 export const stars=n=>n+(n===1?' star':' stars')
-export const tagged=id=>{if(isPrize(id))return 'a prize for the top three of the '+monthFor(id)+' season';const {price,full,sale}=priceOf(id);return 'costs '+stars(price)+(sale?', on sale from '+full:'')}
+export const tagged=id=>{if(daysFor(id))return 'a prize for bowling '+daysFor(id)+' days in a row';if(isPrize(id))return 'a prize for the top three of the '+monthFor(id)+' season';const {price,full,sale}=priceOf(id);return 'costs '+stars(price)+(sale?', on sale from '+full:'')}
 // The words on the button that buys it.
 export const offer=(p,id)=>{const {price}=priceOf(id),short=price-balance(p);return short>0?'Need '+short+' more ★':'Buy for ★ '+price}
 export const affordable=(p,id)=>priceOf(id).price<=balance(p)
@@ -67,6 +73,12 @@ export function pickOffer(record,look,seed){
  if(!all.length)return
  const can=all.filter(o=>affordable(record,o.id)),dear=Math.max(...can.map(o=>o.price)),least=Math.min(...all.map(o=>o.price))
  return (can.length?can.filter(o=>o.price>=dear-1):all.filter(o=>o.price===least)).sort((a,b)=>luck(a.id)-luck(b.id))[0].id
+}
+// The present of a full week: something they do not have yet and can wear, or else stars.
+export function pickGift(record,look){
+ const all=missing(record).map(([id])=>id).filter(id=>{const key=id.split(':')[0];return key!=='color'&&(key==='skin'||!look||!ownOf(look).has(id)&&shows(key,look))})
+ const good=all.filter(id=>cost.get(id)>3),from=good.length?good:all
+ return from[Math.floor(Math.random()*from.length)]
 }
 export function title(id){
  const [part,name]=id.split(':')
@@ -83,4 +95,4 @@ export const pantsFor=ids=>ids.map(id=>suits[id]).filter(Boolean)
 const before=list('top:Hoodie, skin:Gold, hat:Beanie, move:Robot, pattern:Panels, shoes:Turquoise, skin:Candy, top:Varsity, glasses:Visor, hat:Headband, skin:Melon, pattern:Plaid, move:Spin, shoes:Sunshine, top:Sweater, skin:8 Ball, hat:Headphones, pattern:Aloha, bottom:Overalls, shoes:Hot pink, skin:Smiley, glasses:Eyepatch, move:Flex, hat:Cowboy, pattern:Checks, top:Tracksuit, skin:Tiger, shoes:Lime, pattern:Stars, top:Tank top, hat:Propeller, skin:Disco, glasses:Stars, shoes:Violet, pattern:Leopard, top:Tuxedo, move:Air guitar, skin:Eyeball, pattern:Flames, shoes:Silver, hat:Crown, top:Space suit')
 export const openedBefore=p=>before.filter((id,i)=>starsOf(p)>=Math.ceil(60*((i+1)/before.length)**1.3)&&!has(p,id))
 // The same explanation wherever stars come up.
-export const starRules='Finishing a game earns 1 star, plus 1 for each strike in it. An achievement earns 2, and so does a goal of the Alley Tour. Some things go on sale every day, and the claw machine in the lobby gives them away.'
+export const starRules='Finishing a game earns 1 star, plus 1 for each strike in it. An achievement earns 2, and so does a goal of the Alley Tour. The first game of the day earns more for every day in a row. Some things go on sale every day, and the claw machine in the lobby gives them away.'

@@ -1,10 +1,12 @@
 // The board of the alley tour: every stop with its champion, its rule and its goals.
 // After a match it opens on that stop and shows which goals are new. See tour.js.
 import {stops,reached,isOpen,goalsMet,codeOf} from './tour.js'
-import {progressOf,earn} from './progress.js'
+import {progressOf,earn,bowledToday} from './progress.js'
 import {cast} from './looks.js'
 import {themes} from './themes.js'
 import {portrait} from './stage.js'
+import {title} from './unlocks.js'
+import {sparkle,fireworks,golden} from './sparkle.js'
 
 const $=s=>document.querySelector(s),box=$('#tour')
 const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
@@ -16,8 +18,8 @@ const worth=2
 export function openTour({people,play,leave,sfx,still,models,match}){
  let who=Math.max(0,match?people.findIndex(p=>p.called===match.who):0),timers=[],going=leave
  const start=stop=>{going=()=>play(stop,people[who]);box.close()}
- let fresh=[]
- if(match)fresh=earn(match.who,goalsMet(match.stop,match.result).flatMap((met,i)=>met?[codeOf(match.stop,i)]:[]))
+ let fresh=[],streak
+ if(match)fresh=earn(match.who,goalsMet(match.stop,match.result).flatMap((met,i)=>met?[codeOf(match.stop,i)]:[])),streak=bowledToday(match.who,people[who].look)
  function card(stop,i,earned,shown=match?.stop===stop){
    const have=reached(earned,stop),open=isOpen(earned,i),theme=themes.find(t=>t.name===stop.alley),champion=cast.find(c=>c.name===stop.champion)
    const li=el('li','',open?'':'shut'),face=el('i'),text=el('div'),head=el('strong',stop.alley),goals=el('ul'),again=have.some(Boolean)||shown
@@ -27,7 +29,7 @@ export function openTour({people,play,leave,sfx,still,models,match}){
    stop.goals.forEach(([name],k)=>{
      const code=codeOf(stop,k),row=el('li','',have[k]?'met':''),isNew=fresh.includes(code)
      row.innerHTML=star;row.append(el('span',name),el('span',have[k]?isNew?'New. ':'Reached. ':'Not reached. ','spoken'))
-     if(isNew&&!still){row.classList.remove('met');timers.push(setTimeout(()=>{row.classList.add('met','new');sfx('gleam')},700+500*fresh.indexOf(code)))}
+     if(isNew&&!still){row.classList.remove('met');timers.push(setTimeout(()=>{row.classList.add('met','new');sfx('badge',fresh.indexOf(code));sparkle(row.querySelector('svg'),2,golden)},700+500*fresh.indexOf(code)))}
      else if(isNew)row.classList.add('new')
      goals.append(row)
    })
@@ -50,17 +52,20 @@ export function openTour({people,play,leave,sfx,still,models,match}){
      const {result,stop}=match,gain=fresh.length*worth
      $('#tourMatch').replaceChildren(el('b',result.score),el('span',match.who),el('b',result.theirs),el('span',stop.champion),el('q',result.won?stop.says.win:stop.says.lose))
      $('#tourNote').textContent=fresh.length?fresh.length+(fresh.length===1?' new goal':' new goals')+', ★ +'+gain+' for the pro shop':have(earned,stop)?'No new goals this time':'Reach one goal to open the next alley'
+     if(streak)$('#tourNote').textContent+=' · '+(streak.days>1?streak.days+'-day streak':'Your streak starts today')+[streak.gift&&', you won the '+title(streak.gift),streak.stars+(streak.badge?2:0)&&', ★ +'+(streak.stars+(streak.badge?2:0))].filter(Boolean).join('')
+     $('#tourMatch').classList.toggle('won',result.won)
    }else $('#tourNote').textContent='Five frames, you against the champion. Every goal earns ★ '+worth+'.'
    $('#stops').replaceChildren(...list.map(([s,i])=>card(s,i,earned)))
    const on=$('#tourNext');on.hidden=!next||!isOpen(earned,at+1)
    if(next){on.textContent='Next: '+(({label,name})=>label??name)(themes.find(t=>t.name===next.alley));on.onclick=()=>start(next)}
-   $('#tourAll').hidden=!match;$('#tourAll').onclick=()=>{match=null;fresh=[];page();box.scrollTop=0}
+   $('#tourAll').hidden=!match;$('#tourAll').onclick=()=>{match=null;fresh=[];streak=null;page();box.scrollTop=0}
    $('#tourBack').textContent='Main menu';$('#tourBack').hidden=!match
  }
  const have=(earned,stop)=>reached(earned,stop).some(Boolean)
  $('#tourBack').onclick=$('#tourClose').onclick=()=>box.close()
  box.onclose=()=>{for(const t of timers.splice(0))clearTimeout(t);going()}
  page();box.showModal();box.scrollTop=0
+ if(!still&&(match?.result.won||streak?.gift)){sfx(streak?.gift?'jackpot':'gleam');fireworks(box,3)}
  // With this many alleys, start at the first one that is still waiting for a goal.
  const waiting=$('#stops .primary')
  if(!match&&waiting&&waiting!==$('#stops button'))waiting.closest('li').scrollIntoView({block:'center'})
