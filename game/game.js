@@ -3,7 +3,8 @@ import {director,corner} from './director.js'
 import {errandTime} from './errand.js'
 import {reaction as reactionTo,feelingOf} from './moves.js'
 import {watchBuild} from './updates.js'
-import {sharing,seasonBoard} from './leaderboard.js'
+import {sharing,seasonBoard,count} from './leaderboard.js'
+import {steps,stepOf,kindOf} from './counts.js'
 import {prizeSign,record,honor,observe,specials,showResults,openProgress,goal,today,claimPrizes,onTrophy,onClaim} from './progress.js'
 import {showWelcome,milestone} from './welcome.js'
 import {photographer,photo,prizeStage} from './fame.js'
@@ -878,6 +879,17 @@ function cheer(n){
 const newMatch=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
 let match=newMatch()
 const playerKey=i=>(gameId?room.code+'-'+gameId:match)+'-'+i
+// How far this game got in the anonymous counts. See counts.js.
+let counted=Infinity
+// A room's lane is counted by one phone only, the one of its first bowler.
+const counting=()=>!show&&!lesson&&!room?.slow&&(!gameId||players[0]?.owner===room?.you)
+const stepNow=(over=false)=>stepOf({players,played,over,ended})
+function countGame(over){
+ if(!counting())return
+ const now=stepNow(over),passed=steps.slice(counted+1,now+1).filter(s=>s!=='sixth'||last(mode)>6)
+ if(!passed.length)return
+ counted=now;count(mode.stop?'Tour':mode.name,kindOf({tour:!!mode.stop,room:!!gameId,players}),passed)
+}
 function saveResult(p){
  if(apart()||!own().includes(p)||p.frames.length!==10)return
  const id=playerKey(players.indexOf(p))
@@ -939,7 +951,7 @@ function settle(start){
  const {nextFrame,finished}=turnOver(n),next=nextFrame||finished
  if(finished)saveResult(players[current])
  ended=next&&lastTurn()
- keepGame()
+ countGame(next);keepGame()
  if(hurry&&bot){hurry=false;jumpAhead();return}
  const fresh=clearing=finished||nextFrame||!standing.length
  if(!fresh&&assist&&mine())scout(standing)
@@ -1066,7 +1078,7 @@ function keepGame(){
  if(gameId||room||show||lesson)return
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
-   else localStorage.setItem(saved,JSON.stringify({match,pro,assist,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
+   else localStorage.setItem(saved,JSON.stringify({match,counted:Number.isFinite(counted)?counted:undefined,pro,assist,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
      players:players.map(({frames,skin,line,drift,proof,spins,...p})=>({...p,skin:skins[skin].name})),
      rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n,thrown:r.thrown,spin:r.spin})}))
  }catch{}
@@ -1085,7 +1097,7 @@ function resume(){
  gameId=0;called='';throws.clear();shot=target=null;opening=false
  mode=modeNamed(g.mode)??modes.find(m=>m.name===g.mode)??modes[0]
  const [i,black]=findAlley(g.theme);if(i>=0)dress(i,black)
- match=g.match??newMatch();pro=g.pro===true;assist=!pro&&g.assist===true;oil=oilNamed(g.oil)??oilAt(Date.now())
+ match=g.match??newMatch();counted=Number.isInteger(g.counted)?g.counted:Infinity;pro=g.pro===true;assist=!pro&&g.assist===true;oil=oilNamed(g.oil)??oilAt(Date.now())
  rolls=g.rolls;players=g.players;replayRolls()
  view?.gather(players);settleIn()
  if(ended){finale();return}
@@ -1205,6 +1217,9 @@ function restoreGame(){
    opening=false
  }
  pro=assist=false;players=room.game.players;replayRolls()
+ // Whoever comes back to a room has been counted up to here.
+ if(fresh)counted=played?stepNow():-1
+ countGame()
  resetPhase=-1;moment=replay=null;document.body.classList.remove('acting','replaying')
  if(look.active&&!roaming())leaveLook()
  if(fresh)view?.gather(players)
@@ -1811,7 +1826,7 @@ function restart(settings=players){
  players=settings.map(({name,hand,bumpers,granny,two,skin,look,bot})=>({name,hand,bumpers,granny,two,skin:skin??0,look:look??cast[0].look,bot,frames:[[]]}))
  current=0;frames=players[0].frames;stockRack()
  view?.gather(players);view?.wear(players[0].look)
- clearShot();applyRails();setLook(false);ended=false;setStyle(players[0]);rack();update();watch();keepGame()
+ clearShot();applyRails();setLook(false);ended=false;setStyle(players[0]);rack();update();watch();counted=-1;countGame();keepGame()
  if(!lesson&&(players.length>1||view&&!quiet()))greet()
 }
 let refreshSetup
@@ -2064,7 +2079,7 @@ function jumpAhead(){
      }
      if(performance.now()>until){update();requestAnimationFrame(work);return}
    }
-   $('#result').textContent='';settleIn();keepGame()
+   $('#result').textContent='';settleIn();countGame();keepGame()
    if(ended){finish();return}
    if(view)cv.animate([{opacity:.16},{opacity:1}],{duration:300})
    greet();catchUp()

@@ -10,6 +10,7 @@ import {oilAt} from '../game/oil.js'
 import {plausible,bowlAgain} from './replay.js'
 import {nameKey,cleanLook} from './clean.js'
 import {rude,nameLimit} from '../game/names.js'
+import {steps,kinds} from '../game/counts.js'
 
 const hour=60*60*1000,day=24*hour,shown=50,places=10,names=40,prizes=3
 // The games of this many bowlers at the top of a season are bowled again.
@@ -52,7 +53,8 @@ export class Board extends DurableObject{
      CREATE INDEX IF NOT EXISTS ratings ON seasons(season,total DESC,at);
      CREATE TABLE IF NOT EXISTS winners(season INTEGER,device TEXT,id TEXT,name TEXT,place INTEGER,total INTEGER,at INTEGER,look TEXT,PRIMARY KEY(season,device,id)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS closed(season INTEGER PRIMARY KEY);
-     CREATE TABLE IF NOT EXISTS proofs(season INTEGER,device TEXT,id TEXT,game TEXT,score INTEGER,frames TEXT,lane TEXT,fair INTEGER,PRIMARY KEY(season,device,id,game)) WITHOUT ROWID`)
+     CREATE TABLE IF NOT EXISTS proofs(season INTEGER,device TEXT,id TEXT,game TEXT,score INTEGER,frames TEXT,lane TEXT,fair INTEGER,PRIMARY KEY(season,device,id,game)) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS counts(day TEXT,mode TEXT,kind TEXT,step TEXT,n INTEGER,PRIMARY KEY(day,mode,kind,step)) WITHOUT ROWID`)
    // The best score without Assist, for lines from after it came. In older ones it is `best`.
    if(!this.sql.exec('PRAGMA table_info(bowlers)').toArray().some(c=>c.name==='clean'))this.sql.exec('ALTER TABLE bowlers ADD COLUMN clean INTEGER')
    this.busy=new Map();this.since=Date.now()
@@ -64,6 +66,14 @@ export class Board extends DurableObject{
    this.busy.set(from,n)
    return n<=120
  }
+ // How far games get, as one number per UTC day. Nothing here says who played.
+ count({mode,kind,steps:list},from){
+   if(!this.allow('counts '+from))return false
+   const day=new Date().toISOString().slice(0,10)
+   for(const step of new Set(list))this.sql.exec('INSERT INTO counts VALUES(?,?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1',day,mode,kind,step)
+   return true
+ }
+ counts(){return this.sql.exec('SELECT * FROM counts WHERE day>=? ORDER BY day,mode,kind,step',new Date(Date.now()-90*day).toISOString().slice(0,10)).toArray()}
  // Whether a score was made before the bowler started a fresh card.
  stale(device,id,generation){
    const reset=this.sql.exec('SELECT generation FROM fresh WHERE device=? AND id=?',device,id).toArray()[0]
@@ -338,12 +348,20 @@ export class Board extends DurableObject{
 }
 // Handles the leaderboard's requests, or returns nothing for any other path.
 export async function board(request,env,pathname,headers){
- if(request.method!=='POST'||!['/leaderboard','/scores','/scores/assisted','/scores/forget','/arcade','/arcade/top','/season'].includes(pathname))return
+ if(request.method!=='POST'||!['/counts','/counts/read','/leaderboard','/scores','/scores/assisted','/scores/forget','/arcade','/arcade/top','/season'].includes(pathname))return
  // Test copies of the game may look, but not add scores.
- if(['/scores','/scores/assisted','/arcade'].includes(pathname)&&request.headers.get('Origin')!=='https://wiegerthefarmer.github.io')return new Response('Not allowed',{status:403,headers})
+ if(['/counts','/scores','/scores/assisted','/arcade'].includes(pathname)&&request.headers.get('Origin')!=='https://wiegerthefarmer.github.io')return new Response('Not allowed',{status:403,headers})
  const body=await request.text()
  let sent
  try{if(body.length<40000)sent=JSON.parse(body)}catch{}
+ // The counts come without a device's key.
+ if(pathname==='/counts/read')return Response.json(await env.BOARD.getByName('everyone').counts(),{headers})
+ if(pathname==='/counts'){
+   const {mode,kind,steps:list}=sent??{}
+   if(!kinds.includes(kind)||!(kind==='tour'?mode==='Tour':modes.some(m=>m.name===mode))||!Array.isArray(list)||!list.length||!list.every(s=>steps.includes(s)))return new Response('Bad request',{status:400,headers})
+   const done=await env.BOARD.getByName('everyone').count({mode,kind,steps:list},request.headers.get('CF-Connecting-IP')??'')
+   return done?Response.json(true,{headers}):new Response('Too many',{status:429,headers})
+ }
  if(!/^[0-9a-f]{32}$/.test(sent?.key))return new Response('Bad request',{status:400,headers})
  const table=env.BOARD.getByName('everyone')
  if(['/leaderboard','/arcade/top','/season'].includes(pathname)){

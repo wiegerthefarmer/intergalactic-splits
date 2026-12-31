@@ -223,6 +223,12 @@ Scores must reach the server before Monday at midnight Pacific time. The arrows 
 
 The all-time board still shows 50 rows. **Jump to me** shows your global place with up to five bowlers on either side. Select a bowler in My Stats first to switch profiles.
 
+## How far games get
+
+The server counts, per UTC day, how many games start, throw a first ball, complete three and six frames, and finish. It splits them by game mode and by how they are played: solo, against bots, shared on one device, in a room or on the alley tour. A room's lane counts once, by the phone of its first bowler. Slow games, lessons and the live event are left out, and so are devices with **Share my scores online** off and games bowled without a connection. The counts hold no names, scores or device keys. They are one number per day, in `game/counts.js` and the `counts` table in `server/board.js`, and the Worker has to be deployed before anything is counted.
+
+`node tools/counts.mjs` shows the last 90 days. Like the high scores, anyone who asks the server can read them. `tools/counts-test.mjs` checks the counting.
+
 ## Ranked seasons
 
 Every month is a ranked season, starting on the 1st at midnight Pacific time, the same clock as the daily challenge. Season 1 is January 2027. Everyone starts over each season, and earlier ones can still be looked up with **Previous season**.
@@ -436,6 +442,8 @@ node tools/closet-test.mjs
 node --experimental-sqlite tools/reset-test.mjs
 # Ranked seasons, the oils and the server's second look at a game
 node --experimental-sqlite tools/season-test.mjs
+# The anonymous counts of how far games get
+node --experimental-sqlite tools/counts-test.mjs
 # Team league rooms
 node tools/league-test.mjs
 # Title, milestones, first throw and reduced motion
