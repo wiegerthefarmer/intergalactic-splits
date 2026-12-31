@@ -1,4 +1,4 @@
-// My Card & Friends: the bowling card on one tab, slow games and friends on the other.
+// Me & Friends: the bowling card on one tab, slow games and friends on the other.
 import page from './friends.html'
 import css from './friends.css'
 import {club,onClub,sync,ask,resetCard,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,setLive,waitingGames} from './card.js'
@@ -258,7 +258,7 @@ $('#resetCard').onclick=async e=>{
 }
 $('#linkOut').onclick=async()=>{
  const found=await shareCard()
- note(found.link?'On your other device, open My Card & Friends, tap “I have a card on another device” and enter '+dash(found.link)+'. The code works once, for 15 minutes.':why[found.error]??why.offline,!!found.link)
+ note(found.link?'On your other device, open Me & Friends, tap “I have a card on another device” and enter '+dash(found.link)+'. The code works once, for 15 minutes.':why[found.error]??why.offline,!!found.link)
  box.scrollTop=0
 }
 $('#signOld').onclick=()=>{claiming=true;note('');render();$('#cardCode').focus()}
