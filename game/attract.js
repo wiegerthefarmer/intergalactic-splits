@@ -77,7 +77,7 @@ export function remark({players,current,frame,last=10,pins,strikes,scores}){
    if(left.length===1)return 'Needs the '+left[0]+' pin for the spare'
    return left.length<5?'Needs the '+left.join('-')+' for the spare':count(left.length)[0].toUpperCase()+count(left.length).slice(1)+' pins left for the spare'
  }
- if(strikes>1)return strikes===2?'Two strikes in a row. One more for a turkey':'On a run of '+count(strikes)+' strikes'
+ if(strikes>1)return strikes===2?'Two strikes in a row. One more for a turkey':'On a run of '+(count(strikes)??strikes)+' strikes'
  const rivals=scores.map((score,i)=>({score,name:players[i].name})).filter((_,i)=>i!==current).sort((a,b)=>b.score-a.score)
  const close=(frame===last?'Last frame. ':'')
  if(strikes)return close+'Coming off a strike'

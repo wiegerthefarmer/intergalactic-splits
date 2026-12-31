@@ -1418,7 +1418,7 @@ $('#watchGame').onclick=()=>tuneIn(true)
 function tuneIn(manual=false){
  stirredAt=performance.now()
  if(show||room||connecting||!$('#intro').open)return
- show={manual,kept:{players,current,mode,match,rolls,played}};pro=assist=false
+ show={manual,start:performance.now(),kept:{players,current,mode,match,rolls,played}};pro=assist=false
  closeIntro();song(false);document.body.classList.add('tv','live');air.listen(true);tuneToAll(true)
  $('#live').hidden=false
  const exit=document.body.classList.contains('pad')?'Press a button':clicks?'Click':'Tap'
@@ -1541,6 +1541,8 @@ function caption(){
 function bowlShow(now){
  if(!show)return
  requestAnimationFrame(bowlShow)
+ // The first players are heard of a moment after tuning in. Later on a bot may finish its throw.
+ if(!show.live&&now-show.start<6000){const id=air.choose();if(id){cutShort();clearShot();followLive(id);return}}
  if(busy||ended){show.plan=null;return}
  if(show.live){followShow(now);return}
  // Somebody real has started to bowl.
