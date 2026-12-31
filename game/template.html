@@ -981,6 +981,14 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
  #setup .avatar+.card{display:contents}
  #setup .gear select,#setup .gear button{font-size:13px}
 }
+#boardInfo{width:min(100%,440px);margin:12px auto 0;text-align:center;line-height:1.45;color:#fff4de;scroll-margin-top:85px;font:600 18px/1.45 sign}
+#boardInfo:empty{display:none}#boardInfo button{margin:6px auto;padding:7px 13px;font-size:15px}
+#boardInfo details{border:1px solid #f3bb6499;border-radius:10px;background:#241321;padding:10px;margin-top:7px}
+#boardInfo summary{color:#ffda83;cursor:pointer}#boardInfo details strong{display:block;margin-top:10px;color:#ffc1dc}
+#newSeason{width:min(92vw,410px);padding:20px;border:2px solid #ffbb64;border-radius:20px;background:radial-gradient(ellipse at top,#482346,#160d19 70%);color:#fff6da;text-align:center;max-height:88dvh;overflow:auto;font:600 18px/1.28 sign}
+#newSeason::backdrop{background:#0c0712bc}#newSeason h2{animation:none!important;color:#ffda80;font:36px/1.15 script;text-shadow:0 0 14px #fb3b96;margin:6px 0}#newSeason p{margin:9px 0}
+#newSeason img{height:clamp(68px,20dvh,190px);margin:auto}#newSeason button{margin:7px auto;width:100%;justify-content:center;padding:10px 13px;font-size:16px}
+#newSeason [hidden]{display:none!important}#newSeason small{color:#ffd5ef}
 </style>
 <body class=loading><div hidden><svg><defs id=tubing>
 <g id=firstView><path d="M7 13V6.5a1.6 1.6 0 0 1 3.200 0V11V4a1.6 1.6 0 0 1 3.200 0v7V5.5a1.6 1.6 0 0 1 3.200 0V14c0 5-2 8-6 8-3.5 0-5-2-7.5-7.5a1.6 1.6 0 0 1 2.900-1.300"/></g><g id=thirdView><circle cx="12" cy="6" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></g>
@@ -1033,12 +1041,12 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <dialog id=career aria-labelledby=neonSign>
 <div id=careerBar><div id=views role=group aria-label="Boards"><button data-view=stats>My Stats</button><button data-view=scores>High Scores</button><button data-view=season>Season</button></div><button id=careerClose class=exit aria-label=Close>×</button></div>
 <div id=marquee><h2 id=neonSign></h2><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg></div><div id=plate><label id=whose class=mine>Bowler<select id=profileName></select></label><div id=statModes></div><div id=seasons class=high hidden><button id=seasonBack>Previous season</button><button id=seasonOn>Next season</button></div><div id=scopes class=high></div><button id=claimName class=high hidden>Claim your name</button><button id=seasonPlay class=high hidden>Play a ranked game</button></div>
-<div id=honors class=high></div><div id=hang></div>
+<div class=high id=boardInfo></div><div id=honors class=high></div><div id=hang></div>
 <div id=lightbox><div id=bulbs aria-hidden=true></div><div id=panel><div id=signMode></div>
 <div id=signHead class=high aria-hidden=true><span></span><span>Bowler</span><span>Games</span><span>Avg</span><span>High</span></div><ol id=ranks class=high></ol><div id=signTotal class=high></div>
 <ul id=tally class=mine></ul></div></div>
 <div id=sharePlate class=high><label id=sharing><input type=checkbox id=shareScores><span>Share my scores online<small>Anyone with the game can see the names and scores. Turning this off removes yours.</small></span></label></div>
-<div id=poster class=mine><small>Today’s challenge</small><strong id=goalTitle></strong><div id=goalText></div><div id=goalPins aria-hidden=true></div><div id=goalStatus></div><button id=dailyPlay></button><div id=goalReset>New challenge at midnight UTC</div></div>
+<div id=poster class=mine><small>Today’s challenge</small><strong id=goalTitle></strong><div id=goalText></div><div id=goalPins aria-hidden=true></div><div id=goalStatus></div><button id=dailyPlay></button><div id=goalReset>New challenge at midnight Pacific time</div></div>
 <h3 id=patchHead class=mine>Achievements<span id=earnedCount></span></h3><div id=badges class=mine></div><div id=wall class=high><h3>Wall of fame</h3><ol id=frames></ol></div><div id=progressNote></div>
 </dialog>
 <dialog id=tour aria-labelledby=tourTitle><button id=tourClose type=button class=exit aria-label=Close>×</button><header><h2 id=tourTitle>Alley Tour</h2><b id=tourSum aria-label="Goals reached"></b></header><div id=tourWho role=group aria-label="Who is bowling" hidden></div><div id=tourMatch hidden></div><p id=tourNote></p><ul id=stops></ul><nav><button id=tourBack>Back</button><button id=tourAll hidden>All alleys</button><button id=tourNext class=primary hidden></button></nav></dialog>
@@ -1049,6 +1057,11 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <section id=rewardsShop><i id=offerArt aria-hidden=true></i><div><small>In the pro shop</small><strong id=offerName></strong><span id=offerText></span><button type=button id=rewardsBuy></button></div></section>
 <section id=rewardsGoal><div><small>Next up</small><strong id=goalName></strong><span id=goalWhat></span><i id=goalBar aria-hidden=true><i></i></i></div><button type=button id=goalPlay></button></section>
 <nav><button id=rewardsHome>Main menu</button><button id=rewardsStats>Stats</button><button id=rewardsOn class=primary></button></nav></dialog>
+<dialog id=newSeason aria-labelledby=seasonWelcome><small id=seasonDate></small><h2 id=seasonWelcome></h2>
+<img id=seasonPhoto alt=""><p id=seasonReward></p>
+<p>Finish five Classic games on Pro lanes with bumpers off and online score sharing on. All five count. Only your best five set your rating.</p>
+<small id=seasonEnd></small><p id=seasonRecap></p>
+<button class=primary id=rankNow>Play ranked</button><button id=seeSeason>View season</button><button id=laterSeason>Later</button></dialog>
 <dialog id=medal aria-labelledby=medalName aria-describedby=medalText><small>You won!</small><div id=medalArt aria-hidden=true></div><h2 id=medalName></h2><p id=medalText></p><nav><button id=medalWear class=primary>Wear it now</button><button id=medalLater>Later</button></nav></dialog>
 <dialog id=entrance open aria-label="Enter Intergalactic Splits"><article><div id=hung class=tubes aria-hidden=true><svg viewBox="0 0 420 282"><use href="#darkSign"/></svg></div><em></em><div id=wait><div id=gauge role=progressbar aria-label=Loading><span><i></i></span></div><button autofocus>ENTER THE ALLEY</button></div></article></dialog>
 <script>DOORSJS</script>

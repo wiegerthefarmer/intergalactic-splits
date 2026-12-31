@@ -1,3 +1,4 @@
+import {cleanLook as podiumLook} from './looks.js'
 // The hall behind the lanes, shared by the bowling view and the lobby you can
 // walk around in, so both are the same alley: seats along the lanes, a wide
 // street behind them, and the arcade, the front doors, the pro shop and the
@@ -117,6 +118,26 @@ export function lobby({pinGeo,mats,skin,reflect}){
  flat(texture(780,600,corkboard),boards.friends[0],2.2,deep-.17,boards.friends[1],boards.friends[1]/1.3,pi);flat(tube('Me & Friends','#0fe070',104,860,200),boards.friends[0],3.55,deep-.18,2.44,.57,pi,true)
  // Above them hang the bowlers of the month.
  const wall=texture(12*cellWide,cellHigh,(c,w,h)=>gallery(c,w,h,[])),wide=7.68;flat(wall,boards.stats[0]-.18,5.18,deep-.15,wide,wide*cellHigh/(12*cellWide),pi,true);flat(tube('Bowler of the Month','#ff9d12',104,1400,200),boards.stats[0]-.18,6.03,deep-.14,3.6,.515,pi,true)
+ // On the opposite side of the entrance, one podium per mode.
+ const weekly=texture(1500,420,()=>{})
+ flat(weekly,7.8,5.2,deep-.18,7.4,2.07,pi,true)
+ async function spotlight(boards){
+   const c=weekly.image.getContext('2d')
+   c.fillStyle='#250e27';c.fillRect(0,0,1500,420)
+   c.textAlign='center';c.font='600 42px sign';c.fillStyle='#ffda84'
+   c.fillText('BOWLERS OF THE WEEK   •   LAST WEEK',750,48)
+   for(const [i,b] of boards.entries()){
+     c.fillStyle='#fff3dc';c.font='600 32px sign';c.fillText(['Classic','Pin Pile-Up','Mega Rack'][i],250+i*500,94)
+     for(const [j,r] of (b.previous??[]).slice(0,3).entries()){
+       const x=90+i*500+j*160,url=photo(podiumLook(r.look),132,190)
+       if(url){const img=new Image();img.src=url;try{await img.decode();c.drawImage(img,x-66,110,132,190)}catch{}}
+       c.fillStyle=['','#ffd46c','#cee2f8','#ffad82'][r.place]
+       c.font='600 29px sign';c.fillText(r.name,x,336,150);c.fillText('#'+r.place+' · '+r.best,x,376)
+     }
+     if(!b.previous?.length)c.fillText('Open for challengers',250+i*500,240)
+   }
+   weekly.needsUpdate=true
+ }
  let framed=''
  async function frame(){
    const best=calendar(await champions()),key=JSON.stringify(best);if(key===framed)return
@@ -202,7 +223,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
      frame()
      repaint(1,{title:'My Stats',color:'#1fc4ff',head:name,rows:career(name)})
      repaint(0,{title:'High Scores',color:'#ff2b98',head:'Classic',rows:[['Loading']]})
-     const rows=await leaders()
+     const rows=await leaders(spotlight)
      repaint(0,{title:'High Scores',color:'#ff2b98',head:'Classic',rows:rows.length?rows:[['No scores yet'],['Be the first']]})
    }}
 }

@@ -249,8 +249,8 @@ export const hockey={name:'Air Hockey',about:'First to seven goals',color:['#4be
  how:['First to seven. Win and a','better player steps up'],
  poster(c,t){rink(c);puck(c,AW/2+Math.sin(t*2)*70,AH/2+Math.cos(t*1.3)*90);mallet(c,AW/2+Math.sin(t*2-.4)*60,AH-70,'#ff4f6d')},
  make({io,sound,over,best}){
-   let me={x:AW/2,y:AH-70,vx:0,vy:0},foe={x:AW/2,y:70,vx:0,vy:0},p,goals=[0,0],level=1,score=0,wait=1,pop={text:'Go!',t:1},two=false,stuck=0,think=0,aim=[0,0],t=0
-   const fly=sparks();const serve=side=>{p={x:AW/2,y:AH/2+side*46,vx:0,vy:0};wait=.7;stuck=0};serve(1)
+   let me={x:AW/2,y:AH-70,vx:0,vy:0},foe={x:AW/2,y:70,vx:0,vy:0},p,goals=[0,0],level=1,score=0,wait=1,pop={text:'Go!',t:1},two=false,stuck=0,corner=0,retreat=0,think=0,aim=[0,0],t=0
+   const fly=sparks();const serve=side=>{p={x:AW/2,y:AH/2+side*46,vx:0,vy:0};wait=.7;stuck=corner=retreat=0};serve(1)
    function shift(m,tx,ty,fast,dt,low,high){const dx=clamp(tx,edge+R,AW-edge-R)-m.x,dy=clamp(ty,low,high)-m.y,d=Math.hypot(dx,dy)||1,go=Math.min(d,fast*dt),x=m.x,y=m.y;m.x+=dx/d*go;m.y+=dy/d*go;m.vx=(m.x-x)/dt;m.vy=(m.y-y)/dt}
    function hit(m){
      const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy)||1;if(d>=R+P)return
@@ -267,6 +267,7 @@ export const hockey={name:'Air Hockey',about:'First to seven goals',color:['#4be
        else{
          // The rival guards the goal and strikes when the puck is close.
          const quick=95+level*50;if((think-=dt)<0){think=Math.max(.05,.34-level*.05);const near=p.y<AH/2-4,wobble=44/level;aim=near&&p.vy>-140?[p.x+rand(-wobble,wobble)*.5,p.y>foe.y+14?p.y+6:p.y-40]:[mix(AW/2,p.x+p.vx*.12,.62)+rand(-wobble,wobble),p.vy<0?52:78]}
+         if((retreat-=dt)>0)aim=[AW/2,65]
          shift(foe,aim[0],aim[1],quick*(p.y<AH/2?1.5:1),dt,edge+R,AH/2-R)
        }
        if((wait-=dt)>0)return
@@ -276,8 +277,21 @@ export const hockey={name:'Air Hockey',about:'First to seven goals',color:['#4be
          const open=Math.abs(p.x-AW/2)<gate-4;if(!open&&(p.y<edge+P||p.y>AH-edge-P)){p.y=clamp(p.y,edge+P,AH-edge-P);p.vy*=-.94;if(v>50)sound.beep(300,.03,.06,'triangle')}
          if(p.y<-P||p.y>AH+P)return goal(p.y<0?0:1)
          hit(me);hit(foe);p.x=clamp(p.x,edge+P,AW-edge-P)
+         if(Math.abs(p.x-AW/2)>=gate-4)p.y=clamp(p.y,edge+P,AH-edge-P)
        }
        const slow=Math.exp(-dt*.2);p.vx*=slow;p.vy*=slow
+       // A pinned puck may vibrate quickly but never leave the corner.
+       const left=p.x<AW/2,top=p.y<AH/2
+       if(Math.min(p.x,AW-p.x)<edge+P+10&&Math.min(p.y,AH-p.y)<edge+P+10){
+         corner+=dt
+         if(!two&&top&&corner>.25)retreat=.45
+         if(corner>.75){
+           // Free the puck just beyond the mallet, directed away from either goal.
+           p.x=left?edge+P+2*R:AW-edge-P-2*R
+           p.y=top?edge+P+2*R:AH-edge-P-2*R
+           p.vx=left?130:-130;p.vy=top?195:-195;corner=stuck=0
+         }
+       }else corner=0
        // A puck that lies still out of reach slides back to the middle.
        if(Math.hypot(p.vx,p.vy)<16){if((stuck+=dt)>(Math.abs(p.y-AH/2)<R*1.4?.8:1.5)){p.vy=(p.y<AH/2?1:-1)*110;p.vx=rand(-30,30);stuck=0}}else stuck=0
      },

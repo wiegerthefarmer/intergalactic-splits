@@ -3,12 +3,12 @@ import {director,corner} from './director.js'
 import {errandTime} from './errand.js'
 import {reaction as reactionTo,feelingOf} from './moves.js'
 import {watchBuild} from './updates.js'
-import {sharing} from './leaderboard.js'
+import {sharing,seasonBoard} from './leaderboard.js'
 import {record,honor,observe,specials,showResults,openProgress,goal,today,claimPrizes,onTrophy,onClaim} from './progress.js'
 import {showWelcome,milestone} from './welcome.js'
 import {photographer,photo} from './fame.js'
 import {prizeOf} from './costumes.js'
-import {monthOf} from './season.js'
+import {monthOf,seasonAt,endOf,tierOf} from './season.js'
 import {oils,oilNamed,oilAt,oiled,tidy,proof} from './oil.js'
 import {gesture} from './trails.js'
 import {skins,picture,warm} from './skins.js'
@@ -1342,7 +1342,7 @@ let opening=true
 // Keep the same trio when returning from help or rotating the screen.
 let featured
 function intro(){
- document.body.classList.add('title');$('#intro').showModal();takeLane();song(true);checkBuild();claimPrizes().then(trophy)
+ document.body.classList.add('title');$('#intro').showModal();takeLane();song(true);checkBuild();claimPrizes().then(()=>{trophy();seasonNews()})
  featured=lastLineup().filter(p=>p.look).slice(0,3).map(p=>({...p,name:''}))
  while(featured.length<3)featured.push({name:'',hand:1,look:dealLook(featured.map(p=>p.look))})
  if(view)draw()
@@ -1471,7 +1471,7 @@ for(const type of ['pointerdown','pointermove','pointerup','click','keydown','ke
  if(stirred()||spent&&type!=='pointermove'){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()}
 },{capture:true,passive:false})
 setInterval(()=>{
- if($('#intro').open&&+$('#daily').dataset.day!==today())refreshTitle()
+ if($('#intro').open&&+$('#daily').dataset.day!==today()){refreshTitle();seasonNews();claimPrizes()}
  const menu=$('#intro').open&&!room&&!connecting&&!document.hidden&&!$('#bigScreen').disabled&&!document.querySelector('dialog[open]:not(#intro)')
  if(!menu)stirredAt=performance.now()
  else if(performance.now()-stirredAt>patience*1000)tuneIn()
@@ -1495,14 +1495,15 @@ function leaveIntro(route){
  setup(lineup,host,route==='solo')
  if(fromParty)rushed=bowling
 }
-$('#records').onclick=()=>{
+$('#records').onclick=()=>records()
+function records(view='stats'){
  const saved=lastLineup()
  openProgress(saved.length?saved.map(nameOf):[nameOf()],modes[0],(index,name,ranked=false)=>{
    closeIntro()
    const profile=savedBowler(name)
    setup([profile??{name,hand:1,bumpers:false}])
-   pickedMode=index;pickedPro=ranked;showChoices()
- })
+   pickedMode=index;pickedPro=ranked;if(ranked)pickedAssist=false;showChoices()
+ },view)
 }
 // Somebody here finished a season in the top three. The news waits for the title
 // screen or the season board, so it never lands in the middle of a game.
@@ -1510,7 +1511,7 @@ const trophies=[]
 if(view)photographer(portrait)
 function trophy(){
  const box=$('#medal')
- if(box.open||!trophies.length||$('#entrance').open||!$('#intro').open&&!$('#career').open)return
+ if($('#newSeason').open||box.open||!trophies.length||$('#entrance').open||!$('#intro').open&&!$('#career').open)return
  const {season,name,place}=trophies.shift(),prize=prizeOf(season),p=savedBowler(name)??{name,hand:1,bumpers:false,granny:false,skin:0,look:dealLook([])}
  const look={...p.look??dealLook([]),costume:prize.name,move:prize.move},art=photo(look,560,640)
  $('#medalArt').style.backgroundImage=art?'url('+art+')':'';$('#medalArt').hidden=!art
@@ -1525,11 +1526,44 @@ function trophy(){
  box.showModal();sfx('gleam')
 }
 onTrophy(news=>{trophies.push(...news);trophy()})
-$('#entrance').addEventListener('close',trophy)
+// Only announce on the idle title screen, never over a game or another dialog.
+const seenSeasons=new Set()
+function seasonNews(){
+ const n=seasonAt(Date.now()),box=$('#newSeason'),key='neon-lanes.welcome-season'
+ if(!n||!$('#intro').open||document.querySelector('dialog[open]:not(#intro)')||seenSeasons.has(n))return
+ try{if(Number(localStorage.getItem(key))>=n)return}catch{}
+ const prize=prizeOf(n),look={...lastLineup()[0]?.look??dealLook([]),costume:prize.name,move:prize.move}
+ const art=photo(look,350,400)
+ $('#seasonPhoto').hidden=!art;if(art)$('#seasonPhoto').src=art
+ $('#seasonDate').textContent=monthOf(n)+' · Season '+n
+ $('#seasonWelcome').textContent=prize.name
+ $('#seasonReward').textContent='Finish in the top three to keep this costume and the '+prize.move+' victory move.'
+ $('#seasonEnd').textContent='Ends '+new Date(endOf(n)).toLocaleString('en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' local time · Awards follow a 48-hour review.'
+ $('#seasonRecap').textContent=sharing()?'':'Turn on “Share my scores online” in High Scores to compete.'
+ $('#rankNow').hidden=!sharing()
+ $('#rankNow').onclick=()=>{
+   box.close()
+   const player=lastLineup()[0]
+   closeIntro();setup([{...player,name:nameOf(player),hand:player?.hand??1,bumpers:false}])
+   pickedMode=0;pickedPro=true;pickedAssist=false;showChoices()
+ }
+ $('#seeSeason').onclick=()=>{box.close();records('season')}
+ $('#laterSeason').onclick=()=>box.close()
+ box.onclose=trophy
+ box.showModal();seenSeasons.add(n)
+ try{localStorage.setItem(key,n)}catch{}
+ if(n>1&&sharing())seasonBoard(n-1).then(r=>{
+   if(box.open&&r.season===n-1&&r.mine.length)$('#seasonRecap').textContent=monthOf(n-1)+(r.closed<n-1?' · Pending review':' · Final')+' — '+r.mine.map(m=>m.name+' · '+(m.place?tierOf(m.rating).name+' '+m.rating+' · #'+m.place:'Unranked')).join(' / ')
+ }).catch(()=>{})
+}
+$('#entrance').addEventListener('close',()=>{trophy();seasonNews()})
+$('#medal').addEventListener('close',seasonNews)
+window.addEventListener('focus',seasonNews)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)seasonNews()})
 $('#stroll').onclick=()=>{
  const saved=lastLineup()[0],player={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved?.skin??0,look:saved?.look??cast[0].look}
  stage().close()
- const setUp=(index,name,ranked=false)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;pickedPro=ranked;showChoices()}
+ const setUp=(index,name,ranked=false)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;pickedPro=ranked;if(ranked)pickedAssist=false;showChoices()}
  hall({player,theme:lit(),sfx,keep:keepBowler,
    shop:(p,done,start)=>openLocker(p,{title:'Pro Shop',name:nameOf(p),done,sfx,start}),
    balls:(p,done)=>openBalls(p,{title:'Pick a ball',name:nameOf(p),done,sfx}),
@@ -2507,11 +2541,11 @@ controller({
  used(){unlock();teachFor('pad')},stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#entrance','#postcard','#medal','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#rewards','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#newSeason','#entrance','#postcard','#medal','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#rewards','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
    if($('#mixer').open)return $('#mixer').close()
    if($('#arcade').open)return stepBack()
-   for(const id of ['#postcard','#medal','#jukebox','#joinGame','#tour',...$('#career').open?[]:['#rewards']])if($(id).open){$(id).close();return}
+   for(const id of ['#newSeason','#postcard','#medal','#jukebox','#joinGame','#tour',...$('#career').open?[]:['#rewards']])if($(id).open){$(id).close();return}
    const menu=['#school','#training','#locker','#clubhouse','#career','dialog','#lobby'].map($).find(d=>d.open)
    if(skippable())skippable()()
    // The pro shop has its own way back, because it may have a question open.

@@ -1,3 +1,4 @@
+import {dayNumber} from './clock.js'
 import {bendText} from './letters.js'
 import {modes,scores} from './modes.js'
 import {starsOf,balance,unlocked,priceOf,openedBefore,pantsFor,countOpen,total as allUnlocks,starRules} from './unlocks.js'
@@ -59,7 +60,7 @@ const goals=[
  [0,'strikes',3,'Strike zone','Roll three strikes'],
  [2,'score',400,'Heavy traffic','Knock down 400 pins']
 ]
-export const today=()=>Math.floor(Date.now()/86400000)
+export const today=()=>dayNumber()
 export function goal(day=today()){
  const [mode,metric,target,title,task]=goals[day%goals.length]
  return {day,mode,metric,target,title,task:task+' in one '+modes[mode].name+' game.',short:task+(mode?' in '+modes[mode].name:'')}
@@ -221,10 +222,14 @@ function node(tag,text,cls){
  return el
 }
 // Where a bowler stands in the ranked season, in one line.
+function qualifying(s){
+ const scores=s.scores??[]
+ return scores.length? scores.length+'/'+counted+' · Provisional '+Math.round(scores.reduce((a,b)=>a+b,0)/scores.length)+' · '+toGo(scores.length):toGo(s.games)
+}
 export async function seasonOf(name){
  if(!sharing()||!seasonAt(Date.now()))return ''
  const {season,mine}=await seasonBoard(),s=mine.find(m=>normalize(m.name)===normalize(name))
- return s?'Season '+season+'  ·  '+(s.place?tierOf(s.rating).name+', rating '+s.rating+', '+nth(s.place)+' place':toGo(s.games)):''
+ return s?'Season '+season+'  ·  '+(s.place?tierOf(s.rating).name+', rating '+s.rating+', '+nth(s.place)+' place':qualifying(s)):''
 }
 // One thing to go for in the next game: today's challenge first, then the easiest
 // achievement that is left, then their own best score.
@@ -405,9 +410,9 @@ export function career(name){
  const {stats,earned}=progressOf(name),s=stats[0]
  return [['Games',stats.reduce((n,m)=>n+m.games,0)],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?highOf(s):'-'],['Strikes',s.racks?pct(s.strikes,s.racks):'-'],['Achievements',awards.filter(([code])=>earned.includes(code)).length+'/'+awards.length]]
 }
-export async function leaders(){
+export async function leaders(podium){
  let rows=[]
- try{rows=(await standings())[0].top}catch{}
+ try{const boards=await standings();rows=boards[0].top;podium?.(boards)}catch{}
  if(!rows.length)rows=ranking(read().profiles,0)
  return rows.slice(0,6).map(s=>[s.name,highOf(s)])
 }
@@ -423,14 +428,14 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
  if(!profiles.length)profiles.push(profile('Player 1'))
  selector.replaceChildren(...profiles.map((p,i)=>new Option(p.name,i)))
  selector.selectedIndex=Math.max(0,profiles.findIndex(p=>normalize(p.name)===normalize(names[0]??'')))
- let active=modes.indexOf(mode),view=opened,scope='all',online=null,race=null,wanted,failed=false,asked=0
+ let active=modes.indexOf(mode),view=opened,scope='all',nearby=false,online=null,race=null,wanted,failed=false,asked=0
  async function load(){
    const turn=++asked
    online=null;race=null;failed=false
    // Before the first season there is nothing to ask for.
    const season=view==='season'
    if(season&&!seasonAt(Date.now()))return
-   try{const found=await(season?seasonBoard(wanted):standings());if(turn===asked){if(season){race=found;collect(found.won)}else online=found}}catch{if(turn===asked)failed=true}
+   try{const found=await(season?seasonBoard(wanted):standings(profiles[selector.selectedIndex].name));if(turn===asked){if(season){race=found;collect(found.won)}else online=found}}catch{if(turn===asked)failed=true}
    if(turn===asked&&modal.open&&view!=='stats')render()
  }
  // The ranked season. Bowlers of this device who are not in the top 50 follow below it.
@@ -441,19 +446,31 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
    $('#seasons').hidden=current<2
    if(race||!current||failed)honors(race?.champions??[],n,current)
    $('#seasonPlay').hidden=!start||!current||n!==current
+   const details=$('#boardInfo'),mine=race?.mine?.find(s=>normalize(s.name)===normalize(profiles[selector.selectedIndex].name))??race?.mine?.[0]
+   if(mine?.scores?.length){
+     details.append(node('strong',mine.name+' · '+(mine.place?tierOf(mine.rating).name+' · #'+mine.place:qualifying(mine))),
+       node('div','Best games · '+mine.scores.join('   ·   ')))
+   }
+   if(race?.ribbons?.length){
+     const history=node('details','')
+     history.append(node('summary','My season ribbons'))
+     for(const r of race.ribbons)history.append(node('div',monthOf(r.season)+' · '+r.name+' · '+tierOf(r.rating).name+' '+r.rating))
+     details.append(history)
+   }
+   if(current)details.append(node('div',(race?.closed>=n?'Final · ':n<current?'Under review · ':'Ends ')+new Date(startOf(n+1)).toLocaleString()))
    const top=race?.top??[],rows=[...top,...(race?.mine??[]).filter(m=>!top.some(t=>t.you&&normalize(t.name)===normalize(m.name)))]
    list(rows,s=>{
      const li=node('li',''),row=node('div','',s.you||!top.includes(s)?'you':''),tier=s.place&&tierOf(s.rating)
      const badge=node('b',tier?tier.name:'','tier');if(tier)badge.style.background=tier.color
-     row.append(letters(s.place??'-'),letters(s.name),letters(s.games),badge,letters(s.place?s.rating:s.games+'/'+counted))
+     row.append(letters(s.place??'-'),letters(s.name),letters(s.games),badge,letters(s.place?s.rating:(s.scores?.length??s.games)+'/'+counted))
      if(s.guest===false)row.children[1].prepend(node('small','✓'))
      row.setAttribute('aria-hidden','true')
-     li.append(node('span',(s.place?s.place+', ':'')+s.name+(row.className?' (you)':'')+(s.guest?' (guest)':'')+', '+(s.place?tier.name+', rating '+s.rating+', '+s.games+' games':toGo(s.games)),'spoken'),row)
+     li.append(node('span',(s.place?s.place+', ':'')+s.name+(row.className?' (you)':'')+(s.guest?' (guest)':'')+', '+(s.place?tier.name+', rating '+s.rating+', '+s.games+' games':qualifying(s)),'spoken'),row)
      return li
    },rows.length&&mineIn(rows))
    if(!rows.length)notices(!current?['Starts January 1','in '+days(first-now)]:race?['No games yet',n===current?'Be the first':'']:failed?['Sign is offline','Try again later']:['Loading'])
    $('#signTotal').replaceChildren(...!current?[letters('Bowl 5 games for a rank')]:race?[letters(race.left>0?'Ends in':race.left>-grace?'Ended':'Final'),letters(race.left>0?days(race.left):race.bowlers+(race.bowlers===1?' bowler':' bowlers'))]:[letters('-')])
-   $('#progressNote').textContent='A new season starts on the 1st of every month at midnight UTC, and everyone starts over. Every Classic game you finish on Pro lanes counts, unless you use bumpers. Everybody bowls on the same oil, and it changes on the 1st, 8th, 15th and 22nd. Swipes stray the least, because buttons and sliders could repeat the same shot all night. Your rating is the average of your '+counted+' best games, so another game never lowers it. The top 3 win the costume of the month and its move two days after the season ends, when late games are in. '+
+   $('#progressNote').textContent='A new season starts on the 1st of every month at midnight Pacific time, and everyone starts over. Every Classic game you finish on Pro lanes counts, unless you use bumpers. Everybody bowls on the same oil, and it changes on the 1st, 8th, 15th and 22nd. Swipes stray the least, because buttons and sliders could repeat the same shot all night. Your rating is the average of your '+counted+' best games, so another game never lowers it. The top 3 win the costume of the month and its move two days after the season ends, when late games are in. '+
      'Ranks: Bronze, Silver from 120, Gold from 150, Platinum from 180, Diamond from 210 and Legend from 240.'+(sharing()?'':' Your games do not count while sharing is off.')
  }
  // Who is asking: the bowler picked under My Stats, or else anyone from this device.
@@ -475,19 +492,44 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
    $('#signHead').replaceChildren(...['','Bowler','Games',...season?['Rank','Rating']:['Avg','High']].map(t=>node('span',t)))
    Array.from($('#scopes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(scope===scopes[i][0])))
    $('#shareScores').checked=sharing();$('#claimName').hidden=season||local||!!linked.name
+   const info=$('#boardInfo');info.replaceChildren()
    if(season){renderSeason();rails();return}
-   const here=ranking(data.profiles,active),rows=local?here:online?.[active].top??[],known=local||online
+   const board=online?.[active],near=board?.near??[],around=!local&&nearby&&near.length
+   const here=ranking(data.profiles,active),rows=local?here:around?near:board?.top??[],known=local||online
+   if(!local&&board){
+     const mine=mineIn(near),jump=node('button',around?'Show top 50':'Jump to me')
+     info.append(node('strong',board.bowlers+' bowlers'+(mine?' · '+mine.name+' #'+mine.place:'')))
+     if(mine){
+       jump.onclick=()=>{nearby=!around;render();$('#boardInfo button')?.focus({preventScroll:true});$('#boardInfo').scrollIntoView({block:'start'})}
+       info.append(jump)
+     }
+     if(board.weekly){
+       const panel=node('details','')
+       panel.append(node('summary','★ Weekly Top 3 · '+modes[active].name))
+       for(const [title,group] of [['This week',board.weekly],['Last week',board.previous]]){
+         panel.append(node('strong',title))
+         if(!group.length)panel.append(node('div','No scores yet'))
+         for(const r of group)panel.append(node('div',['','🥇','🥈','🥉'][r.place]+' '+r.name+' · '+r.best+(r.you?' · You':'')))
+       }
+       if(board.medals?.length)panel.append(node('div','Career podiums · '+board.medals.map(m=>['','🥇','🥈','🥉'][m.place]+' × '+m.wins).join('  ')))
+       panel.append(node('small','Highest game on either lane setting. Resets Monday at midnight Pacific time.'))
+       info.append(panel)
+     }
+   }
    const total=local?data.profiles.reduce((n,p)=>n+p.stats.reduce((m,s)=>m+s.games,0),0):online?.reduce((n,m)=>n+m.games,0)
    const bowlers=local?here.length:online?.[active].bowlers
    $('#signMode').replaceChildren(letters(modes[active].name))
    // Somebody who is not in the top 50 still sees their own best.
-   const own=profiles[selector.selectedIndex],stats=own.stats[active],me=local||!rows.length?null:mineIn(rows)??(stats.games?{name:own.name,...stats,you:true,out:true}:null)
+   const own=profiles[selector.selectedIndex],stats=own.stats[active]
+   const selected=rows.find(r=>r.you&&normalize(r.name)===normalize(own.name))
+   const me=local||!rows.length?null:selected??mineIn(near)??mineIn(rows)??(stats.games?{name:own.name,...stats,you:true,out:true}:null)
    list(rows,s=>{
      // Equal best scores share a place.
-     const place=s.out?'-':rows.findIndex(o=>o.best===s.best)+1
+     const place=s.out?'-':s.place??rows.findIndex(o=>o.best===s.best)+1
      const li=node('li',''),row=node(local?'button':'div','',s.you?'you':'')
      row.append(...[place,s.name,s.games,Math.round(s.sum/s.games),highOf(s)].map(letters))
      if(s.guest===false)row.children[1].prepend(node('small','✓'))
+     if(Number(place)>=100)row.children[0].style.fontSize=(40/String(place).length)+'px'
      const said=(s.out?'Not in the top 50':place)+', '+s.name+(s.you?' (you)':'')+(s.guest?' (guest)':'')+', high game '+s.best+(helped(s)?' with Assist':'')+', average '+Math.round(s.sum/s.games)+', '+s.games+(s.games===1?' game':' games')
      if(local){
        row.setAttribute('aria-label',said+'. Show stats')
@@ -502,13 +544,14 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
    if(!rows.length)notices(known?['No scores yet','Be the first']:failed?['Sign is offline','Try again later']:['Loading'])
    rails()
    $('#signTotal').replaceChildren(node('span',known?total+' games bowled in all modes, '+bowlers+(bowlers===1?' bowler in ':' bowlers in ')+modes[active].name:'','spoken'),letters('Games bowled'),letters(known?total.toLocaleString('en'):'-'))
-   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.'+star:'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. ✓ means the name belongs to that bowler’s card. Everyone else is a guest.'+(linked.name?'':' Make a card to claim yours.')+star
+   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.'+star:(around?'Nearby scores. ':'Top 50, high game first. ')+'Your names are in red. Games bowled counts every mode since this sign went up. ✓ means the name belongs to that bowler’s card. Everyone else is a guest.'+(linked.name?'':' Make a card to claim yours.')+star
  }
  // A real board has empty rails waiting for more names.
  function rails(){
    for(let i=$('#ranks').children.length;i<8;i++){const li=node('li','');li.setAttribute('aria-hidden','true');$('#ranks').append(li)}
  }
  function render(){
+   modal.dataset.day=today()
    const board=view!=='stats'
    modal.classList.toggle('ranked',board);modal.classList.toggle('season',view==='season')
    bendText($('#neonSign'),{stats:'My Stats',scores:'High Scores',season:'Season'}[view])
@@ -563,7 +606,7 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
  const scopes=[['all','Everyone'],['here','This device']]
  $('#scopes').replaceChildren(...scopes.map(([value,label])=>{
    const b=node('button',label)
-   b.onclick=()=>{scope=value;if(value==='all')load();render()}
+   b.onclick=()=>{scope=value;nearby=false;if(value==='all')load();render()}
    return b
  }))
  const browse=by=>{if(!race)return;wanted=race.season+by;if(wanted===race.current)wanted=undefined;load();render()}
@@ -582,7 +625,7 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
  render()
  if(!modal.open)modal.showModal()
  modal.scrollTop=0;focusView()
- const refresh=setInterval(()=>{if(+modal.dataset.day!==today())render()},30000)
+ const refresh=setInterval(()=>{if(+modal.dataset.day!==today()){modal.dataset.day=today();if(view!=='stats')load();render()}},30000)
  modal.onclose=()=>{clearInterval(refresh);closed?.()}
 }
 

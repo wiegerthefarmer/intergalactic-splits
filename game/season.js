@@ -1,6 +1,7 @@
-// Ranked seasons. Every calendar month in UTC is one, and the first is January 2027.
+import {midnight,pacific,zone} from './clock.js'
+// Ranked seasons. Every calendar month in Pacific time is one, and the first is January 2027.
 // The game and the server both read the rules from here.
-export const first=Date.UTC(2027,0,1)
+export const first=midnight(2027,0,1)
 // Finished Classic games on Pro lanes count by themselves, unless the bumpers were up.
 // The rating is the average of the best five, so there is no rank before the fifth.
 export const counted=5
@@ -18,12 +19,12 @@ export const tiers=[
 export const tierOf=rating=>tiers.find(t=>rating>=t.from)
 // The season a moment belongs to, from 1. Zero is before the first.
 export function seasonAt(time){
- const d=new Date(time)
+ const d=pacific(time)
  return time<first?0:(d.getUTCFullYear()-2027)*12+d.getUTCMonth()+1
 }
-export const startOf=n=>Date.UTC(2027,n-1,1)
+export const startOf=n=>midnight(2027,n-1,1)
 export const endOf=n=>startOf(n+1)
-export const monthOf=n=>new Date(startOf(n)).toLocaleString('en',{month:'long',year:'numeric',timeZone:'UTC'})
+export const monthOf=n=>new Date(startOf(n)).toLocaleString('en',{month:'long',year:'numeric',timeZone:zone})
 // Adds a score to a bowler's best few, and says what they are worth together.
 export function better(best,...scores){
  const kept=[...best,...scores].sort((a,b)=>b-a).slice(0,counted)

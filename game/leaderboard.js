@@ -96,9 +96,9 @@ export async function seasonBoard(season){
  const board=await reply.json()
  polite([board,...board.champions??[]]);return board
 }
-export async function standings(){
+export async function standings(name){
  await sync()
- const reply=await post('/leaderboard',{})
+ const reply=await post('/leaderboard',{name})
  if(!reply.ok)throw Error('No leaderboard')
  return polite(await reply.json())
 }

@@ -1,5 +1,6 @@
+import {midnight,pacific} from './clock.js'
 // The oil on Pro lanes. Everyone in the world bowls on the same one, and it changes
-// four times a month, on the 1st, 8th, 15th and 22nd at midnight UTC, so every ranked
+// four times a month, on the 1st, 8th, 15th and 22nd at midnight Pacific time, so every ranked
 // season has four. The game and the server both read the rules from here.
 //   grip   how much more a hook turns, from the first frame to the tenth
 //   lean   how far any ball slides to one side by the pins, in steps of the angle
@@ -15,13 +16,13 @@ export const oils=[
 export const oilNamed=name=>oils.find(o=>o.name===name)
 // The oil of a moment. Seven oils over four a month, so each one moves through the month.
 export function oilAt(time){
- const d=new Date(time),month=(d.getUTCFullYear()-2027)*12+d.getUTCMonth(),part=Math.min(3,Math.floor((d.getUTCDate()-1)/7))
+ const d=pacific(time),month=(d.getUTCFullYear()-2027)*12+d.getUTCMonth(),part=Math.min(3,Math.floor((d.getUTCDate()-1)/7))
  return oils[((month*4+part)%oils.length+oils.length)%oils.length]
 }
 // When the next one goes down.
 export function oilUntil(time){
- const d=new Date(time),part=Math.min(3,Math.floor((d.getUTCDate()-1)/7))
- return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+(part===3?1:0),part===3?1:8+part*7)
+ const d=pacific(time),part=Math.min(3,Math.floor((d.getUTCDate()-1)/7))
+ return midnight(d.getUTCFullYear(),d.getUTCMonth()+(part===3?1:0),part===3?1:8+part*7)
 }
 const between=([a,b],q)=>a+(b-a)*q
 export function wornTo({grip,lean},frame){
