@@ -243,3 +243,14 @@ console.log('Weekly sign totals passed')
  assert.equal((await ask('/scores/rename',{key:a,from:'Duke',to:''})).status,400)
  console.log('Guest rename passed')
 }
+// Mega Rack has a new board. The old lines stay in the database but are not shown,
+// and a page from before the change cannot add its easier scores.
+{
+ const board=fresh(),mega=(name,n,more)=>({...game(name,50),mode:'Mega Rack',frames:Array.from({length:10},()=>[n]),...more})
+ board.sql.exec("INSERT INTO bowlers VALUES('"+a+"','ann',2,'Ann',1,1032,1032,1032)")
+ board.add(a,[mega('Ann',100)],'x');assert.equal(board.list(a,'Ann')[2].games,0)
+ board.add(a,[mega('Ann',80,{slot:3})],'x')
+ const row=board.list(a,'Ann')[2];assert.deepEqual([row.games,row.top[0].best,row.weekly[0].best],[1,800,800])
+ assert.equal(board.sql.exec('SELECT best FROM bowlers WHERE mode=2').one().best,1032)
+ console.log('New Mega Rack board passed')
+}

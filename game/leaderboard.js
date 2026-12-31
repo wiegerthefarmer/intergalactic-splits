@@ -1,6 +1,7 @@
 // The online leaderboard: sends finished games to the server and reads the
 // ranking. Games wait on this device until the server has them.
 import {rude} from './names.js'
+import {modes} from './modes.js'
 const server='https://neon-lanes-rooms.aaron-visser.workers.dev',key='neon-lanes.online.v1'
 // Only the published game counts, so previews and test copies stay out.
 const published=location.origin==='https://wiegerthefarmer.github.io'
@@ -87,7 +88,7 @@ export function clearPending(name){
 // the throws of a ranked game, so the server can bowl it again. `assisted` puts a * by it.
 export function submit(id,name,frames,mode,generation,look,lane,assisted){
  if(state.off||!published)return
- state.waiting.push({id,name,mode,generation,look,...lane&&{lane},...assisted&&{assisted},at:Date.now(),frames:frames.map(f=>[...f])})
+ state.waiting.push({id,name,mode,slot:modes.find(m=>m.name===mode)?.slot,generation,look,...lane&&{lane},...assisted&&{assisted},at:Date.now(),frames:frames.map(f=>[...f])})
  state.waiting=state.waiting.slice(-100);save();sync()
 }
 // Sends an arcade score if it is this player's best, and returns its place in the

@@ -45,7 +45,7 @@ assert.deepEqual(styleOf('Duke'),styleOf('Duke'))
 // The other games: every throw ends, and counts what fell.
 for(const mode of modes.slice(1)){
  const full=mode.pins(6),pins=freshRack(full),[bot]=seatBots(['Duke'],'Normal',[],20)
- const r=run(bowlQuietly(pins,plan(pins,bot,full),{full,granny:bot.granny}))
+ const r=run(bowlQuietly(pins,plan(pins,bot,full),{full,granny:bot.granny,lane:mode.lane}))
  assert.equal(r.n+r.standing.length,full);assert(r.n>0,mode.name+' knocks something over')
 }
 

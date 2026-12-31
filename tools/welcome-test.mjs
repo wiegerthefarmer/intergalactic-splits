@@ -43,6 +43,16 @@ assert.ok(menu(['Star']).detail.includes('Best '+better.score+'*'))
 record('pile','Sun',Array.from({length:10},()=>[5]),modes[1])
 assert.ok(menu(['Sun']).detail.startsWith('Pin Pile-Up · Best 50'))
 
+// Mega Rack starts over with its heavier pins, but nobody loses the stars from before.
+const {starsOf}=await import('../game/unlocks.js'),old={games:4,sum:4000,best:1032,racks:40,strikes:1,attempts:0,spares:0}
+const book=JSON.parse(saved.get('neon-lanes.progress.v1')),none={...old,games:0,sum:0,best:0,racks:0,strikes:0}
+book.profiles.push({name:'Vet',stats:[none,none,old],earned:[],days:0});saved.set('neon-lanes.progress.v1',JSON.stringify(book))
+assert.deepEqual([progressOf('Vet').stats[2].best,progressOf('Vet').stats[2].games,starsOf(progressOf('Vet'))],[0,0,5])
+linkProgress('Vet',[{stats:[none,none,old]}],true);assert.deepEqual([progressOf('Vet').stats[2].best,starsOf(progressOf('Vet'))],[0,10])
+assert.equal(record('mega','Vet',Array.from({length:10},()=>[80]),modes[2]).score,800)
+assert.deepEqual([progressOf('Vet').stats[2].best,progressOf('Vet').stats[2].games],[800,1])
+linkProgress('',[])
+
 globalThis.matchMedia=()=>({matches:true})
 const motion=await import('../game/motion.js')
 assert.equal(motion.animated(),false)

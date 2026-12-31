@@ -1,11 +1,16 @@
 // Game modes set how many pins stand in each frame. A game has ten frames unless its
 // mode says otherwise. A mode with
-// `single` gives one throw per frame and simply adds up the pins.
+// `single` gives one throw per frame and simply adds up the pins. `lane` changes the pins or
+// the ball, as on the alley tour (see tour.js). `slot` is where the scores of a mode are
+// kept, if not at its place in this list: a mode that changed too much starts a new board.
 const triangle=rows=>rows*(rows+1)/2
+export const slotOf=i=>modes[i].slot??i
 export const modes=[
  {name:'Classic',about:'Ten pins in every frame.',pins:()=>10},
  {name:'Pin Pile-Up',about:'One more row each frame, from 10 pins up to 91. One throw per frame, and every pin counts one point.',single:true,pins:frame=>triangle(frame+3)},
- {name:'Mega Rack',about:'105 pins on a giant lane. One throw per frame, and every pin counts one point.',single:true,pins:()=>triangle(14)}
+ {name:'Mega Rack',about:'105 heavy pins on a giant lane. One throw per frame, and every pin counts one point.',single:true,pins:()=>triangle(14),
+   // The ball grows with the rack, so this brings it back to its usual weight.
+   lane:{stone:2.2,cannon:1/2.2},slot:3}
 ]
 export const last=mode=>mode.frames??10
 // Running totals. A strike adds the next two rolls and a spare the next one,

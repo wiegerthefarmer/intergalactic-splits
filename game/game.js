@@ -413,6 +413,8 @@ const lastLanes=()=>recall('lanes',[{name:'house'},{name:'pro'}])===1
 let pro=false,pickedPro=lastLanes(),oil=oils[0]
 // One alley of the tour hides it too.
 const shortLine=()=>pro||!!mode.stop?.short
+// What is different about the lane, on the tour or with a giant rack.
+const house=()=>mode.stop?mode.stop.lane:mode.lane
 const ranks=()=>pro&&mode===modes[0]
 // Where the ball meets the head pin's row on a lane without oil, or straying.
 const meant=()=>curve(13.7,{offset,aim:+aim.value,spin:+spin.value,granny,two,snap,loft,whirl,pace})
@@ -460,7 +462,7 @@ let wobble=steady
 // The kind of throw being set up. See shots.js.
 let {snap,loft,whirl,pace}=plain
 function freePath(t){
- return curve(t,{...mode.stop?.lane,offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,two,snap,loft,whirl,pace})
+ return curve(t,{...house(),offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,two,snap,loft,whirl,pace})
 }
 function path(t){
  const x=freePath(t)
@@ -770,7 +772,7 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
    if(ranks())thrown=proof({offset,aim:+aim.value,spin:+spin.value,pace:v,snap,loft,whirl,granny,two,wobble,swiped})
  }
  if(gameId&&!seen)room?.send({type:'throw',...turn(),...pose(),v,wobble})
- v*=wobble.speed*(mode.stop?.lane.rush??1)
+ v*=wobble.speed*(house()?.rush??1)
  let last=performance.now(),carry=0,elapsed=0,after=0,fallen=0,clear=0,lastFall=0
  cheered=calmed=false
  // A big rack would stop a real ball halfway.
@@ -808,7 +810,7 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl,{...mode.stop?.lane,revs:revs({two,spin:+spin.value+wobble.spin})})
+           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl,{...house(),revs:revs({two,spin:+spin.value+wobble.spin})})
          ball=simulate()
        }
        z+=v/240
@@ -2048,7 +2050,7 @@ const caughtUp=()=>!!room?.slow&&!ended&&!mine()&&played>=rolls.length
 let botting=null,hurry=false,says=''
 function bowlBot(){
  if(botting?.seq===played&&botting.match===match)return
- const self=botting={seq:played,match,...planShot(pins,players[current],full,Math.random,mode.stop?.lane),from:performance.now(),wait:1400+Math.random()*400}
+ const self=botting={seq:played,match,...planShot(pins,players[current],full,Math.random,house()),from:performance.now(),wait:1400+Math.random()*400}
  caption()
  watch()
  function step(now){
@@ -2083,7 +2085,7 @@ function jumpAhead(){
    if(era!==mine)return
    const until=performance.now()+24
    while(rival()&&!ended){
-     throwing??=bowlQuietly(pins,planShot(pins,{...players[current],...holds(players[current])},full,Math.random,mode.stop?.lane),{full,...holds(players[current]),lane:mode.stop?.lane})
+     throwing??=bowlQuietly(pins,planShot(pins,{...players[current],...holds(players[current])},full,Math.random,house()),{full,...holds(players[current]),lane:house()})
      const {done,value}=throwing.next()
      if(done){
        throwing=null
