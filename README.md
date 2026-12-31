@@ -213,6 +213,10 @@ Select the trophy under **Stats & scores** or your welcome message to open your 
 
 Every day at midnight Pacific time the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
+### Streaks
+
+The first finished game of a day keeps a bowler's streak going, in any mode and also on the Alley Tour. The days are those of the daily challenge. Six days earn 1, 1, 2, 2, 3 and 3 extra stars, the seventh brings a present from the pro shop, and then the week starts again. The first seven days in a row win the Supernova ball and thirty win the Black Hole. No stars can buy those two, and neither the claw machine nor the bots have them. Whoever already has everything gets five stars for a present. After a missed day the streak starts over, but nothing that was earned goes away. Linked devices share one streak. The title screen says when today's game is still to come, and My Stats has the current and the longest streak. The rules are in `game/streak.js`, and `tools/streak-test.mjs` checks them.
+
 Records start with games finished on this version. They are saved by bowler name on this browser, and shared between devices linked to the same bowling card, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats.
 
 ## Weekly Top 3
@@ -297,7 +301,7 @@ Nobody real there, or no throw for a minute and a half? Then the sign says **BOT
 
 The 3D game rotates among three replay cameras. After a strike or spare the bowler celebrates in a corner picture during the replay, then collects the ball from the return if they are up again. The end-of-game reel shows up to three highlights recorded on this device since loading the match. Tap or press Space to skip. Turning **Animations** off disables autoplay, except on a TV display.
 
-The podium celebrates your first finished game, personal bests and completed daily challenges. **See your rewards** opens a screen with the stars and badges the game earned, something in the pro shop to spend them on, and one thing to go for next. **Play again** skips it. It is in `game/rewards.js`.
+The podium celebrates your first finished game, personal bests and completed daily challenges. **See your rewards** opens a screen where every new badge spins in, the streak moves on and the stars fly to their total. A tap shows all of it at once. Below it is something in the pro shop to spend them on, and one thing to go for next. **Play again** skips it. It is in `game/rewards.js`. The sparks there, on the tour board, at the claw machine and in the pro shop come from `game/sparkle.js`, which draws only while something is in the air and thins out on a slow device. With **Animations** off there are none.
 
 Choose **Scorecard** at the results screen to save a PNG or share it on supported devices. In 3D, **Photo booth** lets you choose a backdrop, pose and winning bowlers or the full group.
 
@@ -462,6 +466,8 @@ node tools/claw-test.mjs
 node tools/arcade-test.mjs
 # What is free in the pro shop, and what has to be earned
 node tools/shop-test.mjs
+# The streak of days and what it earns
+node tools/streak-test.mjs
 # How a slow device gets a lighter picture
 node tools/pace-test.mjs
 # How swipes are read

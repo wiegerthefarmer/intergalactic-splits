@@ -8,7 +8,7 @@ import * as T from 'three'
 import {figure} from './figure.js'
 import {act,soften} from './moves.js'
 import {locals,cast,keepers} from './looks.js'
-import {skins} from './skins.js'
+import {skins,common} from './skins.js'
 import {clawMachine} from './claw.js'
 import {shoeShelf,mirror} from './shop.js'
 import {leaders,career,champions} from './progress.js'
@@ -149,7 +149,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
  const ballRack=new T.Group();ballRack.position.set(ballsAt[0],0,ballsAt[1]);ballRack.rotation.y=-pi/2;east.add(ballRack)
  for(let k=0;k<5;k++)for(const x of [-.16,.14])box(chrome,x-.16+.08*k,.23+.37*k,0,.05,.05,2,ballRack)
  for(const z of [-1,1])box(darkOak,0,.93,z,.7,1.86,.07,ballRack)
- skins.forEach((s,i)=>{
+ skins.slice(0,common).forEach((s,i)=>{
    const row=Math.floor(i/6),m=mesh(round,skin(i),-.16+.08*row,.42+row*.37,-.825+i%6*.33,ballRack)
    dressBall(m,i,m.material)
    // Faces look into the room.

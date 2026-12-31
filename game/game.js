@@ -12,10 +12,11 @@ import {prizeOf} from './costumes.js'
 import {monthOf,seasonAt,endOf,tierOf} from './season.js'
 import {oils,oilNamed,oilAt,oiled,tidy,proof} from './oil.js'
 import {gesture} from './trails.js'
-import {skins,picture,warm} from './skins.js'
+import {skins,common,picture,warm} from './skins.js'
 import {sfx,celebrate,callUp,slowCrash,unlock,welcome,theme as song} from './effects.js'
 import {call} from './caller.js'
 import {flair} from './flair.js'
+import {sparkle,fireworks} from './sparkle.js'
 import {liveMatch,lineUp,remark,verdict,patience} from './attract.js'
 import {levelOf,plan as planShot,seatBots,seatChampion} from './bots.js'
 import {bowlQuietly} from './unseen.js'
@@ -1430,7 +1431,7 @@ function nextMatch(id=air.choose()){
  show.plan=null
  if(id&&followLive(id))return
  show.live=null;besides?.show()
- const next=liveMatch(skins.length)
+ const next=liveMatch(common)
  match=newMatch();called='';reel=[];gameId=0;throws.clear();shot=target=null
  mode=modes[0];players=next.players;rolls=next.rolls
  $('#event b').textContent=next.event;$('#event span').textContent=club.live===false?'Share the alley is off':next.round;onAirSigns()
@@ -1652,7 +1653,7 @@ function trophy(){
  }
  $('#medalLater').onclick=()=>box.close()
  box.onclose=trophy
- box.showModal();sfx('gleam')
+ box.showModal();sfx('jackpot');fireworks(box,5);sparkle($('#medalArt'),3)
 }
 onTrophy(news=>{trophies.push(...news);trophy()})
 // Only announce on the idle title screen, never over a game or another dialog.
@@ -1721,7 +1722,7 @@ function tour(match){
    if($('#intro').open)closeIntro()
    dress(themes.findIndex(t=>t.name===stop.alley))
    const person={...p,name:called,skin:p.skin??0}
-   restart([person,seatChampion(stop.champion,stop.level,person,skins.length)])
+   restart([person,seatChampion(stop.champion,stop.level,person,common)])
  }})
 }
 $('#touring').onclick=()=>{closeIntro();tour()}
@@ -2001,7 +2002,7 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false,solo=false){
    if(!room&&pickedPro){store('lanes','pro');store('assist','off')}
    if(room){room.lineup(chosen);room.joined=true;if(room.game&&!gameOver())catchUp();else lobby();return}
    const {names,level}=rivals.read()
-   const begin=()=>startLocal([...chosen,...seatBots(names,level,chosen,skins.length)],modes[pickedMode],pickedPro,pickedTheme,pickedCosmic)
+   const begin=()=>startLocal([...chosen,...seatBots(names,level,chosen,common)],modes[pickedMode],pickedPro,pickedTheme,pickedCosmic)
    if(!offerCard(chosen,begin))begin()
  })
  shareNote()
