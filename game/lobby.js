@@ -114,7 +114,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
  // The signs share a wall with the friends corkboard.
  const signs=['scores','stats'].map(name=>{const [x,w]=boards[name],map=texture(900,1000,()=>{});flat(map,x,2.44,deep-.17,w,w/.9,pi,true);return map})
  const repaint=(i,what)=>{const map=signs[i];board(map.image.getContext('2d'),900,1000,what);map.needsUpdate=true}
- flat(texture(780,600,corkboard),boards.friends[0],2.2,deep-.17,boards.friends[1],boards.friends[1]/1.3,pi);flat(tube('Friends','#0fe070',104,600,200),boards.friends[0],3.55,deep-.18,1.7,.57,pi,true)
+ flat(texture(780,600,corkboard),boards.friends[0],2.2,deep-.17,boards.friends[1],boards.friends[1]/1.3,pi);flat(tube('Me & Friends','#0fe070',104,860,200),boards.friends[0],3.55,deep-.18,2.44,.57,pi,true)
  // Above them hang the bowlers of the month.
  const wall=texture(12*cellWide,cellHigh,(c,w,h)=>gallery(c,w,h,[])),wide=7.68;flat(wall,boards.stats[0]-.18,5.18,deep-.15,wide,wide*cellHigh/(12*cellWide),pi,true);flat(tube('Bowler of the Month','#ff9d12',104,1400,200),boards.stats[0]-.18,6.03,deep-.14,3.6,.515,pi,true)
  let framed=''

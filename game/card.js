@@ -107,7 +107,7 @@ export function resetCard(){
    const expected=state.card?.name
    if(!expected||!state.claimed)return 'Only the owner of a linked bowling card can reset it.'
    const {me,canResetBoard}=await post('state')
-   if(!me?.claimed||me.name!==expected)return 'Card changed. Reopen My Card & Friends and try again.'
+   if(!me?.claimed||me.name!==expected)return 'Card changed. Reopen Me & Friends and try again.'
    const board=canResetBoard?'Your published leaderboard scores will also be removed.':'Published leaderboard scores will remain on this server.'
    const answer=prompt('Reset '+expected+' on all linked devices? This permanently clears scores, daily progress, achievements, stars, purchases, prizes, equipment and your solo save. Your card, friends and shared games stay. '+board+' Type '+expected+' to confirm.')
    if(answer===null)return ''

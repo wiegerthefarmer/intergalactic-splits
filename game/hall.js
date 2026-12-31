@@ -164,7 +164,7 @@ function makeHall(){
  const spots=[
   {name:'High scores',say:'Read the high scores',at:[boards.scores[0],deep-2.7],face:[boards.scores[0],deep],hit:[boards.scores[0],2.6,deep,2.6,3.6,.6],use:'scores'},
   {name:'My stats',say:'Read my stats',at:[boards.stats[0],deep-2.7],face:[boards.stats[0],deep],hit:[boards.stats[0],2.6,deep,2.6,3.6,.6],use:'stats'},
-  {name:'Friends',say:'Open the friends board',at:[boards.friends[0],deep-2.4],face:[boards.friends[0],deep],hit:[boards.friends[0],2.5,deep,2.3,2.8,.6],use:'friends'},
+  {name:'Me & Friends',say:'Open your card and friends',at:[boards.friends[0],deep-2.4],face:[boards.friends[0],deep],hit:[boards.friends[0],2.5,deep,2.3,2.8,.6],use:'friends'},
   {name:'Pro shop',say:'Change shoes and outfit',beside:1.35,at:[shopAt[0],shopAt[1]-2.05],face:[shopAt[0],deep],hit:[shopAt[0],2,deep-1,3.8,4,2.2],use:'shop'},
   {name:'Mirror',say:'Change shoes and outfit',beside:.75,at:[mirrorAt[0],deep-1.9],face:mirrorAt,hit:[mirrorAt[0],1.5,deep-.1,1.6,2.8,.5],use:'shop',extra:true},
   {name:'Costume of the month',say:'See the costume of the month',beside:.8,at:[prizeAt[0],prizeAt[1]-1.6],face:prizeAt,hit:[prizeAt[0],1.4,prizeAt[1],1.1,2.8,1],use:'shop',tab:'Prizes',extra:true},
