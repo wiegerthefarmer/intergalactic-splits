@@ -8,7 +8,7 @@ import {seasonAt,endOf,grace,better,counted,ratingOf,seasonMode} from '../game/s
 import {oilAt} from '../game/oil.js'
 import {plausible,bowlAgain} from './replay.js'
 import {nameKey,cleanLook} from './clean.js'
-import {rude} from '../game/names.js'
+import {rude,nameLimit} from '../game/names.js'
 
 const hour=60*60*1000,day=24*hour,shown=50,places=10,names=40,prizes=3
 // The games of this many bowlers at the top of a season are bowled again.
@@ -67,7 +67,7 @@ export class Board extends DurableObject{
  add(device,games,from,assisted=false){
    if(!this.allow(from))return false
    for(const g of games.slice(0,20)){
-     const index=modes.findIndex(m=>m.name===g?.mode),name=text(g?.name,12),game=text(g?.id,80)
+     const index=modes.findIndex(m=>m.name===g?.mode),name=text(g?.name,nameLimit),game=text(g?.id,80)
      const score=index<0||!name||!game?null:finalScore(g.frames,modes[index])
      if(score===null)continue
      const id=name.toLowerCase()
@@ -183,7 +183,7 @@ export class Board extends DurableObject{
    if(!this.allow(from))return false
    const ranks={}
    for(const s of list.slice(0,20)){
-     const game=highs.find(h=>h.name===s?.game),name=text(s?.name,12),id=name.toLowerCase(),score=s?.score
+     const game=highs.find(h=>h.name===s?.game),name=text(s?.name,nameLimit),id=name.toLowerCase(),score=s?.score
      if(!game||!name||!Number.isInteger(score)||score<=0||score>game.most||score%game.step||this.stale(device,id,s.generation))continue
      if(!this.sql.exec('SELECT 1 FROM arcade WHERE device=? AND id=? LIMIT 1',device,id).toArray().length&&
        this.sql.exec('SELECT COUNT(DISTINCT id) n FROM arcade WHERE device=?',device).one().n>=names)continue
@@ -208,6 +208,31 @@ export class Board extends DurableObject{
    const id=name.trim().toLowerCase()
    this.sql.exec('INSERT OR REPLACE INTO fresh VALUES(?,?,?)',device,id,generation)
    for(const table of ['bowlers','arcade','seasons','winners','proofs'])this.sql.exec(`DELETE FROM ${table} WHERE device=? AND id=?`,device,id)
+ }
+ // A card with a new name takes its lines along. Internal RPC from the club.
+ rename(device,from,to){
+   const a=from.trim().toLowerCase(),b=to.trim().toLowerCase()
+   this.settle()
+   if(a!==b){
+     this.sql.exec(`INSERT INTO bowlers SELECT device,?,mode,name,games,sum,best,COALESCE(clean,best) FROM bowlers WHERE device=? AND id=? ON CONFLICT DO UPDATE SET
+       games=games+excluded.games,sum=sum+excluded.sum,best=max(best,excluded.best),clean=max(COALESCE(clean,best),excluded.clean)`,b,device,a)
+     this.sql.exec(`INSERT INTO arcade SELECT device,?,game,name,best,at FROM arcade WHERE device=? AND id=? ON CONFLICT DO UPDATE SET
+       best=excluded.best,at=excluded.at WHERE excluded.best>best`,b,device,a)
+     this.sql.exec('INSERT OR IGNORE INTO proofs SELECT season,device,?,game,score,frames,lane,fair FROM proofs WHERE device=? AND id=?',b,device,a)
+     for(const r of this.sql.exec('SELECT * FROM seasons WHERE device=? AND id=?',device,a).toArray()){
+       const old=this.sql.exec('SELECT * FROM seasons WHERE season=? AND device=? AND id=?',r.season,device,b).toArray()[0]
+       // The games of a closed season are gone, so its totals stay as they were.
+       const {kept,total}=old&&r.season>this.closed()?this.tally(r.season,device,b):{kept:JSON.parse((old?.total>r.total?old:r).best),total:Math.max(r.total,old?.total??r.total)}
+       this.sql.exec('INSERT OR REPLACE INTO seasons VALUES(?,?,?,?,?,?,?,?,?)',r.season,device,b,to,r.games+(old?.games??0),JSON.stringify(kept),total,Math.max(r.at,old?.at??0),r.look)
+     }
+     this.sql.exec(`INSERT INTO winners SELECT season,device,?,name,place,total,at,look FROM winners WHERE device=? AND id=? ON CONFLICT DO UPDATE SET
+       place=excluded.place,total=excluded.total,at=excluded.at,look=excluded.look WHERE excluded.place<place`,b,device,a)
+     // The last fresh start belongs to the card, not to whoever had the new name before.
+     this.sql.exec('DELETE FROM fresh WHERE device=? AND id=?',device,b)
+     this.sql.exec('INSERT INTO fresh SELECT device,?,generation FROM fresh WHERE device=? AND id=?',b,device,a)
+     for(const table of ['bowlers','arcade','seasons','winners','proofs'])this.sql.exec(`DELETE FROM ${table} WHERE device=? AND id=?`,device,a)
+   }
+   for(const table of ['bowlers','arcade','seasons','winners'])this.sql.exec(`UPDATE ${table} SET name=? WHERE device=? AND id=?`,to,device,b)
  }
  forget(device){this.settle();for(const table of ['bowlers','arcade','seasons','winners','proofs'])this.sql.exec(`DELETE FROM ${table} WHERE device=?`,device)}
  // Two devices now belong to one person, so their lines become one.
