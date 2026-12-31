@@ -8,7 +8,7 @@ import {cleanLook} from './looks.js'
 // Pictures need 3D, so the game says how they are taken. Without it there are names only.
 let shoot
 export const photographer=take=>{shoot=take}
-export const photo=(look,width,height)=>shoot?.(look,{view:'body',move:costumeOf(look).move,width,height})
+export const photo=(look,width,height)=>shoot?.(look,{view:'body',move:costumeOf(look)?.move??look.move,width,height})
 // Winners pose in the costume they won, as the bowler they were in their last game.
 export const winner=({season,top})=>({...cleanLook(top[0].look??{}),costume:prizeOf(season).name})
 // The latest winner of every month, from January to December.
