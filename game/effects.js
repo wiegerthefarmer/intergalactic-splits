@@ -195,6 +195,11 @@ const recipes={
    const out=rush(.2,.9,p=>1500-700*p,p=>.55*cracks.reduce((sum,[at,k])=>p<at?sum:sum+k*Math.exp(-(p-at)*34),0))
    strike(out,.004,[[170,1,.022],[320,.5,.012]],.22);return out
  },
+ // Lightning: a sharp crack, then sparks that come further and further apart.
+ crackle(){
+   const hits=[[0,1],...Array.from({length:16},(_,i)=>[.05+(i/16)**1.4*.75+rand(0,.03),rand(.25,.7)*(1-i*.045)])]
+   return rush(.95,.55,p=>5200-3300*p,p=>.5*hits.reduce((sum,[at,k])=>p*.95<at?sum:sum+k*Math.exp(-(p*.95-at)*46),0)*Math.min(1,(1-p)*8))
+ },
  // The last of a drink through a straw: a rising hiss that bubbles.
  slurp(){return rush(.55,.32,p=>620+900*p+160*Math.sin(p*70),p=>.3*Math.min(1,p*9,(1-p)*7)*(.55+.45*Math.sin(p*92+3*Math.sin(p*23))))},
  // The tubes of the sign catch one after the other: a click, a buzz that breaks off
@@ -338,13 +343,17 @@ function hold(seconds,wait=0){
  quietUntil=audio.currentTime+seconds+.5
 }
 // Each strike in a row lifts the fanfare a whole tone, up to three times.
-export function celebrate(kind,streak=1,split=false){
+// `feat` says how hard the shot was and what the PA calls it. See feats.js.
+export function celebrate(kind,streak=1,feat){
  if(!audio||muted||document.hidden)return
  if(kind==='strike'){
    play('fanfare',.62,{pitch:2**(Math.min(3,streak-1)/6)})
-   shout(['strike','double','turkey'][streak-1]??'fire',.95,.3)
+   shout(feat.call,.95,.3)
  }else if(kind==='spare'){
-   play('lift',.55);shout(split?'split':'spare',.95,.16)
+   // A split crackles as the lightning goes from pin to pin.
+   if(feat.tier&&feat.left.length)play('crackle',.3+.12*feat.tier)
+   if(feat.tier===3)play('finale',.62,{delay:.35});else play(feat.tier===2?'fanfare':'lift',.58,{delay:feat.tier===2?.2:0})
+   shout(feat.call,.95,[.16,.3,.7,.9][feat.tier])
  }else if(kind==='good'){
    play('good',.45)
  }else{
