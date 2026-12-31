@@ -29,7 +29,8 @@ const paper='<svg viewBox="0 0 60 60"><path fill="#fffdf6" d="M7 12l20-6 24 5 4 
 export function reactor({models,free,still}){
  const wait=action=>{let n=0;(function look(){if(free()||++n>30)action();else setTimeout(look,100)})()}
  // `target` is true on the phone of whoever is up.
- return function show({player,kind,turn=0,target=false}){
+ // `viewer` marks a reaction from someone who watches the broadcast.
+ return function show({player,kind,turn=0,target=false,viewer=false}){
    const r=reactions[kind];if(!on||!r||document.hidden)return
    wait(()=>{
      const box=$('#reacts'),card=document.createElement('div'),bubble=document.createElement('p'),puppet=document.createElement('i'),name=document.createElement('b')
@@ -40,7 +41,7 @@ export function reactor({models,free,still}){
        if(!still())setTimeout(()=>{const pictures=r.frames.map(shot);let n=1
          const flip=setInterval(()=>{if(!card.isConnected){clearInterval(flip);return}puppet.style.backgroundImage=pictures[n++%2]},r.beat)},r.beat)
      }
-     card.append(name);while(box.children.length>2)box.firstChild.remove()
+     card.append(name);if(viewer){const note=document.createElement('small');note.textContent='Watching you live';card.append(note)}while(box.children.length>2)box.firstChild.remove()
      box.append(card);setTimeout(()=>card.classList.add('off'),2600);setTimeout(()=>card.remove(),2950)
      noise(kind,player.look)
      if(kind===3&&!still()){

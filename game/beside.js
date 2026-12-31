@@ -25,7 +25,7 @@ export function neighbors({view,face,skip,teams}){
      return
    }
    // Friends come first, then whoever has been here longest.
-   const here=[...nearby].filter(([,at])=>!at.walk&&!at.offer&&!skip(at.player)).sort((a,b)=>!!b[1].pal-!!a[1].pal).slice(0,8)
+   const here=[...nearby].filter(([id,at])=>!at.walk&&!at.offer&&!skip(at.player,id)).sort((a,b)=>!!b[1].pal-!!a[1].pal).slice(0,8)
    view.host(here)
    box.replaceChildren(...here.filter(([id])=>view.laneOf(id)!==undefined).slice(0,3).map(([id,at])=>{
      const b=document.createElement('button'),img=document.createElement('img'),text=document.createElement('span')

@@ -58,7 +58,8 @@ import {openFriends,closeFriends} from './friends.js'
 import {club,cardBowler,sync,ask,onClub,onRenamed} from './card.js'
 import {slowRoom} from './slow.js'
 import {initDuels,openDuels,watchDuel,leaveDuel,withdrawDuel,answerDuel} from './duels.js'
-import {standing as tellAlley,shareShot,advertise,hallOnline} from './live.js'
+import {standing as tellAlley,shareShot,advertise,hallOnline,tuneToAll,cheerFor,onCheer,packed} from './live.js'
+import * as air from './air.js'
 import {neighbors,describe} from './beside.js'
 import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './online.js'
 import {showStandings,stillBowling,showRanking,headline,ranked} from './league.js'
@@ -639,11 +640,16 @@ function mark(f,j,frame=frames.length){
  if(j&&f[j-1]!==all&&f[j-1]+n===all&&(j===1||f[0]===all))return '/'
  return n===all?'X':n||'–'
 }
+// The whole game of the bowlers on this device, for whoever watches the broadcast.
+function scoreSheet(){
+ const list=own(),up=players[current],open=list.includes(up)&&!air.done(frames.at(-1),frames.length-1,mode)&&frames.at(-1).length
+ return air.sheetOf({players:list,played,theme:theme<0?'':alleyName(themes[theme],cosmic),standing:open?rolls[played-1]?.standing:[]},packed)
+}
 // What the people on the other lanes should know about this device.
 function takeLane(){
  const p=mine()?players[current]:own()[0]
  // Only the teams share the alley in a league.
- tellAlley(p&&!apart()&&!room?.game?.league&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p),perfect:mode.name==='Classic'&&p.frames.flat().length>=7&&p.frames.flat().every(n=>n===10)}:null,
+ tellAlley(p&&!apart()&&!room?.game?.league&&!ended&&!displayOnly()&&!$('#intro').open?{player:p,mode:mode.name,frame:p.frames.length,score:total(p),perfect:mode.name==='Classic'&&p.frames.flat().length>=7&&p.frames.flat().every(n=>n===10),sheet:scoreSheet()}:null,
    {room:room&&!room.slow&&!room.listed&&!displayOnly()?room.code:null,watch:room?.role==='screen'?room.code:null})
 }
 // Look over at a lane beside this one, and back again.
@@ -659,7 +665,7 @@ function faceNeighbor(lane){
  look.yaw=-(Math.atan(x/4)*near+Math.atan(x/26)*(1-near));look.pitch=-.17
  draw()
 }
-const inRoom=o=>!!room&&room.members.some(m=>m.n!==room.you&&m.players.some(p=>p.name===o.name&&sameLook(p.look,o.look)))
+const inRoom=(o,id)=>!!show&&id===show.live||!!room&&room.members.some(m=>m.n!==room.you&&m.players.some(p=>p.name===o.name&&sameLook(p.look,o.look)))
 const besides=view&&neighbors({view:{...view,face:l=>portrait(l,{width:72,height:72})},face:faceNeighbor,skip:inRoom,
  teams:()=>inLeague()?{own:room.game.team,lanes:room.lanes}:null})
 function update(){
@@ -730,6 +736,8 @@ function pulse(hit){
 let era=0
 const soon=step=>{const mine=era;return requestAnimationFrame(now=>{if(mine===era)step(now)})}
 let gutter=false,ditch,ball,simulate,follow=0,wind=0,thrown
+// The last throw from this device, for whoever watches the broadcast.
+let aired
 // `seen` is a shot from another device. It plays the same way as our own.
 // `swiped` says that a finger, a mouse or a stick drew all of it, without buttons.
 function roll(v=pace,seen=null,bot=false,swiped=false){
@@ -771,6 +779,7 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
    // The server can bowl this throw again to see whether a score is real.
    if(ranks())thrown=proof({offset,aim:+aim.value,spin:+spin.value,pace:v,snap,loft,whirl,granny,two,wobble,swiped})
  }
+ if(!seen&&!show&&!bot)aired=air.throwOf({p:own().indexOf(players[current]),pose:pose(),v,wobble,pins,full})
  if(gameId&&!seen)room?.send({type:'throw',...turn(),...pose(),v,wobble})
  v*=wobble.speed*(house()?.rush??1)
  let last=performance.now(),carry=0,elapsed=0,after=0,fallen=0,clear=0,lastFall=0
@@ -957,7 +966,7 @@ function settle(start){
  if(!fresh&&assist&&mine())scout(standing)
  if(!shot&&!show&&!bot&&!displayOnly()){
    const seen=describe({pins,trace,half,gate,v:pace,n,full,fresh,mark:shown==='X'||shown==='/'?shown:''})
-   if(inLeague())room.send({type:'shot',game:gameId,seq:played-1,p:current,shot:seen});else if(!apart())shareShot(seen)
+   if(inLeague())room.send({type:'shot',game:gameId,seq:played-1,p:current,shot:seen});else if(!apart())shareShot({...seen,air:aired})
  }
  const tv=displayOnly()||bot||roaming(),bowler=players[current]
  // The TV celebrates in the corner picture. Then the bowler fetches the ball
@@ -1409,19 +1418,120 @@ function tuneIn(manual=false){
  stirredAt=performance.now()
  if(show||room||connecting||!$('#intro').open)return
  show={manual,kept:{players,current,mode,match,rolls,played}};pro=assist=false
- closeIntro();song(false);document.body.classList.add('tv','live')
+ closeIntro();song(false);document.body.classList.add('tv','live');air.listen(true);tuneToAll(true)
  $('#live').hidden=false
  const exit=document.body.classList.contains('pad')?'Press a button':clicks?'Click':'Tap'
  $('#tuneOut').textContent=manual?exit+' for menu':exit+' to play'
  roamed=0;pointer=null;nextMatch();requestAnimationFrame(bowlShow)
+ document.body.classList.toggle('byChoice',manual)
 }
-function nextMatch(){
+// Real players always come first. The bots bowl while nobody real does.
+function nextMatch(id=air.choose()){
+ show.plan=null
+ if(id&&followLive(id))return
+ show.live=null;besides?.show()
  const next=liveMatch(skins.length)
  match=newMatch();called='';reel=[];gameId=0;throws.clear();shot=target=null
  mode=modes[0];players=next.players;rolls=next.rolls
- $('#event b').textContent=next.event;$('#event span').textContent=next.round
+ $('#event b').textContent=next.event;$('#event span').textContent=club.live===false?'Share the alley is off':next.round;onAirSigns()
  dress(randomTheme());replayRolls();view?.gather(players);settleIn();greet()
 }
+// Joins the game of somebody real, right where it is or just before their next throw.
+function followLive(id){
+ const one=air.follow(id),first=one?.shots[0],game=first?air.gameOf(first.at,first.shot):one&&air.gameOf(one.at)
+ if(!game)return false
+ show.live=id;show.since=performance.now();show.plan=show.lag=show.left=null
+ load(game,true);greet();onAirSigns();besides?.show()
+ return true
+}
+function load(game,fresh){
+ if(fresh){match=newMatch();called='';reel=[]}
+ gameId=0;throws.clear();shot=target=null;ended=false
+ mode=game.mode;players=game.players;current=game.current;played=game.played;rolls=[];frames=players[current].frames
+ rack();if(game.pins)pins=game.pins
+ const [i,black]=findAlley(game.theme),[was,wasBlack]=[theme,cosmic]
+ if(i>=0&&(i!==was||black!==wasBlack))dress(i,black);else if(theme<0)dress(randomTheme())
+ view?.gather(players);settleIn()
+}
+// Says whether a real person or a bot is bowling, and shows what viewers can do.
+let signs=''
+function onAirSigns(){
+ const live=!!show?.live,others=live?air.count()-1:0,now=[live,others>0,live&&players.map(p=>p.name),mode.name,reacts()].join()
+ $('#event span').hidden=false
+ if(live)$('#event span').textContent=mode.name+(others>0?' · '+others+' more live':'')
+ if(now===signs)return
+ signs=now
+ document.body.classList.toggle('real',live)
+ $('#event em').textContent=live?players.length>1?'LIVE · REAL PLAYERS':'LIVE · REAL PLAYER':'BOTS'
+ if(live)$('#event b').textContent=players.map(p=>p.name).join(' & ')
+ $('#fans').hidden=!live;$('#nextLive').hidden=others<1
+ for(const b of $('#cheers').children)b.hidden=!reacts()
+}
+// Keeps up with the person on screen: their next throw, or someone else if they are gone.
+function followShow(now){
+ const id=show.live,one=air.follow(id)
+ onAirSigns()
+ if(show.plan){aimLive(now);return}
+ if(!one?.shots.length){
+   if(air.restless(id,show.since,now)){
+     // Give a bowler who drops out for a second the time to come back.
+     show.left??=now;if(now-show.left>(air.here(id)?0:3500)){show.left=null;nextMatch(air.choose({except:id}))}
+     return
+   }
+   show.left=null
+   // A new game, or a throw that never arrived.
+   const at=one.at,game=air.gameOf(at)
+   if(!game||air.marks(game.players)===air.marks(players)&&game.mode===mode&&game.players.length===players.length){show.lag=null;return}
+   show.lag??=now;if(now-show.lag>1500){show.lag=null;load(game,!game.played);caption()}
+   return
+ }
+ // Behind by more than a throw: skip to the latest.
+ if(one.shots.length>2)one.shots.splice(0,one.shots.length-1)
+ const {at,shot:next}=one.shots.shift(),game=air.gameOf(at,next)
+ if(!game)return
+ if(game.mode!==mode||game.current!==current||game.players.length!==players.length||air.marks(game.players)!==air.marks(players))load(game,false)
+ else if(game.pins)pins=game.pins
+ show.lag=null;show.since=now;show.plan={next,from:now};caption()
+}
+// Steps into place the way they stood, then throws what they threw.
+function aimLive(now){
+ const {next,from}=show.plan,t=now-from,k=Math.min(1,t/1100),step=k*k*(3-2*k),a=next.air
+ offset=a.offset*step;aim.value=a.aim*step;spin.value=a.spin*step;pace=a.pace??a.v
+ if(!view)draw()
+ if(t<1500)return
+ rolls[played]={n:next.n,down:next.down,standing:pins.filter((_,i)=>!next.down.includes(i)).map(({x,z})=>[x,z])}
+ show.plan=null;show.since=now
+ roll(a.v,a)
+}
+$('#cheers').append(...reactions.map(({name},kind)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=name
+ b.onclick=()=>{
+   const me=lastLineup()[0],player={hand:1,skin:0,look:me?.look??cast[0].look,...me,name:nameOf(me)}
+   if(!show?.live||!cheerFor(show.live,kind,player))return
+   showReaction({player,kind,turn:played})
+   for(const o of $('#cheers').children)o.disabled=true
+   setTimeout(()=>{for(const o of $('#cheers').children)o.disabled=false},2200)
+ }
+ return b
+}))
+$('#nextLive').onclick=()=>{
+ if(!show?.live)return
+ const id=air.choose({after:show.live})
+ if(!id||id===show.live)return
+ cutShort()
+ nextMatch(id)
+}
+// Drops whatever is under way in the picture.
+function cutShort(){
+ era++;dropReplay?.();uncrown()
+ greeting=moment=replay=null;arriving=undefined;resetPhase=-1;busy=false
+ $('#result').textContent='';$('#call').className='';document.body.classList.remove('busy','acting','replaying','waiting')
+}
+// Somebody who watches the broadcast reacts to the bowler here.
+onCheer((player,kind)=>{
+ if(show||ended||!reactions[kind]||!reacts()||document.body.classList.contains('title'))return
+ showReaction({player,kind,turn:played,viewer:true})
+})
 function caption(){
  says=remark({players,current,frame:frames.length,last:last(mode),pins,strikes:mode.single?0:streak(),scores:players.map(total)})
  $('#caption b').textContent=players[current].name;$('#caption span').textContent=says
@@ -1431,6 +1541,9 @@ function bowlShow(now){
  if(!show)return
  requestAnimationFrame(bowlShow)
  if(busy||ended){show.plan=null;return}
+ if(show.live){followShow(now);return}
+ // Somebody real has started to bowl.
+ const real=air.choose();if(real&&followLive(real))return
  if(!show.plan){show.plan={...lineUp(pins,players[current]),from:now,wait:4200+Math.random()*4800};caption()}
  const {plan}=show,t=now-plan.from,k=Math.min(1,t/1600),step=k*k*(3-2*k)
  offset=limit(plan.offset,reachable())*step;aim.value=plan.aim*step;spin.value=plan.spin*step;pace=plan.pace
@@ -1454,10 +1567,9 @@ function uncrown(){
 }
 function tuneOut(){
  const {kept}=show
- era++;dropReplay?.();uncrown();show=null
- greeting=moment=replay=null;arriving=undefined;resetPhase=-1
- $('#live').hidden=true;$('#result').textContent='';$('#call').className=''
- document.body.classList.remove('tv','live','acting','replaying','waiting')
+ cutShort();show=null;air.listen(false);tuneToAll(false);$('#reacts').replaceChildren()
+ $('#live').hidden=true
+ document.body.classList.remove('tv','live','real','byChoice')
  ;({players,current,mode,match,rolls,played}=kept)
  frames=players[current].frames;reel=[];ended=true;called=''
  setStyle(players[current]);applyRails();clearShot();rack();stockRack();update();watch();intro()
@@ -1470,6 +1582,8 @@ function stirred(){
  return true
 }
 for(const type of ['pointerdown','pointermove','pointerup','click','keydown','keyup','wheel'])addEventListener(type,e=>{
+ // The buttons of the broadcast work without ending it.
+ if(show&&(e.target.closest?.('#fans')&&(!e.key||['Enter',' ','Tab','Shift'].includes(e.key))||show.live&&show.manual&&['Tab','Shift'].includes(e.key)))return
  // Finish the tap or key press that ended the event without pressing the menu.
  const now=performance.now(),spent=now<deaf
  if(spent&&type==='pointerup')deaf=now+400

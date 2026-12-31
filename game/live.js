@@ -23,11 +23,20 @@ export const onNearby=action=>{watchers.add(action)}
 const tell=(id,shot)=>{for(const action of watchers)action(id,shot)}
 export const packed=p=>pack(p)
 const pack=({name,hand,granny,two,skin,look})=>({name,hand,granny:!!granny,two:!!two,skin:skins[skin]?.name,look})
+let onAir=false,airTold=false,cheered=()=>{}
+// Reactions from people who watch the broadcast.
+export const onCheer=action=>{cheered=action}
+export function cheerFor(to,kind,player){
+ if(!ready||socket?.readyState!==1)return false
+ socket.send(JSON.stringify({type:'cheer',to,kind,player:pack(player)}));return true
+}
+// Asks for the lanes of whoever is bowling, without taking one.
+export function tuneToAll(on){onAir=on;report()}
 let hall=false,offer=null,visitor=null,lastMove=0,socket,ready=false,here=null,lane=null,watching=null,sent='',told=null,tries=0,retry,pulse,answered=0
 const wanted=()=>club.live!==false&&!document.hidden
 function close(){
  clearTimeout(retry);clearInterval(pulse)
- const old=socket;socket=null;hall=false;ready=false;sent='';told=null;old?.close();duelNews(null)
+ const old=socket;socket=null;hall=false;ready=false;sent='';told=null;airTold=false;old?.close();duelNews(null)
  if(nearby.size){nearby.clear();tell()}
 }
 function connect(){
@@ -46,12 +55,13 @@ function connect(){
    if(m.type==='ready'){hall=!!m.hall;ready=true;tries=0;report()}
    else if(m.type==='clear'){nearby.clear();tell()}
    else if(m.type==='at'){
-     if(m.at)nearby.set(m.id,{...m.at,pal:m.pal,player:polite(unpack(m.at.player))});else nearby.delete(m.id)
+     if(m.at)nearby.set(m.id,{...m.at,pal:m.pal,player:polite(unpack(m.at.player)),...m.at.sheet?{sheet:{...m.at.sheet,cast:m.at.sheet.cast.map(p=>polite(unpack(p)))}}:{}});else nearby.delete(m.id)
      tell(m.id)
    }else if(m.type==='walk'){
      const at=nearby.get(m.id)
      if(at?.walk)at.walk=m.walk
    }else if(m.type==='shot')tell(m.id,m.shot)
+   else if(m.type==='cheer')cheered(polite(unpack(m.player)),m.kind)
    else if(m.type==='duels'||m.type==='duel')duelNews(m)
  }
  const lost=()=>{if(ws!==socket)return;close();retry=setTimeout(check,Math.min(60000,1500*2**tries++))}
@@ -65,6 +75,7 @@ function report(){
  const text=JSON.stringify({type:'at',at:hall?(visitor??offer??here):here,...lane?{room:lane}:{}})
  if(ready&&text!==sent&&socket.readyState===1){sent=text;socket.send(text)}
  if(ready&&watching!==told&&socket.readyState===1){told=watching;socket.send(JSON.stringify({type:'watch',room:watching}))}
+ if(ready&&onAir!==airTold&&socket.readyState===1){airTold=onAir;socket.send(JSON.stringify({type:'air',on:onAir}))}
 }
 // What this phone's bowler is doing, or nothing when no game is under way. `room`
 // is the code of its private room, so that the TV there can show the same alley.

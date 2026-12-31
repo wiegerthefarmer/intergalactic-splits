@@ -79,8 +79,11 @@ export function remark({players,current,frame,last=10,pins,strikes,scores}){
  }
  if(strikes>1)return strikes===2?'Two strikes in a row. One more for a turkey':'On a run of '+count(strikes)+' strikes'
  const rivals=scores.map((score,i)=>({score,name:players[i].name})).filter((_,i)=>i!==current).sort((a,b)=>b.score-a.score)
- const gap=mine-rivals[0].score,close=(frame===last?'Last frame. ':'')
+ const close=(frame===last?'Last frame. ':'')
  if(strikes)return close+'Coming off a strike'
+ // Real people often bowl alone.
+ if(!rivals.length)return mine?close+mine+' points so far':frame>1?close+'Lining up the next ball':'Just getting started'
+ const gap=mine-rivals[0].score
  if(!gap)return close+'Level with '+rivals[0].name+' on '+mine
  return close+(gap>0?'Leading '+rivals[0].name+' by '+gap:-gap+' behind '+rivals[0].name)
 }
