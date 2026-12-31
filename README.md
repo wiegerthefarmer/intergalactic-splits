@@ -8,11 +8,13 @@ Choose **Walk around the alley** to explore the 3D lobby. **Learn to Bowl** open
 
 In **Game setup**, pick the players and a game mode. Expand **Bots**, **Alley & lighting**, **Assist & Pro lanes** or **Online play** for more options. The section headings show your current choices. Each player can pick a look, ball, throwing hand, throw style and bumpers. Whoever leaves the name empty goes by a nickname, the same one every time. Names and settings are saved in the browser on that device. **Solo** starts with one player and no bots. **Share this device** brings back your last lineup with at least two players. Tap a name under **Previous players** to add or remove that bowler. Select **Edit** to forget one.
 
-Choose **Standard** for a one-handed throw, **2 hands** for a bigger hook or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style in game setup, and press **G** or tap the style under the lane to switch before any ball, also between the first and the second of a frame. The game remembers the last one each player used.
+Choose **Standard** for a one-handed throw, **2 hands** for a bigger hook or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style in game setup, and press **G** or pick it in the **Menu** under the lane to switch before any ball, also between the first and the second of a frame. The game remembers the last one each player used.
 
 With **2 hands** both hands stay on the ball until the line. The same bend hooks about half as much again, and the ball spins harder, so the pins fly further. The price is that it strays half as much again from your line and hook, which shows on spares. Bowl the first ball with two hands and the spare with one if you like. It cannot be used in [ranked games](#ranked-seasons) yet.
 
 The game starts at its front doors, where the Intergalactic Splits sign hangs, bent out of glass tubes and still dark. The line under it, like “It’s Bowling Night.” or “Gravity not included.”, changes with every visit. A bar fills while the game loads, and then turns into **Enter the alley**. A tap, click, key (except **M** for mute) or controller selection switches the sign on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With **Animations** off the tubes brighten one after the other without flickering, and the doors fade away instead of sliding.
+
+The **Menu** button at the bottom of the screen unfolds the throw styles, **Players**, **Look around**, the view, the black light, the bumpers and the aim sliders. It folds away on a tap anywhere else.
 
 Set up the shot, then throw:
 
@@ -38,7 +40,7 @@ Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes 
 
 A thumb turns around the corner of the phone, so a swipe that feels straight bends toward the throwing hand. On a touch screen a bend of that size counts as a straight ball. `tools/swipe-test.mjs` checks it.
 
-You choose what you see of your own bowler. The button next to **Look around**, **V**, or a press on the right stick of a controller switches the view, and the choice is kept on the device:
+You choose what you see of your own bowler. The view button in the **Menu**, **V**, or a press on the right stick of a controller switches the view, and the choice is kept on the device:
 
 - **1st person**, where everyone starts: your turn begins with you taking your ball off the return, also after someone else has bowled. When you throw you take the ball in both hands, walk up to the line and swing it past your hip. Everyone looks from the same height, whoever they bowl as.
 - **3rd person**: when you throw you see your bowler from behind, taking the steps and letting go, and then in the corner, steering the ball.

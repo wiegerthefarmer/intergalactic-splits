@@ -72,6 +72,17 @@ manual(!matchMedia('(pointer:coarse), (max-width:700px)').matches)
 // A mouse or touchpad is the main pointer here.
 const clicks=matchMedia('(hover:hover) and (pointer:fine)').matches
 $('#manual').onclick=()=>manual(document.body.classList.contains('gestures'))
+// The menu at the bottom folds away again on a tap anywhere else.
+function unfold(on){$('#more').setAttribute('aria-expanded',String(on));document.body.classList.toggle('unfolded',on)}
+$('#more').onclick=()=>unfold($('#more').getAttribute('aria-expanded')!=='true')
+addEventListener('pointerdown',e=>{if(!e.target.closest?.('#drawer,#more'))unfold(false)},true)
+addEventListener('keydown',e=>{
+ // The space bar throws, so the lane has to be in sight.
+ if(e.key===' '&&!e.target.closest?.('button'))unfold(false)
+ if(e.key!=='Escape'||!document.body.classList.contains('unfolded')||document.querySelector('dialog[open]'))return
+ e.stopImmediatePropagation();e.preventDefault();unfold(false);$('#more').focus({preventScroll:true})
+},true)
+for(const b of document.querySelectorAll('.styles button,#players,#look'))b.addEventListener('click',()=>unfold(false))
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false}),view=gl?alley(cv,gl):null
 let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
 function grad(x,y,u,v,...colors){let g=c.createLinearGradient(x,y,u,v);colors.forEach((a,i)=>g.addColorStop(i/(colors.length-1),a));return g}
@@ -308,6 +319,7 @@ function setStyle(style){
  const p=players[current];p.granny=!!style.granny;p.two=!!style.two
  ;({granny,two}=holds(p))
  styles.forEach((s,i)=>styleButtons[i].setAttribute('aria-pressed',String(sameStyle(s,{granny,two}))))
+ $('#more small').textContent=two?'2 hands':granny?'Granny':''
  styleButtons[1].setAttribute('aria-disabled',String(ranks()))
  draw()
 }

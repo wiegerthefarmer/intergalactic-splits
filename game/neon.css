@@ -143,7 +143,22 @@ nav:has(>#home:not([hidden]))>#cancel{--g:var(--green)!important}
 @media(max-width:900px){.shared #board{width:min(96%,540px)}.line .who{padding:0 4px;gap:4px}.line .who img{width:18px;height:18px}.line .who span{font-size:12px}.line i{font-size:12px;letter-spacing:-.3px}.line em{font-size:13px;letter-spacing:-.4px}.line b{font-size:17px}.line.turn b{font-size:20px}.line.top b{font-size:9px;letter-spacing:0}}
 @media(max-height:570px) and (min-width:560px){.shared #board{height:auto;width:min(51%,100% - 356px)}.line{height:19px}.line.top{height:14px;font-size:10px}.line.turn{height:32px}.line .who img{width:16px;height:16px}}
 /* What hangs under the scorecard moves down with every player on it. */
-.shared{--drop:calc(var(--others)*26px)}.shared :is(#options,#paSign:not(.high)){margin-top:var(--drop)}.shared :is(#beside,#standings){margin-top:max(0px,var(--drop) - 34px)}
-/* A low screen has no height to spare, so there the buttons stay beside the card, as pictures. */
-@media(max-height:570px) and (min-width:560px){.shared{--drop:0px}.shared #paSign:not(.high){margin-top:calc(var(--others)*19px - 19px)}
-.shared #options{gap:4px}.shared #options button:not(#players){width:36px;min-width:36px;padding:0;gap:0;justify-content:center;font-size:0}.shared #options button:not(#players) span{font-size:0}}
+.shared{--drop:calc(var(--others)*26px)}.shared #paSign:not(.high){margin-top:var(--drop)}.shared :is(#beside,#standings){margin-top:max(0px,var(--drop) - 34px)}
+@media(max-height:570px) and (min-width:560px){.shared{--drop:0px}.shared #paSign:not(.high){margin-top:calc(var(--others)*19px - 19px)}}
+/* The menu at the bottom. In a lesson the styles stand beside it, because she points at them. */
+footer .strip{position:relative;bottom:auto;gap:8px;z-index:3}
+#more{--g:var(--blue);--t:#c9efff;pointer-events:auto;height:44px;gap:9px;border-radius:22px;padding:0 18px;font:600 15px bar;color:#e6f8ff;background:#0b0c0ee0;border:1.5px solid var(--t);box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g)}
+#more svg{width:19px;height:19px}#more small{font-size:12px;letter-spacing:0;color:var(--gold)}#more small:empty{display:none}#more[aria-expanded=true]{background:#07202c}
+#drawer{display:none}
+body:not(.lesson).unfolded #drawer{display:grid;gap:10px;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(94vw,400px);padding:12px;border:1px solid #000;border-radius:16px;background:var(--plate);box-shadow:0 12px 30px #000c,inset 0 1px #ffffff2b;pointer-events:auto}
+#drawer .styles{display:grid;grid-template-columns:repeat(3,1fr)}#drawer .styles button{height:42px}
+#drawer #options{all:unset;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#drawer :is(#options button,#manual){display:flex;justify-content:flex-start;gap:9px;height:46px;min-width:0;padding:0 13px;border-radius:14px;font-size:14px;white-space:nowrap}#drawer #options #players{margin:0}
+#drawer #options button svg{display:block;flex:none;width:19px;height:19px}#drawer #options button[hidden]{display:none}
+.watching #drawer :is(.styles,#manual,#bumper,#person,#look),.flat #drawer :is(#cosmic,#person){display:none!important}
+#drawer #person span{display:inline}
+.lesson #drawer{display:flex;gap:6px}.lesson #more{display:none}.lesson #drawer #options{display:contents}.lesson #drawer #options button:not(#manual){display:none}.lesson #drawer #manual{padding:0 11px}.lesson #manual span{display:none}
+.swinging :is(#more,#drawer){display:none!important}
+@media(max-height:570px){#more{height:36px}#drawer .styles button{height:34px}#drawer :is(#options button,#manual){height:36px}body:not(.lesson).unfolded #drawer{width:min(94vw,560px)}#drawer #options{grid-template-columns:repeat(3,1fr)}}
+.unfolded #lounge{visibility:hidden}
+@media(max-width:440px){.lesson :is(.strip,#drawer){gap:4px}.lesson #drawer .styles button{padding:0 9px;font-size:12px}.lesson #drawer #manual{padding:0 8px}}
