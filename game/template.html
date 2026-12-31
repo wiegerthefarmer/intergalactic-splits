@@ -354,9 +354,9 @@ dialog{--side:28px;--edge:28px}
 #doors #records,#highlights button{color:var(--gold);border-color:#ffffff42;border-radius:14px}#highlights button{height:42px}
 /* Stats and high scores share one wall: a neon sign, a lit letter board with
    chasing bulbs, and a steel switch plate. `ranked` shows the high scores. */
-#career{overflow-x:hidden;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:12px 12px 28px;border:0;border-radius:0;font:600 15px/1.3 sign;letter-spacing:.3px;background:radial-gradient(ellipse 75% 300px at 50% 60px,var(--tube),transparent),radial-gradient(ellipse 90% 480px at 50% 330px,#ffdf9a38,transparent),repeating-linear-gradient(90deg,#0000 0 62px,#0007 62px 64px,#ffffff0a 64px 65px),linear-gradient(#2a1420,#150a14);--tube:#19c8ff42;--glow:#1fc4ff;--core:#effcff}
-#career.ranked{--tube:#ff3fa54a;--glow:#ff2b98;--core:#fff3fa}
-#career[open]{display:flex;flex-direction:column;align-items:center}#career>*{flex:none}
+#career,#newSeason{overflow-x:hidden;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:12px 12px 28px;border:0;border-radius:0;font:600 15px/1.3 sign;letter-spacing:.3px;background:radial-gradient(ellipse 75% 300px at 50% 60px,var(--tube),transparent),radial-gradient(ellipse 90% 480px at 50% 330px,#ffdf9a38,transparent),repeating-linear-gradient(90deg,#0000 0 62px,#0007 62px 64px,#ffffff0a 64px 65px),linear-gradient(#2a1420,#150a14);--tube:#19c8ff42;--glow:#1fc4ff;--core:#effcff}
+#career.ranked,#newSeason{--tube:#ff3fa54a;--glow:#ff2b98;--core:#fff3fa}
+#career[open],#newSeason[open]{display:flex;flex-direction:column;align-items:center}:is(#career,#newSeason)>*{flex:none}
 #career:not(.ranked) .high,#career.ranked .mine{display:none!important}
 #career button{font:600 15px sign;letter-spacing:.8px;text-transform:uppercase}
 #careerBar{position:sticky;top:-12px;z-index:3;display:flex;align-items:center;gap:10px;width:calc(100% + 24px);margin:-12px 0 10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;background:#160a13f2;border-bottom:1px solid #ffffff1c}
@@ -373,16 +373,16 @@ dialog .exit{position:sticky;top:0;z-index:4;flex:none;display:block;width:42px;
 #marquee>svg{position:absolute;width:38px;height:38px;left:4px;top:2px;fill:none;stroke:#fff6cf;stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 0 3px #ffc21f) drop-shadow(0 0 8px #ff9d00);animation:wink 1.6s infinite}
 #marquee>svg+svg{left:auto;right:4px;top:44px;width:28px;height:28px;animation-delay:-.8s}
 @keyframes wink{0%,45%{opacity:1}55%,90%{opacity:.22}100%{opacity:1}}
-#hang{width:min(62%,330px);height:18px;margin-top:4px;border:solid #8d8894;border-width:0 3px;filter:drop-shadow(0 2px 1px #000)}
-#lightbox{position:relative;width:100%;max-width:580px;padding:23px;border-radius:12px;border:2px solid #e9e2d6;background:linear-gradient(#96202c,#5f0d17);box-shadow:0 0 0 3px #4d484c,inset 0 0 12px #2a0307,0 0 70px #ffd98a66,0 18px 30px #000b}
+:is(#hang,#seasonHangers){width:min(62%,330px);height:18px;margin-top:4px;border:solid #8d8894;border-width:0 3px;filter:drop-shadow(0 2px 1px #000)}
+:is(#lightbox,#prizeCase){position:relative;width:100%;max-width:580px;padding:23px;border-radius:12px;border:2px solid #e9e2d6;background:linear-gradient(#96202c,#5f0d17);box-shadow:0 0 0 3px #4d484c,inset 0 0 12px #2a0307,0 0 70px #ffd98a66,0 18px 30px #000b}
 /* Every third bulb sits in the same layer, and the three layers light in turn. */
-#bulbs,#bulbs>div{position:absolute;inset:0;pointer-events:none}
-#bulbs i{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#c98a45,#6d3714 60%,#35140a);box-shadow:0 0 0 2px #3c0910,0 1px 0 2px #c65a55}
-#bulbs>div{animation:chase .96s linear infinite;will-change:opacity}
-#bulbs>div:nth-last-child(2){animation-delay:-.64s}#bulbs>div:last-child{animation-delay:-.32s}
-#bulbs>div i{background:radial-gradient(circle at 45% 42%,#fff 0 22%,#fff0b3 45%,#ffc23d 80%,#ff9d1f);box-shadow:0 0 6px 2px #ffd256,0 0 16px 6px #ff9a2090}
+:is(#bulbs,#prizeBulbs),:is(#bulbs,#prizeBulbs)>div{position:absolute;inset:0;pointer-events:none}
+:is(#bulbs,#prizeBulbs) i{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#c98a45,#6d3714 60%,#35140a);box-shadow:0 0 0 2px #3c0910,0 1px 0 2px #c65a55}
+:is(#bulbs,#prizeBulbs)>div{animation:chase .96s linear infinite;will-change:opacity}
+:is(#bulbs,#prizeBulbs)>div:nth-last-child(2){animation-delay:-.64s}:is(#bulbs,#prizeBulbs)>div:last-child{animation-delay:-.32s}
+:is(#bulbs,#prizeBulbs)>div i{background:radial-gradient(circle at 45% 42%,#fff 0 22%,#fff0b3 45%,#ffc23d 80%,#ff9d1f);box-shadow:0 0 6px 2px #ffd256,0 0 16px 6px #ff9a2090}
 @keyframes chase{0%,54%{opacity:1}66%,88%{opacity:.06}100%{opacity:1}}
-#panel{position:relative;border:2px solid #38090f;padding:4px 0 0;color:#1b1718;background:radial-gradient(ellipse at 50% 42%,#fffdf0,#fbeec5 62%,#e9cf92);box-shadow:inset 0 0 22px #a8702f8c}
+:is(#panel,#prizePanel){position:relative;border:2px solid #38090f;padding:4px 0 0;color:#1b1718;background:radial-gradient(ellipse at 50% 42%,#fffdf0,#fbeec5 62%,#e9cf92);box-shadow:inset 0 0 22px #a8702f8c}
 .letters{display:flex;white-space:pre;min-width:0;overflow:hidden;font:600 25px/33px sign;letter-spacing:0}
 .letters i{all:unset;display:block;flex:none;margin-right:.8px;text-shadow:.6px 1px 0 #0004}
 /* Each line of letters sits between two clear plastic rails. */
@@ -403,14 +403,14 @@ dialog .exit{position:sticky;top:0;z-index:4;flex:none;display:block;width:42px;
 #tally .letters:last-child{order:2;color:#c0121f}
 .spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :is(#plate,#sharePlate)[hidden],#scopes[hidden]{display:none}#plate>:last-child,#plate>:has(+[hidden]:last-child),#plate>:has(+[hidden]+[hidden]:last-child){margin-bottom:0}
-#plate,#sharePlate{width:100%;max-width:440px;margin-top:14px;padding:15px 22px;border-radius:7px;color:#1e1b20;background:radial-gradient(circle at 10px 10px,#55525a 0 3px,#0000 4px),radial-gradient(circle at calc(100% - 10px) 10px,#55525a 0 3px,#0000 4px),radial-gradient(circle at 10px calc(100% - 10px),#55525a 0 3px,#0000 4px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#55525a 0 3px,#0000 4px),repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(#cfccd2,#96929c);box-shadow:0 7px 16px #000a,inset 0 1px #fff}
+#plate,#sharePlate,#seasonActions{width:100%;max-width:440px;margin-top:14px;padding:15px 22px;border-radius:7px;color:#1e1b20;background:radial-gradient(circle at 10px 10px,#55525a 0 3px,#0000 4px),radial-gradient(circle at calc(100% - 10px) 10px,#55525a 0 3px,#0000 4px),radial-gradient(circle at 10px calc(100% - 10px),#55525a 0 3px,#0000 4px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#55525a 0 3px,#0000 4px),repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(#cfccd2,#96929c);box-shadow:0 7px 16px #000a,inset 0 1px #fff}
 #statModes,#scopes,#seasons{display:flex;gap:7px;margin-bottom:11px}#statModes[hidden],#seasons[hidden],:is(#seasonPlay,#claimName)[hidden]{display:none!important}#seasons button:disabled{opacity:.45}
 #plate :is(#seasonPlay,#claimName){width:100%;margin-bottom:11px;color:#fff3d2;background:linear-gradient(#24808c,#15525a)}
 .season #signHead,#career.season #ranks li>div{grid-template-columns:26px minmax(0,1fr) 37px 62px 44px}
 @media(max-width:350px){.season #signHead,#career.season #ranks li>div{grid-template-columns:22px minmax(0,1fr) 60px 42px}.season #signHead>:nth-child(3),.season #ranks li>div>:nth-child(3){display:none}}
 .tier{justify-self:stretch;border-radius:4px;color:#fff;font:600 13px/20px sign;letter-spacing:.4px;text-align:center;text-transform:uppercase}.season #signHead>:nth-child(4){justify-self:center}
-#plate button{flex:1;height:42px;padding:0 4px;border-radius:5px;border:2px solid #29252c;color:#dccdbb;background:linear-gradient(#5a2a27,#3d1a1b);box-shadow:0 3px 0 #1a1218,inset 0 1px #ffffff30}
-#plate button[aria-pressed=true]{color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47);box-shadow:0 1px 0 #1a1218,0 0 14px #ffc04c;transform:translateY(2px)}
+:is(#plate,#seasonActions) button{flex:1;height:42px;padding:0 4px;border-radius:5px;border:2px solid #29252c;color:#dccdbb;background:linear-gradient(#5a2a27,#3d1a1b);box-shadow:0 3px 0 #1a1218,inset 0 1px #ffffff30}
+#plate button[aria-pressed=true],#seasonActions #rankNow{color:#3a1500;background:radial-gradient(#fff4c4,#ffbf47);box-shadow:0 1px 0 #1a1218,0 0 14px #ffc04c;transform:translateY(2px)}
 #plate label,#sharePlate label{width:auto;color:#1e1b20;letter-spacing:.2px;text-align:left}
 #whose{display:flex;align-items:center;gap:10px;margin-bottom:11px;font:600 17px sign}
 #profileName{flex:1;min-width:0;height:42px;padding:0 10px;border:2px solid #29252c;border-radius:5px;background:#fbeec5;color:#1b1718;font:600 19px sign;letter-spacing:.5px;text-transform:uppercase}
@@ -490,7 +490,7 @@ dialog .exit{position:sticky;top:0;z-index:4;flex:none;display:block;width:42px;
 @media(max-width:350px){.letters{font-size:22px}#marquee{padding:0 34px}#neonSign{font-size:44px}#marquee>svg{width:28px;height:28px}#marquee>svg+svg{width:22px;height:22px;top:38px}#plate{padding:15px 14px}#career #plate button{font-size:13px;letter-spacing:.2px;white-space:nowrap}#badges b{transform:scale(.92)}}
 @media(min-width:700px){#neonSign{font-size:76px}.letters{font-size:29px}#marquee>svg{width:52px;height:52px}#marquee>svg+svg{width:38px;height:38px;top:58px}#signHead,#ranks li>div,#career #ranks button{grid-template-columns:40px minmax(0,1fr) 58px 58px 58px}}
 /* With Reduce Motion the lights breathe slowly and nothing blinks. */
-.still #neonSign,.still #marquee>svg{animation:none}.still #bulbs>div{animation:breathe 6s ease-in-out infinite}.still #bulbs>div:nth-last-child(2){animation-delay:-4s}.still #bulbs>div:last-child{animation-delay:-2s}
+.still #neonSign,.still #marquee>svg{animation:none}.still :is(#bulbs,#prizeBulbs)>div{animation:breathe 6s ease-in-out infinite}.still :is(#bulbs,#prizeBulbs)>div:nth-last-child(2){animation-delay:-4s}.still :is(#bulbs,#prizeBulbs)>div:last-child{animation-delay:-2s}
 @keyframes breathe{50%{opacity:.55}}
 /* The lobby fills the screen. Its controls look like the alley's own signs. */
 #hall{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#150a14;overflow:hidden}
@@ -981,6 +981,77 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
  #setup .avatar+.card{display:contents}
  #setup .gear select,#setup .gear button{font-size:13px}
 }
+#boardInfo{width:min(100%,440px);margin:12px auto 0;text-align:center;line-height:1.45;color:#fff4de;scroll-margin-top:85px;font:600 18px/1.45 sign}
+#boardInfo:empty{display:none}#boardInfo button{margin:6px auto;padding:7px 13px;font-size:15px}
+#boardInfo details{border:1px solid #f3bb6499;border-radius:10px;background:#241321;padding:10px;margin-top:7px}
+#boardInfo summary{color:#ffda83;cursor:pointer}#boardInfo details strong{display:block;margin-top:10px;color:#ffc1dc}
+/* The cabinet for the monthly prize and the weekly score rails. */
+.rail{display:flex;align-items:center;justify-content:center;border-bottom:2px solid #b3935566;box-shadow:0 1px 0 #fff,inset 0 2px 0 #ffffffb0,inset 0 3px 0 #b3935533}
+.rail b{font:inherit;color:#ad1325}
+.edition{min-height:39px;gap:13px;color:#ad1325}
+.edition:before,.edition:after{content:'';width:14px;height:14px;background:currentColor;clip-path:polygon(50% 0,65% 33%,100% 37%,75% 61%,82% 98%,50% 80%,18% 98%,25% 61%,0 37%,35% 33%)}
+.edition .letters{font-size:clamp(16px,5vw,21px);letter-spacing:1px}
+#newSeason{text-align:center;padding:max(16px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom))}
+#newSeason #laterSeason{top:0;width:42px;font:32px/1 bar}
+#seasonNeon{display:grid;place-items:center;position:relative;width:min(100%,430px);height:87px;margin-top:16px;padding:0 46px}
+#seasonWelcome{--gas:var(--glow);font:clamp(44px,16vw,66px)/1 script;margin:0;width:100%;min-width:0;display:flex;justify-content:center;transform:rotate(-5deg)}
+#seasonNeon>svg{position:absolute;width:33px;height:33px;left:11px;top:8px;stroke:#fff6cf;stroke-width:2.2;filter:drop-shadow(0 0 3px #ffc21f) drop-shadow(0 0 8px #ff9d00)}
+#seasonNeon>svg:last-child{left:auto;right:9px;top:50px;width:26px;height:26px}
+#prizeCase{max-width:440px}
+#prizePanel,#career.week #panel{padding:0}
+#seasonStage{position:relative;height:clamp(152px,25dvh,268px);border-block:2px solid #431c1e;overflow:hidden;box-shadow:inset 0 0 17px #010625bd;background:radial-gradient(ellipse at 50% 82%,#ffdca4,#f86d87 18%,#733ab3 49%,#281354 85%,#100d27)}
+#seasonStage.frost{background:radial-gradient(ellipse at 50% 82%,#acfffe,#47e9ff 13%,#1e91da 33%,#214398 56%,#201f5b 78%,#130e29)}
+#seasonStage:before{content:'';position:absolute;inset:0;background:repeating-conic-gradient(from 2deg at 50% 89%,transparent 0deg 7deg,#d7f6ff13 7.7deg 11.5deg);mask-image:linear-gradient(transparent,#fff 55%)}
+#seasonStage svg{position:absolute;inset:0;width:100%;height:100%;stroke:none;overflow:visible}
+#seasonStage .floor{position:absolute;width:119%;height:18%;bottom:-8%;left:-9%;border-radius:50%;background:linear-gradient(#fff6cb,#f78767);box-shadow:0 -7px 24px #ffebbc,inset 0 2px #fff}
+#seasonStage.frost .floor{background:linear-gradient(#e6fcff,#68ccf6);box-shadow:0 -7px 24px #defbff,inset 0 2px #fff}
+#seasonStage .floor:after{content:'';position:absolute;top:12%;left:30%;width:40%;height:27%;background:#25145166;border-radius:60%;filter:blur(4px)}
+#seasonPhoto{position:absolute;height:104%;width:100%;object-fit:contain;left:0;bottom:0;filter:drop-shadow(2px 4px 3px #11044985)}
+#newSeason .prize{height:42px;color:#ad1325}
+#newSeason .prize .letters{font-size:clamp(22px,7.5vw,30px)}
+#newSeason .prizeNote{font-size:clamp(15px,4.4vw,17px);padding:7px 4px 9px;line-height:1.23}
+.strip,#weekRange{display:flex;justify-content:center;align-items:center;background:linear-gradient(#78151c,#a9212c);color:#fff7db;box-shadow:inset 0 1px 4px #390a0a99;text-transform:uppercase}
+#newSeason .strip{height:29px;gap:10px;letter-spacing:1.7px;font-size:16px}
+.strip:before,.strip:after{content:'';height:1px;width:16%;background:#ffe3a18f}
+#newSeason ol,#weekWinners{margin:0;padding:0;list-style:none}
+#newSeason ol{counter-reset:rule}
+#newSeason li{justify-content:flex-start;text-align:left;padding:5px 6px 5px 12px;gap:9px;font-size:clamp(15px,4.4vw,17px);letter-spacing:.1px;min-height:34px}
+#newSeason li:before{counter-increment:rule;content:counter(rule);font:600 20px/1 sign;color:#ad1325;min-width:15px;text-align:center}
+#seasonHangers{height:20px;max-width:240px;margin:0}
+#seasonActions{display:flex;gap:10px;margin:0}
+#seasonActions button{font:600 clamp(14px,4.4vw,18px) sign;height:47px;letter-spacing:.6px;border-radius:5px;text-transform:uppercase}
+#seasonActions #rankNow{flex:1.45}
+#seasonTime,#weekSummary{font:600 15px/1.3 sign;margin-top:14px;text-align:center;color:#ffe9cf;letter-spacing:.35px}
+#seasonTime b,#weekSummary b{color:#ffcf81;font:inherit}
+#seasonRecap{max-width:440px;margin:8px auto;color:#ffcf81}
+#seasonRecap:empty,#career:not(.week) :is(#weeklyPanel,#weekSummary),#career.week #panel>:not(#weeklyPanel){display:none}
+#weekRange{justify-content:space-between;font-size:17px;letter-spacing:.6px;min-height:40px}
+#career #weekRange button{background:transparent;border:0;color:#fff4da;height:40px;width:44px;font:600 28px/1 sign}
+#weekRange button:disabled{opacity:.4}
+#weekWinners li.rail{min-height:89px;height:auto;display:grid;grid-template-columns:24px 69px minmax(0,1fr) 55px;gap:7px;padding:7px 10px 7px 9px;text-align:left}
+#weekWinners .letters{font-size:25px}
+#weekWinners .letters.wrap{display:block;white-space:normal;text-wrap:balance;line-height:17px}
+#weekWinners .wrap i{display:inline-block;white-space:pre}
+#weekWinners .you .letters{color:#c0121f}
+#weekWinners .place{color:#ba1423;justify-content:center}
+#weekWinners .points{font-size:27px;justify-content:end}
+#weekWinners .label{color:#7c542d;font-size:15px;letter-spacing:.15px}
+#weekWinners .frame{--dark:#70480b;position:relative;background:linear-gradient(135deg,#fff3c0,#c27416 29%,#ffdf7f 55%,#a56110 79%,#fff0ad);border:1px solid var(--dark);border-radius:4px;padding:4px;box-shadow:0 2px 3px #340c1759,inset 0 1px #fff9;aspect-ratio:1}
+#weekWinners .frame.silver{--dark:#525463;background:linear-gradient(135deg,#fff,#74778a 26%,#e7efff 55%,#747285 78%,#fff)}
+#weekWinners .frame.bronze{--dark:#542917;background:linear-gradient(135deg,#ffe4c7,#8c401e 22%,#ffb87e 52%,#9d4823 78%,#ffdeb2)}
+#weekWinners .mat{display:grid;place-items:center;width:100%;height:100%;border:2px solid #fffaec;box-shadow:0 0 0 1px var(--dark),inset 0 0 8px #09021b7a;background:center bottom/contain no-repeat,radial-gradient(ellipse at 50% 70%,#8366dd,#3c2661 86%,#251835);color:#fff6dc;font-size:28px}
+#weekWinners .empty{height:89px;display:grid;place-items:center;text-align:center;color:#704022;font-size:18px}
+.weekCaption{min-height:39px;font-size:15px;gap:6px;color:#753618;text-transform:uppercase}
+#career.week #scopes{margin-bottom:0}
+#career.week #progressNote{margin-top:8px}
+@media(max-width:374px){
+ #weekWinners li.rail{grid-template-columns:16px 50px minmax(0,1fr) 46px;gap:5px;padding:5px 7px;min-height:71px}
+ #weekWinners .label{font-size:13px}
+ #weekWinners .letters{font-size:21px}
+ #career #plate button{font-size:13px;letter-spacing:.2px}
+ #newSeason #seasonActions{padding-inline:14px}
+ #seasonNeon{padding-inline:38px}
+}
 </style>
 <body class=loading><div hidden><svg><defs id=tubing>
 <g id=firstView><path d="M7 13V6.5a1.6 1.6 0 0 1 3.200 0V11V4a1.6 1.6 0 0 1 3.200 0v7V5.5a1.6 1.6 0 0 1 3.200 0V14c0 5-2 8-6 8-3.5 0-5-2-7.5-7.5a1.6 1.6 0 0 1 2.900-1.300"/></g><g id=thirdView><circle cx="12" cy="6" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></g>
@@ -1033,12 +1104,19 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <dialog id=career aria-labelledby=neonSign>
 <div id=careerBar><div id=views role=group aria-label="Boards"><button data-view=stats>My Stats</button><button data-view=scores>High Scores</button><button data-view=season>Season</button></div><button id=careerClose class=exit aria-label=Close>×</button></div>
 <div id=marquee><h2 id=neonSign></h2><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg></div><div id=plate><label id=whose class=mine>Bowler<select id=profileName></select></label><div id=statModes></div><div id=seasons class=high hidden><button id=seasonBack>Previous season</button><button id=seasonOn>Next season</button></div><div id=scopes class=high></div><button id=claimName class=high hidden>Claim your name</button><button id=seasonPlay class=high hidden>Play a ranked game</button></div>
-<div id=honors class=high></div><div id=hang></div>
-<div id=lightbox><div id=bulbs aria-hidden=true></div><div id=panel><div id=signMode></div>
+<div class=high id=boardInfo></div><div id=honors class=high></div><div id=hang></div>
+<div id=lightbox><div id=bulbs aria-hidden=true></div><div id=panel>
+<div id=weeklyPanel>
+ <div class="rail edition" id=weeklyTitle>Weekly Top 3</div>
+ <div id=weekRange><button id=olderWeek aria-label="Last week">‹</button><span id=weekDates aria-live=polite></span><button id=newerWeek aria-label="This week">›</button></div>
+ <ol id=weekWinners aria-labelledby=weeklyTitle></ol>
+ <div class="rail weekCaption"><b id=weekMode></b> · Highest single game</div>
+</div>
+<div id=signMode></div>
 <div id=signHead class=high aria-hidden=true><span></span><span>Bowler</span><span>Games</span><span>Avg</span><span>High</span></div><ol id=ranks class=high></ol><div id=signTotal class=high></div>
 <ul id=tally class=mine></ul></div></div>
-<div id=sharePlate class=high><label id=sharing><input type=checkbox id=shareScores><span>Share my scores online<small>Anyone with the game can see the names and scores. Turning this off removes yours.</small></span></label></div>
-<div id=poster class=mine><small>Today’s challenge</small><strong id=goalTitle></strong><div id=goalText></div><div id=goalPins aria-hidden=true></div><div id=goalStatus></div><button id=dailyPlay></button><div id=goalReset>New challenge at midnight UTC</div></div>
+<div id=weekSummary></div><div id=sharePlate class=high><label id=sharing><input type=checkbox id=shareScores><span>Share my scores online<small>Anyone with the game can see the names and scores. Turning this off removes yours.</small></span></label></div>
+<div id=poster class=mine><small>Today’s challenge</small><strong id=goalTitle></strong><div id=goalText></div><div id=goalPins aria-hidden=true></div><div id=goalStatus></div><button id=dailyPlay></button><div id=goalReset>New challenge at midnight Pacific time</div></div>
 <h3 id=patchHead class=mine>Achievements<span id=earnedCount></span></h3><div id=badges class=mine></div><div id=wall class=high><h3>Wall of fame</h3><ol id=frames></ol></div><div id=progressNote></div>
 </dialog>
 <dialog id=tour aria-labelledby=tourTitle><button id=tourClose type=button class=exit aria-label=Close>×</button><header><h2 id=tourTitle>Alley Tour</h2><b id=tourSum aria-label="Goals reached"></b></header><div id=tourWho role=group aria-label="Who is bowling" hidden></div><div id=tourMatch hidden></div><p id=tourNote></p><ul id=stops></ul><nav><button id=tourBack>Back</button><button id=tourAll hidden>All alleys</button><button id=tourNext class=primary hidden></button></nav></dialog>
@@ -1049,6 +1127,22 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <section id=rewardsShop><i id=offerArt aria-hidden=true></i><div><small>In the pro shop</small><strong id=offerName></strong><span id=offerText></span><button type=button id=rewardsBuy></button></div></section>
 <section id=rewardsGoal><div><small>Next up</small><strong id=goalName></strong><span id=goalWhat></span><i id=goalBar aria-hidden=true><i></i></i></div><button type=button id=goalPlay></button></section>
 <nav><button id=rewardsHome>Main menu</button><button id=rewardsStats>Stats</button><button id=rewardsOn class=primary></button></nav></dialog>
+<dialog id=newSeason aria-labelledby=seasonWelcome>
+<button class=exit id=laterSeason aria-label="Close season announcement">×</button>
+<div id=seasonNeon><h2 id=seasonWelcome></h2><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5 5 19"/></svg><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5 5 19"/></svg></div>
+<div id=prizeCase><div id=prizeBulbs aria-hidden=true></div><div id=prizePanel>
+ <div class="rail edition" id=seasonDate></div>
+ <div id=seasonStage aria-hidden=true><div class=floor></div><img id=seasonPhoto alt=""></div>
+ <div class="rail prize" id=seasonCostume></div>
+ <div class="rail prizeNote"><div>Finish in the <b>top 3</b> to keep the costume<br>and the <b id=seasonMove></b> victory move.</div></div>
+ <div class=strip>How to qualify</div>
+ <ol><li class=rail>Turn on “Share my scores online”</li><li class=rail>Bowl 5 Classic games on Pro lanes.</li><li class=rail>Keep the bumpers off.</li></ol>
+</div></div>
+<div id=seasonHangers></div>
+<div id=seasonActions><button id=rankNow>Play ranked</button><button id=seeSeason>View season</button></div>
+<div id=seasonTime>All five count. Your <b>best five</b> set your rating.<br><span id=seasonEnd></span></div>
+<p id=seasonRecap></p>
+</dialog>
 <dialog id=medal aria-labelledby=medalName aria-describedby=medalText><small>You won!</small><div id=medalArt aria-hidden=true></div><h2 id=medalName></h2><p id=medalText></p><nav><button id=medalWear class=primary>Wear it now</button><button id=medalLater>Later</button></nav></dialog>
 <dialog id=entrance open aria-label="Enter Intergalactic Splits"><article><div id=hung class=tubes aria-hidden=true><svg viewBox="0 0 420 282"><use href="#darkSign"/></svg></div><em></em><div id=wait><div id=gauge role=progressbar aria-label=Loading><span><i></i></span></div><button autofocus>ENTER THE ALLEY</button></div></article></dialog>
 <script>DOORSJS</script>

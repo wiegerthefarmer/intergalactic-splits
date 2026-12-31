@@ -125,7 +125,7 @@ New bowlers get a coach. The aim line turns green once it points at the pocket, 
 
 **Pro lanes** in game setup are for people who want it harder, and Classic games on them are [ranked](#ranked-seasons). They start switched off, and without them nothing about the game is harder. The aim line is short, there is no coach, and the oil on the lane moves the ball: it changes how much a hook takes, pulls every ball a little to one side, and does both more or less as the game goes on. A line of text says how far the last ball finished from its line, and its path stays faintly on the lane, so you can adjust. They are only for games on one device.
 
-There are seven oils, and everyone in the world bowls on the same one. It changes on the 1st, 8th, 15th and 22nd of the month at midnight UTC. Throws set with sliders or keys stray three times as far there as a swipe, because a swipe is hard enough by itself. `game/oil.js` has the oils.
+There are seven oils, and everyone in the world bowls on the same one. It changes on the 1st, 8th, 15th and 22nd of the month at midnight Pacific time. Throws set with sliders or keys stray three times as far there as a swipe, because a swipe is hard enough by itself. `game/oil.js` has the oils.
 
 ## Walk around the alley
 
@@ -209,9 +209,9 @@ Every screen leads back to the main menu. After a game, **Main menu** is on the 
 
 After a solo game, the Stats button shows your high score, average and stars to spend. It shows Classic if you have a Classic score, then Pin Pile-Up or Mega Rack. The **Daily challenge** button shows your best effort today, or how many of your group have finished the challenge. Select it to set up the featured mode.
 
-Select the trophy under **Stats & scores** or your welcome message to open your records. The tabs at the top go to **My Stats**, **High Scores** and the [ranked **Season**](#ranked-seasons). High Scores ranks bowlers by best score, with the total games played, for everyone online or for this device only. When your own place is further down, or outside the top 50, your row also stands above the list. With more than one player the scorecard at the top has a line for everyone, with their frames and total, and the player who is up also sees the running score. Finished games are sent with the bowler's name unless **Share my scores online** is switched off, which also removes the scores already sent. Games bowled with bumpers count for your stats but stay off the leaderboard. My Stats shows one bowler's games, average, personal best and achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
+Select the trophy under **Stats & scores** or your welcome message to open your records. The tabs at the top go to **My Stats**, **High Scores** and the [ranked **Season**](#ranked-seasons). High Scores ranks bowlers by best score. Choose **All time**, **Weekly** or **This device** for the selected mode. When your own place is further down, or outside the top 50, your row also stands above the list. With more than one player the scorecard at the top has a line for everyone, with their frames and total, and the player who is up also sees the running score. Finished games are sent with the bowler's name unless **Share my scores online** is switched off, which also removes the scores already sent. Games bowled with bumpers count for your stats but stay off the leaderboard. My Stats shows one bowler's games, average, personal best and achievements. Classic counts strikes per fresh rack and spares per opportunity, including tenth-frame bonus balls. Pin Pile-Up and Mega Rack track rack clears and total pins separately.
 
-Every day at midnight UTC the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
+Every day at midnight Pacific time the goal changes for everyone. Play the featured mode normally or use the button on the challenge card. Each bowler’s best effort in a single completed game counts for that day, with one completion per bowler per day. The results screen highlights new achievements and personal bests.
 
 Records start with games finished on this version. They are saved by bowler name on this browser, and shared between devices linked to the same bowling card, including your own bowlers in shared rooms. Use distinct names and the same browser to keep your records. Clearing site data clears your stats.
 
@@ -221,9 +221,19 @@ The server counts, per UTC day, how many games start, throw a first ball, comple
 
 `node tools/counts.mjs` shows the last 90 days. Like the high scores, anyone who asks the server can read them. `tools/counts-test.mjs` checks the counting.
 
+## Weekly Top 3
+
+Open **High Scores → Weekly** and pick Classic, Pin Pile-Up or Mega Rack. One shared game without bumpers is enough. Your highest game on House or Pro lanes sets your place. The game count and average beside your portrait are for that week and mode. The totals below the sign include everyone who posted a qualifying score in that mode.
+
+Scores must reach the server before Monday at midnight Pacific time. The arrows switch between this week and last week. A tie shares a place and the sign includes all tied winners. The previous podium is frozen at rollover. You can see your career medal counts below the sign. The three lightboxes above the pro shop each show up to three of last week’s winners. The Bowler of the Month wall stays separate.
+
+The all-time board still shows 50 rows. **Jump to me** shows your global place with up to five bowlers on either side. Select a bowler in My Stats first to switch profiles.
+
 ## Ranked seasons
 
-Every month is a ranked season, starting on the 1st at midnight UTC, the same clock as the daily challenge. Season 1 is January 2027. Everyone starts over each season, and earlier ones can still be looked up with **Previous season**.
+Every month is a ranked season, starting on the 1st at midnight Pacific time, the same clock as the daily challenge. Season 1 is January 2027. Everyone starts over each season, and earlier ones can still be looked up with **Previous season**.
+
+The title screen introduces each new season once per browser with the costume, victory move, qualifying rules and local end time. **Play ranked** sets up Classic on Pro lanes with bumpers and Assist off. If sharing is off, **Score sharing** opens the setting instead. The first five games all count. The Season tab shows your provisional average and individual best scores, then your rating and place. Qualifying earns a tier ribbon after review. A new season also shows the previous result, provisional during review. The calendar uses America/Los_Angeles including daylight saving changes. Only the 48-hour submission allowance uses elapsed time.
 
 There is nothing to sign up for. Every finished Classic game on [Pro lanes](#coach-and-pro-lanes) counts, alone or with bots, as long as the bumpers stay down and **Share my scores online** is on. Classic games on the usual lanes go on the High Scores board but not in the season, so nobody has to play the harder game. **Play a ranked game** on the season board switches the Pro lanes on. The rating is the average of a bowler's five best games of the month, so another game never lowers it. A rank comes with the fifth game:
 
@@ -263,7 +273,7 @@ The season board opens with a photo of last month's best bowler, in the costume 
 
 The costumes are listed in `game/costumes.js`. Their hats, capes, wings and tails are made in `game/regalia.js`, their moves are in `game/seasonal.js`, and the photos and frames are in `game/fame.js`.
 
-The rules are in `game/season.js`, which the server reads too. The server side is in `server/board.js`, so the seasons, prizes and photos appear once the updated Worker is deployed. The checks are in `tools/season-test.mjs`.
+The rules are in `game/season.js`, which the server reads too. The server side is in `server/board.js`, so the seasons, prizes and photos appear once the updated Worker is deployed. The checks are in `tools/season-test.mjs`. Run `node tools/season-test.mjs` and `node tools/hockey-test.mjs` after installing dependencies. Deploy the Worker before publishing the game. The season response includes aggregate participation, qualification, games beyond five for qualified players, rating distribution and weekly returning bowlers. Weekly participation uses Pacific calendar days for the latest twelve completed seasons and any open seasons. Bowler resets and removal of shared scores clear these records.
 
 ## Phone as controller
 

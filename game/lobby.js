@@ -1,3 +1,4 @@
+import {podium} from './podium.js'
 // The hall behind the lanes, shared by the bowling view and the lobby you can
 // walk around in, so both are the same alley: seats along the lanes, a wide
 // street behind them, and the arcade, the front doors, the pro shop and the
@@ -117,6 +118,9 @@ export function lobby({pinGeo,mats,skin,reflect}){
  flat(texture(780,600,corkboard),boards.friends[0],2.2,deep-.17,boards.friends[1],boards.friends[1]/1.3,pi);flat(tube('Me & Friends','#0fe070',104,860,200),boards.friends[0],3.55,deep-.18,2.44,.57,pi,true)
  // Above them hang the bowlers of the month.
  const wall=texture(12*cellWide,cellHigh,(c,w,h)=>gallery(c,w,h,[])),wide=7.68;flat(wall,boards.stats[0]-.18,5.18,deep-.15,wide,wide*cellHigh/(12*cellWide),pi,true);flat(tube('Bowler of the Month','#ff9d12',104,1400,200),boards.stats[0]-.18,6.03,deep-.14,3.6,.515,pi,true)
+ // On the opposite side of the entrance, one podium per mode.
+ const weekly=texture(2040,680,()=>{}),spotlight=podium(weekly)
+ flat(weekly,7.8,5.2,deep-.18,7.5,2.5,pi,true)
  let framed=''
  async function frame(){
    const best=calendar(await champions()),key=JSON.stringify(best);if(key===framed)return
@@ -138,7 +142,8 @@ export function lobby({pinGeo,mats,skin,reflect}){
  const looking=mirror(1.35,2.5,reflect?512:0);looking.position.set(mirrorAt[0],0,mirrorAt[1]);looking.rotation.y=pi;east.add(looking)
  box(oak,sx,.5,sz,long,1,.6);box(darkOak,sx,1.03,sz,long+.15,.07,.74);box(glowB,sx,.86,sz-.31,long,.03,.02)
  for(let k=0;k<8;k++)box(stripes[k%2],sx-long/2+.22+k*.436,3.55,deep-.72,.436,.05,1.35).rotation.x=-.34
- flat(tube('Pro Shop','#ff9d12',120,900,240),sx,4.35,deep-.13,2.9,.77,pi,true)
+ // Hang the shop sign below the awning, clear of the weekly cabinets.
+ flat(tube('Pro Shop','#ff9d12',120,900,240),sx,3.02,deep-.28,2.46,.656,pi,true)
  // The till and a bell.
  box(black,sx-1.2,1.22,sz,.42,.3,.36);box(glowA,sx-1.2,1.27,sz-.19,.26,.1,.01);mesh(round,paint(0xffc53d,{shininess:140}),sx+.7,1.1,sz-.05).scale.set(.08,.06,.08)
  const ballRack=new T.Group();ballRack.position.set(ballsAt[0],0,ballsAt[1]);ballRack.rotation.y=-pi/2;east.add(ballRack)
@@ -202,7 +207,7 @@ export function lobby({pinGeo,mats,skin,reflect}){
      frame()
      repaint(1,{title:'My Stats',color:'#1fc4ff',head:name,rows:career(name)})
      repaint(0,{title:'High Scores',color:'#ff2b98',head:'Classic',rows:[['Loading']]})
-     const rows=await leaders()
+     const rows=await leaders(spotlight)
      repaint(0,{title:'High Scores',color:'#ff2b98',head:'Classic',rows:rows.length?rows:[['No scores yet'],['Be the first']]})
    }}
 }

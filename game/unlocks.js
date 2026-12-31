@@ -1,3 +1,4 @@
+import {dayNumber} from './clock.js'
 // What a bowler can wear. Every bowler and character is there from the start in their
 // own clothes, and so are bodies, faces, hair and four house balls. Everything else
 // is for sale in the pro shop, and stars are the money: one for each finished game,
@@ -43,7 +44,7 @@ export const missing=p=>[...cost].filter(([id])=>!has(p,id))
 export const countOpen=p=>[...cost.keys()].filter(id=>has(p,id)).length
 // Every day a few things are on sale, picked by chance but the same for everyone.
 const hash2=text=>{let n=hash(text);n=Math.imul(n^n>>>15,2246822519);n=Math.imul(n^n>>>13,3266489917);return (n^n>>>16)>>>0}
-const day=()=>Math.floor(Date.now()/86400000)
+const day=()=>dayNumber()
 export function priceOf(id,when=day()){
  const full=cost.get(id),n=hash2(when+id),sale=full>1&&n%6===0
  return {full,sale,price:sale?Math.max(1,Math.min(full-1,Math.round(full*[.5,.6,.7][(n>>>8)%3]))):full}
