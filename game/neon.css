@@ -148,17 +148,25 @@ nav:has(>#home:not([hidden]))>#cancel{--g:var(--green)!important}
 /* The menu at the bottom. In a lesson the styles stand beside it, because she points at them. */
 footer .strip{position:relative;bottom:auto;gap:8px;z-index:3}
 #more{--g:var(--blue);--t:#c9efff;pointer-events:auto;height:44px;gap:9px;border-radius:22px;padding:0 18px;font:600 15px bar;color:#e6f8ff;background:#0b0c0ee0;border:1.5px solid var(--t);box-shadow:0 0 3px var(--g),0 0 11px -1px var(--g)}
-#more svg{width:19px;height:19px}#more small{font-size:12px;letter-spacing:0;color:var(--gold)}#more small:empty{display:none}#more[aria-expanded=true]{background:#07202c}
+#more svg{width:19px;height:19px}#more[aria-expanded=true]{background:#07202c}
 #drawer{display:none}
 body:not(.lesson).unfolded #drawer{display:grid;gap:10px;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(94vw,400px);padding:12px;border:1px solid #000;border-radius:16px;background:var(--plate);box-shadow:0 12px 30px #000c,inset 0 1px #ffffff2b;pointer-events:auto}
 #drawer .styles{display:grid;grid-template-columns:repeat(3,1fr)}#drawer .styles button{height:42px}
 #drawer #options{all:unset;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #drawer :is(#options button,#manual){display:flex;justify-content:flex-start;gap:9px;height:46px;min-width:0;padding:0 13px;border-radius:14px;font-size:14px;white-space:nowrap}#drawer #options #players{margin:0}
 #drawer #options button svg{display:block;flex:none;width:19px;height:19px}#drawer #options button[hidden]{display:none}
-.watching #drawer :is(.styles,#manual,#bumper,#person,#look),.flat #drawer :is(#cosmic,#person){display:none!important}
-#drawer #person span{display:inline}
+.watching #drawer :is(.styles,#manual,#bumper),.flat :is(#drawer #cosmic,#quick #person){display:none!important}
 .lesson #drawer{display:flex;gap:6px}.lesson #more{display:none}.lesson #drawer #options{display:contents}.lesson #drawer #options button:not(#manual){display:none}.lesson #drawer #manual{padding:0 11px}.lesson #manual span{display:none}
-.swinging :is(#more,#drawer){display:none!important}
+.swinging :is(#more,#drawer,#quick){display:none!important}
 @media(max-height:570px){#more{height:36px}#drawer .styles button{height:34px}#drawer :is(#options button,#manual){height:36px}body:not(.lesson).unfolded #drawer{width:min(94vw,560px)}#drawer #options{grid-template-columns:repeat(3,1fr)}}
 .unfolded #lounge{visibility:hidden}
 @media(max-width:440px){.lesson :is(.strip,#drawer){gap:4px}.lesson #drawer .styles button{padding:0 9px;font-size:12px}.lesson #drawer #manual{padding:0 8px}}
+/* What is used most stays beside the menu. The styles are in the menu only for a lesson. */
+body:not(.lesson) #drawer .styles,.lesson #quick,.watching #quick{display:none!important}
+#quick{display:flex;gap:6px;pointer-events:auto}
+#quick button{--g:var(--cream);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;box-sizing:border-box;width:50px;height:46px;padding:0;border-radius:14px;font:600 11px bar;letter-spacing:0;white-space:nowrap;color:#f4ead6;background:#0b0c0ee0;border:1.5px solid #f3dcae;box-shadow:0 0 3px var(--g),0 0 9px -2px var(--g)}
+#quick button svg{flex:none;width:23px;height:23px}#quick button span{display:block;line-height:1}
+#throwing path[data-for]{display:none}#throwing[data-style=Standard] [data-for~=Standard],#throwing[data-style="2hands"] [data-for~="2hands"],#throwing[data-style=Granny] [data-for~=Granny]{display:inline}
+@media(max-width:440px){footer .strip,#quick{gap:5px}#more{padding:0 13px;gap:7px;font-size:14px}}
+@media(max-width:380px){#more span{display:none}}
+@media(max-height:570px){#quick button{height:40px}#quick button svg{width:20px;height:20px}#more{height:40px}}
