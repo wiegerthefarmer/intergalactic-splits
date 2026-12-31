@@ -3,7 +3,7 @@ import {weekOf,dayNumber} from '../game/clock.js'
 // a line per player and arcade game, and a line per bowler and ranked season.
 // A device is known by a secret it made up, which is never sent to anyone else.
 import {DurableObject} from 'cloudflare:workers'
-import {modes,scores} from '../game/modes.js'
+import {modes,scores,slotOf} from '../game/modes.js'
 import {highs} from '../game/highs.js'
 import {seasonAt,endOf,grace,better,counted,ratingOf,seasonMode} from '../game/season.js'
 import {oilAt} from '../game/oil.js'
@@ -121,6 +121,9 @@ export class Board extends DurableObject{
      const index=modes.findIndex(m=>m.name===g?.mode),name=text(g?.name,nameLimit),game=text(g?.id,80)
      const score=index<0||!name||!game?null:finalScore(g.frames,modes[index])
      if(score===null)continue
+     // An old page still plays the old rules of a mode that has changed since.
+     if(modes[index].slot!==undefined&&g.slot!==modes[index].slot)continue
+     const slot=slotOf(index)
      const id=name.toLowerCase()
      if(this.stale(device,id,g.generation))continue
      // A device can hold only so many names.
@@ -130,16 +133,16 @@ export class Board extends DurableObject{
      if(this.sql.exec('SELECT 1 FROM seen WHERE device=? AND game=?',device,game).toArray().length)continue
      this.sql.exec('INSERT INTO seen VALUES(?,?)',device,game)
      this.sql.exec(`INSERT INTO bowlers VALUES(?,?,?,?,1,?,?,?) ON CONFLICT DO UPDATE SET
-       name=excluded.name,games=games+1,sum=sum+excluded.sum,best=max(best,excluded.best),clean=max(COALESCE(clean,best),excluded.clean)`,device,id,index,name,score,score,assisted?0:score)
-     this.touch('bowlers',index,'SELECT * FROM bowlers WHERE device=? AND id=? AND mode=?',device,id,index)
+       name=excluded.name,games=games+1,sum=sum+excluded.sum,best=max(best,excluded.best),clean=max(COALESCE(clean,best),excluded.clean)`,device,id,slot,name,score,score,assisted?0:score)
+     this.touch('bowlers',slot,'SELECT * FROM bowlers WHERE device=? AND id=? AND mode=?',device,id,slot)
      // Only the open week accepts scores. Offline games never move into a later week.
      const age=Number.isFinite(g.age)?Math.max(0,g.age):0
      if(age<8*day&&weekOf(Date.now()-age)===week){
        this.sql.exec(`INSERT INTO weekTotals VALUES(?,?,?,?,1,?) ON CONFLICT DO UPDATE SET
-         games=games+1,sum=sum+excluded.sum`,week,device,id,index,score)
+         games=games+1,sum=sum+excluded.sum`,week,device,id,slot,score)
        this.sql.exec(`INSERT INTO weekly VALUES(?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET
-         best=excluded.best,look=excluded.look,name=excluded.name WHERE excluded.best>best`,week,device,id,index,name,score,JSON.stringify(cleanLook(g.look)))
-       this.touch('weekly',index,weekLines+' AND device=? AND id=?',week,index,device,id)
+         best=excluded.best,look=excluded.look,name=excluded.name WHERE excluded.best>best`,week,device,id,slot,name,score,JSON.stringify(cleanLook(g.look)))
+       this.touch('weekly',slot,weekLines+' AND device=? AND id=?',week,slot,device,id)
      }
      if(g.mode===seasonMode&&g.lane&&!assisted&&age<35*day)this.rate(device,id,name,score,age,JSON.stringify(cleanLook(g.look)),game,g)
    }
@@ -379,7 +382,8 @@ export class Board extends DurableObject{
  list(device,name=''){
    const week=weekOf(),id=text(name,nameLimit).toLowerCase()
    this.finishWeeks(week)
-   return modes.map((_,mode)=>{
+   return modes.map((_,i)=>{
+     const mode=slotOf(i)
      const all=this.ordered(this.rows('bowlers',mode,'SELECT * FROM bowlers WHERE mode=?',mode),'best',
        (a,b)=>b.best-a.best||b.sum/b.games-a.sum/a.games||order(a.id,b.id)||order(a.device,b.device))
      const row=r=>({device:r.device,name:r.name,games:r.games,sum:r.sum,best:r.best,clean:r.clean??r.best,you:+(r.device===device)})

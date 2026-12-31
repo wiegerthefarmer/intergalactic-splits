@@ -78,7 +78,10 @@ function read(){
  if(temporary)return memory
  try{
    const value=JSON.parse(localStorage.getItem(key))
-   if(Array.isArray(value?.profiles)&&Array.isArray(value?.recent))return value
+   if(Array.isArray(value?.profiles)&&Array.isArray(value?.recent)){
+     for(const p of value.profiles)p.stats=p.stats.map(renew)
+     return value
+   }
  }catch{}
  return {profiles:[],recent:[]}
 }
@@ -88,8 +91,11 @@ function save(data){
  catch{temporary=true}
 }
 const blank=()=>({games:0,sum:0,best:0,racks:0,strikes:0,attempts:0,spares:0})
+// Mega Rack got heavier pins, so everyone starts over there. `earlier` keeps the stars of
+// the games before that. Shares from other devices may still be from before.
+const renew=(s,i)=>!modes[i]?.slot||!s||'earlier' in s?s:{...blank(),earlier:(s.games||0)+(s.strikes||0)}
 function profile(name){
- return {name,stats:modes.map(blank),earned:[],days:0}
+ return {name,stats:modes.map(blank).map(renew),earned:[],days:0}
 }
 const find=(data,name)=>data.profiles.find(p=>normalize(p.name)===normalize(name))
 // A bowler with a card (card.js) plays on several devices. Each device keeps its
@@ -102,7 +108,7 @@ export function progressOf(name,data=read()){
  const all={...own,card:linked.claimed&&normalize(linked.name)===normalize(name),stats:own.stats.map(s=>({...s})),earned:[...own.earned],unlocked:[...own.unlocked??[]],spent:own.spent??0,prizes:{...own.prizes}}
  for(const part of parts){
    all.stats.forEach((s,i)=>{
-     const more=part.stats?.[i]
+     const more=renew(part.stats?.[i],i)
      s.clean=Math.max(cleanOf(s),cleanOf(more));s.best=Math.max(s.best,more?.best||0)
      for(const k in s)if(k!=='best'&&k!=='clean')s[k]+=more?.[k]||0
    })

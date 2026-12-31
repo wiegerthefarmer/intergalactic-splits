@@ -26,7 +26,7 @@ const cost=new Map(Object.entries({
 export const total=cost.size
 // Everything a bowler has ever earned, and what is left of it. An older claw machine
 // had prizes worth a star for each new kind, and those still count.
-export const starsOf=p=>p.stats.reduce((n,s)=>n+s.games+s.strikes,0)+2*p.earned.length+Object.entries(p.prizes??{}).reduce((n,[kind,won])=>n+(kind==='Stars'?2*won:won>0?1:0),0)
+export const starsOf=p=>p.stats.reduce((n,s)=>n+s.games+s.strikes+(s.earlier??0),0)+2*p.earned.length+Object.entries(p.prizes??{}).reduce((n,[kind,won])=>n+(kind==='Stars'?2*won:won>0?1:0),0)
 export const balance=p=>Math.max(0,starsOf(p)-(p.spent??0))
 // Gifts for early players: what they wore before anything was locked, on every
 // device with the bowling card that owns the name. Kept under a hash so their names stay out of the code.
