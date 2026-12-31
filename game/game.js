@@ -24,7 +24,7 @@ import {botSetup} from './rivals.js'
 import {coaching,learn as coached,advice,words} from './coach.js'
 import {keepsakes} from './keepsakes.js'
 import {openRewards} from './rewards.js'
-import {reactions,reactor,float,reacts,onReacts} from './react.js'
+import {reactions,reactor,whisper,reacts,onReacts} from './react.js'
 import {joinPicker} from './join.js'
 import {recorder} from './replay.js'
 import {alley} from './alley.js'
@@ -691,7 +691,7 @@ function update(){
  if(shared)scoreLines()
  else $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+tally(players[current])+'</div>'
  $('#board').classList.toggle('dense',mode.pins(10)>10)
- $('.stats').innerHTML='<span>FRAME </span><b>'+frames.length+' / '+last(mode)+'</b><i></i>'+(!mode.single?'ROLL <b>'+Math.min(frames.at(-1).length+1,frames.length===last(mode)?3:2):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!document.body.classList.contains('keyboard')&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
+ $('.stats').innerHTML='<span>FRAME </span><b>'+frames.length+' / '+last(mode)+'</b><i></i>'+(!mode.single?'ROLL <b>'+Math.min(frames.at(-1).length+1,frames.length===last(mode)?3:2):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'
  if(lesson?.drill)$('.stats').innerHTML=lesson.drill.name.toUpperCase()+' <b>'+Math.min(lesson.count,needed)+' / '+needed+'</b>'
  $('#skin').textContent=skins[order[0]].name
  $('#skin').style.setProperty('--ball',skins[order[0]].color)
@@ -1509,7 +1509,7 @@ $('#cheers').append(...reactions.map(({name,emoji},kind)=>{
  b.onclick=()=>{
    const me=lastLineup()[0],player={hand:1,skin:0,look:me?.look??cast[0].look,...me,name:nameOf(me)}
    if(!show?.live||!cheerFor(show.live,kind,player))return
-   float({player,kind})
+   whisper({player,kind})
    for(const o of $('#cheers').children)o.disabled=true
    setTimeout(()=>{for(const o of $('#cheers').children)o.disabled=false},2200)
  }
@@ -1531,7 +1531,7 @@ function cutShort(){
 // Somebody who watches the broadcast reacts to the bowler here.
 onCheer((player,kind)=>{
  if(show||ended||!reactions[kind]||!reacts()||document.body.classList.contains('title'))return
- float({player,kind})
+ whisper({player,kind})
 })
 function caption(){
  says=remark({players,current,frame:frames.length,last:last(mode),pins,strikes:mode.single?0:streak(),scores:players.map(total)})
@@ -1570,7 +1570,7 @@ function uncrown(){
 }
 function tuneOut(){
  const {kept}=show
- cutShort();show=null;air.listen(false);tuneToAll(false);$('#floats').replaceChildren();$('#fanNote').hidden=true
+ cutShort();show=null;air.listen(false);tuneToAll(false);$('#fanNote').hidden=true
  $('#live').hidden=true
  document.body.classList.remove('tv','live','real','byChoice')
  ;({players,current,mode,match,rolls,played}=kept)

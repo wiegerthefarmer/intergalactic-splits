@@ -15,19 +15,20 @@ let on=true,changed=()=>{}
 try{on=localStorage.getItem(key)!=='off'}catch{}
 export const reacts=()=>on
 export function setReacts(value){on=value;if(!on)$('#reacts').replaceChildren();try{localStorage.setItem(key,on?'on':'off')}catch{}changed()}
-// Reactions from people who watch the broadcast stay out of the way: emoji float up at
-// the edge, and a small bubble at the bottom says who sent them. No sound, no puppet.
-let leaving
-export function float({player,kind}){
+// Reactions from people who watch the broadcast stay out of the way: a small bubble with
+// the emoji and who sent it, just above whatever is at the bottom of the screen. No sound.
+let leaving,placing
+export function whisper({player,kind}){
  const r=reactions[kind];if(!on||!r||document.hidden)return
- const box=$('#floats'),bubble=$('#fanNote')
- for(let i=0;i<3;i++){
-   const e=document.createElement('i');e.textContent=r.emoji;e.style.setProperty('--x',Math.round(Math.random()*44)+'px');e.style.setProperty('--sway',Math.round(Math.random()*30-15)+'px');e.style.animationDelay=i*.22+'s'
-   box.append(e);setTimeout(()=>e.remove(),3300)
+ const bubble=$('#fanNote')
+ // The instructions below can come, go or wrap while the bubble is up.
+ const place=()=>{
+   const tops=document.body.classList.contains('live')?[]:[...$('footer').children].map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.top>innerHeight*.4&&b.right>innerWidth*.56).map(b=>b.top)
+   bubble.style.bottom=tops.length?innerHeight-Math.min(...tops)+10+'px':''
  }
- while(box.children.length>12)box.firstChild.remove()
- bubble.textContent=r.emoji+' '+player.name;bubble.hidden=false
- clearTimeout(leaving);leaving=setTimeout(()=>{bubble.hidden=true},2600)
+ bubble.textContent=r.emoji+' '+player.name;bubble.hidden=false;place()
+ clearTimeout(leaving);clearInterval(placing);placing=setInterval(place,100)
+ leaving=setTimeout(()=>{bubble.hidden=true;clearInterval(placing)},2600)
 }
 export const onReacts=action=>{changed=action}
 
