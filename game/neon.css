@@ -129,3 +129,21 @@ nav:has(>#home:not([hidden]))>#cancel{--g:var(--green)!important}
 #hall #hallPeople .up{--g:var(--green);border-color:#d2ffdf}
 #party .routes button:last-child:nth-child(odd){grid-column:1/-1}
 @media(max-height:520px){#party h3+.routes{grid-template-columns:repeat(5,minmax(0,1fr))}#party h3+.routes button:last-child:nth-child(odd){grid-column:auto}}
+
+/* The scorecard with a line for every player. */
+.shared #roster{display:none}
+.shared #board{display:block;box-sizing:border-box;width:min(54vw,680px)}
+.line{display:grid;grid-template-columns:minmax(0,3.8fr) repeat(var(--frames),minmax(0,1fr)) minmax(0,1.6fr) minmax(0,1.7fr);align-items:stretch;height:26px;border-top:1px solid #ffffff1c}
+.line>*{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-left:1px solid #ffffff14}
+.line .who{flex-direction:row;justify-content:flex-start;gap:6px;padding:0 6px;border:0}.line .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:14px bar}.line .who img{flex:none;width:22px;height:22px;border-radius:50%;background:#443d37}
+.line i{all:unset;word-spacing:-1px;font:13px/1 bar;white-space:nowrap}.line em{font:15px/1 race}.line b{font:20px/1 race;color:var(--gold)}
+.line.top{height:19px;border:0;background:#ffffff09;color:#d0c2a1;font:12px bar}.line.top b{font:11px bar;color:inherit}.line.top .active{border-radius:0;box-shadow:none;background:var(--gold);color:#131110}
+.line.turn{height:42px;background:#ffffff12}.line.turn .who span{color:var(--aqua)}.line.turn b{font-size:26px}.line.turn i{margin-bottom:4px}
+.line.out{opacity:.5}.line.out .who span{text-decoration:line-through}.shared .dense .line :is(i,em){font-size:11px;letter-spacing:-.4px}
+@media(max-width:900px){.shared #board{width:min(96%,540px)}.line .who{padding:0 4px;gap:4px}.line .who img{width:18px;height:18px}.line .who span{font-size:12px}.line i{font-size:12px;letter-spacing:-.3px}.line em{font-size:13px;letter-spacing:-.4px}.line b{font-size:17px}.line.turn b{font-size:20px}.line.top b{font-size:9px;letter-spacing:0}}
+@media(max-height:570px) and (min-width:560px){.shared #board{height:auto;width:min(51%,100% - 356px)}.line{height:19px}.line.top{height:14px;font-size:10px}.line.turn{height:32px}.line .who img{width:16px;height:16px}}
+/* What hangs under the scorecard moves down with every player on it. */
+.shared{--drop:calc(var(--others)*26px)}.shared :is(#options,#paSign:not(.high)){margin-top:var(--drop)}.shared :is(#beside,#standings){margin-top:max(0px,var(--drop) - 34px)}
+/* A low screen has no height to spare, so there the buttons stay beside the card, as pictures. */
+@media(max-height:570px) and (min-width:560px){.shared{--drop:0px}.shared #paSign:not(.high){margin-top:calc(var(--others)*19px - 19px)}
+.shared #options{gap:4px}.shared #options button:not(#players){width:36px;min-width:36px;padding:0;gap:0;justify-content:center;font-size:0}.shared #options button:not(#players) span{font-size:0}}
