@@ -15,6 +15,10 @@ import {steps,kinds} from '../game/counts.js'
 const hour=60*60*1000,day=24*hour,shown=50,places=10,names=40,prizes=3
 // The games of this many bowlers at the top of a season are bowled again.
 const checked=10
+// The order SQLite puts text in, near enough for names and ids.
+const order=(a,b)=>a<b?-1:a>b?1:0
+// A week's best scores with the games behind them.
+const weekLines='SELECT device,id,name,best,look,games,sum FROM weekly LEFT JOIN weekTotals USING(week,device,id,mode) WHERE week=? AND mode=?'
 const text=(v,max)=>typeof v==='string'?v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').trim().slice(0,max):''
 // The final score of a full, possible scorecard, or null.
 export function finalScore(frames,mode){
@@ -58,6 +62,35 @@ export class Board extends DurableObject{
    // The best score without Assist, for lines from after it came. In older ones it is `best`.
    if(!this.sql.exec('PRAGMA table_info(bowlers)').toArray().some(c=>c.name==='clean'))this.sql.exec('ALTER TABLE bowlers ADD COLUMN clean INTEGER')
    this.busy=new Map();this.since=Date.now()
+   this.forgetRows()
+ }
+ // Everyone's lines, kept in memory so that looking at a board does not read them all
+ // again. Every row read counts against the daily limit. A finished game updates only
+ // its own line. Bigger changes drop the lot, and the next look reads it afresh.
+ forgetRows(){this.kept=new Map()}
+ rows(kind,part,query,...values){
+   const slot=kind+' '+part
+   let found=this.kept.get(slot)
+   if(!found){
+     found={lines:new Map(this.sql.exec(query,...values).toArray().map(r=>[r.device+' '+r.id,r])),sorted:null}
+     this.kept.set(slot,found)
+   }
+   return found
+ }
+ touch(kind,part,query,...values){
+   const found=this.kept.get(kind+' '+part)
+   if(!found)return
+   for(const r of this.sql.exec(query,...values).toArray())found.lines.set(r.device+' '+r.id,r)
+   found.sorted=null
+ }
+ // The lines in order, each with its place. Equal scores share one.
+ ordered(found,score,order){
+   if(!found.sorted){
+     const list=[...found.lines.values()].sort(order)
+     let place=0
+     found.sorted=list.map((r,i)=>{if(!i||r[score]!==list[i-1][score])place=i+1;return {...r,place}})
+   }
+   return found.sorted
  }
  // Keeps one address from flooding the board.
  allow(from){
@@ -98,6 +131,7 @@ export class Board extends DurableObject{
      this.sql.exec('INSERT INTO seen VALUES(?,?)',device,game)
      this.sql.exec(`INSERT INTO bowlers VALUES(?,?,?,?,1,?,?,?) ON CONFLICT DO UPDATE SET
        name=excluded.name,games=games+1,sum=sum+excluded.sum,best=max(best,excluded.best),clean=max(COALESCE(clean,best),excluded.clean)`,device,id,index,name,score,score,assisted?0:score)
+     this.touch('bowlers',index,'SELECT * FROM bowlers WHERE device=? AND id=? AND mode=?',device,id,index)
      // Only the open week accepts scores. Offline games never move into a later week.
      const age=Number.isFinite(g.age)?Math.max(0,g.age):0
      if(age<8*day&&weekOf(Date.now()-age)===week){
@@ -105,6 +139,7 @@ export class Board extends DurableObject{
          games=games+1,sum=sum+excluded.sum`,week,device,id,index,score)
        this.sql.exec(`INSERT INTO weekly VALUES(?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET
          best=excluded.best,look=excluded.look,name=excluded.name WHERE excluded.best>best`,week,device,id,index,name,score,JSON.stringify(cleanLook(g.look)))
+       this.touch('weekly',index,weekLines+' AND device=? AND id=?',week,index,device,id)
      }
      if(g.mode===seasonMode&&g.lane&&!assisted&&age<35*day)this.rate(device,id,name,score,age,JSON.stringify(cleanLook(g.look)),game,g)
    }
@@ -125,6 +160,7 @@ export class Board extends DurableObject{
    const {kept,total}=this.tally(season,device,id)
    this.sql.exec(`INSERT INTO seasons VALUES(?,?,?,?,1,?,?,?,?) ON CONFLICT DO UPDATE SET
      name=excluded.name,games=games+1,best=excluded.best,total=excluded.total,at=excluded.at,look=excluded.look`,season,device,id,name,JSON.stringify(kept),total,old?.total===total?old.at:now,look)
+   this.touch('season',season,'SELECT * FROM seasons WHERE season=? AND device=? AND id=?',season,device,id)
    if(this.unchecked(season))this.wake()
  }
  // A bowler's best few games of a season. The others are not needed anymore.
@@ -133,10 +169,12 @@ export class Board extends DurableObject{
    for(const g of games.slice(counted))this.sql.exec('DELETE FROM proofs WHERE season=? AND device=? AND id=? AND game=?',season,device,id,g.game)
    return better([],...games.map(g=>g.score))
  }
+ // The total at a place from the top, so only the lines above it have to be read.
+ mark(season,place){return this.sql.exec('SELECT total FROM seasons WHERE season=? AND total>=0 ORDER BY total DESC LIMIT 1 OFFSET ?',season,place-1).toArray()[0]?.total??0}
  // The next game near the top of a season that nobody has bowled again yet.
  unchecked(season){
-   return this.sql.exec(`SELECT * FROM proofs WHERE season=? AND fair=0 AND (device,id) IN
-     (SELECT device,id FROM (SELECT device,id,rank() OVER (ORDER BY total DESC) AS position FROM seasons WHERE season=? AND total>=0) WHERE position<=?) LIMIT 1`,season,season,checked).toArray()[0]
+   return this.sql.exec(`SELECT p.* FROM seasons s CROSS JOIN proofs p ON p.season=s.season AND p.device=s.device AND p.id=s.id
+     WHERE s.season=? AND s.total>=? AND p.fair=0 LIMIT 1`,season,this.mark(season,checked)).toArray()[0]
  }
  wake(){
    if(this.waking)return
@@ -165,12 +203,13 @@ export class Board extends DurableObject{
      this.sql.exec('DELETE FROM proofs WHERE season=? AND device=? AND id=? AND game=?',g.season,g.device,g.id,g.game)
      const {kept,total}=this.tally(g.season,g.device,g.id)
      this.sql.exec('UPDATE seasons SET best=?,total=? WHERE season=? AND device=? AND id=?',JSON.stringify(kept),total,g.season,g.device,g.id)
+     this.touch('season',g.season,'SELECT * FROM seasons WHERE season=? AND device=? AND id=?',g.season,g.device,g.id)
    }
    this.wake()
  }
  // The three best places of a season, and everybody who shares one.
  leading(season){
-   return this.sql.exec('SELECT * FROM (SELECT season,device,id,name,total,at,look,rank() OVER (ORDER BY total DESC) place FROM seasons WHERE season=? AND total>=0) WHERE place<=3 ORDER BY place,at,id',season).toArray()
+   return this.sql.exec('SELECT * FROM (SELECT season,device,id,name,total,at,look,rank() OVER (ORDER BY total DESC) place FROM seasons WHERE season=? AND total>=?) WHERE place<=3 ORDER BY place,at,id',season,this.mark(season,prizes)).toArray()
      .map((r,_,all)=>({...r,place:all.findIndex(o=>o.total===r.total)+1})).filter(r=>r.place<=prizes)
  }
  // Once a season is closed its winners are written down. Nobody moves up later when
@@ -200,19 +239,29 @@ export class Board extends DurableObject{
  // One season's ranking and this device's own bowlers. Without five games they have no place yet.
  season(device,asked){
    const now=Date.now(),current=seasonAt(now),season=Number.isInteger(asked)&&asked>0?Math.min(asked,current):current,closed=this.settle()
-   const line=({total,...r})=>({...r,rating:total<0?null:ratingOf(total),place:total<0?null:this.sql.exec('SELECT COUNT(*) n FROM seasons WHERE season=? AND total>?',season,total).one().n+1})
-   const top=this.sql.exec('SELECT device,name,games,total,device=? you FROM seasons WHERE season=? AND total>=0 ORDER BY total DESC,at,id LIMIT ?',device,season,shown).toArray()
-   const mine=this.sql.exec('SELECT name,games,total,best FROM seasons WHERE season=? AND device=? ORDER BY total DESC,games DESC,id',season,device).toArray()
-   const stats=this.sql.exec(`SELECT count(*) entrants,coalesce(sum(total>=0),0) qualified,
-     coalesce(sum(total>=0 AND games>5),0) continued,coalesce(sum(games),0) games
-     FROM seasons WHERE season=?`,season).one()
-   const weeks=this.sql.exec(`WITH active AS (
+   const found=this.rows('season',season,'SELECT * FROM seasons WHERE season=?',season)
+   const all=this.ordered(found,'total',(a,b)=>b.total-a.total||a.at-b.at||order(a.id,b.id)||order(a.device,b.device))
+   const line=r=>({name:r.name,games:r.games,rating:r.total<0?null:ratingOf(r.total),place:r.total<0?null:r.place})
+   const top=all.slice(0,shown).filter(r=>r.total>=0).map(r=>({device:r.device,you:+(r.device===device),...line(r)}))
+   const mine=all.filter(r=>r.device===device).sort((a,b)=>b.total-a.total||b.games-a.games||order(a.id,b.id)).map(r=>({...line(r),scores:JSON.parse(r.best)}))
+   if(!found.sums||found.sorted!==found.sums.of){
+     const done=all.filter(r=>r.total>=0),spread=new Map()
+     for(const r of done){const n=Math.round(r.total/5);spread.set(n,(spread.get(n)??0)+1)}
+     found.sums={of:found.sorted,stats:{entrants:all.length,qualified:done.length,continued:done.filter(r=>r.games>5).length,games:all.reduce((n,r)=>n+r.games,0)},
+       distribution:[...spread].sort((a,b)=>a[0]-b[0]).map(([rating,players])=>({rating,players}))}
+   }
+   const {stats,distribution}=found.sums
+   // How often people come back can be ten minutes old.
+   if(!found.weeks||now-found.weeksAt>10*60*1000){
+     found.weeksAt=now
+     found.weeks=this.sql.exec(`WITH active AS (
      SELECT device,id,CAST((day-4)/7 AS INTEGER) week,sum(games) games FROM activity WHERE season=? GROUP BY device,id,week
    ), visits AS (SELECT *,min(week) OVER(PARTITION BY device,id) firstWeek FROM active)
    SELECT week,count(*) players,sum(week>firstWeek) returningPlayers,sum(games) games FROM visits GROUP BY week ORDER BY week`,season).toArray()
-   const distribution=this.sql.exec('SELECT round(total/5.0) rating,count(*) players FROM seasons WHERE season=? AND total>=0 GROUP BY rating ORDER BY rating',season).toArray()
+   }
+   const weeks=found.weeks
    const ribbons=this.sql.exec('SELECT season,name,total FROM seasons WHERE device=? AND season<=? AND total>=0 ORDER BY season DESC',device,closed).toArray().map(({total,...r})=>({...r,rating:ratingOf(total)}))
-   return {season,current,closed,ribbons,left:endOf(season)-now,bowlers:stats.entrants,games:stats.games,stats:{...stats,weeks,distribution},top:top.map(line),mine:mine.map(({best,...r})=>({...line(r),scores:JSON.parse(best)})),
+   return {season,current,closed,ribbons,left:endOf(season)-now,bowlers:stats.entrants,games:stats.games,stats:{...stats,weeks,distribution},top,mine,
      champions:this.champions(device,current,closed),won:this.sql.exec('SELECT season,name,place FROM winners WHERE device=? ORDER BY season',device).toArray()}
  }
  // Arcade scores. Returns the place in the world of each, by game.
@@ -241,14 +290,17 @@ export class Board extends DurableObject{
  }
  // Internal RPC from the authenticated club. No device-wide deletion.
  resetBowler(device,name,generation){
+   this.forgetRows()
    this.finishWeeks()
    this.settle()
    const id=name.trim().toLowerCase()
    this.sql.exec('INSERT OR REPLACE INTO fresh VALUES(?,?,?)',device,id,generation)
    for(const table of ['bowlers','arcade','seasons','winners','proofs','weekly','weekTotals','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=? AND id=?`,device,id)
  }
+ renameGuest(device,was,now,from){return this.allow(from)&&(this.rename(device,was,now),true)}
  // A card with a new name takes its lines along. Internal RPC from the club.
  rename(device,from,to){
+   this.forgetRows()
    this.finishWeeks()
    const a=from.trim().toLowerCase(),b=to.trim().toLowerCase()
    this.settle()
@@ -279,10 +331,12 @@ export class Board extends DurableObject{
    for(const table of ['bowlers','arcade','seasons','winners','weekly','medals'])this.sql.exec(`UPDATE ${table} SET name=? WHERE device=? AND id=?`,to,device,b)
  }
  forget(device){
+   this.forgetRows()
    this.finishWeeks()
    this.settle();for(const table of ['bowlers','arcade','seasons','winners','proofs','weekly','weekTotals','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=?`,device)}
  // Two devices now belong to one person, so their lines become one.
  join(from,to){
+   this.forgetRows()
    this.finishWeeks()
    if(from===to)return
    this.settle()
@@ -310,6 +364,7 @@ export class Board extends DurableObject{
  // Freeze the podium before a new week or any changes to a card.
  finishWeeks(week=weekOf()){
    if(week===this.lastWeek)return
+   this.forgetRows()
    // The switch on the sign covers only this week and last week. Even a quiet
    // week must retire old counts and portraits on the next visit.
    this.sql.exec('DELETE FROM weekTotals WHERE week<?',week-1)
@@ -324,33 +379,34 @@ export class Board extends DurableObject{
  list(device,name=''){
    const week=weekOf(),id=text(name,nameLimit).toLowerCase()
    this.finishWeeks(week)
-   const counts=modes.map(()=>[{bowlers:0,games:0},{bowlers:0,games:0}])
-   for(const r of this.sql.exec('SELECT week,mode,COUNT(*) bowlers,SUM(games) games FROM weekTotals GROUP BY week,mode').toArray()){
-     counts[r.mode][week-r.week]={bowlers:r.bowlers,games:r.games}
-   }
    return modes.map((_,mode)=>{
-     // Compute places before joining totals. A past podium keeps its original places.
-     const podium=(w,source)=>this.sql.exec(`SELECT device,name,best,look,device=? you,place,games,sum FROM ${source}
-       LEFT JOIN weekTotals USING(week,device,id,mode)
-       WHERE week=? AND mode=? AND place<=3 ORDER BY place,name,device`,device,w,mode).toArray().map(r=>({...r,look:JSON.parse(r.look)}))
-     const weekly=podium(week,`(SELECT *,rank() OVER (PARTITION BY week,mode ORDER BY best DESC) place FROM weekly)`)
-     const previous=podium(week-1,'medals')
-     const top=this.sql.exec('SELECT device,name,games,sum,best,COALESCE(clean,best) clean,device=? you FROM bowlers WHERE mode=? ORDER BY best DESC,sum*1.0/games DESC,id,device LIMIT ?',device,mode,shown).toArray()
-     const near=id?this.sql.exec(`WITH ranked AS (
-       SELECT device,id,name,games,sum,best,COALESCE(clean,best) clean,device=? you,rank() OVER(ORDER BY best DESC) place,
-       row_number() OVER(ORDER BY best DESC,sum*1.0/games DESC,id,device) pos FROM bowlers WHERE mode=?)
-       SELECT device,name,games,sum,best,clean,you,place FROM ranked WHERE abs(pos-(SELECT pos FROM ranked WHERE you AND id=?))<=5 ORDER BY pos`,device,mode,id).toArray():[]
-     return {...this.sql.exec('SELECT COUNT(*) bowlers,COALESCE(SUM(games),0) games FROM bowlers WHERE mode=?',mode).one(),
-       top,near,week,weekly,previous,weekCounts:counts[mode],
+     const all=this.ordered(this.rows('bowlers',mode,'SELECT * FROM bowlers WHERE mode=?',mode),'best',
+       (a,b)=>b.best-a.best||b.sum/b.games-a.sum/a.games||order(a.id,b.id)||order(a.device,b.device))
+     const row=r=>({device:r.device,name:r.name,games:r.games,sum:r.sum,best:r.best,clean:r.clean??r.best,you:+(r.device===device)})
+     const at=id?all.findIndex(r=>r.device===device&&r.id===id):-1
+     const thisWeek=this.ordered(this.rows('weekly',mode,weekLines,week,mode),'best',(a,b)=>b.best-a.best||order(a.name,b.name)||order(a.device,b.device))
+     const before=this.kept.get('before '+mode)??this.lastWeeks(mode,week-1)
+     const podium=list=>list.filter(r=>r.place<=3).map(r=>({device:r.device,name:r.name,best:r.best,look:JSON.parse(r.look),you:+(r.device===device),place:r.place,games:r.games,sum:r.sum}))
+     const sum=list=>({bowlers:list.length,games:list.reduce((n,r)=>n+r.games,0)})
+     return {...sum(all),top:all.slice(0,shown).map(row),near:at<0?[]:all.slice(Math.max(0,at-5),at+6).map(r=>({...row(r),place:r.place})),
+       week,weekly:podium(thisWeek),previous:podium(before.top),weekCounts:[sum(thisWeek),before.counts],
        medals:this.sql.exec('SELECT place,count(*) wins FROM medals WHERE device=? AND id=? AND mode=? GROUP BY place ORDER BY place',device,id,mode).toArray()}
    })
+ }
+ // Last week is over, so its podium and totals only have to be read once.
+ lastWeeks(mode,week){
+   const found={top:this.sql.exec(`SELECT device,name,best,look,place,games,sum FROM medals LEFT JOIN weekTotals USING(week,device,id,mode)
+     WHERE week=? AND mode=? AND place<=3 ORDER BY place,name,device`,week,mode).toArray(),
+     counts:this.sql.exec('SELECT COUNT(*) bowlers,COALESCE(SUM(games),0) games FROM weekTotals WHERE week=? AND mode=?',week,mode).one()}
+   this.kept.set('before '+mode,found)
+   return found
  }
 }
 // Handles the leaderboard's requests, or returns nothing for any other path.
 export async function board(request,env,pathname,headers){
- if(request.method!=='POST'||!['/counts','/counts/read','/leaderboard','/scores','/scores/assisted','/scores/forget','/arcade','/arcade/top','/season'].includes(pathname))return
+ if(request.method!=='POST'||!['/counts','/counts/read','/leaderboard','/scores','/scores/assisted','/scores/forget','/scores/rename','/arcade','/arcade/top','/season'].includes(pathname))return
  // Test copies of the game may look, but not add scores.
- if(['/counts','/scores','/scores/assisted','/arcade'].includes(pathname)&&request.headers.get('Origin')!=='https://wiegerthefarmer.github.io')return new Response('Not allowed',{status:403,headers})
+ if(['/counts','/scores','/scores/assisted','/scores/rename','/arcade'].includes(pathname)&&request.headers.get('Origin')!=='https://wiegerthefarmer.github.io')return new Response('Not allowed',{status:403,headers})
  const body=await request.text()
  let sent
  try{if(body.length<40000)sent=JSON.parse(body)}catch{}
@@ -373,7 +429,12 @@ export async function board(request,env,pathname,headers){
  const from=request.headers.get('CF-Connecting-IP')??'',list=pathname==='/arcade'?sent.scores:sent.games
  let done=true
  if(pathname==='/scores/forget')await table.forget(sent.key)
- else if(!Array.isArray(list))return new Response('Bad request',{status:400,headers})
+ else if(pathname==='/scores/rename'){
+   // A device can only rename its own lines.
+   const was=text(sent.from,nameLimit),now=text(sent.to,nameLimit)
+   if(!was||!now||rude(now))return new Response('Bad request',{status:400,headers})
+   done=await table.renameGuest(sent.key,was,now,from)
+ } else if(!Array.isArray(list))return new Response('Bad request',{status:400,headers})
  else done=pathname==='/arcade'?await table.play(sent.key,list,from):await table.add(sent.key,list,from,pathname==='/scores/assisted')
  return done?Response.json(done,{headers}):new Response('Too many',{status:429,headers})
 }

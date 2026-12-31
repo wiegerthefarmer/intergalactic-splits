@@ -12,6 +12,7 @@ if(!state||typeof state.id!=='string'||!Array.isArray(state.waiting))
 if(!Array.isArray(state.arcade))state.arcade=[]
 // Games from before there were seasons do not say when they were finished.
 for(const g of state.waiting)g.at??=0
+if(!Array.isArray(state.renames))state.renames=[]
 let ranks={}
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 async function post(path,body){
@@ -28,6 +29,12 @@ function sync(){
    if(state.forget){
      if(!(await post('/scores/forget',{})).ok)return
      state.forget=false;save()
+   }
+   // New names go before new scores. A server that cannot do this yet gets them later.
+   while(state.renames.length){
+     const [first]=state.renames
+     if((await post('/scores/rename',first)).status===404)break
+     state.renames=state.renames.filter(r=>r!==first);save()
    }
    // Games with Assist go to a path of their own. A server from before it does not know
    // that path, and would show them without their *. They wait for a newer one.
@@ -56,7 +63,7 @@ export function adoptBoard(id){state.id=id;save()}
 export const sharing=()=>!state.off
 export function share(on){
  state.off=!on
- if(!on){state.waiting=[];state.arcade=[];state.forget=true}
+ if(!on){state.waiting=[];state.arcade=[];state.renames=[];state.forget=true}
  save();return sync()
 }
 // Adds to the anonymous counts. It goes without this device's key, and a count that
@@ -66,6 +73,12 @@ export function count(mode,kind,steps){
  fetch(server+'/counts',{method:'POST',body:JSON.stringify({mode,kind,steps}),keepalive:true}).catch(()=>{})
 }
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
+// A nickname on this device changed, and what it scored goes along.
+export function renameScores(from,to){
+ for(const row of [...state.waiting,...state.arcade])if(same(row.name,from))row.name=to
+ if(!state.off)state.renames.push({from,to})
+ save();sync()
+}
 export function clearPending(name){
  state.waiting=state.waiting.filter(g=>!same(g.name,name));state.arcade=state.arcade.filter(s=>!same(s.name,name))
  save()

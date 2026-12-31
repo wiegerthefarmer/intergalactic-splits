@@ -15,19 +15,24 @@ kept.set('neon-lanes.closet',JSON.stringify([{name:'kiki',looks:[people[0].look]
 kept.set('neon-lanes.progress.v1',JSON.stringify({recent:[],goes:{kiki:{n:2}},profiles:[{name:'Kiki',stats:[{...zero(),games:3,sum:450,best:171,strikes:9},zero(),zero()],earned:['first'],days:1}]}))
 let answer
 globalThis.fetch=async(url,{body})=>{const m=JSON.parse(body);return {ok:true,json:async()=>m.do==='enter'&&m.rename?answer(m):{}}}
-const card=await import('../game/card.js'),{progressOf}=await import('../game/progress.js'),{lastLineup,nameOf}=await import('../game/setup.js'),{looksOf}=await import('../game/closet.js')
+const card=await import('../game/card.js'),{progressOf}=await import('../game/progress.js'),{lastLineup,nameOf,nameNow}=await import('../game/setup.js'),{looksOf}=await import('../game/closet.js'),{randomName,nameLimit,rude}=await import('../game/names.js')
+// Nicknames of the regulars make way for names of their own, and the record goes along.
+const [nick,second]=lastLineup().map(nameOf)
+assert.ok(!['Kiki','Zuzu'].includes(nick)&&second!=='Zuzu'&&nick!==second);assert.equal(nameNow('Kiki'),nick)
+assert.equal(progressOf(nick).stats[0].games,3);assert.equal(progressOf('Kiki').stats[0].games,0);assert.equal(nameOf(lastLineup()[0],0),nick)
+for(let i=0;i<2000;i++){const n=randomName();assert.ok(n.length<=nameLimit&&!rude(n),n)}
 const heard=[];card.onRenamed((...names)=>heard.push(names))
-const me={...card.bowlerFor('Kiki'),name:'Sam'}
+const me={...card.bowlerFor(nick),name:'Sam'}
 assert.deepEqual([me.hand,me.look],[-1,lastLineup()[0].look],'the card starts with the look of the nickname')
 answer=()=>({error:'taken'})
-assert.equal(await card.makeCard(me,'Kiki'),'taken');assert.equal(progressOf('Kiki').stats[0].games,3,'a refused card changes nothing')
+assert.equal(await card.makeCard(me,nick),'taken');assert.equal(progressOf(nick).stats[0].games,3,'a refused card changes nothing')
 assert.equal(card.club.card,null)
 answer=m=>({me:{id:'x',code:'ABCD2345',claimed:true,...m.card},friends:[],games:[],push:'',parts:[]})
-assert.equal(await card.makeCard(me,'Kiki'),undefined)
+assert.equal(await card.makeCard(me,nick),undefined)
 const p=progressOf('Sam')
-assert.deepEqual([p.stats[0].games,p.stats[0].best,p.earned,p.card],[3,171,['first'],true]);assert.equal(progressOf('Kiki').stats[0].games,0)
-assert.equal(looksOf('Sam').length,1);assert.deepEqual(heard,[['Kiki','Sam']])
+assert.deepEqual([p.stats[0].games,p.stats[0].best,p.earned,p.card],[3,171,['first'],true]);assert.equal(progressOf(nick).stats[0].games,0)
+assert.equal(looksOf('Sam').length,1);assert.deepEqual(heard,[[nick,'Sam']])
 const lineup=lastLineup();assert.deepEqual([lineup.length,lineup[0].name,lineup[1].name],[2,'Sam',''],'whoever else was playing stays')
-assert.equal(nameOf(lineup[1],1),'Zuzu');assert.deepEqual(lineup[0].look,me.look)
+assert.equal(nameOf(lineup[1],1),second);assert.deepEqual(lineup[0].look,me.look)
 assert.notEqual(nameOf(blank(people[3].look),0),'Sam','the next guest in that seat is somebody else')
 console.log('Bowling card checks passed')

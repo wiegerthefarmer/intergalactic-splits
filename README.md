@@ -10,7 +10,7 @@ In **Game setup**, pick the players and a game mode. Expand **Bots**, **Alley & 
 
 Choose **Standard** for a one-handed throw, **2 hands** for a bigger hook or **Granny** for a slower two-handed roll between your legs with less hook. Pick each player's style in game setup, and press **G** or tap the throw style beside **Menu** to switch before any ball, also between the first and the second of a frame. The game remembers the last one each player used.
 
-With **2 hands** both hands stay on the ball until the line. The same bend hooks about half as much again, and the ball spins harder, so the pins fly further. The price is that it strays half as much again from your line and hook, which shows on spares. Bowl the first ball with two hands and the spare with one if you like. It cannot be used in [ranked games](#ranked-seasons) yet.
+With **2 hands** both hands stay on the ball until the line. The same bend hooks about half as much again, and the ball spins harder, so the pins fly further. The price is that it strays half as much again from your line and hook, which shows on spares. Bowl the first ball with two hands and the spare with one if you like.
 
 The game starts at its front doors, where the Intergalactic Splits sign hangs, bent out of glass tubes and still dark. The line under it, like “It’s Bowling Night.” or “Gravity not included.”, changes with every visit. A bar fills while the game loads, and then turns into **Enter the alley**. A tap, click, key (except **M** for mute) or controller selection switches the sign on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With **Animations** off the tubes brighten one after the other without flickering, and the doors fade away instead of sliding.
 
@@ -188,7 +188,7 @@ Every bowler and character is open from the start, in their own clothes and with
 
 ## Making a bowling card
 
-A new player gets a nickname when they leave their name blank, and scores under it show as a guest's. The game offers a card on the rewards screen after the first finished game, and later only after a personal best. **High Scores** has a **Claim your name** button. Both are there only until the device has a card.
+A new player gets a random nickname, such as Cosmic Waffle, when they leave their name blank, and scores under it show as a guest's. The game offers a card on the rewards screen after the first finished game, and later only after a personal best. **High Scores** has a **Claim your name** button. Both are there only until the device has a card.
 
 The games, stars, achievements, look and saved bowlers come along to the new card. Scores that are already on the online leaderboard stay under the name they were bowled with. `node tools/card-test.mjs` checks the move.
 
@@ -235,7 +235,7 @@ Every month is a ranked season, starting on the 1st at midnight Pacific time, th
 
 The title screen introduces each new season once per browser with the costume, victory move, qualifying rules and local end time. **Play ranked** sets up Classic on Pro lanes with bumpers and Assist off. If sharing is off, **Score sharing** opens the setting instead. The first five games all count. The Season tab shows your provisional average and individual best scores, then your rating and place. Qualifying earns a tier ribbon after review. A new season also shows the previous result, provisional during review. The calendar uses America/Los_Angeles including daylight saving changes. Only the 48-hour submission allowance uses elapsed time.
 
-There is nothing to sign up for. Every finished Classic game on [Pro lanes](#coach-and-pro-lanes) counts, alone or with bots, as long as the bumpers stay down and **Share my scores online** is on. Classic games on the usual lanes go on the High Scores board but not in the season, so nobody has to play the harder game. **Play a ranked game** on the season board switches the Pro lanes on. The rating is the average of a bowler's five best games of the month, so another game never lowers it. A rank comes with the fifth game:
+There is nothing to sign up for. Every finished Classic game on [Pro lanes](#coach-and-pro-lanes) counts, alone or with bots, as long as the bumpers stay down and **Share my scores online** is on. Classic games on the usual lanes go on the High Scores board but not in the season, so nobody has to play the harder game. **Play a ranked game** on the season board switches the Pro lanes on. The game remembers them for the next visit, and game setup and the rewards screen say when a Classic game is not ranked. The rating is the average of a bowler's five best games of the month, so another game never lowers it. A rank comes with the fifth game:
 
 | Rank | Rating from |
 | --- | --- |
@@ -248,7 +248,7 @@ There is nothing to sign up for. Every finished Classic game on [Pro lanes](#coa
 
 A ranked game sends its throws along with the scorecard. The server bowls the games at the top again through the same pin physics, one at a time, and takes a score out of the season if the pins do not fall the way the card says. Nobody gets a prize before that is done. The throws are deleted once the season is closed. This is in `server/replay.js`.
 
-Throws with **2 hands** are left out of ranked games until enough real games show that they are fair, so the button is dimmed there. The server can already bowl them again. `holds` in `game/game.js` decides which styles a game allows.
+Every throw style counts in ranked games, **2 hands** too. Before the first ranked game on a device without a bowling card, the game offers to make one.
 
 The rewards screen shows the bowler's rank, rating and place after each game. A game finished without a connection counts for the month it was bowled in if it arrives within two days of the end. Resetting a bowling card, linking a device and switching sharing off treat the seasons like the other scores.
 
@@ -273,7 +273,7 @@ The season board opens with a photo of last month's best bowler, in the costume 
 
 The costumes are listed in `game/costumes.js`. Their hats, capes, wings and tails are made in `game/regalia.js`, their moves are in `game/seasonal.js`, and the photos and frames are in `game/fame.js`.
 
-The rules are in `game/season.js`, which the server reads too. The server side is in `server/board.js`, so the seasons, prizes and photos appear once the updated Worker is deployed. The checks are in `tools/season-test.mjs`. Run `node tools/season-test.mjs` and `node tools/hockey-test.mjs` after installing dependencies. Deploy the Worker before publishing the game. The season response includes aggregate participation, qualification, games beyond five for qualified players, rating distribution and weekly returning bowlers. Weekly participation uses Pacific calendar days for the latest twelve completed seasons and any open seasons. Bowler resets and removal of shared scores clear these records.
+The rules are in `game/season.js`, which the server reads too. The server keeps the lines of the boards in memory, because every row it reads counts against Cloudflare's daily limit. The server side is in `server/board.js`, so the seasons, prizes and photos appear once the updated Worker is deployed. The checks are in `tools/season-test.mjs`. Run `node tools/season-test.mjs` and `node tools/hockey-test.mjs` after installing dependencies. Deploy the Worker before publishing the game. The season response includes aggregate participation, qualification, games beyond five for qualified players, rating distribution and weekly returning bowlers. Weekly participation uses Pacific calendar days for the latest twelve completed seasons and any open seasons. Bowler resets and removal of shared scores clear these records.
 
 ## Phone as controller
 

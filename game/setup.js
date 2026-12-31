@@ -1,11 +1,12 @@
 // Player setup: who is bowling, plus the bowlers saved on this device.
 import {skins,pictureUrl} from './skins.js'
 import {cleanLook,dealLook,cast,sameLook} from './looks.js'
-import {unnamed,nickname,nameLimit} from './names.js'
+import {unnamed,randomName,nameLimit} from './names.js'
 import {openLocker,openBalls} from './locker.js'
 import {portrait} from './stage.js'
 import {grant,progressOf,renameProgress} from './progress.js'
 import {worn} from './unlocks.js'
+import {renameScores} from './leaderboard.js'
 import {looksOf,renameCloset} from './closet.js'
 import {styles,heldAs} from './shots.js'
 const key='neon-lanes.players',limit=12,seats=4
@@ -19,11 +20,14 @@ function nicknames(){
  catch{return Array(seats).fill('')}
 }
 export const isDefault=name=>unnamed(name)||nicknames().some(n=>n&&same(n,name))
-function nickFor(i,look,others=[]){
+// The seat keeps the name it was dealt while the setup is open, and for good once it bowls.
+const dealt=[]
+function nickFor(i,others=[]){
  const list=nicknames()
  if(list[i])return list[i]
- const taken=[...list,...others,...load().known.map(p=>p.name)].filter(Boolean),regular=cast.find(c=>sameLook(c.look,look))?.name
- return regular&&!taken.some(n=>same(n,regular))?regular:nickname(look,taken)
+ const taken=[...list,...others,...load().known.map(p=>p.name)].filter(Boolean)
+ if(!dealt[i]||taken.some(n=>same(n,dealt[i])))dealt[i]=randomName([...taken,...dealt.filter(Boolean)])
+ return dealt[i]
 }
 function keepNick(i,name){
  const list=nicknames()
@@ -36,7 +40,7 @@ function keepNick(i,name){
 // What to call the bowler in a seat.
 export function nameOf(p,i=0){
  if(p?.name&&!unnamed(p.name))return p.name
- const name=nickFor(i,p?.look??cast[0].look);keepNick(i,name);return name
+ const name=nickFor(i);keepNick(i,name);return name
 }
 const blank=()=>({name:'',hand:1,bumpers:false,granny:false,skin:null,look:null})
 const skinId=name=>{const i=skins.findIndex(s=>s.name===name);return i<0?null:i}
@@ -67,6 +71,23 @@ try{
   localStorage.setItem('neon-lanes.unlocks','2')
  }
 }catch{}
+// Nicknames used to be those of the regulars, so half the board was called Duke. Whoever
+// still has one gets a name of their own, and their scores go along.
+const renamedKey='neon-lanes.renamed'
+let renamed={}
+try{renamed=JSON.parse(localStorage.getItem(renamedKey))??{}}catch{}
+for(const [i,old] of nicknames().entries())if(old&&cast.some(c=>same(c.name,old)))try{
+ const {lineup,known}=load(),list=nicknames(),name=randomName([...list,...lineup,...known].map(p=>p.name??p).filter(Boolean))
+ list[i]=name;renamed[old.toLowerCase()]=name
+ localStorage.setItem(nickKey,JSON.stringify(list));localStorage.setItem(renamedKey,JSON.stringify(renamed))
+ // Somebody here who typed that name keeps the record that goes with it.
+ if(![...lineup,...known].some(p=>p.name&&same(p.name,old))){renameProgress(old,name);renameCloset(old,name);renameScores(old,name)}
+}catch{}
+// What somebody in a game from before that is called now.
+export function nameNow(name){
+ const now=renamed[name.toLowerCase()],{lineup,known}=load()
+ return now&&![...lineup,...known].some(p=>p.name&&same(p.name,name))?now:name
+}
 try{for(const [i,p] of load().lineup.entries())if(!p.name&&p.look)nameOf(p,i)}catch{}
 export const lastLineup=()=>load().lineup
 // Saved bowlers for the Alley Tour, with the last lineup first.
@@ -140,7 +161,7 @@ export function playerSetup(lineup,start,models,room=()=>seats,changed=()=>{}){
   }
  }
  // The name of a player who has not typed one.
- const nick=i=>nickFor(i,rows[i].look,rows.slice(0,count).flatMap((p,j)=>j===i?[]:p.name.trim()||(j<i?nick(j):[])))
+ const nick=i=>nickFor(i,rows.slice(0,count).flatMap((p,j)=>j===i?[]:p.name.trim()||(j<i?nick(j):[])))
  const names=$('#names'),counts=$('#counts'),previous=$('#previous'),chips=$('#chips'),edit=$('#edit')
  const seat=name=>rows.slice(0,count).findIndex(p=>same(p.name,name))
  function select(n){

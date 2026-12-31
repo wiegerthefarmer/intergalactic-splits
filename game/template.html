@@ -203,6 +203,7 @@ dialog .primary{width:auto;min-width:120px}dialog h2{overflow-wrap:anywhere}dial
 #stage .flatBall{width:auto!important;height:82%!important;aspect-ratio:1;max-width:82%;object-fit:contain;margin:7% auto 0;cursor:default}
 .orbs{grid-template-columns:repeat(4,1fr);padding-top:12px}.orbs i{height:62px}.wear.orbs .locked>i{opacity:.75;filter:saturate(.8)}.seen{border-color:var(--gold)!important;box-shadow:0 0 0 2px var(--gold)}.wear.orbs .seen>i{opacity:1;filter:none}
 @media(max-width:360px){.playerRow{gap:8px;padding:8px}.playerRow .avatar{width:68px}.avatar span{font-size:11px}.card{grid-template-columns:36px minmax(0,1fr)}.gear{gap:4px}.playerRow select,.playerRow .gear button{font-size:11px}}
+#rankedNote{color:#ffd88a;line-height:1.35;border-left:3px solid #e0a030;padding-left:10px}
 #setupGoal{color:#94fff5;line-height:1.35;border-left:3px solid #56ded4;padding-left:10px}
 
 #invite{display:flex;gap:8px;height:44px;border-radius:14px;color:var(--aqua);border-color:var(--aqua)}#invite[hidden]{display:none}
@@ -1091,7 +1092,7 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <div id=rivalsPanel hidden><div id=botLevels class=picks role=group aria-label="Bots"></div><div id=botAbout></div><div id=botRow hidden></div></div></div>
 </div>
 <div id=laneSetup>
-<h3>Game</h3><div id=modes class=picks></div><div id=about></div><div id=setupGoal role=status hidden></div>
+<h3>Game</h3><div id=modes class=picks></div><div id=about></div><div id=rankedNote role=status hidden></div><div id=setupGoal role=status hidden></div>
 <div class=fold id=venue><button class=unfold aria-expanded=false aria-controls=venuePanel>Alley &amp; lighting<span id=venueSummary></span></button>
 <div id=venuePanel hidden><div id=themes class=picks></div><button type=button id=uv role=switch aria-checked=false><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg><span><b>Black light</b>Makes any alley glow in the dark</span><i></i></button></div></div>
 <div class=fold id=helpLevel><button class=unfold aria-expanded=false aria-controls=helpLevelPanel>Assist &amp; Pro lanes<span id=helpLevelSummary></span></button>

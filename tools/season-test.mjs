@@ -233,3 +233,13 @@ assert.equal(t.sql.exec('SELECT count(*) n FROM weekTotals').one().n,1)
 t.resetBowler(a,'A',2)
 assert.equal(t.sql.exec('SELECT count(*) n FROM weekTotals').one().n,0)
 console.log('Weekly sign totals passed')
+// A guest with a new nickname takes the scores along, and only their own.
+{
+ const board=fresh(),origin='https://wiegerthefarmer.github.io',ask=(path,body)=>handle(new Request('https://x'+path,{method:'POST',headers:{Origin:origin},body:JSON.stringify(body)}),{BOARD:{getByName:()=>board},CLUB:{getByName:()=>({owners:k=>k.map(()=>null)})}},path,{})
+ for(const d of [a,b])board.add(d,[game('Duke',50)],'x')
+ assert.equal((await ask('/scores/rename',{key:a,from:'Duke',to:'Cosmic Waffle'})).status,200)
+ const top=(await (await ask('/leaderboard',{key:a})).json())[0].top
+ assert.deepEqual(top.map(r=>[r.name,r.you]).sort(),[['Cosmic Waffle',1],['Duke',0]])
+ assert.equal((await ask('/scores/rename',{key:a,from:'Duke',to:''})).status,400)
+ console.log('Guest rename passed')
+}
