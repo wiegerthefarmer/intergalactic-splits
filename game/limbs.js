@@ -41,9 +41,10 @@ export function bend(f,parent,upper,lower,end,goal,fold,twist,outUpper,outLower)
 }
 const solved={leg:Q(),knee:Q(),ankle:Q(),toe:Q()},goal=V()
 // `spec` is {x,y,z,pitch,yaw}: where the flat foot would stand, how far the heel
-// is up, and which way the toes point. A raised heel rolls over the ball of the foot.
+// is up, and which way the toes point. `open` spreads the knees,
+// in radians. A raised heel rolls over the ball of the foot.
 function leg(f,side,spec){
- const {x,y=0,z=0,pitch=0,yaw=0}=spec,pivot=pitch>0?ball:heel
+ const {x,y=0,z=0,pitch=0,yaw=0,open=0}=spec,pivot=pitch>0?ball:heel
  foot.setFromEuler(turn.set(pitch,yaw,0,'YXZ'))
  goal.copy(pivot).applyAxisAngle(tmp.set(0,1,0),yaw).sub(to.copy(pivot).applyQuaternion(foot))
  goal.x+=x;goal.y+=floor+y;goal.z+=z
@@ -59,7 +60,7 @@ function leg(f,side,spec){
  // The knee turns out with the foot, as far as the hips have not turned already.
  tmp.set(0,0,1).applyQuaternion(f.bone.hips.quaternion)
  const out=yaw-Math.atan2(tmp.x,tmp.z),apart=Math.atan2(Math.sin(out),Math.cos(out))
- bend(f,f.bone.hips,'leg'+side,'knee'+side,'ankle'+side,goal,-1,apart*.7,solved.leg,solved.knee)
+ bend(f,f.bone.hips,'leg'+side,'knee'+side,'ankle'+side,goal,-1,apart*.7-open*outward(side),solved.leg,solved.knee)
  pose.copy(f.bone.hips.quaternion).multiply(solved.leg).multiply(solved.knee)
  solved.ankle.copy(pose.invert()).multiply(foot)
  solved.toe.setFromAxisAngle(X,-Math.max(0,pitch))

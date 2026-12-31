@@ -35,7 +35,8 @@ const gripAt=(f,side,out)=>out.set(-outward(side)*f.grip[0],f.grip[1],f.grip[2])
 function beside(f,side,at,{weight=1,apart=0,under=.02,twist=.12,way}={}){
  placeOf(f,f.bone['arm'+side],shoulderAt,shoulderTurn)
  aim.copy(at).sub(shoulderAt).normalize().multiplyScalar(-.1*f.handSize).add(at)
- if(way)aim.addScaledVector(way.normalize(),f.grip[0]);else aim.x+=outward(side)*(f.grip[0]+apart)
+ if(way)aim.addScaledVector(way.normalize(),f.grip[0]);else aim.x+=outward(side)*f.grip[0]
+ aim.x+=outward(side)*apart
  aim.y-=under
  f.hands[side]={at:aim.clone(),weight,twist}
  curl(f,side,mix(.26,.3,weight),.35)
@@ -345,7 +346,7 @@ function blend(f,held,k){
  for(const [n,b] of Object.entries(f.bone)){const [p,q]=held.bones[n];b.position.lerpVectors(p,b.position,k);b.quaternion.slerpQuaternions(q,b.quaternion,k)}
  for(const side of sides){
    const a=held.feet[side],b=f.feet[side],far=Math.hypot(a.x-b.x,(a.z??0)-(b.z??0)),o={}
-   for(const key of ['x','y','z','pitch','yaw'])o[key]=mix(a[key]??0,b[key]??0,k)
+   for(const key of ['x','y','z','pitch','yaw','open'])o[key]=mix(a[key]??0,b[key]??0,k)
    o.y+=Math.min(.09,far*.2)*sin(PI*k);f.feet[side]=o
  }
 }
@@ -453,33 +454,68 @@ function cradle(f,p,finish,hand){
  beside(f,b,at,{weight:(1-free)*(1-ease((p-.9)/.1)),twist:mix(.12,1.25,back),way:before.set(-s,.5*back,1.9*back+.5*last)})
  grab(f)
 }
-// The two-handed roll. Feet stay planted wide while the ball swings back between
-// the knees and out again, then the whole body rises after it. Both hands stay
-// on the sides of the ball until it goes.
+// The two-handed roll. The feet stay planted wide with the knees turned out. The bowler
+// swings the ball up in front, folds at the hips so that the arms drop between the knees,
+// and rises after the ball. Both hands stay on it until it goes.
 function scoop(f,{p,finish=0,wind=0,t=0}){
- const {bone}=f,long=f.hip-.15,k=ease(p/.35),pose=followPose(f,finish),{after}=pose,low=mix(mix(.34,.86,k),.24,after)
- const wide=Math.max(.36-f.stance,long*.26)
- bone.hips.position.y-=long*(1-Math.cos(low)*Math.cos(Math.asin(Math.min(.8,wide/long))))+.012
- bone.hips.position.z=mix(-.06-.2*k,.02,after)*long
- for(const side of sides)f.feet[side]={x:outward(side)*(f.stance+wide),yaw:outward(side)*.5,pitch:.42*ease(after*1.2)*(1-ease((finish-.75)/.25)*.5)}
- bone.chest.rotation.x=mix(mix(.3,.86,k),-.1,after)
- bone.head.rotation.x=mix(-.15-.5*k,-.1,after)
+ const {bone}=f,long=f.hip-.15,pose=followPose(f,finish),{after}=pose
+ const fold=Math.max(.45*wind,ease((p-.06)/.46)*(1-.3*ease((p-.74)/.26))),up=Math.min(1,after)
+ // Wide enough for the ball and a hand on either side of it, as far as the legs allow.
+ // In a skirt the ball stays in front of the cloth, and so do the knees under it.
+ const reach=f.skirt?Math.max(.36-f.stance,long*.3):Math.min(Math.max(ballRoom-f.stance,long*.42),long*.84)
+ // They step out into it, one foot just after the other.
+ const step=side=>Math.max(ease(wind*1.4),ease((p-(side==='L'?.05:0))/.17)),wide=reach*mix(.12,1,(step('R')+step('L'))/2)
+ // A ghost sits back, out of the way of its floating ball.
+ const back=mix(mix(.12,f.mind?.26:.03,fold),0,after)*long,straight=Math.sqrt(Math.max(.05,long*long-wide*wide-back*back))
+ // Down until straight arms bring the ball close to the lane: long legs bend further.
+ const tall=f.chestY-f.hip,want=armOf(f)+.27,floor=f.hip-long
+ const low=mix(mix(.2,Math.acos(Math.max(.6,Math.min(.985,(want-.34*tall-floor)/straight))),fold),.14,after)
+ bone.hips.position.y=Math.min(bone.hips.position.y,f.hip-long+straight*cos(low))-.012
+ bone.hips.position.z=-back
+ for(const side of sides){
+   const k=step(side)
+   f.feet[side]={x:outward(side)*(f.stance+reach*mix(.12,1,k)),y:.05*sin(PI*k),yaw:outward(side)*mix(.15,f.skirt?.5:.85,k),open:f.skirt?0:1.8*k,pitch:.42*ease(after*1.2)*(1-ease((finish-.75)/.25)*.5)}
+ }
+ const deep=f.mind?.86:Math.acos(Math.max(.16,Math.min(.6,(want-bone.hips.position.y)/tall)))
+ const lean=mix(mix(.2,deep,fold),-.1,after)
+ bone.hips.rotation.x=f.mind?0:.3*fold*(1-up)
+ bone.chest.rotation.x=lean-bone.hips.rotation.x
+ bone.head.rotation.x=mix(-.1-(deep-.35)*fold,-.1,after)
  for(const side of sides)hang(f,side,mix(.4,2.2,after),.05,.2)
  // The ball hangs from the shoulders like a pendulum.
- const swing=p<.58?mix(.42-.45*wind+.03*sin(t*1.6),-.62,ease(p/.58)):mix(-.62,.4,((p-.58)/.42)**1.7)
+ const ready=.42-.45*wind+.03*sin(t*1.6)*(1-ease(p/.1))
+ const swing=p<.2?mix(ready,.95,ease(p/.2)):p<.62?mix(.95,-.95,ease((p-.2)/.42)):mix(-.95,.42,((p-.62)/.38)**1.6)
  f.quick=true;f.holding=p<1
  if(f.mind)overhead(f,{p,after,wind,t})
  if(finish>0)accent(f,pose)
- return {angle:mix(swing,2.45,after),after}
+ return {angle:mix(swing,2.45,after),after,fold:fold*(1-up)}
 }
-function scoopHands(f,{angle,after}){
+const armOf=f=>(-f.rest.elbowR[1]-f.rest.wristR[1])*.95+.07*f.handSize
+const ballRoom=.63,trunkAt=new Vector3(),kneeAt=new Vector3()
+// The larger of two numbers, rounded off where they meet.
+const over=(a,b,soft)=>{const d=a-b;return (a+b+Math.sqrt(d*d+soft*soft))/2}
+function scoopHands(f,{angle,after,fold}){
  placeOf(f,f.bone.armR,spot,palmTurn);const y=spot.y,z=spot.z
  placeOf(f,f.bone.armL,spot,palmTurn)
- const far=(-f.rest.elbowR[1]-f.rest.wristR[1])*.97+.07*f.handSize
- spot.set(0,Math.max(.2,(y+spot.y)/2-far*cos(angle)),(z+spot.z)/2+far*sin(angle))
+ const far=armOf(f),high=(y+spot.y)/2,ahead=(z+spot.z)/2
+ spot.set(0,high-far*cos(angle),ahead+far*sin(angle))
+ if(after<=0){
+   // It stops short of the seat unless it fits underneath, and of a skirt across the knees.
+   placeOf(f,f.bone.hips,trunkAt,palmTurn);placeOf(f,f.bone.kneeR,kneeAt,palmTurn)
+   const under=ease((trunkAt.y-.13-Math.max(.21,high-far)-.18-f.trunk[2])/.07)
+   const seat=trunkAt.z+f.trunk[1]+f.trunk[2]+.21-.45*under
+   spot.z=over(spot.z,Math.max(seat,kneeAt.z+(f.skirt?.24:.06)),.05)
+   if(angle<0)spot.y=high-Math.sqrt(Math.max(.01,far*far-(spot.z-ahead)**2))
+   spot.y=over(spot.y,.21,.04)
+ }
  ;(f.ballAt??=new Vector3()).copy(spot)
  const big=.1*ease((f.headSize-.7)/.25)
- for(const side of sides){beside(f,side,f.ballAt,{apart:(.06+big)*after,twist:.3});if(after>0)curl(f,side,.3*(1-after)+.15)}
+ for(const side of sides){
+   // Behind the knees the hands hold it from the front, where the arms come from.
+   const s=outward(side)
+   beside(f,side,f.ballAt,{apart:(.06+big)*after,twist:mix(.3,.8,fold),way:behind.set(s,.4*fold,.4*fold)})
+   if(after>0)curl(f,side,.3*(1-after)+.15)
+ }
  grab(f)
 }
 // How much of the approach is covered at each moment of the throw.

@@ -94,6 +94,18 @@ function both(f,hand){
  const other=hand>0?'L':'R',hips=at(f.bone.hips),up=at(f.bone.neck).sub(hips).normalize(),from=at(f.bone['elbow'+other]),to=at(f.bone['wrist'+other])
  for(let k=0;k<=1;k+=.1){const p=from.clone().lerp(to,k).sub(hips);around=Math.min(around,p.addScaledVector(up,-p.dot(up)).length())}
 }
+// In the granny roll the arms, the hands and the ball swing between the legs, never through them.
+let inside=1
+const limb=(f,...names)=>names.slice(1).flatMap((n,i)=>[0,.25,.5,.75,1].map(k=>at(f.bone[names[i]]).lerp(at(f.bone[n]),k)))
+function between(f,held,what){
+ if(held)heldBall(f,1,ballAt)
+ for(const s of ['R','L']){
+   // The top of the thigh is under the shirt.
+   const legs=limb(f,'leg'+s,'knee'+s,'ankle'+s).slice(2),arms=limb(f,'arm'+s,'elbow'+s,'wrist'+s,'tips'+s)
+   for(const p of legs){for(const q of arms)inside=Math.min(inside,p.distanceTo(q));if(held)inside=Math.min(inside,p.distanceTo(ballAt)-.185)}
+ }
+ assert.ok(inside>.075,`${f.look.kind} ${f.look.build} has a leg ${inside} from an arm or the ball in ${what}`)
+}
 let grab=0,slip=0,sink=0,count=0,knees=1
 for(const look of looks){
  for(const hand of [1,-1]){
@@ -130,12 +142,12 @@ for(const look of looks){
      f.group.position.z=0
      for(let t=0;t<.35;t+=dt){act(f,'idle',t,{ball:true,hand});tick()}
      const p=new Vector3()
-     for(let q=0;q<1.001;q+=dt/1.75){approachPose(f,{follow:q*q*.52,length:2,wind:0,granny,two,busy:true,hand,t:q});tick();if(two&&!f.mind&&q>.1&&q<.9)both(f,hand)}
+     for(let q=0;q<1.001;q+=dt/1.75){approachPose(f,{follow:q*q*.52,length:2,wind:0,granny,two,busy:true,hand,t:q});tick();if(two&&!f.mind&&q>.1&&q<.9)both(f,hand);if(granny&&!f.mind&&q>.1)between(f,true,'the swing')}
      heldBall(f,hand,p)
      assert.ok(p.y>-.05&&p.y<(f.short<1?.72:.62),`${look.kind} ${look.build} lets go at ${p.y}`)
      const line=granny?0:-hand*f.reach
      assert.ok(Math.abs(p.x-line)<.2,`${look.kind} ${look.build} ball is ${p.x-line} off line`)
-     for(let i=0;i<15;i++){approachPose(f,{follow:Math.min(1,.52+i/24),wind:0,granny,two,busy:true,hand,t:3+i*dt});tick()}
+     for(let i=0;i<15;i++){approachPose(f,{follow:Math.min(1,.52+i/24),wind:0,granny,two,busy:true,hand,t:3+i*dt});tick();if(granny&&!f.mind)between(f,false,'the finish')}
      // The arm finishes high and is still there while the ball rolls.
      for(let t=0;t<2;t+=dt){
        act(f,'Watch',t,{hand,granny,two});tick()
@@ -164,5 +176,6 @@ assert.ok(slip<.12,`planted feet slide ${slip}`)
 assert.ok(sink<.05,`toes sink ${sink}`)
 assert.ok(grab<.16,`hands miss the ball by ${grab}`)
 assert.ok(away<.15&&around>.12,`two hands come ${away} off the ball, or an arm within ${around} of the spine`)
+console.log('A granny roll keeps arms and ball',inside.toFixed(3),'from the middle of the legs.')
 console.log('Two hands stay within',away.toFixed(3),'of the ball, and the arm',around.toFixed(3),'clear of the spine.')
 console.log('Snacks sit within',loose.toFixed(3),'of the thumb and fingers, and bites within',short.toFixed(3),'of the mouth.');console.log('Hands reach within',grab.toFixed(3),'of the ball.');assert.ok(closed>looked*.995,`Skirts cover the thighs only ${closed} of ${looked} times`);console.log('Skirts cover both thighs',(closed/looked*100).toFixed(2)+'% of the time.');console.log('Passed',count,'bowlers. Worst planted foot slide',(slip*100).toFixed(1)+'% of walking speed, toes sink',sink.toFixed(3))
