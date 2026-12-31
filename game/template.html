@@ -402,10 +402,10 @@ dialog .exit{position:sticky;top:0;z-index:4;flex:none;display:block;width:42px;
 #tally li::before{content:"";order:1;flex:1;height:4px;margin-top:12px;background:radial-gradient(circle,#1b1718a0 0 1.4px,#0000 2px) 0 0/9px 4px round}
 #tally .letters:last-child{order:2;color:#c0121f}
 .spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-:is(#plate,#sharePlate)[hidden],#scopes[hidden]{display:none}#plate>:last-child,#plate>:has(+[hidden]:last-child){margin-bottom:0}
+:is(#plate,#sharePlate)[hidden],#scopes[hidden]{display:none}#plate>:last-child,#plate>:has(+[hidden]:last-child),#plate>:has(+[hidden]+[hidden]:last-child){margin-bottom:0}
 #plate,#sharePlate{width:100%;max-width:440px;margin-top:14px;padding:15px 22px;border-radius:7px;color:#1e1b20;background:radial-gradient(circle at 10px 10px,#55525a 0 3px,#0000 4px),radial-gradient(circle at calc(100% - 10px) 10px,#55525a 0 3px,#0000 4px),radial-gradient(circle at 10px calc(100% - 10px),#55525a 0 3px,#0000 4px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#55525a 0 3px,#0000 4px),repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(#cfccd2,#96929c);box-shadow:0 7px 16px #000a,inset 0 1px #fff}
-#statModes,#scopes,#seasons{display:flex;gap:7px;margin-bottom:11px}#statModes[hidden],#seasons[hidden],#plate #seasonPlay[hidden]{display:none}#seasons button:disabled{opacity:.45}
-#plate #seasonPlay{width:100%;margin-bottom:11px;color:#fff3d2;background:linear-gradient(#24808c,#15525a)}
+#statModes,#scopes,#seasons{display:flex;gap:7px;margin-bottom:11px}#statModes[hidden],#seasons[hidden],:is(#seasonPlay,#claimName)[hidden]{display:none!important}#seasons button:disabled{opacity:.45}
+#plate :is(#seasonPlay,#claimName){width:100%;margin-bottom:11px;color:#fff3d2;background:linear-gradient(#24808c,#15525a)}
 .season #signHead,#career.season #ranks li>div{grid-template-columns:26px minmax(0,1fr) 37px 62px 44px}
 @media(max-width:350px){.season #signHead,#career.season #ranks li>div{grid-template-columns:22px minmax(0,1fr) 60px 42px}.season #signHead>:nth-child(3),.season #ranks li>div>:nth-child(3){display:none}}
 .tier{justify-self:stretch;border-radius:4px;color:#fff;font:600 13px/20px sign;letter-spacing:.4px;text-align:center;text-transform:uppercase}.season #signHead>:nth-child(4){justify-self:center}
@@ -479,7 +479,8 @@ dialog .exit{position:sticky;top:0;z-index:4;flex:none;display:block;width:42px;
 #rewards section{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border:1px solid #ffffff30;border-radius:16px;background:#0f0e0cb8;text-align:left;opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}#rewards section.in{opacity:1;transform:none}
 #rewards section>div{flex:1;min-width:0}#rewards section small{color:#ffcf6b}#rewards section strong{display:block;font-size:18px;line-height:1.2}#rewards section span{display:block;font-size:14px;color:#e7e0cf}
 #offerArt{flex:none;width:74px;height:92px;background:center/contain no-repeat}#offerArt.ball{height:74px}
-#rewardsBuy,#goalPlay{height:38px;margin-top:7px;padding:0 14px;border-radius:12px;font-size:15px;background:linear-gradient(#ffe07a,#ffb52f);color:#2b1204;border:0}#rewardsBuy:disabled{background:#ffffff1f;color:#e5dcc9}#goalPlay{flex:none;margin:0}
+#cardArt{flex:none;width:74px;height:74px;border-radius:12px;background:center/cover no-repeat}
+:is(#rewardsBuy,#rewardsCardGo),#goalPlay{height:38px;margin-top:7px;padding:0 14px;border-radius:12px;font-size:15px;background:linear-gradient(#ffe07a,#ffb52f);color:#2b1204;border:0}#rewardsBuy:disabled{background:#ffffff1f;color:#e5dcc9}#goalPlay{flex:none;margin:0}
 #goalBar{display:block;width:auto;height:7px;margin-top:7px;border-radius:5px;background:#ffffff24;overflow:hidden}#goalBar i{display:block;width:0;height:100%;border-radius:5px;background:#38fff2}
 #rewards nav{position:sticky;bottom:-20px;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px -18px -20px;padding:14px 18px 18px;background:linear-gradient(#18161400,#181614 26%)}#rewards nav button{height:50px;margin:0}#rewardsHome,#rewardsStats{flex:1 0 auto;padding:0 14px}#rewards nav .primary{flex:2 0 auto;width:auto;min-width:130px;padding:0 14px}
 @keyframes land{from{opacity:0;transform:scale(2.4) rotate(-14deg)}}@keyframes thump{40%{transform:scale(1.22)}}
@@ -1032,7 +1033,7 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 </div><nav><button id=home hidden>Main menu</button><button id=cancel>Cancel</button><button class=primary id=ok></button></nav></dialog>
 <dialog id=career aria-labelledby=neonSign>
 <div id=careerBar><div id=views role=group aria-label="Boards"><button data-view=stats>My Stats</button><button data-view=scores>High Scores</button><button data-view=season>Season</button></div><button id=careerClose class=exit aria-label=Close>×</button></div>
-<div id=marquee><h2 id=neonSign></h2><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg></div><div id=plate><label id=whose class=mine>Bowler<select id=profileName></select></label><div id=statModes></div><div id=seasons class=high hidden><button id=seasonBack>Previous season</button><button id=seasonOn>Next season</button></div><div id=scopes class=high></div><button id=seasonPlay class=high hidden>Play a ranked game</button></div>
+<div id=marquee><h2 id=neonSign></h2><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1v22M1 12h22M5 5l14 14M19 5L5 19"/></svg></div><div id=plate><label id=whose class=mine>Bowler<select id=profileName></select></label><div id=statModes></div><div id=seasons class=high hidden><button id=seasonBack>Previous season</button><button id=seasonOn>Next season</button></div><div id=scopes class=high></div><button id=claimName class=high hidden>Claim your name</button><button id=seasonPlay class=high hidden>Play a ranked game</button></div>
 <div id=honors class=high></div><div id=hang></div>
 <div id=lightbox><div id=bulbs aria-hidden=true></div><div id=panel><div id=signMode></div>
 <div id=signHead class=high aria-hidden=true><span></span><span>Bowler</span><span>Games</span><span>Avg</span><span>High</span></div><ol id=ranks class=high></ol><div id=signTotal class=high></div>
@@ -1045,6 +1046,7 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <dialog id=training aria-labelledby=trainingTitle><button id=trainingBack type=button class=exit aria-label=Close>×</button><header><u id=trainingFace aria-hidden=true></u><div><h2 id=trainingTitle>Learn to Bowl</h2><p id=trainingNote></p></div><b id=trainingSum aria-label="Lessons done"></b></header><button id=rules><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01"/></svg>Controls &amp; rules</button><div id=courses></div>
 <div id=ownRack><h3>Your own pins<small>Tap the pins that should stand. She works out how to get them.</small></h3><div id=ownPins role=group aria-label="Pins"></div><button id=ownGo></button></div></dialog>
 <dialog id=rewards aria-labelledby=rewardsWho><h2 id=rewardsWho></h2><div id=rewardsScore></div><div id=starBox><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.2L12 18l-6.3 3.5L7 14.300 1.800 9.300l7.100-.9z"/></svg><b id=starCount></b><span class=spoken>stars earned</span></div><ul id=starSum></ul><ul id=rewardsBadges></ul><p id=rewardsNote hidden></p>
+<section id=rewardsCard hidden><i id=cardArt aria-hidden=true></i><div><small>Bowling card</small><strong id=cardTitle></strong><span id=cardText></span><button type=button id=rewardsCardGo>Make your card</button></div></section>
 <section id=rewardsShop><i id=offerArt aria-hidden=true></i><div><small>In the pro shop</small><strong id=offerName></strong><span id=offerText></span><button type=button id=rewardsBuy></button></div></section>
 <section id=rewardsGoal><div><small>Next up</small><strong id=goalName></strong><span id=goalWhat></span><i id=goalBar aria-hidden=true><i></i></i></div><button type=button id=goalPlay></button></section>
 <nav><button id=rewardsHome>Main menu</button><button id=rewardsStats>Stats</button><button id=rewardsOn class=primary></button></nav></dialog>
@@ -1075,7 +1077,7 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <button id=join>Join game<small>Scan or enter a room code</small></button>
 <button id=bigScreen>TV mode<small>Use phones as controllers</small></button>
 </div>
-<button id=club><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16q3-5 6 0M14 10h4M14 14h4"/></svg><span>Friends</span><b hidden></b></button>
+<button id=club><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16q3-5 6 0M14 10h4M14 14h4"/></svg><span>Friends &amp; bowling card</span><b hidden></b></button>
 </dialog>
 <dialog id=hall aria-label="Walk around the alley"><canvas id=hallView tabindex=0 aria-label="The alley lobby. Use the arrow keys to walk, V to change the view, or the buttons below to go somewhere."></canvas>
 <button id=hallClose><span>Main menu</span></button><button id=hallSound class=speaker aria-label=Settings aria-haspopup=dialog title=Settings><svg aria-hidden=true viewBox="0 0 24 24"><use href="#gearIcon"/></svg></button><button id=hallEyes data-person=0><svg aria-hidden=true viewBox="0 0 24 24"><use href="#firstView"/><use href="#thirdView"/></svg></button><button id=hallSocial>Emotes</button><div id=hallPeople hidden></div><div id=hallSay role=status></div>

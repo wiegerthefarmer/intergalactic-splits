@@ -184,6 +184,12 @@ Names that strangers see go through `game/names.js`. A rude one shows as a nickn
 
 Every bowler and character is open from the start, in their own clothes and with their own victory move. Bodies, faces, hair and four house balls are free too. Everything else in the pro shop has to be earned: 122 shirts, pants, patterns, dyes, hats, glasses, shoes, moves and balls. What a bowler comes with stays with that bowler, so Kingpin's crown does not fit Maya until you earn one. Stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two, and so is each goal of the [Alley Tour](#alley-tour). Things of one kind cost about the same, from 1 star for a plain dye to 8 for the space suit, and each has a one in six chance of being on sale on any day. The [claw machine](#walk-around-the-alley) gives the same things away for nothing. Tapping something with a price tries it on. One dye does for shirts, pants and stripes. Anyone who played before these things had a price keeps what they were wearing and what is in the bowlers they made, unless they started over since. `tools/shop-test.mjs` checks all of this. Prices and sales are in `game/unlocks.js`.
 
+## Making a bowling card
+
+A new player gets a nickname when they leave their name blank, and scores under it show as a guest's. The game offers a card on the rewards screen after the first finished game, and later only after a personal best. **High Scores** has a **Claim your name** button, and the Friends button says **Friends & bowling card**. All of these are there only until the device has a card.
+
+The games, stars, achievements, look and saved bowlers come along to the new card. Scores that are already on the online leaderboard stay under the name they were bowled with. `node tools/card-test.mjs` checks the move.
+
 ## Resetting your bowling card
 
 To start over, open **Friends**, then **More options** at the bottom, and choose **Reset my progress**. It shows only on a card that owns its name, and you must be online. Type the bowler's exact name to confirm. Cancel or type anything else and nothing changes. A reset cannot be undone.

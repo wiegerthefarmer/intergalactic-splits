@@ -17,6 +17,11 @@ if(typeof state?.key!=='string')state={key:secret(),device:secret(),card:null,co
 const watchers=new Set()
 export const club=state
 export const onClub=action=>{watchers.add(action)}
+// Hears about a card's bowler who goes by another name from now on.
+let renamed=()=>{}
+export const onRenamed=action=>{renamed=action}
+// Who a new card is for, by the name they had on this device until now.
+let maker=''
 function save(){
  try{localStorage.setItem(slot,JSON.stringify(state))}catch{}
  for(const action of watchers)action()
@@ -56,10 +61,11 @@ function take({me,friends,games,push,parts,buzz,resetGeneration=0}){
  Object.assign(state,{code,claimed,friends,games,push,parts,heard:buzz})
  // The server decides the name, because no two cards can share one.
  if(!state.card||at>state.card.at||card.name!==state.card.name){
-   const was=state.card?.name??card.name
+   const was=state.card?.name??(maker||card.name)
    state.card={...card,at}
    if(was!==card.name){renameProgress(was,card.name);renameCloset(was,card.name)}
    storeBowler(unpack(card),was)
+   if(was!==card.name)renamed(was,card.name)
  }
  // Ignore old contributions before they can be added back to a fresh profile.
  const latest=Math.max(resetGeneration,...parts.map(version))
@@ -118,13 +124,17 @@ export function resetCard(){
 }
 // Anything a person presses. Gives back the answer, or an error to show.
 export const ask=(action,more)=>next(()=>post(action,more)).catch(()=>({error:'offline'}))
-// Makes a card or changes it. Gives back what went wrong, if anything.
-export async function makeCard(bowler){
+// Makes a card or changes it. Gives back what went wrong, if anything. The games,
+// stars and closet of `from` go with a new card, also when it was only a nickname.
+export async function makeCard(bowler,from=''){
  const card={...pack(bowler),at:Math.max(Date.now(),(state.card?.at??0)+1)}
  // A new name only counts once the server says nobody else has it.
  if(card.name!==state.card?.name){
    if(rude(card.name))return 'rude'
-   const {error}=await ask('enter',{card,rename:true,board:boardKey()})
+   const {error}=await next(async()=>{
+     maker=from
+     try{return await post('enter',{card,rename:true,board:boardKey()})}finally{maker=''}
+   }).catch(()=>({error:'offline'}))
    if(!error)sync()
    return error
  }

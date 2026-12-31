@@ -9,11 +9,16 @@ import {portrait} from './stage.js'
 import {skins,pictureUrl} from './skins.js'
 
 const $=s=>document.querySelector(s),box=$('#rewards')
+const offered='neon-lanes.card-offer'
 const felt=['#b3202c','#1d6d77','#c98312','#2c3f86','#7a2a6b','#2f7040']
 const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 // `rows` are what record() in progress.js returned, one for each bowler on this device.
+// `offer` opens the page for a bowling card, for a device without one.
 // `home` goes to the main menu. `who` finds a bowler by name, and `keep` saves what they put on.
-export function openRewards(rows,{who,keep,mode,again,leave,home,play,sfx,still,models}){
+export function openRewards(rows,{who,keep,mode,again,leave,home,play,sfx,still,models,offer}){
+ let first=false
+ // The first game asks for a card, and after that only a personal best does.
+ if(offer)try{first=!localStorage.getItem(offered);localStorage.setItem(offered,'1')}catch{}
  let at=0,timers=[],rush=()=>{}
  const later=(ms,action)=>timers.push(setTimeout(action,ms))
  function page(){
@@ -32,7 +37,7 @@ export function openRewards(rows,{who,keep,mode,again,leave,home,play,sfx,still,
    const note=[r.assisted&&'* Bowled with Assist.',r.railed&&'Bumper games stay off the leaderboard.'].filter(Boolean).join(' ')
    $('#rewardsNote').hidden=!note;$('#rewardsNote').textContent=note
    if(r.ranked)seasonOf(r.name).then(text=>{if(text&&rows[at]===r&&box.open){$('#rewardsNote').hidden=false;$('#rewardsNote').textContent=text}}).catch(()=>{})
-   shop(r,p);aim(r)
+   invite(r,p);shop(r,p);aim(r)
    const last=at===rows.length-1
    $('#rewardsOn').textContent=last?again:'Next: '+rows[at+1].name
    $('#rewardsOn').onclick=()=>{if(last){box.close();return}at++;page()}
@@ -40,7 +45,7 @@ export function openRewards(rows,{who,keep,mode,again,leave,home,play,sfx,still,
    $('#rewardsStats').onclick=()=>openProgress([r.name,...rows.filter(o=>o!==r).map(o=>o.name)],mode)
    // The show: first the badges, then the stars.
    const steps=[...patches.map(li=>()=>{li.classList.add('in');sfx('gleam')})],count=n=>{$('#starCount').textContent=n}
-   const total=Math.max(0,r.stars),parts=[...patches,...$('#starSum').children,$('#rewardsShop'),$('#rewardsGoal')]
+   const total=Math.max(0,r.stars),parts=[...patches,...$('#starSum').children,$('#rewardsCard'),$('#rewardsShop'),$('#rewardsGoal')]
    box.scrollTop=0
    rush=()=>{for(const t of timers.splice(0))clearTimeout(t);for(const e of parts)e.classList.add('in');count(total);rush=()=>{}}
    for(const e of parts)e.classList.remove('in')
@@ -51,8 +56,20 @@ export function openRewards(rows,{who,keep,mode,again,leave,home,play,sfx,still,
    for(const li of $('#starSum').children)later(t,()=>li.classList.add('in'))
    const pace=Math.min(110,900/Math.max(1,total))
    for(let n=1;n<=total;n++)later(t+=pace,()=>{count(n);if(pace>60||n%3===0||n===total)sfx('adjust')})
-   later(t+=250,()=>{$('#starCount').parentElement.classList.remove('full');void box.offsetWidth;$('#starCount').parentElement.classList.add('full');sfx('score');$('#rewardsShop').classList.add('in')})
+   later(t+=250,()=>{$('#starCount').parentElement.classList.remove('full');void box.offsetWidth;$('#starCount').parentElement.classList.add('full');sfx('score');$('#rewardsCard').classList.add('in');$('#rewardsShop').classList.add('in')})
    later(t+=260,()=>{$('#rewardsGoal').classList.add('in');rush=()=>{}})
+ }
+ function invite(r,p){
+   const card=$('#rewardsCard'),go=$('#rewardsCardGo');card.hidden=!offer||!p||!(first&&!at||r.best);if(card.hidden)return
+   $('#cardArt').style.backgroundImage=models?'url('+portrait(p.look,{width:150,height:150})+')':'none';$('#cardArt').hidden=!models
+   $('#cardTitle').textContent=r.best?'Keep your personal best':'Keep this score'
+   $('#cardText').textContent='A bowling card keeps your scores, stars and look on every device you use. No account needed.'
+   go.hidden=false
+   go.onclick=()=>{rush();offer(r.name,name=>{
+     offer=null;r.name=p.name=name;go.hidden=true
+     $('#cardTitle').textContent='It’s on your card';$('#cardText').textContent='From now on you bowl as '+name+'.'
+     if(rows.length>1)$('#rewardsWho').textContent=name
+   })}
  }
  function shop(r,p){
    const card=$('#rewardsShop'),record=progressOf(r.name),id=p&&pickOffer(record,p.look,r.id);card.hidden=!id

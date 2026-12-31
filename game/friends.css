@@ -15,6 +15,7 @@
 #flyer{--pin:#1d6d77;padding:18px 16px;text-align:center;background:#ffe27a;transform:rotate(-1deg)}#flyer b{font:32px/1.1 script;color:#c0121f}#clubhouse #flyer p{margin:6px 0 12px}
 #clubhouse #flyer button,#clubhouse #signGo,#clubhouse #startGo,#clubhouse .slip .go{height:46px;border:0;padding:0 20px;background:#c0121f;color:#fff6df;font-size:19px;box-shadow:0 3px 0 #75070f}
 #signup{padding:20px 18px;text-align:center}#signup small,#member small{font:600 14px sign;letter-spacing:2px;text-transform:uppercase;color:#c0121f}#signup h3{font:40px/1.1 script;margin:0;color:#1d6d77}#clubhouse #signup p{margin:8px 0 14px}
+#clubhouse #signup #signKeep{margin:-4px 0 14px;font-weight:700;color:#1d6d77}
 #signup>div{display:flex;gap:14px;align-items:center;text-align:left;margin-bottom:16px}#signup label{flex:1}
 #clubhouse #signFace,#clubhouse #memberFace{flex:none;width:84px;height:84px;padding:0;border:3px solid #29252c;background:#8fd3d0 center/cover no-repeat}
 #clubhouse #signGo{width:100%}#clubhouse #signOld{display:block;margin:10px auto 0;border:0;background:none;color:#1d6d77;height:36px;text-decoration:underline}

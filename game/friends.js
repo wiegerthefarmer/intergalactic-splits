@@ -3,7 +3,7 @@ import page from './friends.html'
 import css from './friends.css'
 import {club,onClub,sync,ask,resetCard,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,setLive,waitingGames} from './card.js'
 import {home,drawCode,sure} from './online.js'
-import {lastLineup,nameOf} from './setup.js'
+import {lastLineup,nameOf,isDefault} from './setup.js'
 import {progressOf,highOf} from './progress.js'
 import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
@@ -17,7 +17,7 @@ document.body.insertAdjacentHTML('beforeend',page)
 const $=s=>document.querySelector(s),box=$('#clubhouse')
 const dash=code=>code.slice(0,4)+'-'+code.slice(4),undash=code=>code.toUpperCase().replace(/[^A-Z2-9]/g,'')
 const link=()=>home+'?friend='+club.code
-const why={rude:'That name won’t do. Friends and strangers can see it, so pick another one.',taken:'Someone already has that name. Try another one.',plain:'Pick a name of your own, so friends know it’s you.',offline:'No connection. Try again in a moment.',busy:'Too many tries. Wait a while and try again.',code:'That code doesn’t work. Check it and try again.',self:'That’s your own code. Send it to a friend.',
+const why={rude:'That name won’t do. Friends and strangers can see it, so pick another one.',taken:'Someone already has that name. Try another one.',plain:'Pick a name of your own, so friends know it’s you.',later:'Go back to the main menu to play this game.',offline:'No connection. Try again in a moment.',busy:'Too many tries. Wait a while and try again.',code:'That code doesn’t work. Check it and try again.',self:'That’s your own code. Send it to a friend.',
  friends:'One of you already has 50 friends.',games:'You have 20 games going. Finish one first.',early:'Give them a little more time.',turn:'That frame was already bowled.',devices:'This card is on eight devices already.'}
 function el(tag,text,action,cls){
  const e=document.createElement(tag);e.textContent=text
@@ -26,7 +26,7 @@ function el(tag,text,action,cls){
  return e
 }
 const names=list=>list.length<2?list[0]??'':list.slice(0,-1).join(', ')+' and '+list.at(-1)
-let on,models=false,draft=null,claiming=false,editing=false,mode=0,invite=null,poll,noteTimer
+let on,models=false,draft=null,from='',claiming=false,editing=false,mode=0,invite=null,poll,noteTimer
 const chosen=new Set()
 const face=(look,size=168)=>models?portrait(look,{width:size,height:size}):'icons/ball-192.png'
 function note(text,keep){
@@ -113,6 +113,7 @@ function tag(f){
 let drawn=''
 function render(){
  const waiting=waitingGames()
+ $('#club span').textContent=club.card?'Friends':'Friends & bowling card'
  for(const door of [$('#club b'),$('#play b')]){
    door.hidden=!waiting;door.textContent=waiting;door.setAttribute('aria-label',waiting+(waiting===1?' game is waiting for you':' games are waiting for you'))
  }
@@ -132,6 +133,8 @@ function render(){
  }
  if(!has){
    if(draft)$('#signFace').style.backgroundImage='url('+face(draft.look)+')'
+   const games=club.card||!from?0:progressOf(from).stats.reduce((n,s)=>n+s.games,0)
+   $('#signKeep').hidden=!games;$('#signKeep').textContent='Your '+(games===1?'game':games+' games')+' as '+from+' will be on it.'
    $('#signGo').textContent=club.card?'Save my card':'Make my card';$('#signOld').hidden=!!club.card
    return
  }
@@ -163,15 +166,20 @@ function render(){
  $('#buzz').checked=buzz==='on';$('#buzz').disabled=['home','none','blocked'].includes(buzz)
  $('#buzzRow small').textContent={home:'iPhone and iPad only allow this when the game is on your Home Screen.',none:'This browser can’t show notifications. Your turn also shows on the main menu.',blocked:'Notifications are blocked for this site. Allow them in your browser’s settings.'}[buzz]??''
 }
-onClub(render);onNearby(render)
+onClub(render);onNearby(render);render()
 async function refresh(){
  const online=await sync()
  if(box.open&&club.card&&!online)note(why.offline)
 }
+// `actions.who` is the bowler a new card is for. Without one it is whoever bowled last.
 export async function openFriends(actions,code){
  on=actions;models=actions.models
- claiming=editing=false;drawn='';draft=null
- if(!club.card){draft=bowlerFor(lastLineup().find(p=>p.name)?.name??'');$('#signName').value=draft.name}
+ claiming=editing=false;drawn='';draft=null;from=''
+ if(!club.card){
+   const lineup=lastLineup()
+   from=on.who??lineup.find(p=>p.name)?.name??(lineup.length?nameOf(lineup[0]):'')
+   draft={...bowlerFor(from),name:isDefault(from)?'':from};$('#signName').value=draft.name
+ }
  note('')
  if(!box.open){$('#cardMore').open=false;box.showModal();box.focus();box.scrollTop=0}
  if(code&&code!==club.code){
@@ -204,13 +212,14 @@ $('#signup').onsubmit=async e=>{
  const name=$('#signName').value.trim(),go=$('#signGo')
  if(!name){note('Write your name on the card first.');$('#signName').focus();return}
  go.disabled=true
- const error=await makeCard({...draft,name})
+ const fresh=!club.card,error=await makeCard({...draft,name},from)
  go.disabled=false
  if(error){note(why[error]??'That didn’t work. Try again.');box.scrollTop=0;$('#signName').focus();return}
  note('');draft=null;drawn='';render();box.scrollTop=0
+ if(fresh)on.made?.(cardBowler().name)
  if(invite)befriend(invite.code)
 }
-const dressUp=(bowler,done)=>{if(models)openLocker(bowler,{title:bowler.name||'Your look',name:nameOf(bowler),done})}
+const dressUp=(bowler,done)=>{if(models)openLocker(bowler,{title:bowler.name||'Your look',name:bowler===draft&&!club.card&&from||nameOf(bowler),done})}
 $('#signFace').onclick=()=>dressUp(draft,render)
 $('#memberFace').onclick=()=>{const me=cardBowler();dressUp(me,()=>makeCard(me).then(()=>{drawn='';render()}))}
 $('#rename').onclick=()=>{draft=cardBowler();$('#signName').value=draft.name;render();box.scrollTop=0;$('#signName').focus()}

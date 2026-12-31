@@ -4,7 +4,7 @@ import {errandTime} from './errand.js'
 import {reaction as reactionTo,feelingOf} from './moves.js'
 import {watchBuild} from './updates.js'
 import {sharing} from './leaderboard.js'
-import {record,honor,observe,specials,showResults,openProgress,goal,today,claimPrizes,onTrophy} from './progress.js'
+import {record,honor,observe,specials,showResults,openProgress,goal,today,claimPrizes,onTrophy,onClaim} from './progress.js'
 import {showWelcome,milestone} from './welcome.js'
 import {photographer,photo} from './fame.js'
 import {prizeOf} from './costumes.js'
@@ -54,7 +54,7 @@ import {cast,cleanLook,dealLook,sameLook} from './looks.js'
 import {palette} from './figure.js'
 import {stage,portrait} from './stage.js'
 import {openFriends,closeFriends} from './friends.js'
-import {club,sync,ask,onClub} from './card.js'
+import {club,sync,ask,onClub,onRenamed} from './card.js'
 import {slowRoom} from './slow.js'
 import {standing as tellAlley,shareShot,advertise,hallOnline} from './live.js'
 import {neighbors,describe} from './beside.js'
@@ -1095,6 +1095,7 @@ function finale(){
    $('#ok').textContent='See your rewards'
    $('#ok').onclick=()=>{
      openRewards(mineOnly,{mode,again,leave,home:mainMenu,sfx,still:quiet(),models:!!view,who:name=>stayed.find((p,i)=>rows[i]&&p.name===name),keep:keepBowler,
+       offer:club.card||room?.slow?null:(who,made)=>friendsBoard(null,{who,made}),
        play:gameId?undefined:index=>{setup();pickedMode=index;showChoices()}})
      dlg.close()
    }
@@ -1983,12 +1984,29 @@ function handOver(){
  sent.then(done=>{if(room?.slow&&dlg.open)$('dialog p').textContent=done?'Your frame is in. Come back when '+next+' has bowled.':'No connection right now. Your frame is saved on this device and goes out when you’re back online.'})
 }
 function leaveSlow(){leaveRoom(true);if($('#intro').open)friendsBoard()}
-function friendsBoard(code){
+function friendsBoard(code,more){
  const strolling=$('#hall').open
  if(view&&!strolling)stage().close()
- openFriends({models:!!view,play:playSlow,closed(){if($('#intro').open&&!$('#hall').open)showCrew()}},code)
+ openFriends({models:!!view,...more,play:playFromBoard,closed(){if($('#intro').open&&!$('#hall').open)showCrew()}},code)
 }
 $('#club').onclick=()=>friendsBoard()
+// The board also opens over the high scores and the rewards.
+function playFromBoard(id){
+ if(!$('#intro').open)return 'later'
+ if($('#career').open)$('#career').close()
+ return playSlow(id)
+}
+onClaim((who,made)=>friendsBoard(null,{who,made}))
+// Games already set up on this device go on under the name on the card.
+onRenamed((from,to)=>{
+ const same=p=>!p.bot&&p.name.trim().toLowerCase()===from.trim().toLowerCase()
+ if(!gameId&&!show)for(const p of players)if(same(p))p.name=to
+ if(room&&!room.slow&&room.mine.some(same))room.lineup(room.mine.map(p=>same(p)?{...p,name:to}:p))
+ try{
+   const g=JSON.parse(localStorage.getItem(saved))
+   if(g?.players.some(same)){for(const p of g.players)if(same(p))p.name=to;localStorage.setItem(saved,JSON.stringify(g))}
+ }catch{}
+})
 $('#ahead').onclick=skipAhead
 // Tapping a notification while the game is already open.
 navigator.serviceWorker?.addEventListener('message',({data})=>{

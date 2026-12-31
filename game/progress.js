@@ -410,6 +410,9 @@ export async function leaders(){
 }
 // The three boards of this page: a bowler's own stats, the high scores and the season.
 // Opens on `opened`: 'stats', 'scores' or 'season'.
+let claim
+// What the button for a bowling card on the high scores does.
+export const onClaim=action=>{claim=action}
 export function openProgress(names,mode=modes[0],start,opened='stats',closed){
  const modal=$('#career'),data=read(),selector=$('#profileName')
  const profiles=data.profiles.map(p=>progressOf(p.name))
@@ -468,7 +471,7 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
    $('#statModes').hidden=$('#scopes').hidden=season;$('#seasons').hidden=$('#seasonPlay').hidden=true
    $('#signHead').replaceChildren(...['','Bowler','Games',...season?['Rank','Rating']:['Avg','High']].map(t=>node('span',t)))
    Array.from($('#scopes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(scope===scopes[i][0])))
-   $('#shareScores').checked=sharing()
+   $('#shareScores').checked=sharing();$('#claimName').hidden=season||local||!!linked.name
    if(season){renderSeason();rails();return}
    const here=ranking(data.profiles,active),rows=local?here:online?.[active].top??[],known=local||online
    const total=local?data.profiles.reduce((n,p)=>n+p.stats.reduce((m,s)=>m+s.games,0),0):online?.reduce((n,m)=>n+m.games,0)
@@ -496,7 +499,7 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
    if(!rows.length)notices(known?['No scores yet','Be the first']:failed?['Sign is offline','Try again later']:['Loading'])
    rails()
    $('#signTotal').replaceChildren(node('span',known?total+' games bowled in all modes, '+bowlers+(bowlers===1?' bowler in ':' bowlers in ')+modes[active].name:'','spoken'),letters('Games bowled'),letters(known?total.toLocaleString('en'):'-'))
-   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.'+star:'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. ✓ means the name belongs to that bowler’s card. Everyone else is a guest. Make a card under Friends to claim yours.'+star
+   $('#progressNote').textContent=temporary?'Storage unavailable. Scores last until you close this page.':local?'High game first. Counts every game finished on this device. Tap a name for their stats.'+star:'Top 50, high game first. Your names are in red. Games bowled counts every mode since this sign went up. ✓ means the name belongs to that bowler’s card. Everyone else is a guest.'+(linked.name?'':' Make a card to claim yours.')+star
  }
  // A real board has empty rails waiting for more names.
  function rails(){
@@ -563,13 +566,19 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
  const browse=by=>{if(!race)return;wanted=race.season+by;if(wanted===race.current)wanted=undefined;load();render()}
  $('#seasonBack').onclick=()=>browse(-1)
  $('#seasonOn').onclick=()=>browse(1)
+ $('#claimName').onclick=()=>{
+   const who=profiles[selector.selectedIndex].name
+   // The bowler may have another name now, so start over with that one.
+   claim(who,name=>{clearInterval(refresh);openProgress([name,...names.filter(n=>normalize(n)!==normalize(who))],modes[active],start,view,closed)})
+ }
  $('#seasonPlay').onclick=()=>{modal.close();start(0,profiles[selector.selectedIndex].name,true)}
  $('#shareScores').onchange=async e=>{await share(e.target.checked);if(view!=='stats')load()}
  selector.onchange=render
  $('#careerClose').onclick=()=>modal.close()
  if(view!=='stats')load()
  render()
- modal.showModal();modal.scrollTop=0;focusView()
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0;focusView()
  const refresh=setInterval(()=>{if(+modal.dataset.day!==today())render()},30000)
  modal.onclose=()=>{clearInterval(refresh);closed?.()}
 }
