@@ -153,7 +153,7 @@ if(!only||only==='controller')for(const [name,go,expected,after] of [['rewards',
 // Each place in the alley opens something, and closing it leads back to the walk.
 if(!only||only==='spots'){
  const page=await visit({drawn:true})
- for(const [spot,screen,say] of [['scores','career','Read the high scores'],['stats','career','Read my stats'],['friends','clubhouse','Open the friends board'],['shop','locker','Change shoes and outfit'],['balls','locker','Pick a ball'],['jukebox','jukebox','Pick a song'],['arcade','arcade','See all the games'],['alley',''],['snack','','Order a snack'],['claw','','Play the claw machine']])try{
+ for(const [spot,screen,say] of [['scores','career','Read the high scores'],['stats','career','Read my stats'],['friends','clubhouse','Open your card and friends'],['shop','locker','Change shoes and outfit'],['balls','locker','Pick a ball'],['jukebox','jukebox','Pick a song'],['arcade','arcade','See all the games'],['alley',''],['snack','','Order a snack'],['claw','','Play the claw machine']])try{
    if(await front(page)!=='hall'){await page.click('#stroll');await page.waitForTimeout(300)}
    await page.locator('#hallSpots [data-spot='+spot+']').click()
    if(say){await page.locator('#hallUse',{hasText:say}).waitFor();assert.deepEqual(await faint(page),[],'hard to read');await page.locator('#hallUse').click()}
