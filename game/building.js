@@ -331,7 +331,7 @@ function lightShow(x,t,rows){
  const colors=[t.glowA,t.glowB,0xfffc71,0x9a6bff],spots=rows.flatMap((z,j)=>range(-15,15,6).map(a=>[a+j*1.5,z]))
  const lamps=x.swarm(spots.length,b=>b.box(0x8a84a8,[0,0,0],[.22,.3,.22],{kind:'gloss'}),()=>0xffffff),lights=x.swarm(spots.length,b=>{b.post(0xffffff,[0,-.17,0],[.09,.09,.02],{kind:'glow',n:12});cone(b,0xffffff,[0,-.17,0],1.05,6.4,.62)},i=>colors[i%4],true)
  const ball=x.group(0,5.35,-12.5);ball.add(...x.build(b=>{b.rock(0xdfe6ff,[0,0,0],[.6],{kind:'gloss'});b.box(0x15101f,[0,1.6,0],[.02,2.2,.02]);const r=chance(5);for(let i=0;i<90;i++){const y=r()*2-1,a=r()*6.3,q=Math.sqrt(1-y*y);b.box([0xffffff,t.glowA,t.glowB][i%3],[Math.cos(a)*q*.585,y*.585,Math.sin(a)*q*.585],[.06,.06,.06],{kind:'glow',turn:[a,y,0]})}}))
- x.tick((time,still)=>{const u=still?0:time,aim=(i,o)=>{const [a,z]=spots[i];o.position.set(a,5.95,z);o.rotation.set(.45+.35*Math.sin(u*.7+i*.8),0,.62*Math.sin(u*.5+i*1.3))};ball.rotation.y=u*.6;lamps(aim);lights(aim)})
+ x.tick((time,still)=>{const u=still?0:time,aim=(i,o)=>{const [a,z]=spots[i];o.position.set(a,5.95,z);o.rotation.set(.45+.35*Math.sin(u*.7+i*.8),0,.62*Math.sin(u*.5+i*1.3))};ball.rotation.y=u*.6;lamps(aim);lights(aim)});x.beam(lights.parts.haze)
 }
 // What sits on top of the masking units.
 const toppers={
@@ -360,12 +360,12 @@ export const toneOf=theme=>theme.cosmic&&theme.style!=='Cosmic'?blacklight:undef
 export function building(spread){
  const wide=finishes(spread),plain=finishes(),group=new T.Group(),front=new T.Group(),props=new T.Group()
  group.add(front,props)
- let ticks=[],plates=[],body=[]
+ let ticks=[],plates=[],body=[],rays=[],shining=true
  function clear(){
    for(const m of body){m.geometry.dispose();m.removeFromParent()}
    props.traverse(o=>{if(o.geometry){o.geometry.dispose();o.dispose?.()}});props.clear()
    for(const m of plates){m.map.dispose();m.dispose()}
-   body=[];ticks=[];plates=[]
+   body=[];ticks=[];plates=[];rays=[]
  }
  return {group,front,
    dress(theme){
@@ -375,12 +375,14 @@ export function building(spread){
        group(a=0,b=0,c=0){const g=new T.Group();g.position.set(a,b,c);props.add(g);return g},
        build(make){const q=kit(tone);make(q);return q.meshes(plain)},
        tick(step){ticks.push(step)},
+       // Light that a slow device can do without.
+       beam(m){m.visible=shining;rays.push(m)},
        // How far everything beside the middle lane has moved out.
        wide:()=>spread.value,
        // Many copies of one small thing. `step` places each of them.
        swarm(count,make,color,bright){
          const q=kit(bright?undefined:tone);make(q);const o=new T.Object3D(),c=new T.Color(),list=Object.entries(q.parts()).map(([kind,geo])=>{const m=new T.InstancedMesh(geo,plain[kind],count);m.frustumCulled=false;if(kind==='haze')m.renderOrder=2;for(let i=0;i<count;i++)m.setColorAt(i,tone&&!bright?tone(c.set(color(i)),'glow'):c.set(color(i)));props.add(m);return m})
-         return step=>{for(let i=0;i<count;i++){step(i,o);o.updateMatrix();for(const m of list)m.setMatrixAt(i,o.matrix)}for(const m of list)m.instanceMatrix.needsUpdate=true}
+         return Object.assign(step=>{for(let i=0;i<count;i++){step(i,o);o.updateMatrix();for(const m of list)m.setMatrixAt(i,o.matrix)}for(const m of list)m.instanceMatrix.needsUpdate=true},{parts:Object.fromEntries(list.map(m=>[m.material===plain.haze?'haze':'solid',m]))})
        },
        // A painted sign, placed where the kit is working at the moment.
        plate(map,where,at,[w,h],ry=0,lit){
@@ -394,6 +396,7 @@ export function building(spread){
      for(const m of k.meshes(wide)){group.add(m);body.push(m)}
      for(const m of mid.meshes(wide)){front.add(m);body.push(m)}
    },
+   beams(on){shining=on;for(const m of rays)m.visible=on},
    step(time,still){for(const step of ticks)step(time,still)}
  }
 }

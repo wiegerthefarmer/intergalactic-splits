@@ -19,6 +19,7 @@ import {building,toneOf} from './building.js'
 import {machines} from './machines.js'
 import {glowing,spreadOf} from './kit.js'
 import {bloom} from './glow.js'
+import {governor} from './pace.js'
 import {flooring,backdrop,laneSigns} from './surfaces.js'
 import {laneSpacing,sides,near,offset,returnLines} from './plan.js'
 import * as T from 'three'
@@ -334,10 +335,11 @@ export function alley(canvas,context){
  }
  const reflectionCam=cam.clone();reflectionCam.layers.set(0)
  let aspect
- // Slow devices step down: first fewer pixels, then less scenery. If a step does
- // not help, something else is holding the picture back, so it is undone.
+ // Slow devices step down: first the beams of the black light, then fewer pixels, then
+ // less scenery. See pace.js.
  const tiers=[[1.6,.5],[1.25,.4],[1,.3],[.8,.25]]
- let tier=0,pace60=16,slow=0,tried=null,lastDraw=0,settled=false
+ let tier=0
+ const pacer=governor({last:tiers.length-1,black:()=>!!theme?.cosmic,apply(n,beams){hall.beams(beams);if(n!==tier){tier=n;resize()}}})
  function resize(){
    aspect=innerWidth/innerHeight
    const [ratio,mirrored]=tiers[tier]
@@ -346,18 +348,6 @@ export function alley(canvas,context){
    mirror.setSize(Math.ceil(innerWidth*mirrored),Math.ceil(innerHeight*mirrored))
    light.shine=tier<3;light.resize();fluff.most=[8,4,2,0][tier]
    cam.aspect=aspect
- }
- function govern(now){
-   const dt=now-lastDraw;lastDraw=now
-   if(settled||dt>120||dt<4)return
-   pace60+=(dt-pace60)*.04
-   slow=pace60>25?slow+1:0
-   if(slow<110)return
-   slow=0
-   if(tried!==null&&pace60>tried*.92){tier--;settled=true}
-   else if(tier<tiers.length-1){tried=pace60;tier++}
-   else settled=true
-   resize()
  }
  // Preserve the physical scale of the final pin deck.
  // Ease out the extra six units of rendered lane before entering physics.
@@ -374,7 +364,7 @@ export function alley(canvas,context){
  const ring=mesh(new T.RingGeometry(.215,.285,48),new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false}),0,.013,.74,deck)
  ring.rotation.x=-Math.PI/2
  function draw({title,person=-1,tv,live,pocket,short,shot,still,away,height=0,whirl=0,hand,trace,opacity,granny,two,z,offset,wind,follow,path,busy,fetch,pins:state,clear=1,ball:body,gutter,ditch,spin,look,bumpers,returnTime,sfx,order,resetPhase,fresh,replay,gate:handoff,half,current,moment,felt,lesson}){
-   govern(performance.now());renderer.info.reset()
+   pacer.frame(performance.now(),busy);renderer.info.reset()
    blackLight.value=theme.cosmic?1:0
    // A new rack moves the handoff. The camera waits until the ball is back.
    if(replay)gate=replay.gate
@@ -729,5 +719,5 @@ export function alley(canvas,context){
      const taken=here.map(([id])=>laneOf(id))
      for(let lane=-sides;lane<=sides;lane++)spread.lit.value[lane+sides]=!only||!lane||taken.includes(lane)?1:0
    },
-   react,resize,draw,atBall,lights(lane,on){spread.lit.value[lane+sides]=on?1:0},quality(n){tier=n;settled=true;resize()},stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
+   react,resize,draw,atBall,lights(lane,on){spread.lit.value[lane+sides]=on?1:0},quality(n){pacer.set(n)},stats:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),dress,wear,gather,pick:(x,y)=>pick(cam,x/innerWidth*2-1,1-y/innerHeight*2)}
 }
