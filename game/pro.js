@@ -182,7 +182,7 @@ export function desk({models,ask,still}){
    if(demo||at.id==='throw')swing(...ball,t,{q:demo?.q,loft:want.loft>.2})
    else if(at.id==='place')slide(ball[0],ball[1],ring[0],t)
    else if(at.id==='angle')slide(lane[0],lane[1],lane[0]+clamp((want.aim-now.aim)/165*wide,-innerWidth*.36,innerWidth*.36),t)
-   else{const b=document.querySelectorAll('.styles button')[styles.indexOf(heldAs(want))].getBoundingClientRect(),q=t%1.5/1.5;tip(b.x+b.width/2,b.y+b.height/2+(still()?0:6*Math.sin(q*Math.PI*2)),q>.5,(q-.5)*2)}
+   else{const pick=document.querySelectorAll('.styles button')[styles.indexOf(heldAs(want))],b=(pick.offsetWidth?pick:document.querySelector('#more')).getBoundingClientRect(),q=t%1.5/1.5;tip(b.x+b.width/2,b.y+b.height/2+(still()?0:6*Math.sin(q*Math.PI*2)),q>.5,(q-.5)*2)}
  }
  // The next thing to do in words, for the line under the ball.
  function next(now){

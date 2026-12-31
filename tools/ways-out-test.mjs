@@ -82,7 +82,7 @@ const cases=[
  ['daily challenge',{},tap('#daily'),'dialog'],['settings',{},tap('#hush'),'mixer'],['jukebox',{},tap('#tunes'),'jukebox'],
  ['walk around',{drawn:true},tap('#stroll'),'hall'],
  // On the lane.
- ['a game',{},tap('#play','#solo','#ok'),'lane'],['a resumed game',{saved:half},resume,'lane'],['players in a game',{saved:half},async p=>{await resume(p);await p.click('#players')},'dialog'],
+ ['a game',{},tap('#play','#solo','#ok'),'lane'],['a resumed game',{saved:half},resume,'lane'],['players in a game',{saved:half},async p=>{await resume(p);await p.click('#more');await p.click('#players')},'dialog'],
  ['help in a game',{saved:half},async p=>{await resume(p);await p.click('#help')},'school'],['a lesson',{},tap('#lessonDoor','#courses button'),'lane'],
  // After a game.
  ['podium',{saved:solo},resume,'dialog'],['podium for two',{saved:two},resume,'dialog'],['tour podium',{saved:tour},resume,'dialog'],
@@ -95,7 +95,7 @@ const cases=[
  ['first phone for a TV',{query:'?join=ABCDE&remote=1',says:room({boss:1,members:[{n:1,online:true,players:[]}]})},async()=>{},'dialog'],
  ['connecting',{query:'?join=ABCDE'},async()=>{},'dialog'],['expired invite',{query:'?join=ABCDE',says:{type:'gone'}},async()=>{},'dialog'],
  ['room',{query:'?join=ABCDE',says:room()},async()=>{},'lobby'],['players in a room',{query:'?join=ABCDE',says:room()},tap('#change'),'dialog'],
- ['room game',{query:'?join=ABCDE',says:room({game:shared([])})},async()=>{},'lane'],['room menu in a game',{query:'?join=ABCDE',says:room({game:shared([])})},tap('#players'),'lobby'],
+ ['room game',{query:'?join=ABCDE',says:room({game:shared([])})},async()=>{},'lane'],['room menu in a game',{query:'?join=ABCDE',says:room({game:shared([])})},tap('#more','#players'),'lobby'],
  ['room podium',{query:'?join=ABCDE',says:room({game:shared(two.rolls)})},async()=>{},'dialog'],
  ['room rewards',{query:'?join=ABCDE',says:room({game:shared(two.rolls)})},tap('#ok'),'rewards'],
  ['opened in another tab',{query:'?join=ABCDE',says:[room(),'moved']},async()=>{},'dialog'],

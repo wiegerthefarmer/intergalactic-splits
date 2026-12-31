@@ -72,6 +72,17 @@ manual(!matchMedia('(pointer:coarse), (max-width:700px)').matches)
 // A mouse or touchpad is the main pointer here.
 const clicks=matchMedia('(hover:hover) and (pointer:fine)').matches
 $('#manual').onclick=()=>manual(document.body.classList.contains('gestures'))
+// The menu at the bottom folds away again on a tap anywhere else.
+function unfold(on){$('#more').setAttribute('aria-expanded',String(on));document.body.classList.toggle('unfolded',on)}
+$('#more').onclick=()=>unfold($('#more').getAttribute('aria-expanded')!=='true')
+addEventListener('pointerdown',e=>{if(!e.target.closest?.('#drawer,#more'))unfold(false)},true)
+addEventListener('keydown',e=>{
+ // The space bar throws, so the lane has to be in sight.
+ if(e.key===' '&&!e.target.closest?.('button'))unfold(false)
+ if(e.key!=='Escape'||!document.body.classList.contains('unfolded')||document.querySelector('dialog[open]'))return
+ e.stopImmediatePropagation();e.preventDefault();unfold(false);$('#more').focus({preventScroll:true})
+},true)
+for(const b of document.querySelectorAll('.styles button,#players,#look'))b.addEventListener('click',()=>unfold(false))
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false}),view=gl?alley(cv,gl):null
 let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
 function grad(x,y,u,v,...colors){let g=c.createLinearGradient(x,y,u,v);colors.forEach((a,i)=>g.addColorStop(i/(colors.length-1),a));return g}
@@ -284,13 +295,14 @@ const persons=[{name:'1st person'},{name:'3rd person'}]
 let person=recall('person',persons)
 function setPerson(i){
  person=i;store('person',persons[i].name)
- const button=$('#person');button.dataset.person=i;button.lastChild.textContent=persons[i].name;button.setAttribute('aria-label','View: '+persons[i].name)
+ const button=$('#person');button.dataset.person=i;button.lastChild.textContent=persons[i].name.split(' ')[0];button.setAttribute('aria-label','View: '+persons[i].name)
 }
 function changePerson(){
  if(!view||busy||drag||look.active||dlg.open||!mine()||ended)return
  setPerson((person+1)%persons.length);flash(persons[person].name);draw()
 }
 $('#person').onclick=changePerson
+$('#throwing').onclick=()=>nextStyle()
 setPerson(person)
 let granny=false,two=false
 // Two hands stay out of ranked games until everyone has had a while to try them. A bowler
@@ -308,6 +320,7 @@ function setStyle(style){
  const p=players[current];p.granny=!!style.granny;p.two=!!style.two
  ;({granny,two}=holds(p))
  styles.forEach((s,i)=>styleButtons[i].setAttribute('aria-pressed',String(sameStyle(s,{granny,two}))))
+ const held=two?'2 hands':granny?'Granny':'Standard',quick=$('#throwing');quick.dataset.style=held.replace(' ','');quick.lastChild.textContent=held==='Standard'?'1 hand':held;quick.setAttribute('aria-label','Throw style: '+held)
  styleButtons[1].setAttribute('aria-disabled',String(ranks()))
  draw()
 }
@@ -349,7 +362,6 @@ function setLook(active){
  if(busy||drag||dlg.open)return
  look.active=active;look.blend=active?1:0
  document.body.classList.toggle('looking',active);document.body.classList.remove('roaming')
- $('#look span').textContent=active?'Back to bowl':'Look around'
  $('#look').setAttribute('aria-pressed',String(active))
  if(active){returnTime=performance.now()/1000;centerRack()}
  else draw()
@@ -358,7 +370,7 @@ function setLook(active){
 function leaveLook(){
  if(look.active)drag=null
  look.active=false;look.blend=0;document.body.classList.remove('looking','roaming')
- $('#look span').textContent='Look around';$('#look').setAttribute('aria-pressed','false')
+ $('#look').setAttribute('aria-pressed','false')
 }
 // Turn back to the lane from the ball return.
 function faceLane(){
