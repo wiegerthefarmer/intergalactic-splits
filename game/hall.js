@@ -1,5 +1,6 @@
 import {company,gesture} from './social.js'
 import {replayThrow} from './live-shot.js'
+import {duelsNow,openDuels,takeDuel,onDuelChange} from './duels.js'
 import {stroll,hallOnline,nearby,onNearby} from './live.js'
 // The lobby: walk around the alley, read the signs on the wall, change clothes
 // and balls in the pro shop, and play the claw machine.
@@ -117,11 +118,31 @@ function makeHall(){
    head(seat,0,{face:[seat,-20],use:'Sit'},true)
  }
  const host=document.createElement('button')
- host.textContent='Host a game'
- host.onclick=()=>{close();call.host()}
+ host.onclick=()=>{panel.hidden=true;openDuels()}
+ const offerings=document.createElement('div')
+ offerings.id='hallDuels'
+ function duels(){
+   const {mine,list}=duelsNow()
+   host.textContent=mine?'Your challenge is up':'Post an open challenge';host.classList.toggle('up',!!mine)
+   offerings.replaceChildren(...list.map(d=>{
+     const b=document.createElement('button')
+     b.textContent='Accept '+d.name+'’s challenge · '+d.mode
+     b.onclick=()=>{panel.hidden=true;openDuels();takeDuel(d.id)}
+     return b
+   }))
+ }
+ // Who walks around hears of a new challenge without opening the menu.
+ let heardOf=new Set(duelsNow().list.map(d=>d.id))
+ onDuelChange(()=>{
+   const {list}=duelsNow(),fresh=list.find(d=>!heardOf.has(d.id))
+   heardOf=new Set([...heardOf,...list.map(d=>d.id)]);duels()
+   if(fresh&&running&&!playing)announceDuel(fresh)
+ })
+ const announceDuel=d=>{say(d.name+' has an open challenge',true);quiet=elapsed+6}
+ duels()
  const challenges=document.createElement('div')
  challenges.id='hallChallenges'
- panel.append(sit,host,challenges,list)
+ panel.append(sit,host,offerings,challenges,list)
  let nextUpdate=0,lastGames=''
  function games(){
    const players=[...nearby.values()].filter(o=>cabinets[o.walk?.machine])
@@ -565,7 +586,7 @@ function makeHall(){
    if(!action&&previousView!==null){first=previousView;previousView=null;showView()}
    const seated=action==='Sit',bodyZ=seated?settleZ-.53:z
    sharePosition(action||(playing?'Claw':treat?'Snack':''),bodyZ,treat&&!action&&!playing?{food}:undefined)
-   const label=hallOnline()?'Social':'Emotes';if($('#hallSocial').textContent!==label)$('#hallSocial').textContent=label
+   const open=duelsNow().list.length,label=!hallOnline()?'Emotes':open?'Social · '+open:'Social';if($('#hallSocial').textContent!==label)$('#hallSocial').textContent=label
    if(pace>.06)walk(me,{phase:stride,speed:brisk},t,{hand:player.hand,food,eat:meal});else if(!gesture(me,action,elapsed-since,player.hand))act(me,'idle',t,{hand:player.hand,food,eat:meal})
    soften(me,dt);me.group.position.set(x,seated?.42*me.hip:0,bodyZ);me.group.rotation.y=heading
    if(treat)treat.visible=!action
@@ -607,7 +628,7 @@ function makeHall(){
  }
  // The whole window listens, because a button that goes away takes the focus
  // with it and the hall would miss the key coming up again.
- const covered=()=>['#career','#locker','#arcade','#jukebox','#mixer','#clubhouse'].some(id=>$(id)?.open)||waitingOpen()
+ const covered=()=>['#career','#locker','#arcade','#jukebox','#mixer','#clubhouse','#duels'].some(id=>$(id)?.open)||waitingOpen()
  // A TV remote has arrows without a place.
  const keyId=e=>walkKeys[e.code]?e.code:e.key
  addEventListener('keydown',e=>{
@@ -649,6 +670,7 @@ function makeHall(){
    works.work({phase:-1,deep:0,crowd:0,spots:[]})
    const as=JSON.stringify([known(),player.look]);if(as!==dressedAs){dressedAs=as;claw.forget()}
    dress();hang();restock();say('');quiet=Infinity;$('#hallUse').hidden=true;$('#clawPad').hidden=true;modal.classList.remove('busy')
+   if(duelsNow().list[0])announceDuel(duelsNow().list[0])
    modal.showModal();canvas.focus({preventScroll:true});resize();shoot(0,true);running=true;seats();last=0;requestAnimationFrame(frame)
  }
  function redecorate(look){

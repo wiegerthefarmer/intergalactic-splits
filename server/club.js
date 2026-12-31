@@ -7,6 +7,7 @@ import {cleanWalk,cleanAt,cleanPlayer,cleanRoll,cleanShot,cleanThrow,nameKey,tex
 import {follow} from './turns.js'
 import {makeKeys,seal,sign,topic,pushHost} from './push.js'
 import {rude,nameLimit} from '../game/names.js'
+import {duels} from './duels.js'
 
 const minute=60*1000,hour=60*minute,day=24*hour
 const home='https://wiegerthefarmer.github.io/intergalactic-splits/'
@@ -36,6 +37,7 @@ export class Club extends DurableObject{
      CREATE TABLE IF NOT EXISTS parts(member TEXT,device TEXT,data TEXT,PRIMARY KEY(member,device)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS buzzers(endpoint TEXT PRIMARY KEY,member TEXT,device TEXT,keys TEXT);
      CREATE TABLE IF NOT EXISTS names(id TEXT PRIMARY KEY,member TEXT UNIQUE,board TEXT) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS duels(who TEXT PRIMARY KEY,id TEXT UNIQUE,member TEXT,player TEXT,mode TEXT,until INTEGER,taker TEXT,guest TEXT,room TEXT,going INTEGER DEFAULT 0) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS moves(code TEXT PRIMARY KEY,secret TEXT,board TEXT,until INTEGER)`)
    this.busy=new Map();this.since=Date.now()
    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'))
@@ -433,8 +435,8 @@ export class Club extends DurableObject{
    if(m.type==='hello'){
      if(me||!secret(m.key))return
      const token=await tokenOf(m.key)
-     me={v:code(10),hall:m.hall===true,id:this.one('SELECT id FROM members WHERE token=?',token)?.id??null,house:0,at:null}
-     ws.serializeAttachment(me);this.post(ws,{type:'ready',hall:true});this.meet(ws,me)
+     me={v:code(10),who:token,hall:m.hall===true,id:this.one('SELECT id FROM members WHERE token=?',token)?.id??null,house:0,at:null}
+     ws.serializeAttachment(me);this.post(ws,{type:'ready',hall:true});this.meet(ws,me);this.arrived(ws,me)
    }else if(!me)return
    else if(m.type==='at'){
      const at=cleanAt(m.at),was=me
@@ -454,7 +456,8 @@ export class Club extends DurableObject{
      me={...me,watch}
      ws.serializeAttachment(me);this.walkTargets=null;this.retune(tuned)
      if(!watch)this.meet(ws,me)
-   }else if(m.type==='walk'&&me.at?.walk){
+   }else if(m.type==='duel')await this.duel(ws,me,m)
+   else if(m.type==='walk'&&me.at?.walk){
      const walk=cleanWalk(m.walk)
      if(!walk||Date.now()-(me.moved??0)<140)return
      me.moved=Date.now();me.at.walk=walk
@@ -481,6 +484,7 @@ export class Club extends DurableObject{
  webSocketError(ws){this.gone(ws)}
  gone(ws){
    const me=ws.deserializeAttachment()
+   this.departed(ws,me)
    if(!me?.at){
      if(me?.watch){ws.serializeAttachment({...me,watch:null});this.tuned=null}
      return
@@ -501,6 +505,8 @@ export class Club extends DurableObject{
    if(this.one('SELECT 1 FROM games LIMIT 1'))await this.ctx.storage.setAlarm(now+day)
  }
 }
+Object.assign(Club.prototype,duels)
+
 // Handles the club's one address, or returns nothing for any other path.
 export async function club(request,env,pathname,headers){
  if(pathname!=='/club'||request.method!=='POST')return

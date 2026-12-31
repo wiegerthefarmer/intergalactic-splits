@@ -22,7 +22,7 @@ export function cleanRoll(m){
 // What friends see of each other while both have the game open.
 const whole=(v,max)=>Math.max(0,Math.min(max,Math.round(number(v,max))))
 // Strangers see it too, so a name nobody should read becomes a nickname.
-const polite=p=>rude(p.name)?{...p,name:nickname(p.look)}:p
+export const polite=p=>rude(p.name)?{...p,name:nickname(p.look)}:p
 export const cleanAt=m=>m&&typeof m==='object'?{player:polite(cleanPlayer(m.player)),...typeof m.offer==='string'&&/^[A-Z2-9]{5}$/.test(m.offer)?{offer:m.offer}:{},mode:text(m.mode,20),frame:whole(m.frame,10),score:whole(m.score,2000),perfect:m.mode==='Classic'&&m.frame>=7&&m.perfect===true}:null
 export function cleanShot(m){
  const {n,down,standing}=cleanRoll(m)

@@ -54,8 +54,9 @@ import {cast,cleanLook,dealLook,sameLook} from './looks.js'
 import {palette} from './figure.js'
 import {stage,portrait} from './stage.js'
 import {openFriends,closeFriends} from './friends.js'
-import {club,sync,ask,onClub,onRenamed} from './card.js'
+import {club,cardBowler,sync,ask,onClub,onRenamed} from './card.js'
 import {slowRoom} from './slow.js'
+import {initDuels,openDuels,watchDuel,leaveDuel,withdrawDuel,answerDuel} from './duels.js'
 import {standing as tellAlley,shareShot,advertise,hallOnline} from './live.js'
 import {neighbors,describe} from './beside.js'
 import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './online.js'
@@ -1501,7 +1502,6 @@ $('#stroll').onclick=()=>{
    sign:(view,done)=>openProgress([nameOf(player)],modes[0],setUp,view,done),
    friends:()=>friendsBoard(),
    join:code=>{closeIntro();enter(code,[],false)},
-   host:()=>{closeIntro();setup([{...player,name:nameOf(player)}],true)},
    // The hall changes at once, and the lanes and the next game follow when the walker is done choosing.
    alleys:{at:()=>[theme,cosmic],always:i=>!!themes[i].cosmic,shown,choices:(el,chosen,choose)=>choices(el,themes,chosen,choose),
      keep(i,black){dress(i,black);store('cosmic',black?'on':'off');pickedTheme=i;pickedCosmic=black;toured=true}},
@@ -1829,12 +1829,47 @@ function setup(lineup=players.filter(p=>!p.bot),inviting=false,solo=false){
  dlg.scrollTop=0;$('#ok').focus({preventScroll:true})
 }
 const gameOver=()=>ended&&gameId===room?.game?.id&&!(inLeague()&&!room.game.results)
-function enter(code,chosen,joined,role=''){
+function enter(code,chosen,joined,role='',duel=null){
+ // Somebody in another room cannot come when a challenge is accepted.
+ if(!duel&&role!=='screen')withdrawDuel()
  document.body.classList.toggle('tv',role==='screen')
  if(role==='remote')manual(false)
- room=joinRoom(code,chosen,heard,role);room.joined=joined
+ room=joinRoom(code,chosen,heard,role);room.joined=joined;room.duel=duel;watchDuel(room)
  if(joined&&!connecting)lobby()
 }
+// An open challenge that was accepted. Whoever runs the room starts the game when
+// the other one is there too.
+function startDuel(){
+ if(!room?.duel||room.role)return
+ if(room.game){room.duel=null;return}
+ if(!room.running||room.duel.started||room.members.filter(m=>m.online&&m.players.length).length<2)return
+ const mode=modes.find(m=>m.name===room.duel.mode)??modes[0]
+ pickedMode=modes.indexOf(mode)
+ room.duel.started=room.send({type:'start',mode:mode.name,theme:alleyName(themes[randomTheme()],false)})
+}
+const duelist=()=>{
+ const p=(club.card&&cardBowler())??lastLineup()[0]??{name:'',hand:1,bumpers:false,granny:false,look:cast[0].look}
+ return {...p,skin:p.skin??0,look:p.look??cast[0].look,name:nameOf(p)}
+}
+initDuels({player:duelist,models:!!view,
+ // A ball that is rolling is bowled first, so that the frame counts.
+ free:()=>!busy&&!connecting,
+ enter(duel){
+   if(!ended)keepGame()
+   if(room)leaveRoom(true)
+   if(show)tuneOut()
+   if(lesson)endLessons()
+   closeWaiting();if(look.active)leaveLook()
+   ended=true;clearShot()
+   if($('#hall').open)inHall().close()
+   for(const box of [...document.querySelectorAll('dialog[open]')].reverse())if(box.id!=='intro')box.close()
+   closeIntro();connecting=false
+   enter(duel.room,[duelist()],true,'',duel)
+ },
+ // The other one cannot come any more.
+ off(why){leaveRoom(true);openDuels(why)}
+})
+$('#openDuels').onclick=()=>openDuels()
 // Out of the room, to player setup or to the main menu.
 function leaveRoom(menu){
  advertise(null)
@@ -1842,6 +1877,8 @@ function leaveRoom(menu){
  document.body.classList.remove('tv');connecting=false
  greeting?.()
  const last=room?.mine??[]
+ if(room?.duel&&!room.game)leaveDuel(room.duel.id)
+ watchDuel(null)
  room?.leave();room=null;hideLobby()
  if(gameId){gameId=0;ended=true}
  rolls=[];throws.clear();shot=target=null
@@ -2011,6 +2048,7 @@ $('#ahead').onclick=skipAhead
 // Tapping a notification while the game is already open.
 navigator.serviceWorker?.addEventListener('message',({data})=>{
  if(club.card)sync()
+ if(data?.duel){answerDuel(data.duel);return}
  if(data?.open&&$('#intro').open&&!room&&!dlg.open)data.game?playSlow(data.game):friendsBoard()
 })
 // Messages from the room.
@@ -2054,6 +2092,7 @@ function heard(m){
      rested='';closeWaiting();leaveLook();hideLobby();watch();finale()
    }
    if((!room.game||gameOver())&&!dlg.open||$('#lobby').open)lobby()
+   startDuel()
  }else if(m.type==='aim'&&m.game===gameId&&m.seq===played&&(!busy||greeting)){
    target=m
    if(!view){mirror(1);draw()}
@@ -2540,6 +2579,11 @@ if(invitation){
  // Or straight to the live event.
  else if(link.has('live'))tuneIn()
  // Or to a friend's invite, or a slow game from a notification.
+ // Or to a challenge that somebody accepted.
+ else if(link.has('duel')){
+   try{history.replaceState(null,'',location.pathname)}catch{}
+   answerDuel(link.get('duel'))
+ }
  else if(['friend','friends','game'].some(k=>link.has(k))){
    try{history.replaceState(null,'',location.pathname)}catch{}
    friendsBoard(link.get('friend')?.toUpperCase().match(/^[A-Z2-9]{8}$/)?.[0])

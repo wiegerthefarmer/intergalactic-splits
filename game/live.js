@@ -10,16 +10,24 @@ const server='wss://neon-lanes-rooms.aaron-visser.workers.dev/club/live'
 export const nearby=new Map()
 export const pals=()=>new Set([...nearby.values()].map(o=>o.pal).filter(Boolean))
 const watchers=new Set()
+// Open challenges. See duels.js.
+let duelNews=()=>{}
+export const onDuels=action=>{duelNews=action}
+export function sendDuel(message){
+ if(!ready||socket?.readyState!==1)return false
+ socket.send(JSON.stringify({type:'duel',...message}));return true
+}
 // Strangers without a name, or with one nobody should read, go by a nickname.
 const polite=p=>unnamed(p.name)||rude(p.name)?{...p,name:nickname(p.look)}:p
 export const onNearby=action=>{watchers.add(action)}
 const tell=(id,shot)=>{for(const action of watchers)action(id,shot)}
+export const packed=p=>pack(p)
 const pack=({name,hand,granny,two,skin,look})=>({name,hand,granny:!!granny,two:!!two,skin:skins[skin]?.name,look})
 let hall=false,offer=null,visitor=null,lastMove=0,socket,ready=false,here=null,lane=null,watching=null,sent='',told=null,tries=0,retry,pulse,answered=0
 const wanted=()=>club.live!==false&&!document.hidden
 function close(){
  clearTimeout(retry);clearInterval(pulse)
- const old=socket;socket=null;hall=false;ready=false;sent='';told=null;old?.close()
+ const old=socket;socket=null;hall=false;ready=false;sent='';told=null;old?.close();duelNews(null)
  if(nearby.size){nearby.clear();tell()}
 }
 function connect(){
@@ -44,6 +52,7 @@ function connect(){
      const at=nearby.get(m.id)
      if(at?.walk)at.walk=m.walk
    }else if(m.type==='shot')tell(m.id,m.shot)
+   else if(m.type==='duels'||m.type==='duel')duelNews(m)
  }
  const lost=()=>{if(ws!==socket)return;close();retry=setTimeout(check,Math.min(60000,1500*2**tries++))}
  ws.onclose=lost

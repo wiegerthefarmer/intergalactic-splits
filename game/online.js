@@ -140,6 +140,9 @@ export function showLobby(room,on,{playing,about,models,bowlers}){
  $('#ticketCode').textContent=(tv?'':'Room ')+(room.role?'TV-':'')+room.code
  $('#lobbyTitle').textContent=tv?'Scan to bowl':room.role?'Phone controller':'Invite friends'
  $('#begin').classList.toggle('back',playing)
+ // In a challenge the game starts by itself once both are here.
+ const duel=!playing&&!room.game&&room.duel
+ box.classList.toggle('duel',!!duel);if(duel)$('#lobbyTitle').textContent='Challenge'
  if($('#qr').dataset.link!==room.link){drawCode($('#qr'),room.link);$('#qr').dataset.link=room.link}
  $('#address').textContent=tv?page:room.link.replace(/^https?:\/\//,'')
  const here=room.members.filter(m=>m.players.length&&(m.online||m.near||m.n===room.you)),count=here.reduce((s,m)=>s+m.players.length,0)
@@ -162,19 +165,19 @@ export function showLobby(room,on,{playing,about,models,bowlers}){
  $('#guests').hidden=$('#guestsHead').hidden=league
  showTeams(room,on,{playing,models,here})
  const late=room.game&&!playing?here.filter(m=>m.online&&m.n!==room.you&&m.ready!==room.game.id).flatMap(m=>m.players.map(p=>p.name)):[]
- $('#lobbyNote').textContent=!room.live?'Connecting…':playing?'A game is under way.'
+ $('#lobbyNote').textContent=!room.live?'Connecting…':duel?(count>1?'Starting the game…':'Waiting for '+duel.name+'. The game starts as soon as you’re both here.'):playing?'A game is under way.'
    :tv?count?'Start the game on '+host+'’s phone.':'On your phone, select Go Bowling → Join game and scan the QR code or enter the room code. Up to four players can join.'
    :room.role&&room.running?'Choose Players & game to set the alley. Start when everyone is ready.'
    :late.length&&room.running?late.join(' and ')+(late.length>1?' are':' is')+' still looking at the scores.'
    :league?teamNote(room,here,host)
    :room.running?(count<2?'Waiting for friends to scan the code or open the link.':count>=4?'All four spots are taken.':'Start when everyone is here.')
    :watching?'All four spots are taken, so you’ll watch this one.':'Waiting for '+host+' to start.'
- $('#lobbyGame').textContent=about??'';$('#lobbyGame').hidden=tv||!about||playing||!room.running
- $('#begin').hidden=!playing&&!room.running
+ $('#lobbyGame').textContent=duel?duel.mode:about??'';$('#lobbyGame').hidden=!duel&&(tv||!about||playing||!room.running)
+ $('#begin').hidden=!playing&&!room.running||!!duel
  $('#begin').disabled=!playing&&(!room.live||!count||league&&new Set(here.map(m=>m.team)).size<2)
  $('#begin').textContent=playing?'Back to game':'Start game'
  $('#begin').onclick=()=>playing?box.close():on.start()
- $('#change').hidden=playing||tv;$('#change').textContent=room.running?'Players & game':'Change players';$('#change').onclick=on.edit
+ $('#change').hidden=playing||tv||!!duel;$('#change').textContent=room.running?'Players & game':'Change players';$('#change').onclick=on.edit
  $('#leave').textContent=playing?'Quit & leave':'Leave'
  if(playing&&bowlers.some(b=>b.quit))sure($('#leave'),'Quit for good?',on.leave);else $('#leave').onclick=on.leave
  $('#share').hidden=!navigator.share

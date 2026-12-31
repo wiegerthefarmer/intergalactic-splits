@@ -1073,6 +1073,7 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <h3>Play Together</h3>
 <div class=routes>
 <button id=localBowl>Share this device<small>Pass it between 2–4 players</small></button>
+<button id=openDuels>Open challenge<small>Play whoever accepts</small></button>
 <button id=friends>Host game<small>Invite by link or QR code</small></button>
 <button id=join>Join game<small>Scan or enter a room code</small></button>
 <button id=bigScreen>TV mode<small>Use phones as controllers</small></button>
@@ -1109,6 +1110,11 @@ dialog:has(#setup:not([hidden])) #ok{flex:1;height:48px}
 <h3 id=throwTitle>All throws</h3><div id=preface><p>Watch the controls on the left and the ball on the right. Real throws stray a little, so your pins will not always fall the same way.</p><div id=hands role=group aria-label="Throwing hand"><button>Left hand</button><button>Right hand</button></div><button id=still>Pause demos</button></div><div id=lessons></div></dialog>
 <dialog id=lobby aria-labelledby=lobbyTitle><h2 id=lobbyTitle>Invite friends</h2><div id=ticketCode></div><div id=ticket><canvas id=qr role=img aria-label="QR code for the invite link"></canvas><div><span>Scan with a phone camera, or send the link.</span><div class=send><button id=share>Share link</button><button id=copy>Copy link</button></div></div></div><div id=address></div><button id=openLane hidden>Invite nearby players</button><div class=pickHead id=guestsHead>Who’s here</div><div id=guests></div><div id=teams hidden></div><div id=lobbyGame></div><p id=lobbyNote role=status></p><nav><button id=leave>Leave</button><button id=change></button><button class=primary id=begin></button></nav></dialog>
 <dialog id=locker aria-labelledby=dresser><div id=stage><p id=ballName hidden><b></b><span>Drag to turn it</span></p></div><div id=closet><h2 id=dresser></h2><select id=shopWho aria-label="Who to dress" hidden></select><div id=starRow><span id=unlockNote role=status></span><button type=button id=starWhy aria-controls=starRules>How stars work</button></div><p id=starRules hidden></p><div id=tabs></div><div id=wardrobe></div><nav id=shopKeep><button id=undress>Cancel</button><button id=shuffle>Surprise me</button><button id=buy hidden></button><button class=primary id=dressed>Done</button></nav><div id=shopAsk role=alertdialog aria-labelledby=shopAskText hidden><p id=shopAskText></p><nav><button></button><button class=primary></button></nav></div></div></dialog>
+<dialog id=duels aria-labelledby=duelsTitle><button id=duelsClose type=button class=exit aria-label=Close>×</button>
+<h2 id=duelsTitle>Open challenges</h2><p id=duelsNote role=status></p>
+<div id=myDuel><div id=duelModes role=group aria-label="Game for your challenge"></div><button id=duelPost class=primary></button><p id=duelHint></p></div>
+<div class=pickHead>Take a challenge</div><div id=duelList></div></dialog>
+<div id=duelCall popover=manual role=alertdialog aria-labelledby=duelWho><img alt=""><p><b id=duelWho></b><span></span></p><nav><button id=duelNo type=button>Not now</button><button id=duelGo type=button class=primary>Start game</button></nav></div>
 <dialog id=joinGame aria-labelledby=joinTitle><button id=cancelJoin type=button class=exit aria-label=Close>×</button>
 <h2 id=joinTitle>Join game</h2><p id=joinInfo></p>
 <video id=finder muted playsinline hidden></video>
