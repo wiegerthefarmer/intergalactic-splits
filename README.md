@@ -289,7 +289,13 @@ On TV, the camera shows the bowler in third person for every style of throw. Whi
 
 ## Live event
 
-Choose **Watch** under the gear on the main menu to tune in to a random match already under way. The same broadcast starts after 45 seconds of inactivity. Two to four of the regulars bowl it with the real physics and scoring, shown with the TV cameras, live scores and a caption for every ball. After the winner is crowned another match comes on. Tap, click, press a key or press a controller button to return to the menu. Moving the mouse also ends an automatic broadcast. When you choose Watch, you can move the pointer out of the way. Your stats and paused game stay intact. Adding `?live` to the address opens it directly. The match, the bowlers' aim and the captions are in `game/attract.js`.
+Choose **Watch** under the gear on the main menu to see who is bowling right now. The same broadcast starts after 45 seconds of inactivity. Real players always come first, under a red **LIVE · REAL PLAYER** sign with their name. You join their game where it is, with their alley, score and bowler, and see every throw the way it went, a few seconds after they threw it. When somebody takes a break, the cameras cut to another player who has just thrown, and **Next player** switches whenever you like. Friends come first when nobody has a throw to show.
+
+After you choose **Watch** you can **Cheer**, give a **Slow clap**, **Flex** or throw a **Napkin**. Your bowler does it on the player's screen, with your name and **Watching you live** under it. A player gets at most about one a second, never while a finger is on the ball, and **Reactions** in the settings turns them off.
+
+Both the player and the viewer need **Share the alley** and the updated Worker. In a room on separate phones, each phone sends only its own bowlers. Leagues, lessons and the Alley Tour are not broadcast. A viewer takes no lane and sees the alley where most people bowl, so at most twelve players and their friends. Watching costs the server one message for each viewer, because the score sheets travel with the messages players send anyway. `game/air.js` writes and reads the sheets and picks whom to follow, `webSocketMessage` in `server/club.js` passes them on, and `tools/air-test.mjs` checks it.
+
+Nobody real there, or no throw for a minute and a half? Then the sign says **BOTS** until somebody bowls. Two to four of the regulars bowl a match with the real physics and scoring, shown with the TV cameras, live scores and a caption for every ball. After the winner is crowned another match comes on. Tap, click, press a key or press a controller button to return to the menu. Moving the mouse also ends an automatic broadcast. When you choose Watch, you can move the pointer out of the way. Your stats and paused game stay intact. Adding `?live` to the address opens it directly. The match, the bowlers' aim and the captions are in `game/attract.js`.
 
 ## Match highlights
 

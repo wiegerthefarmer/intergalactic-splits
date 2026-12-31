@@ -3,7 +3,7 @@
 // other people only ever see its id, its code, and the name and look on it.
 import {DurableObject} from 'cloudflare:workers'
 import {modes,scores} from '../game/modes.js'
-import {cleanWalk,cleanAt,cleanPlayer,cleanRoll,cleanShot,cleanThrow,nameKey,text} from './clean.js'
+import {cleanWalk,cleanAt,cleanPlayer,cleanRoll,cleanShot,cleanThrow,nameKey,polite,text} from './clean.js'
 import {follow} from './turns.js'
 import {makeKeys,seal,sign,topic,pushHost} from './push.js'
 import {rude,nameLimit} from '../game/names.js'
@@ -24,6 +24,8 @@ const secret=v=>typeof v==='string'&&/^[0-9a-f]{32}$/.test(v)
 const tokenOf=async key=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)))
 
 const roomCode=v=>typeof v==='string'&&/^[A-Z2-9]{5}$/.test(v)?v:null
+// Bowling right now, rather than walking around or waiting in a lobby.
+const plays=o=>!!o?.at&&!o.at.walk&&!o.at.offer
 export class Club extends DurableObject{
  constructor(ctx,env){
    super(ctx,env)
@@ -399,6 +401,22 @@ export class Club extends DurableObject{
      if(phone)this.meet(phone,phone.deserializeAttachment(),tv);else this.post(tv,{type:'clear'})
    }
  }
+ // Someone who watches the broadcast sees one alley without taking a lane there: the
+ // one where most people bowl. They move on when the last bowler there has left.
+ busiest(){
+   const bowling=new Map()
+   for(const o of this.ctx.getWebSockets().map(o=>o.deserializeAttachment()))if(plays(o))bowling.set(o.house,(bowling.get(o.house)??0)+1)
+   return {bowling,best:[...bowling].sort((a,b)=>b[1]-a[1])[0]?.[0]??0}
+ }
+ seatViewers(){
+   const viewers=this.ctx.getWebSockets().map(ws=>({ws,me:ws.deserializeAttachment()})).filter(o=>o.me?.air)
+   if(!viewers.length)return
+   const {bowling,best}=this.busiest()
+   for(const {ws,me} of viewers){
+     if(bowling.has(me.house)||me.house===best)continue
+     const next={...me,house:best};ws.serializeAttachment(next);this.meet(ws,next)
+   }
+ }
  // To a phone and to the TVs that follow it. A TV learns who is a friend of the
  // phone, but not which card it is.
  show(ws,m){
@@ -409,7 +427,7 @@ export class Club extends DurableObject{
  around(ws,me){
    const pals=this.pals(me.id)
    return this.ctx.getWebSockets().filter(o=>o!==ws).map(o=>({ws:o,...o.deserializeAttachment()}))
-     .filter(o=>o.v&&!o.watch&&!(me.id&&o.id===me.id)).map(o=>({...o,pal:pals.has(o.id)})).filter(o=>o.pal||me.house&&o.house===me.house)
+     .filter(o=>o.v&&!o.watch&&(me.air||o.air||!(me.id&&o.id===me.id))).map(o=>({...o,pal:pals.has(o.id)})).filter(o=>o.pal||me.house&&o.house===me.house)
  }
  // Reuse the audience between steps. Membership and friend changes
  // invalidate the cache. Hibernation drops it with the rest of the instance.
@@ -423,7 +441,8 @@ export class Club extends DurableObject{
    return sockets
  }
  // Friends learn which card it is, so their friends board can say so.
- seat(who,at,pal){return {type:'at',id:who.v,at,...pal?{pal:who.id}:{}}}
+ // Only the broadcast needs the whole score sheet.
+ seat(who,at,pal,air){return {type:'at',id:who.v,at:at?.sheet&&!air?{...at,sheet:undefined}:at,...pal?{pal:who.id}:{}}}
  async webSocketMessage(ws,raw){
    if(typeof raw!=='string'||raw.length>12000)return
    const second=Math.floor(Date.now()/1000)
@@ -445,11 +464,22 @@ export class Club extends DurableObject{
        if(!at.walk)return
      }
      const room=roomCode(m.room),tuned=this.screens()
-     me={...me,at,room,since:was.at?was.since:Date.now(),house:!at?0:me.house||this.house(ws)}
+     me={...me,at,room,since:was.at?was.since:Date.now(),house:at?!was.air&&me.house||this.house(ws):was.air?me.house:0}
+     if(at)delete me.air
      ws.serializeAttachment(me)
-     for(const o of this.around(ws,at?me:was))this.show(o.ws,this.seat(me,!o.hall&&(at?.walk||at?.offer)?null:at,o.pal))
+     for(const o of this.around(ws,at?me:was))this.show(o.ws,this.seat(me,!o.hall&&(at?.walk||at?.offer)?null:at,o.pal,o.air))
      if(me.house!==was.house){this.walkTargets=null;this.meet(ws,me)}
      if(!was.at!==!at||was.room!==room)this.retune(tuned)
+     if(plays(was)!==plays(me))this.seatViewers()
+   }else if(m.type==='air'&&!me.at&&!me.watch){
+     if(!!me.air===(m.on===true))return
+     me={...me,air:m.on===true,house:m.on===true?this.busiest().best:0}
+     ws.serializeAttachment(me);this.walkTargets=null;this.meet(ws,me)
+   }else if(m.type==='cheer'&&me.air){
+     // From somebody who watches to the one who bowls, and to nobody else.
+     const now=Date.now(),to=this.around(ws,me).find(o=>o.v===m.to&&plays(o))?.ws
+     if(!to||!Number.isInteger(m.kind)||m.kind<0||m.kind>=4||now-(ws.cheered??0)<1500||now-(to.heard??0)<1200)return
+     ws.cheered=to.heard=now;this.post(to,{type:'cheer',kind:m.kind,player:polite(cleanPlayer(m.player))})
    }else if(m.type==='watch'&&!me.at){
      const watch=roomCode(m.room),tuned=this.screens()
      if(watch===(me.watch??null))return
@@ -465,20 +495,21 @@ export class Club extends DurableObject{
      for(const target of this.audience(ws,me))this.show(target,{type:'walk',id:me.v,walk})
    }else if(m.type==='shot'&&!me.at?.walk&&me.at&&m.shot&&typeof m.shot==='object'){
      const shot=cleanShot(m.shot)
-     for(const o of this.around(ws,me))this.show(o.ws,{type:'shot',id:me.v,shot})
+     const {air,...lean}=shot
+     for(const o of this.around(ws,me))this.show(o.ws,{type:'shot',id:me.v,shot:o.air?shot:lean})
    }
  }
  // The first alley with a free lane.
  house(ws){
    const taken=new Map()
-   for(const o of this.ctx.getWebSockets()){const h=o!==ws&&o.deserializeAttachment()?.house;if(h)taken.set(h,(taken.get(h)??0)+1)}
+   for(const o of this.ctx.getWebSockets()){const s=o!==ws&&o.deserializeAttachment(),h=s&&!s.air&&s.house;if(h)taken.set(h,(taken.get(h)??0)+1)}
    let h=1;while(taken.get(h)>=lanes)h++
    return h
  }
  // Start over with everyone who is here.
  meet(ws,me,to=ws){
    this.post(to,{type:'clear'})
-   for(const o of this.around(ws,me))if(o.at&&(me.hall||!o.at.walk&&!o.at.offer)){const m=this.seat(o,o.at,o.pal);this.post(to,m.pal&&to!==ws?{...m,pal:true}:m)}
+   for(const o of this.around(ws,me))if(o.at&&(me.hall||!o.at.walk&&!o.at.offer)){const m=this.seat(o,o.at,o.pal,me.air&&to===ws);this.post(to,m.pal&&to!==ws?{...m,pal:true}:m)}
  }
  webSocketClose(ws){this.gone(ws)}
  webSocketError(ws){this.gone(ws)}
@@ -494,6 +525,7 @@ export class Club extends DurableObject{
    ws.serializeAttachment({...me,at:null,house:0})
    for(const o of this.around(ws,me))this.show(o.ws,this.seat(me,null,o.pal))
    this.retune(tuned)
+   if(plays(me))this.seatViewers()
  }
  // Finished games stay for two weeks, abandoned ones for a month.
  async wake(){if(!await this.ctx.storage.getAlarm())await this.ctx.storage.setAlarm(Date.now()+day)}

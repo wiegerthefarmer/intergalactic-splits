@@ -8,11 +8,11 @@ import {animated,setAnimated} from './motion.js'
 
 const switches=[
  ['Share my scores online','Finished games go on the public leaderboard. Turning this off removes yours.',sharing,share],
- ['Share the alley','People playing right now see your name, look, throws and movements in Walk Around.',()=>club.live!==false,setLive],
+ ['Share the alley','People see your name, look, throws and movements in Walk Around, and can watch your games live.',()=>club.live!==false,setLive],
  ['Animations','Neon that flickers on, moving lights, dances, camera moves and replays.',animated,setAnimated],
  ['Coach','Tips and a line that turns green when you are lined up for a strike.',coaching,setCoach],
  ['PA on screen','A sign shows what the announcer says, also with the sound off.',captions,setCaptions],
- ['Reactions','Cheers, slow claps and napkins between friends on separate phones.',reacts,setReacts]
+ ['Reactions','Cheers, slow claps and napkins from friends on separate phones and people watching you.',reacts,setReacts]
 ]
 let changed=()=>{}
 const rows=switches.map(([name,about,at,set])=>{
