@@ -112,6 +112,9 @@ dialog{color:white;padding:28px;width:min(90%,390px);line-height:1.6}dialog::bac
 #replay span{position:absolute;bottom:14px;width:100%;text-align:center;opacity:.8}
 .replaying #replay{display:block}.replaying header,.replaying #board,.replaying #roster,.replaying #result{visibility:hidden}
 @keyframes blink{to{opacity:.25}}
+#result[data-sub]:not(:empty)::after{content:attr(data-sub);display:block;font:min(5.4vw,34px)/1.2 race;color:#fff;margin-top:.25em;text-shadow:0 2px 8px #000c,0 0 18px #ff318c}
+#result.rare{color:#fff6cf;text-shadow:0 6px #7a3b00,0 0 34px #ffb300}
+.acting #result::after{display:none!important}
 #result.pop{animation:pop .38s cubic-bezier(.2,1.6,.4,1)}
 #result.big{animation:pop .5s cubic-bezier(.2,1.8,.35,1),neon .5s .5s infinite alternate}
 @keyframes pop{from{transform:scale(.2) rotate(-7deg);opacity:0}}

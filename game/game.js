@@ -47,7 +47,8 @@ import {modeNamed,summary} from './tour.js'
 import {openTour} from './champions.js'
 import {openLessons,desk,finish as graduate,after as lessonAfter} from './pro.js'
 import {pro as teacher,look as teacherLook,needed,proShot,setPins,stands,points,settled,judge,tell,findLine} from './training.js'
-import {strikeBall,spareBall,pickLine} from './assist.js'
+import {strikeBall,spareBall,pickLine,numbered} from './assist.js'
+import {strikeFeat,spareFeat} from './feats.js'
 import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket,styles,heldAs,sameStyle,revs} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
@@ -478,7 +479,7 @@ function broadcast(clip,camera,title,done){
  let echo
  $('#replay strong').textContent=title
  $('#angle').textContent=cameras[camera]+'  /  '+clip.caption
- document.body.classList.add('replaying')
+ document.body.classList.add('replaying');sparks.settle()
  dropReplay=clip.play({
    show(shot){replay={...shot,instant:title==='Replay',camera,half:clip.half,gate:clip.gate,skin:clip.skin};draw()},
    hit(){echo=slowCrash()},
@@ -764,7 +765,8 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
    if(!like&&Math.abs(spin.value)<8)spin.value=0
    if(lesson)lesson.stance={offset,aim:+aim.value}
  }
- split=isSplit(pins,full)
+ split=isSplit(pins,full);feat=null;held=0
+ left=full===10?[...new Set(numbered(pins).up)]:[]
  callShot()
  trace.push({x:offset,z:0})
  if(!seen&&bumpers)players[current].railed=true
@@ -832,23 +834,27 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
    if(view&&!gutter&&z>gate-3.45)film.record(stepped,pins,ball??{x:path(z),y:.185,z},simulate)
    if(simulate){
      const down=pins.filter(p=>p.down).length
+     if(fallen<down)held=fallen?after-lastFall:0
      while(fallen<down){sfx('pinDown',{count:++fallen,total:full});lastFall=after}
      // Celebrate as the last pin goes, once it has clearly stayed down.
      clear=down===pins.length?clear+stepped:0
      // For a shot from elsewhere, wait to hear that the pins fell there too.
-     if(clear>.1&&!cheered&&(!shot||rolls[played]?.n===down))cheer(down)
+     if(clear>.1&&!cheered&&(!shot||rolls[played]?.n===down)){cheeredAt=after;cheer(down)}
    }
    draw()
    // Falling pins keep knocking others over in a big rack.
    const busyPins=pins.some(p=>p.settling)||full>10&&after-lastFall<.6
    // Nearly all of them down is good news already. Bad news waits for the last pin.
    if(after>1&&!busyPins||after>.6&&pins.length===full&&pins.filter(p=>p.down).length>=full*.8)calmed=true
-   if(after<(gutter?filmed()||roaming()?1.5:.45:2.05)||after<(full>10?6:3.5)&&busyPins)raf=soon(tick)
+   // A hard shot stays on screen a little longer before the replay.
+   if(after<(gutter?filmed()||roaming()?1.5:.45:2.05)||feat?.tier>1&&!quiet()&&after<cheeredAt+2||after<(full>10?6:3.5)&&busyPins)raf=soon(tick)
    else settle(now)
  }
  raf=soon(tick)
 }
-let cheered=false,split=false
+// The pins that stood before this ball, how long the last one held out, and what the shot
+// is celebrated as. See feats.js.
+let cheered=false,split=false,left=[],held=0,feat=null,cheeredAt=0
 // Name the throw as it leaves the hand.
 function callShot(){
  const name=shotName(kindOfShot(),players[current].hand),el=$('#call')
@@ -868,9 +874,10 @@ function streak(...n){
 function announce(text,power){
  const el=$('#result')
  el.textContent=text
+ delete el.dataset.sub
  el.className='';void el.offsetWidth
  el.className=power>1?'big':power?'pop':''
- if(power)sparks.burst(power,displayOnly())
+ if(power===1)sparks.burst(power,displayOnly())
 }
 // A short message that clears itself.
 function flash(text){
@@ -881,9 +888,15 @@ function cheer(n){
  cheered=true
  const f=[...frames.at(-1),n],row=streak(n)
  if(mark(f,f.length-1)==='X'){
-   celebrate('strike',row)
-   announce(['STRIKE!','DOUBLE!','TURKEY!'][row-1]??row+' IN A ROW!',2+row)
- }else{celebrate('spare',1,split);announce(split?'SPLIT MADE!':'SPARE!',2)}
+   const hand=players[current].hand,{spin,...how}=kindOfShot()
+   feat=strikeFeat({...how,row,full,x:path(gate),from:offset,hand,wait:held,backup:shotName(kindOfShot(),hand)==='Backup ball'})
+   celebrate('strike',row,feat)
+ }else{feat=spareFeat({left,split});celebrate('spare',1,feat)}
+ announce(feat.title,2)
+ const el=$('#result')
+ if(feat.sub)el.dataset.sub=feat.sub
+ if(feat.tier===3)el.classList.add('rare')
+ sparks.show(feat,displayOnly())
 }
 // Room game numbers repeat in other rooms. A local game keeps its ID on resume.
 const newMatch=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
@@ -937,8 +950,8 @@ function settle(start){
  played++
  f.push(n)
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
- const clip={play:film.clip(),gate,half,skin:order[0],camera:played%3,rank:st?3:sp?2:n/full,
-   caption:players[current].name+'  ·  F'+frames.length+'  ·  '+(st?'Strike':sp?'Spare':n+' pins')}
+ const clip={play:film.clip(),gate,half,skin:order[0],camera:played%3,rank:(st?3:sp?2:n/full)+(cheered&&feat?.tier>1?feat.tier:0),
+   caption:players[current].name+'  ·  F'+frames.length+'  ·  '+(st?'Strike':sp?feat?.tier&&feat.sub||'Spare':n+' pins')}
  if(clip.play&&!quiet()&&!rival()&&!lesson){
    reel.unshift(clip);reel.sort((a,b)=>b.rank-a.rank)
    if(reel.length>3)reel.pop()
@@ -1029,10 +1042,12 @@ function settle(start){
    catchUp()
  }
  if(!replayed){soon(reset);return}
- broadcast(clip,clip.camera,'Replay',()=>{
+ broadcast(clip,clip.camera,'Replay',skipped=>{
    $('#result').textContent=''
+   if(!skipped&&feat?.tier===3)sparks.show({effects:['pins'],left:[]},displayOnly())
    start=performance.now();soon(reset)
  })
+ if(feat?.tier>1)$('#replay strong').textContent=feat.title
 }
 // What the roll just added to the current frames leads to.
 function turnOver(n){
