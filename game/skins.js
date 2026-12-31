@@ -132,8 +132,32 @@ export const skins=[
    const d=Math.abs(y-.36*Math.sin(4*x+z*2))
    return mix([11,15,60],mix([82,255,187],[185,53,255],step(-1,1,x)),Math.exp(-6*d))
  }},
- ...designs
+ ...designs,
+ // Prizes for a streak of days, which are never sold, dealt to bots or put on the rack.
+ // They stay at the end of the list. unlocks.js says how many days each takes.
+ {name:'Supernova',color:'#ffb347',shine:190,streak:true,gloss:0xfff0c0,paint(x,y,z){
+   // A white core that has blown out in torn shells of fire and blue gas.
+   const d=angle(face,x,y,z)/180,n=cloud(x*3+4,y*3,z*3),r=d+.2*(n-.5)
+   const ray=Math.pow(.5+.5*Math.sin(Math.atan2(x,y*face[2]-z*face[1])*11+n*9),3)
+   const shell=mix([255,250,226],mix([255,184,46],mix([240,42,112],[44,20,120],step(.34,.62,r)),step(.13,.36,r)),step(.03,.14,r))
+   const lit=mix(shell,[255,236,170],.55*ray*(1-step(.2,.5,r))),rim=Math.exp(-(((r-.5)/.035)**2))
+   if(r>.55&&hash(Math.floor(x*34+99),Math.floor(y*34+99),Math.floor(z*34+99))>.985)return white
+   return mix(lit,[96,232,255],.8*rim)
+ }},
+ {name:'Black Hole',color:'#ff8a2b',shine:210,streak:true,plain:true,gloss:0xffe2b0,paint(x,y,z){
+   // Nothing in the middle, light bent around it and a disk that falls in.
+   const u=x,v=y*face[2]-z*face[1],w=y*face[1]+z*face[2],r=w>0?Math.hypot(u,v):2-Math.hypot(u,v)
+   const star=hash(Math.floor(x*36+99),Math.floor(y*36+99),Math.floor(z*36+99))>.987
+   const sky=star&&r>.8?[226,232,255]:mix([7,5,20],[52,22,88],step(.5,.8,cloud(x*2+6,y*2,z*2)))
+   const band=Math.exp(-(((v+.1*u)/(.045+.05*r))**2))*(w>0?step(1,.7,r):0)*(r>.37||v<0?1:0)
+   const ring=Math.exp(-(((r-.43)/.05)**2)),swirl=.93+.07*Math.sin(r*30+3*Math.atan2(v,u))
+   const heat=Math.min(1,band*swirl+ring)
+   if(r<.38&&band<.12)return [2,1,5]
+   return mix(sky,mix([255,92,16],[255,242,206],step(.45,1,heat)),heat)
+ }}
 ]
+// How many of them anyone can come by. The prizes for a streak come after these.
+export const common=skins.filter(s=>!s.streak).length
 // Finger holes as x and y offsets and a radius, on a ball of radius .185.
 export const holes=[[-.04,.058,.017],[.024,.066,.017],[.013,-.022,.023]]
 

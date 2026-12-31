@@ -40,6 +40,7 @@ import {missing,unlocked,title} from './unlocks.js'
 import {freshRack,pinCenter} from './physics.js'
 import {glowing} from './kit.js'
 import {calm} from './motion.js'
+import {sparkle,fireworks} from './sparkle.js'
 
 const $=s=>document.querySelector(s)
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
@@ -388,7 +389,7 @@ function makeHall(){
  let won=null
  async function prize(id){
    const [part,item]=id.split(':'),stars=id==='Stars'
-   winPrize(known(),id);call.sfx('gleam');keys.clear();say('');count()
+   winPrize(known(),id);call.sfx('jackpot');keys.clear();say('');count()
    $('#clawName').textContent=stars?'Two stars':title(id)[0].toUpperCase()+title(id).slice(1)
    $('#clawWorth').textContent=stars?'To spend in the pro shop':'Yours to keep, from the pro shop'
    const wear=$('#clawWear');wear.hidden=stars;wear.textContent=part==='skin'?'Bowl with it':part==='move'?'Use it now':'Wear it now'
@@ -398,7 +399,7 @@ function makeHall(){
      dress();call.keep(player);call.sfx('click');playOn()
    }
    won=$('#clawWon');won.hidden=false;modal.classList.add('won');$('#clawOn').focus({preventScroll:true})
-   const art=await depict(id,280);if(won)$('#clawArt').replaceChildren(art)
+   const art=await depict(id,280);if(won){$('#clawArt').replaceChildren(art);fireworks(won,3);sparkle($('#clawArt'),3)}
  }
  function playOn(){
    if(!won)return

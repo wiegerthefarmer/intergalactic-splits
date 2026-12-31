@@ -1,6 +1,6 @@
 // House balls: a few spares that wait on the ball returns, different every game.
 import * as T from 'three'
-import {skins} from './skins.js'
+import {skins,common} from './skins.js'
 import {dressBall,coat} from './glass.js'
 import {laneSpacing} from './plan.js'
 
@@ -29,7 +29,7 @@ export function shuffle(list){
  for(let i=out.length;i>1;){const j=Math.floor(Math.random()*i--);[out[i],out[j]]=[out[j],out[i]]}
  return out
 }
-export const allSkins=()=>shuffle(skins.keys())
+export const allSkins=()=>shuffle(Array(common).keys())
 // Spares for the returns at `lines`, two or three on each. They are drawn together,
 // so a handful of designs is spread over all of them.
 export function spares(scene,lines){

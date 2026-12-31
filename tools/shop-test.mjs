@@ -69,7 +69,7 @@ const {modes}=await import('../game/modes.js'),{shows}=await import('../game/loo
 for(const {look} of ready)for(const [name,strikes] of [['Poor',0],['Rich'+look.from,10]]){
  const row=record(name,name,Array.from({length:10},(_,i)=>strikes?i<9?[10]:[10,10,10]:[3,4]),modes[0]),p=progressOf(name),id=pickOffer(p,look,'seed'),[key]=id.split(':')
  assert.equal(row.score,strikes?300:70);assert.equal(id,pickOffer(p,look,'seed'));assert.ok(!unlocked(p)(id)&&!ownOf(look).has(id)&&key!=='color'&&(key==='skin'||shows(key,look)),id)
- const cheapest=Math.min(...missing(p).map(([id])=>priceOf(id).price));if(balance(p)>=5)assert.ok(priceOf(id).price<=balance(p),id);else assert.ok(priceOf(id).price<=cheapest+2,id)
+ const cheapest=Math.min(...missing(p).map(([id])=>priceOf(id).price));if(balance(p)>=4)assert.ok(priceOf(id).price<=balance(p),id);else assert.ok(priceOf(id).price<=cheapest+2,id)
 }
 const fresh='Goal',today=goal();assert.deepEqual([nextGoal(fresh).title,nextGoal(fresh).target],['Today’s challenge',today.target])
 {const all=JSON.parse(kept.get('neon-lanes.progress.v1'));all.profiles.push({...progressOf(fresh),day:today.day,progress:today.target,earned:['first','strike','spare']});kept.set('neon-lanes.progress.v1',JSON.stringify(all))

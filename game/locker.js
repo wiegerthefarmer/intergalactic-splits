@@ -4,9 +4,10 @@ import {stage,portrait} from './stage.js'
 import {closet,closetSize} from './closet.js'
 import {skins,picture,pictureUrl,pictureReady} from './skins.js'
 import {progressOf,buy} from './progress.js'
-import {unlocked,wearable,balance,onSale,priceOf,tag,tagged,offer,affordable,title as nameOf,starRules} from './unlocks.js'
-import {costumes,costumeOf,wear,isPrize,monthFor,months} from './costumes.js'
+import {unlocked,wearable,balance,onSale,priceOf,tag,tagged,offer,affordable,wonOnly,daysFor,title as nameOf,starRules} from './unlocks.js'
+import {costumes,costumeOf,wear,monthFor,months} from './costumes.js'
 import {seasonAt} from './season.js'
+import {sparkle} from './sparkle.js'
 
 const $=s=>document.querySelector(s)
 const heads=['kind','mood','glasses','beard','hair','hat'],views={shoes:'feet',top:'chest',pattern:'chest',bottom:'legs'}
@@ -20,17 +21,17 @@ function till(who,hint,surprise,bought){
    note.replaceChildren('★ '+balance(record)+' to spend'+(id||!sales?'':'  ·  '+sales+' on sale today'))
    pay.hidden=!id;$('#shuffle').hidden=!surprise||!!id
    if(!id)return
-   // Prizes are won on the season board and are never for sale.
-   if(isPrize(id)){pay.hidden=true;$('#shuffle').hidden=!surprise;note.append('  ·  '+nameOf(id)+' is won by the top 3 of the '+monthFor(id)+' season');return}
+   // Prizes are won on the season board or with a streak, and are never for sale.
+   if(wonOnly(id)){pay.hidden=true;$('#shuffle').hidden=!surprise;note.append('  ·  '+nameOf(id)+(daysFor(id)?' is won by bowling '+daysFor(id)+' days in a row':' is won by the top 3 of the '+monthFor(id)+' season'));return}
    const {full,sale}=priceOf(id)
    note.append('  ·  '+nameOf(id));if(sale){const old=document.createElement('s');old.textContent='★ '+full;note.append(' ',old)}
    pay.textContent=offer(record,id);pay.setAttribute('aria-disabled',String(!affordable(record,id)))
  }
  pay.onclick=()=>{
    const id=wanted
-   if(!id||isPrize(id)||!affordable(record,id))return
+   if(!id||wonOnly(id)||!affordable(record,id))return
    if(!buy(who,id)){record=progressOf(who);tally(id,place);return}
-   record=progressOf(who);bought(id.slice(id.indexOf(':')+1),place);tally()
+   record=progressOf(who);bought(id.slice(id.indexOf(':')+1),place);tally();sparkle($('#stage'),2)
    note.textContent='Yours: '+nameOf(id)+'  ·  ★ '+balance(record)+' left'
    $('#dressed').focus({preventScroll:true})
  }

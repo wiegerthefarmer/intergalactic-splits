@@ -1,9 +1,10 @@
 import {dayNumber,weekOf,weekLabel} from './clock.js'
 import {bendText} from './letters.js'
 import {modes,scores} from './modes.js'
-import {starsOf,balance,unlocked,priceOf,openedBefore,pantsFor,countOpen,total as allUnlocks,starRules} from './unlocks.js'
+import {starsOf,balance,unlocked,priceOf,wonOnly,openedBefore,pantsFor,countOpen,total as allUnlocks,starRules} from './unlocks.js'
 import {seasonAt,startOf,monthOf,tierOf,counted,first,grace} from './season.js'
-import {prizeOf,idsOf,isPrize} from './costumes.js'
+import {prizeOf,idsOf} from './costumes.js'
+import {joined,streakOf,advance} from './streak.js'
 import {honors,headshot,portraitScale} from './fame.js'
 import {submit,standings,seasonBoard,sharing,share} from './leaderboard.js'
 
@@ -44,7 +45,8 @@ export const awards=[
  ['perfect','300','Perfect game','Bowl a 300 in Classic.'],
  ['daily','★','Daily winner','Complete a daily challenge.'],
  ['rival','VS','Bot beater','Finish ahead of every bot in a Classic game.'],
- ['champ','VS+','Top of the alley','Beat three hard bots in one Classic game.']
+ ['champ','VS+','Top of the alley','Beat three hard bots in one Classic game.'],
+ ['week','7','Regular','Bowl seven days in a row.']
 ]
 // Targets are best results in one game, identical across devices and time zones.
 const goals=[
@@ -116,10 +118,11 @@ export function progressOf(name,data=read()){
    all.unlocked=[...new Set([...all.unlocked,...part.unlocked??[]])]
    all.spent+=part.spent||0
    for(const [k,n] of Object.entries(part.prizes??{}))all.prizes[k]=(all.prizes[k]??0)+n
-   all.days+=part.days||0
+   all.days+=part.days||0;all.bonus=(all.bonus??0)+(part.bonus||0)
    if(part.day===all.day)all.progress=Math.max(all.progress,part.progress)
    else if(part.day>(all.day??0)){all.day=part.day;all.progress=part.progress}
  }
+ all.run=joined([own.run,...parts.map(p=>p.run)])
  return all
 }
 // Everyone with a record on this device.
@@ -198,6 +201,8 @@ export function record(id,name,frames,mode,special=[],railed=false,day=today(),l
      player.days++;row.daily=true;award('daily')
    }
  }
+ const streak=advance(player,before,day,look)
+ if(streak){row.streak=streak;if(streak.days>=7)award('week')}
  const goes=goesOf(data,name);goes.n=Math.min(mostGoes,goes.n+1)
  data.recent.unshift(row)
  const now=progressOf(name,data)
@@ -256,6 +261,7 @@ export function showResults(rows,mode){
    if(r.daily)notes.push('Daily challenge complete')
    else if(r.target)notes.push('Daily best '+r.progress+' / '+r.target)
    for(const code of r.earned)if(code!=='daily')notes.push(awards.find(a=>a[0]===code)[2])
+   if(r.streak)notes.push(r.streak.days+'-day streak')
    if(r.stars)notes.push('★ +'+r.stars+(r.purse?', '+r.purse+' to spend':''))
    if(r.railed&&sharing())notes.push('Bumper games stay off the leaderboard')
    if(notes.length)box.append(node('div',r.name+'  ·  '+notes.join('  ·  ')))
@@ -383,6 +389,14 @@ export function earn(name,codes){
  save(data);changed()
  return fresh
 }
+// A match of the alley tour is not in the stats, but it counts as bowling today.
+export function bowledToday(name,look){
+ const data=read(),before=progressOf(name,data),player=own(data,name),streak=advance(player,before,today(),look)
+ if(!streak)return
+ if(streak.days>=7&&!before.earned.includes('week')){player.earned.push('week');streak.badge=true}
+ save(data);changed()
+ return streak
+}
 // Let a bowler keep things they had before those cost anything.
 export function grant(name,ids){
  const data=read(),player=own(data,name)
@@ -399,7 +413,7 @@ function spend(name,price,id){
  save(data);changed()
  return true
 }
-export const buy=(name,id)=>!isPrize(id)&&!unlocked(progressOf(name))(id)&&spend(name,priceOf(id).price,id)
+export const buy=(name,id)=>!wonOnly(id)&&!unlocked(progressOf(name))(id)&&spend(name,priceOf(id).price,id)
 // Once per device: nobody loses what had opened before stars could be spent, or the
 // pants of a suit from when it was sold in one piece.
 export function keepOpened(){
@@ -633,7 +647,7 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
    }
    $('#plate').hidden=false
    $('#statModes').hidden=false
-   const p=profiles[selector.selectedIndex],s=p.stats[active],daily=goal()
+   const p=profiles[selector.selectedIndex],s=p.stats[active],daily=goal(),streak=streakOf(progressOf(p.name,data),today())
    modal.dataset.day=daily.day
    const amount=p.day===daily.day?Math.min(p.progress,daily.target):0
    $('#goalTitle').textContent=daily.title
@@ -645,7 +659,7 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
    $('#dailyPlay').onclick=start?()=>{modal.close();start(goal().mode,p.name)}:null
    $('#signMode').replaceChildren(node('h3',p.name,'spoken'),letters(p.name))
    const lines=[[modes[active].name+' games',s.games],['Average',s.games?(s.sum/s.games).toFixed(1):'-'],['High game',s.games?highOf(s):'-'],
-     [active?'Racks cleared':'Strikes',s.racks?pct(s.strikes,s.racks):'-'],active?['Pins',s.sum.toLocaleString('en')]:['Spares',s.attempts?pct(s.spares,s.attempts):'-'],['Challenges won',p.days],['Stars to spend',balance(progressOf(p.name,data))],['Pro shop',countOpen(progressOf(p.name,data))+'/'+allUnlocks]]
+     [active?'Racks cleared':'Strikes',s.racks?pct(s.strikes,s.racks):'-'],active?['Pins',s.sum.toLocaleString('en')]:['Spares',s.attempts?pct(s.spares,s.attempts):'-'],['Challenges won',p.days],['Day streak',streak.days],['Longest streak',streak.best],['Stars to spend',balance(progressOf(p.name,data))],['Pro shop',countOpen(progressOf(p.name,data))+'/'+allUnlocks]]
    $('#tally').replaceChildren(...lines.map(([label,value])=>{
      const li=node('li','');li.append(node('span',label+': '+(value==='-'?'none yet':value),'spoken'),letters(label),letters(value));return li
    }))
