@@ -59,6 +59,12 @@ export function share(on){
  if(!on){state.waiting=[];state.arcade=[];state.forget=true}
  save();return sync()
 }
+// Adds to the anonymous counts. It goes without this device's key, and a count that
+// does not arrive is not sent again.
+export function count(mode,kind,steps){
+ if(state.off||!published)return
+ fetch(server+'/counts',{method:'POST',body:JSON.stringify({mode,kind,steps}),keepalive:true}).catch(()=>{})
+}
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()
 export function clearPending(name){
  state.waiting=state.waiting.filter(g=>!same(g.name,name));state.arcade=state.arcade.filter(s=>!same(s.name,name))
