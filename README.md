@@ -14,7 +14,7 @@ With **2 hands** both hands stay on the ball until the line. The same bend hooks
 
 The game starts at its front doors, where the Intergalactic Splits sign hangs, bent out of glass tubes and still dark. The line under it, like “It’s Bowling Night.” or “Gravity not included.”, changes with every visit. A bar fills while the game loads, and then turns into **Enter the alley**. A tap, click, key (except **M** for mute) or controller selection switches the sign on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With **Animations** off the tubes brighten one after the other without flickering, and the doors fade away instead of sliding.
 
-The **Menu** button at the bottom of the screen unfolds **Players**, the black light, the bumpers and the aim sliders. It folds away on a tap anywhere else. Beside it are quick buttons for the throw style, the view and **Look**.
+The **Menu** button at the bottom of the screen, the one with three lines, unfolds **Players**, the black light, the bumpers and the aim sliders. It folds away on a tap anywhere else. Beside it are quick buttons for the throw style, the view and **Look**.
 
 Set up the shot, then throw:
 
