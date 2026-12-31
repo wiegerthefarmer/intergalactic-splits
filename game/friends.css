@@ -8,13 +8,15 @@
 #clubhouse label{width:auto;font:inherit;letter-spacing:.2px}
 #clubhouse #clubClose{position:fixed;right:12px;top:max(12px,env(safe-area-inset-top));width:42px;height:42px;padding:0;font-size:25px;border-radius:50%;background:#0d1a16d9;z-index:3}
 #clubSign{font:58px/1.15 script;color:#f1fff7;margin:4px 0 14px;padding:0 12px;transform:rotate(-4deg);text-shadow:0 0 3px #1fe88a,0 0 9px #1fe88a,0 0 22px #1fe88a,0 0 46px #1fe88a}
+#clubTabs{display:flex;gap:6px;width:100%;max-width:440px;margin-bottom:14px}
+#clubhouse #clubTabs button{flex:1;height:44px;border-radius:22px;border:1px solid #ffffff30;color:#dff5e9;background:#ffffff0f;font-size:18px}#clubhouse #clubTabs [aria-pressed=true]{color:#06251a;background:#9affcc;border-color:#9affcc}
 #cork{width:100%;max-width:640px;padding:20px 14px;display:grid;gap:18px;border:14px solid #6b3d1f;border-image:linear-gradient(135deg,#9a6134,#5b3118 45%,#87522b 55%,#4c2712) 1;color:#2b1a1c;background:radial-gradient(circle at 20% 30%,#7c4d2370 0 1px,#0000 2px) 0 0/11px 13px,radial-gradient(circle at 70% 60%,#f1c98a80 0 1px,#0000 2px) 0 0/9px 7px,radial-gradient(circle at 40% 80%,#5b341659 0 1.4px,#0000 2.4px) 0 0/17px 19px,#c08d53;box-shadow:inset 0 3px 14px #3c1f0b,0 16px 30px #000a}
 #clubNote:empty{display:none}#clubNote{justify-self:center;padding:7px 14px;background:#fff6a8;box-shadow:0 3px 6px #0005;transform:rotate(-.6deg);text-align:center}
 .paper,.slip,#flyer{position:relative;background:linear-gradient(#fffdf2,#f6ecd0);box-shadow:0 5px 10px #0006}
 .paper::before,.slip::before,#flyer::before,.tag::before{content:"";position:absolute;left:50%;top:-6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d94,var(--pin,#d01d2b) 50%,#5d0810);box-shadow:1px 4px 4px #0007;z-index:1}
 #flyer{--pin:#1d6d77;padding:18px 16px;text-align:center;background:#ffe27a;transform:rotate(-1deg)}#flyer b{font:32px/1.1 script;color:#c0121f}#clubhouse #flyer p{margin:6px 0 12px}
 #clubhouse #flyer button,#clubhouse #signGo,#clubhouse #startGo,#clubhouse .slip .go{height:46px;border:0;padding:0 20px;background:#c0121f;color:#fff6df;font-size:19px;box-shadow:0 3px 0 #75070f}
-#signup{padding:20px 18px;text-align:center}#signup small,#member small{font:600 14px sign;letter-spacing:2px;text-transform:uppercase;color:#c0121f}#signup h3{font:40px/1.1 script;margin:0;color:#1d6d77}#clubhouse #signup p{margin:8px 0 14px}
+#signup{padding:20px 18px;text-align:center}#signup small,#invitePaper small{font:600 14px sign;letter-spacing:2px;text-transform:uppercase;color:#c0121f}#signup h3{font:40px/1.1 script;margin:0;color:#1d6d77}#clubhouse #signup p{margin:8px 0 14px}
 #clubhouse #signup #signKeep{margin:-4px 0 14px;font-weight:700;color:#1d6d77}
 #signup>div{display:flex;gap:14px;align-items:center;text-align:left;margin-bottom:16px}#signup label{flex:1}
 #clubhouse #signFace,#clubhouse #memberFace{flex:none;width:84px;height:84px;padding:0;border:3px solid #29252c;background:#8fd3d0 center/cover no-repeat}
@@ -38,15 +40,17 @@
 @media(max-width:380px){#clubhouse #startModes button{font-size:14px;letter-spacing:0}}
 /* A laminated membership card. */
 #member{border-radius:12px;overflow:hidden;color:#2b1a1c;background:linear-gradient(120deg,#fff0 40%,#ffffff70 47%,#fff0 54%),linear-gradient(#fff9e6,#f3dfae);box-shadow:0 0 0 3px #ffffff85,0 7px 14px #0007}
-#memberTop{display:flex;gap:13px;align-items:center;padding:13px;background:#1d6d77;color:#fff}#member #memberTop small{color:#ffe27a}#memberTop>div{min-width:0}#memberClaim{display:block;font:600 14px/1.3 sign;letter-spacing:.2px}#memberName{display:block;font:34px/1.15 script;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#memberTop{display:flex;gap:13px;align-items:center;padding:13px;background:#1d6d77;color:#fff}#memberTop small{font:600 14px sign;letter-spacing:2px;text-transform:uppercase;color:#ffe27a}#memberTop>div{min-width:0}#memberClaim{display:block;font:600 14px/1.3 sign;letter-spacing:.2px}#memberName{display:block;font:34px/1.15 script;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#memberStats{margin:0;padding:6px 16px 12px;font-size:18px}#memberStats div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #1d6d7738}#memberStats div:last-child{border:0}#memberStats dd{margin:0;color:#c0121f;font-size:20px}
+#clubhouse #noFriends{margin:0;padding:18px 16px 14px;text-align:center}#clubTabs b{margin-left:8px;display:inline-block}#invitePaper{padding:4px 4px 14px}#invitePaper #addFriend{margin:0 10px}#clubhouse #addFriend button{height:44px;padding:0 16px;border:2px solid #1d6d77;color:#1d6d77;background:none}
 #memberCode{display:flex;gap:14px;align-items:center;padding:13px}#clubhouse canvas{position:static;flex:none;width:112px;height:112px;image-rendering:pixelated;cursor:auto}
 #memberCode b{display:block;font-size:27px;letter-spacing:2px;user-select:text;white-space:nowrap}#clubhouse #inviteLink{margin-top:8px;height:42px;padding:0 16px;border:0;color:#fff6df;background:#c0121f;box-shadow:0 3px 0 #75070f}
-#clubPlate,#claim{width:100%;max-width:440px;margin-top:22px;padding:18px 22px;border-radius:7px;color:#1e1b20;display:grid;gap:16px;background:repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(#cfccd2,#96929c);box-shadow:0 7px 16px #000a,inset 0 1px #fff}
+#clubhouse .plate{width:100%;max-width:440px;margin-top:22px;padding:18px 22px;border-radius:7px;color:#1e1b20;display:grid;gap:16px;background:repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(#cfccd2,#96929c);box-shadow:0 7px 16px #000a,inset 0 1px #fff}
 .switch{display:flex;gap:12px;align-items:center;font-size:18px}#clubhouse .switch input{appearance:auto;-webkit-appearance:auto;width:26px;height:26px;flex:none;accent-color:#c0121f}.switch small{font:600 14px/1.3 sign;letter-spacing:.2px;color:#3b363e}.switch small:empty{display:none}
 #buzzHome{margin:0;padding:12px 14px 12px 34px;border-radius:4px;background:#fffef0;color:#29252c;font:600 16px/1.35 sign;letter-spacing:.2px}#buzzHome li+li{margin-top:6px}#buzzHome b{color:#a30f1a}
 #addFriend>div,#claim>div,#plateRow{display:flex;gap:8px;margin-top:6px}#plateRow{margin:0}
-#clubPlate button,#claim button{height:44px;padding:0 16px;border:2px solid #29252c;color:#f3e9da;background:linear-gradient(#4b4650,#2d2931)}#plateRow button{flex:1}
-:is(#club,#play) b:not([hidden]){font:15px bar;background:#ff3d6e;color:#fff;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px}
+#clubhouse .plate button{height:44px;padding:0 16px;border:2px solid #29252c;color:#f3e9da;background:linear-gradient(#4b4650,#2d2931)}#plateRow button{flex:1}
+:is(#club,#play,#clubTabs) b:not([hidden]){font:15px bar;background:#ff3d6e;color:#fff;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px}
 #ahead{position:fixed;right:14px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 64px);z-index:2;border-radius:21px;padding:0 16px;background:#100e29ee;border-color:#ffffff60}#ahead[hidden]{display:none}
 @media(min-width:700px){#clubSign{font-size:76px}}
 
@@ -60,3 +64,4 @@
 #cardMore{color:#29252c;font-size:14px}#cardMore summary{padding:8px 0;cursor:pointer;width:max-content}#cardMore p{margin:0 0 8px;font-size:14px;line-height:1.4}#cardMore[hidden]{display:none}
 /* Long names in smaller letters. Below 16px a phone would zoom in on the field. */
 #clubhouse #signName{font-size:17px;letter-spacing:0}#memberName.long{font-size:22px;line-height:1.5}.tag.long strong{font-size:16px;line-height:1.5}
+@media(max-width:350px){#memberCode{gap:9px;padding:10px 6px}#clubhouse canvas{width:88px;height:88px}#memberCode b{font-size:23px;letter-spacing:1px}#clubhouse #inviteLink{padding:0 10px}}

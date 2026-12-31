@@ -2133,7 +2133,7 @@ $('#lobby').addEventListener('close',()=>{if(!document.querySelector('dialog[ope
 $('#reset').onclick=()=>{
  if(drag||dlg.open)return
  const inGame=gameId&&own().some(p=>p.quit===undefined),others=players.some(p=>p.owner!==room?.you)
- const text=room?.slow?'Your frames are saved. Carry on from Friends whenever you like.':gameId?inGame?'You will be out of this game for good.'+(others?' The others can carry on without you.':''):'You will leave the room.'
+ const text=room?.slow?'Your frames are saved. Carry on from My Card & Friends whenever you like.':gameId?inGame?'You will be out of this game for good.'+(others?' The others can carry on without you.':''):'You will leave the room.'
    :lesson?'The lessons you finished stay finished.':rolls.length?'You can pick this game up again with Resume game.':'This game has not started yet.'
  modal('Quit to main menu?',text,'Quit',mainMenu)
  // Also for a team that is done and watches the others.

@@ -1,10 +1,10 @@
-// The friends corkboard: slow games, friends, and the bowling card.
+// My Card & Friends: the bowling card on one tab, slow games and friends on the other.
 import page from './friends.html'
 import css from './friends.css'
 import {club,onClub,sync,ask,resetCard,makeCard,cardBowler,bowlerFor,shareCard,claimCard,buzzState,setBuzz,testBuzz,setLive,waitingGames} from './card.js'
 import {home,drawCode,sure} from './online.js'
 import {lastLineup,nameOf,isDefault} from './setup.js'
-import {progressOf,highOf} from './progress.js'
+import {progressOf,career} from './progress.js'
 import {openLocker} from './locker.js'
 import {portrait} from './stage.js'
 import {modes} from './modes.js'
@@ -26,7 +26,7 @@ function el(tag,text,action,cls){
  return e
 }
 const names=list=>list.length<2?list[0]??'':list.slice(0,-1).join(', ')+' and '+list.at(-1)
-let on,models=false,draft=null,from='',claiming=false,editing=false,mode=0,invite=null,poll,noteTimer
+let on,models=false,draft=null,from='',tab='card',claiming=false,editing=false,mode=0,invite=null,poll,noteTimer
 const chosen=new Set()
 const face=(look,size=168)=>models?portrait(look,{width:size,height:size}):'icons/ball-192.png'
 function note(text,keep){
@@ -113,18 +113,22 @@ function tag(f){
 let drawn=''
 function render(){
  const waiting=waitingGames()
- $('#club span').textContent=club.card?'Friends':'Friends & bowling card'
- for(const door of [$('#club b'),$('#play b')]){
+ for(const door of [$('#club b'),$('#play b'),$('#clubTabs b')]){
    door.hidden=!waiting;door.textContent=waiting;door.setAttribute('aria-label',waiting+(waiting===1?' game is waiting for you':' games are waiting for you'))
  }
  if(!box.open)return
  const has=!!club.card&&!draft
  for(const f of [...chosen])if(!club.friends.some(o=>o.id===f))chosen.delete(f)
  $('#signup').hidden=has||claiming;$('#claim').hidden=!claiming
- $('#member').hidden=$('#clubPlate').hidden=!has||claiming
- $('#slips').hidden=$('#tags').hidden=!has||claiming
- $('#tagsHead').hidden=!has||claiming||!club.friends.length
- $('#start').hidden=!has||claiming||editing||!chosen.size
+ const mine=has&&!claiming&&tab==='card',social=has&&!claiming&&tab==='friends'
+ $('#clubSign').textContent=social?'Friends':'My Card'
+ $('#clubTabs').hidden=!has||claiming
+ for(const b of $('#clubTabs').children)b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
+ $('#member').hidden=$('#cardPlate').hidden=!mine
+ $('#slips').hidden=$('#tags').hidden=$('#invitePaper').hidden=$('#friendPlate').hidden=!social
+ $('#noFriends').hidden=!social||!!club.friends.length||!!club.games.length
+ $('#tagsHead').hidden=!social||!club.friends.length
+ $('#start').hidden=!social||editing||!chosen.size
  $('#flyer').hidden=!invite||claiming||!has&&!invite.name
  if(invite){
    $('#flyerTitle').textContent=(invite.name??'A friend')+' wants to bowl'
@@ -150,12 +154,12 @@ function render(){
      const b=el('button',m.name,()=>{mode=i;render();$('#startModes').children[i].focus()});b.setAttribute('aria-pressed',String(i===mode));return b
    }))
  }
- const me=cardBowler(),p=progressOf(me.name),games=p.stats.reduce((n,s)=>n+s.games,0)
+ const me=cardBowler()
  $('#cardMore').hidden=!club.claimed
  $('#memberFace').style.backgroundImage='url('+face(me.look)+')'
  $('#memberName').textContent=me.name;$('#memberName').classList.toggle('long',me.name.length>9)
  $('#memberClaim').textContent=club.claimed?'This name is yours.':'Someone else has this name. Change yours below.'
- $('#memberStats').textContent=games+(games===1?' game':' games')+(p.stats[0].best?' · high '+highOf(p.stats[0]):'')
+ $('#memberStats').replaceChildren(...career(me.name).map(([label,value])=>{const d=el('div','');d.append(el('dt',label),el('dd',value));return d}))
  $('#memberCode b').textContent=dash(club.code)
  const qr=$('#memberQr');if(qr.dataset.link!==link()){drawCode(qr,link());qr.dataset.link=link()}
  $('#inviteLink').textContent=navigator.share?'Invite a friend':'Copy invite link'
@@ -180,6 +184,8 @@ export async function openFriends(actions,code){
    from=on.who??lineup.find(p=>p.name)?.name??(lineup.length?nameOf(lineup[0]):'')
    draft={...bowlerFor(from),name:isDefault(from)?'':from};$('#signName').value=draft.name
  }
+ // Friends first when there is something to do there.
+ tab=club.card&&(code||club.friends.length||club.games.length)?'friends':'card'
  note('')
  if(!box.open){$('#cardMore').open=false;box.showModal();box.focus();box.scrollTop=0}
  if(code&&code!==club.code){
@@ -198,10 +204,11 @@ export async function openFriends(actions,code){
 export const closeFriends=()=>{if(box.open)box.close()}
 box.onclose=()=>{clearInterval(poll);chosen.clear();on.closed()}
 $('#clubClose').onclick=()=>box.close()
+for(const b of $('#clubTabs').children)b.onclick=()=>{tab=b.dataset.tab;note('');render();box.scrollTop=0}
 async function befriend(code){
  const found=await press(null,'add',{code})
  if(!found)return false
- invite=null;chosen.clear();chosen.add(found.added);render()
+ tab='friends';invite=null;chosen.clear();chosen.add(found.added);render()
  note(club.friends.find(f=>f.id===found.added)?.name+' is your friend. Challenge them now?')
  return true
 }
@@ -215,7 +222,7 @@ $('#signup').onsubmit=async e=>{
  const fresh=!club.card,error=await makeCard({...draft,name},from)
  go.disabled=false
  if(error){note(why[error]??'That didn’t work. Try again.');box.scrollTop=0;$('#signName').focus();return}
- note('');draft=null;drawn='';render();box.scrollTop=0
+ tab='card';note('');draft=null;drawn='';render();box.scrollTop=0
  if(fresh)on.made?.(cardBowler().name)
  if(invite)befriend(invite.code)
 }
@@ -251,7 +258,7 @@ $('#resetCard').onclick=async e=>{
 }
 $('#linkOut').onclick=async()=>{
  const found=await shareCard()
- note(found.link?'On your other device, open Friends, tap “I have a card on another device” and enter '+dash(found.link)+'. The code works once, for 15 minutes.':why[found.error]??why.offline,!!found.link)
+ note(found.link?'On your other device, open My Card & Friends, tap “I have a card on another device” and enter '+dash(found.link)+'. The code works once, for 15 minutes.':why[found.error]??why.offline,!!found.link)
  box.scrollTop=0
 }
 $('#signOld').onclick=()=>{claiming=true;note('');render();$('#cardCode').focus()}
@@ -260,7 +267,7 @@ $('#claim').onsubmit=async e=>{
  e.preventDefault()
  const found=await claimCard(undash($('#cardCode').value))
  if(!found.claimed){note(why[found.error]??why.offline);box.scrollTop=0;return}
- claiming=false;draft=null;drawn='';$('#cardCode').value='';render();box.scrollTop=0
+ claiming=false;tab='card';draft=null;drawn='';$('#cardCode').value='';render();box.scrollTop=0
  note('Welcome back, '+found.claimed+'. Games you bowl under this name now count on all your devices.')
  if(invite)befriend(invite.code)
 }
