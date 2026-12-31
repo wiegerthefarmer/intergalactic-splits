@@ -168,5 +168,7 @@ body:not(.lesson) #drawer .styles,.lesson #quick,.watching #quick{display:none!i
 #quick button svg{flex:none;width:23px;height:23px}#quick button span{display:block;line-height:1}
 #throwing path[data-for]{display:none}#throwing[data-style=Standard] [data-for~=Standard],#throwing[data-style="2hands"] [data-for~="2hands"],#throwing[data-style=Granny] [data-for~=Granny]{display:inline}
 @media(max-width:440px){footer .strip,#quick{gap:5px}#more{padding:0 13px;gap:7px;font-size:14px}}
-@media(max-width:380px){#more span{display:none}}
+
 @media(max-height:570px){#quick button{height:40px}#quick button svg{width:20px;height:20px}#more{height:40px}}
+/* Only the symbol, so a circle. */
+#more{flex:none;box-sizing:border-box;display:flex;align-items:center;width:46px;height:46px;min-width:46px;padding:0;justify-content:center;border-radius:50%}#more svg{display:block;flex:none;width:23px;height:23px;margin:auto}@media(max-height:570px){#more{width:40px;min-width:40px;height:40px}}

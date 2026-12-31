@@ -14,7 +14,7 @@ With **2 hands** both hands stay on the ball until the line. The same bend hooks
 
 The game starts at its front doors, where the Intergalactic Splits sign hangs, bent out of glass tubes and still dark. The line under it, like “It’s Bowling Night.” or “Gravity not included.”, changes with every visit. A bar fills while the game loads, and then turns into **Enter the alley**. A tap, click, key (except **M** for mute) or controller selection switches the sign on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With **Animations** off the tubes brighten one after the other without flickering, and the doors fade away instead of sliding.
 
-The **Menu** button at the bottom of the screen unfolds **Players**, the black light, the bumpers and the aim sliders. It folds away on a tap anywhere else. Beside it are quick buttons for the throw style, the view and **Look**.
+The **Menu** button at the bottom of the screen, the one with three lines, unfolds **Players**, the black light, the bumpers and the aim sliders. It folds away on a tap anywhere else. Beside it are quick buttons for the throw style, the view and **Look**.
 
 Set up the shot, then throw:
 
@@ -291,7 +291,7 @@ On TV, the camera shows the bowler in third person for every style of throw. Whi
 
 Choose **Watch** under the gear on the main menu to see who is bowling right now. The same broadcast starts after 45 seconds of inactivity. Real players always come first, under a red **LIVE · REAL PLAYER** sign with their name. You join their game where it is, with their alley, score and bowler, and see every throw the way it went, a few seconds after they threw it. When somebody takes a break, the cameras cut to another player who has just thrown, and **Next player** switches whenever you like. Friends come first when nobody has a throw to show.
 
-After you choose **Watch** you can **Cheer**, give a **Slow clap**, **Flex** or throw a **Napkin**. Your bowler does it on the player's screen, with your name and **Watching you live** under it. A player gets at most about one a second, never while a finger is on the ball, and **Reactions** in the settings turns them off.
+After you choose **Watch** you can **Cheer**, give a **Slow clap**, **Flex** or throw a **Napkin**. The player sees a small bubble with the emoji and your name just above the instructions at the bottom, without a sound. A player gets at most about one a second, and **Reactions** in the settings turns them off.
 
 Both the player and the viewer need **Share the alley** and the updated Worker. In a room on separate phones, each phone sends only its own bowlers. Leagues, lessons and the Alley Tour are not broadcast. A viewer takes no lane and sees the alley where most people bowl, so at most twelve players and their friends. Watching costs the server one message for each viewer, because the score sheets travel with the messages players send anyway. `game/air.js` writes and reads the sheets and picks whom to follow, `webSocketMessage` in `server/club.js` passes them on, and `tools/air-test.mjs` checks it.
 
