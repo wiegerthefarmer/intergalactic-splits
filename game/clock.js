@@ -12,3 +12,10 @@ export function midnight(year,month,day=1){
  const date=Date.UTC(year,month,day),early=date+7*3600000
  return pacific(early).getTime()===date?early:early+3600000
 }
+
+// Monday and Sunday are date labels. Formatting them in the browser's zone can
+// move either to the previous day, so format these labels in UTC.
+export function weekLabel(week){
+ const date=d=>new Date((week*7+4+d)*86400000)
+ return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}).formatRange(date(0),date(6))
+}

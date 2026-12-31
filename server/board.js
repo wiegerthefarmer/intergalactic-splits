@@ -39,6 +39,7 @@ export class Board extends DurableObject{
    this.sql=ctx.storage.sql
    this.sql.exec(`CREATE TABLE IF NOT EXISTS bowlers(device TEXT,id TEXT,mode INTEGER,name TEXT,games INTEGER,sum INTEGER,best INTEGER,PRIMARY KEY(device,id,mode)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS weekly(week INTEGER,device TEXT,id TEXT,mode INTEGER,name TEXT,best INTEGER,look TEXT,PRIMARY KEY(week,device,id,mode)) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS weekTotals(week INTEGER,device TEXT,id TEXT,mode INTEGER,games INTEGER,sum INTEGER,PRIMARY KEY(week,device,id,mode)) WITHOUT ROWID;
      CREATE INDEX IF NOT EXISTS podium ON weekly(week,mode,best DESC);
      CREATE TABLE IF NOT EXISTS medals(week INTEGER,device TEXT,id TEXT,mode INTEGER,name TEXT,best INTEGER,look TEXT,place INTEGER,PRIMARY KEY(week,device,id,mode)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS activity(season INTEGER,device TEXT,id TEXT,day INTEGER,games INTEGER,PRIMARY KEY(season,device,id,day)) WITHOUT ROWID;
@@ -89,9 +90,12 @@ export class Board extends DurableObject{
        name=excluded.name,games=games+1,sum=sum+excluded.sum,best=max(best,excluded.best),clean=max(COALESCE(clean,best),excluded.clean)`,device,id,index,name,score,score,assisted?0:score)
      // Only the open week accepts scores. Offline games never move into a later week.
      const age=Number.isFinite(g.age)?Math.max(0,g.age):0
-     if(age<8*day&&weekOf(Date.now()-age)===week)
+     if(age<8*day&&weekOf(Date.now()-age)===week){
+       this.sql.exec(`INSERT INTO weekTotals VALUES(?,?,?,?,1,?) ON CONFLICT DO UPDATE SET
+         games=games+1,sum=sum+excluded.sum`,week,device,id,index,score)
        this.sql.exec(`INSERT INTO weekly VALUES(?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET
          best=excluded.best,look=excluded.look,name=excluded.name WHERE excluded.best>best`,week,device,id,index,name,score,JSON.stringify(cleanLook(g.look)))
+     }
      if(g.mode===seasonMode&&g.lane&&!assisted&&age<35*day)this.rate(device,id,name,score,age,JSON.stringify(cleanLook(g.look)),game,g)
    }
    return true
@@ -231,7 +235,7 @@ export class Board extends DurableObject{
    this.settle()
    const id=name.trim().toLowerCase()
    this.sql.exec('INSERT OR REPLACE INTO fresh VALUES(?,?,?)',device,id,generation)
-   for(const table of ['bowlers','arcade','seasons','winners','proofs','weekly','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=? AND id=?`,device,id)
+   for(const table of ['bowlers','arcade','seasons','winners','proofs','weekly','weekTotals','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=? AND id=?`,device,id)
  }
  // A card with a new name takes its lines along. Internal RPC from the club.
  rename(device,from,to){
@@ -240,6 +244,8 @@ export class Board extends DurableObject{
    this.settle()
    if(a!==b){
      this.sql.exec('INSERT INTO medals SELECT week,device,?,mode,name,best,look,place FROM medals WHERE device=? AND id=? ON CONFLICT DO UPDATE SET best=excluded.best,place=excluded.place,look=excluded.look WHERE excluded.best>best',b,device,a)
+     this.sql.exec(`INSERT INTO weekTotals SELECT week,device,?,mode,games,sum FROM weekTotals WHERE device=? AND id=?
+       ON CONFLICT DO UPDATE SET games=games+excluded.games,sum=sum+excluded.sum`,b,device,a)
      this.sql.exec('INSERT INTO weekly SELECT week,device,?,mode,name,best,look FROM weekly WHERE device=? AND id=? ON CONFLICT DO UPDATE SET best=excluded.best,look=excluded.look WHERE excluded.best>best',b,device,a)
      this.sql.exec('INSERT INTO activity SELECT season,device,?,day,games FROM activity WHERE device=? AND id=? ON CONFLICT DO UPDATE SET games=games+excluded.games',b,device,a)
      this.sql.exec(`INSERT INTO bowlers SELECT device,?,mode,name,games,sum,best,COALESCE(clean,best) FROM bowlers WHERE device=? AND id=? ON CONFLICT DO UPDATE SET
@@ -258,19 +264,21 @@ export class Board extends DurableObject{
      // The last fresh start belongs to the card, not to whoever had the new name before.
      this.sql.exec('DELETE FROM fresh WHERE device=? AND id=?',device,b)
      this.sql.exec('INSERT INTO fresh SELECT device,?,generation FROM fresh WHERE device=? AND id=?',b,device,a)
-     for(const table of ['bowlers','arcade','seasons','winners','proofs','weekly','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=? AND id=?`,device,a)
+     for(const table of ['bowlers','arcade','seasons','winners','proofs','weekly','weekTotals','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=? AND id=?`,device,a)
    }
    for(const table of ['bowlers','arcade','seasons','winners','weekly','medals'])this.sql.exec(`UPDATE ${table} SET name=? WHERE device=? AND id=?`,to,device,b)
  }
  forget(device){
    this.finishWeeks()
-   this.settle();for(const table of ['bowlers','arcade','seasons','winners','proofs','weekly','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=?`,device)}
+   this.settle();for(const table of ['bowlers','arcade','seasons','winners','proofs','weekly','weekTotals','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=?`,device)}
  // Two devices now belong to one person, so their lines become one.
  join(from,to){
    this.finishWeeks()
    if(from===to)return
    this.settle()
    this.sql.exec('INSERT INTO medals SELECT week,?,id,mode,name,best,look,place FROM medals WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?) ON CONFLICT DO UPDATE SET best=excluded.best,place=excluded.place,look=excluded.look WHERE excluded.best>best',to,from,to)
+   this.sql.exec(`INSERT INTO weekTotals SELECT week,?,id,mode,games,sum FROM weekTotals WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?)
+     ON CONFLICT DO UPDATE SET games=games+excluded.games,sum=sum+excluded.sum`,to,from,to)
    this.sql.exec('INSERT INTO weekly SELECT week,?,id,mode,name,best,look FROM weekly WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?) ON CONFLICT DO UPDATE SET best=excluded.best,look=excluded.look WHERE excluded.best>best',to,from,to)
    this.sql.exec('INSERT INTO activity SELECT season,?,id,day,games FROM activity WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?) ON CONFLICT DO UPDATE SET games=games+excluded.games',to,from,to)
    this.sql.exec(`INSERT INTO bowlers SELECT ?,id,mode,name,games,sum,best,COALESCE(clean,best) FROM bowlers WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?) ON CONFLICT DO UPDATE SET
@@ -287,30 +295,43 @@ export class Board extends DurableObject{
    this.sql.exec(`INSERT INTO winners SELECT season,?,id,name,place,total,at,look FROM winners WHERE device=? AND id NOT IN (SELECT id FROM fresh WHERE device=?) ON CONFLICT DO UPDATE SET
      place=excluded.place,total=excluded.total,at=excluded.at,look=excluded.look WHERE excluded.place<place`,to,from,to)
    this.sql.exec('INSERT OR IGNORE INTO seen SELECT ?,game FROM seen WHERE device=?',to,from)
-   for(const table of ['bowlers','arcade','seen','seasons','winners','proofs','weekly','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=?`,from)
+   for(const table of ['bowlers','arcade','seen','seasons','winners','proofs','weekly','weekTotals','activity','medals'])this.sql.exec(`DELETE FROM ${table} WHERE device=?`,from)
  }
  // Freeze the podium before a new week or any changes to a card.
  finishWeeks(week=weekOf()){
-   if(!this.sql.exec('SELECT 1 FROM weekly WHERE week<? LIMIT 1',week).toArray().length)return
-   this.sql.exec(`INSERT OR IGNORE INTO medals SELECT * FROM (
-     SELECT *,rank() OVER (PARTITION BY week,mode ORDER BY best DESC) place FROM weekly WHERE week<?
-   ) WHERE place<=3`,week)
-   this.sql.exec('DELETE FROM weekly WHERE week<?',week)
+   if(week===this.lastWeek)return
+   // The switch on the sign covers only this week and last week. Even a quiet
+   // week must retire old counts and portraits on the next visit.
+   this.sql.exec('DELETE FROM weekTotals WHERE week<?',week-1)
    this.sql.exec("UPDATE medals SET look='{}' WHERE week<? AND look!='{}'",week-1)
+   this.sql.exec(`INSERT OR IGNORE INTO medals SELECT * FROM (
+     SELECT week,device,id,mode,name,best,CASE WHEN week=? THEN look ELSE '{}' END,
+       rank() OVER (PARTITION BY week,mode ORDER BY best DESC) place FROM weekly WHERE week<?
+   ) WHERE place<=3`,week-1,week)
+   this.sql.exec('DELETE FROM weekly WHERE week<?',week)
+   this.lastWeek=week
  }
  list(device,name=''){
    const week=weekOf(),id=text(name,nameLimit).toLowerCase()
    this.finishWeeks(week)
+   const counts=modes.map(()=>[{bowlers:0,games:0},{bowlers:0,games:0}])
+   for(const r of this.sql.exec('SELECT week,mode,COUNT(*) bowlers,SUM(games) games FROM weekTotals GROUP BY week,mode').toArray()){
+     counts[r.mode][week-r.week]={bowlers:r.bowlers,games:r.games}
+   }
    return modes.map((_,mode)=>{
-     const podium=w=>this.sql.exec(`SELECT * FROM (SELECT device,name,best,look,device=? you,rank() OVER(ORDER BY best DESC) place
-       FROM weekly WHERE week=? AND mode=?) WHERE place<=3 ORDER BY place,name,device`,device,w,mode).toArray().map(r=>({...r,look:JSON.parse(r.look)}))
+     // Compute places before joining totals. A past podium keeps its original places.
+     const podium=(w,source)=>this.sql.exec(`SELECT device,name,best,look,device=? you,place,games,sum FROM ${source}
+       LEFT JOIN weekTotals USING(week,device,id,mode)
+       WHERE week=? AND mode=? AND place<=3 ORDER BY place,name,device`,device,w,mode).toArray().map(r=>({...r,look:JSON.parse(r.look)}))
+     const weekly=podium(week,`(SELECT *,rank() OVER (PARTITION BY week,mode ORDER BY best DESC) place FROM weekly)`)
+     const previous=podium(week-1,'medals')
      const top=this.sql.exec('SELECT device,name,games,sum,best,COALESCE(clean,best) clean,device=? you FROM bowlers WHERE mode=? ORDER BY best DESC,sum*1.0/games DESC,id,device LIMIT ?',device,mode,shown).toArray()
      const near=id?this.sql.exec(`WITH ranked AS (
        SELECT device,id,name,games,sum,best,COALESCE(clean,best) clean,device=? you,rank() OVER(ORDER BY best DESC) place,
        row_number() OVER(ORDER BY best DESC,sum*1.0/games DESC,id,device) pos FROM bowlers WHERE mode=?)
        SELECT device,name,games,sum,best,clean,you,place FROM ranked WHERE abs(pos-(SELECT pos FROM ranked WHERE you AND id=?))<=5 ORDER BY pos`,device,mode,id).toArray():[]
      return {...this.sql.exec('SELECT COUNT(*) bowlers,COALESCE(SUM(games),0) games FROM bowlers WHERE mode=?',mode).one(),
-       top,near,weekly:podium(week),previous:this.sql.exec('SELECT device,name,best,place,look,device=? you FROM medals WHERE week=? AND mode=? ORDER BY place,name,device',device,week-1,mode).toArray().map(r=>({...r,look:JSON.parse(r.look)})),
+       top,near,week,weekly,previous,weekCounts:counts[mode],
        medals:this.sql.exec('SELECT place,count(*) wins FROM medals WHERE device=? AND id=? AND mode=? GROUP BY place ORDER BY place',device,id,mode).toArray()}
    })
  }

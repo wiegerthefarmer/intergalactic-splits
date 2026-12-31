@@ -3,12 +3,18 @@
 // frames stay empty until a month has its winner. The lobby hangs the same twelve.
 import {monthOf,tierOf} from './season.js'
 import {prizeOf,costumeOf,months} from './costumes.js'
-import {cleanLook} from './looks.js'
+import {cleanLook,cast} from './looks.js'
 
 // Pictures need 3D, so the game says how they are taken. Without it there are names only.
 let shoot
 export const photographer=take=>{shoot=take}
 export const photo=(look,width,height)=>shoot?.(look,{view:'body',move:costumeOf(look)?.move??look.move,width,height})
+// Weekly portraits use the same head shot in the alley and on the sign.
+export const portraitScale=look=>['Dinosaur','Fishbowl'].includes(look?.kind)?1.18:1
+export function headshot(look){
+ try{return shoot?.(cleanLook(look??{}),{width:224,height:224,turn:-.13})}
+ catch{return null}
+}
 // Winners pose in the costume they won, as the bowler they were in their last game.
 export const winner=({season,top})=>({...cleanLook(top[0].look??{}),costume:prizeOf(season).name})
 // The latest winner of every month, from January to December.
@@ -50,4 +56,27 @@ export function honors(champions,shown,current){
    return li
  }))
  develop()
+}
+
+// A starry stage for the monthly prize, with snow for Frost Monarch.
+export function prizeStage(n,player){
+ const prize=prizeOf(n),frost=prize.name==='Frost Monarch'
+ const model=frost?cast.find(p=>p.name==='Brrnard').look:player??cast[0].look
+ const stage=$('#seasonStage'),img=$('#seasonPhoto')
+ let art
+ try{art=shoot?.({...model,costume:prize.name,move:prize.move},{view:'body',width:800,height:690,move:prize.move,turn:-.1})}catch{}
+ stage.hidden=!art
+ if(!art)return
+ img.src=art
+ stage.classList.toggle('frost',frost)
+ stage.querySelector('svg')?.remove()
+ let sky='<svg viewBox="0 0 312 220" preserveAspectRatio="none">'
+ for(let i=0;i<135;i++){
+   const x=Math.random()*312,y=Math.random()*200,r=.3+Math.random()*1.2
+   sky+='<circle cx="'+x+'" cy="'+y+'" fill="white" opacity="'+(.24+Math.random()*.72)+'" r="'+r+'"/>'
+ }
+ const flake=Array.from({length:6},(_,i)=>'<path transform="rotate('+60*i+')" d="M0 0V-21 M-6 -16 L0 -11 L6 -16 M-4 -8 L0 -6 L4 -8"/>').join('')
+ if(frost)for(const [x,y,k] of [[44,42,.75],[83,66,.35],[268,58,.65],[278,146,.45],[50,138,.55]])
+   sky+='<g transform="translate('+x+' '+y+') scale('+k+')" stroke="#d3fcff" fill="none">'+flake+'</g>'
+ stage.insertAdjacentHTML('afterbegin',sky+'</svg>')
 }

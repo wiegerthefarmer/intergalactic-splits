@@ -1,10 +1,10 @@
-import {dayNumber} from './clock.js'
+import {dayNumber,weekOf,weekLabel} from './clock.js'
 import {bendText} from './letters.js'
 import {modes,scores} from './modes.js'
 import {starsOf,balance,unlocked,priceOf,openedBefore,pantsFor,countOpen,total as allUnlocks,starRules} from './unlocks.js'
 import {seasonAt,startOf,monthOf,tierOf,counted,first,grace} from './season.js'
 import {prizeOf,idsOf,isPrize} from './costumes.js'
-import {honors} from './fame.js'
+import {honors,headshot,portraitScale} from './fame.js'
 import {submit,standings,seasonBoard,sharing,share} from './leaderboard.js'
 
 // A completed scorecard is the unit of progress. Count fresh racks and
@@ -274,9 +274,9 @@ export function ranking(profiles,index){
 }
 // Bulbs evenly around the board's frame, sorted into three layers that take
 // turns to light. The rows below them change the board's height.
-function wire(){
- const box=$('#lightbox'),w=box.clientWidth-23,h=box.clientHeight-23
- if(w<=0)return
+function wire(box,bulbs){
+ const w=box.clientWidth-23,h=box.clientHeight-23
+ if(w<=0||h<=0)return
  const nx=Math.round(w/25);let ny=Math.round(h/25)
  while((nx+ny)%3)ny++
  const spots=[]
@@ -285,22 +285,29 @@ function wire(){
  for(let i=nx;i>0;i--)spots.push([i/nx*w,h])
  for(let i=ny;i>0;i--)spots.push([0,i/ny*h])
  const bulb=([x,y])=>{const el=node('i','');el.style.left=x+11.5+'px';el.style.top=y+11.5+'px';return el}
- $('#bulbs').replaceChildren(...spots.map(bulb),...[0,1,2].map(k=>{
+ bulbs.replaceChildren(...spots.map(bulb),...[0,1,2].map(k=>{
    const lit=node('div','');lit.append(...spots.filter((_,i)=>i%3===k).map(bulb));return lit
  }))
 }
-new ResizeObserver(()=>{wire();fit()}).observe($('#lightbox'))
+new ResizeObserver(()=>{wire($('#lightbox'),$('#bulbs'));fit()}).observe($('#lightbox'))
+new ResizeObserver(()=>wire($('#prizeCase'),$('#prizeBulbs'))).observe($('#prizeCase'))
 // A long name is set in smaller letters, so that all of it is on the board.
 function fit(){
- const cells=[...$('#ranks').querySelectorAll('li>:not(.spoken)>.letters:nth-child(2)')]
- for(const el of cells)el.style.fontSize=''
+ const cells=$('#career').classList.contains('week')?[...$('#weekWinners').querySelectorAll('.title .letters')]:[...$('#ranks').querySelectorAll('li>:not(.spoken)>.letters:nth-child(2)')]
+ if(!$('#career').open)return
+ for(const el of cells){el.style.fontSize='';el.classList.remove('wrap')}
  // The gaps between the letters stay, so the first size can still be a little too wide.
  for(let turn=0;turn<3;turn++){
   const sizes=cells.map(el=>{
     const mark=el.querySelector('small'),aside=mark?mark.offsetWidth+5:0,wide=el.scrollWidth
     return wide>el.clientWidth?parseFloat(getComputedStyle(el).fontSize)*(el.clientWidth-aside-2)/(wide-aside):0
   })
-  cells.forEach((el,i)=>{if(sizes[i])el.style.fontSize=sizes[i]+'px'})
+  cells.forEach((el,i)=>{
+    if(!sizes[i])return
+    if(sizes[i]<15&&el.closest('#weekWinners')){
+      el.style.fontSize='15px';el.classList.add('wrap')
+    }else el.style.fontSize=sizes[i]+'px'
+  })
  }
 }
 // Loose plastic letters, each set a little crooked the way a hand leaves them.
@@ -312,6 +319,49 @@ function letters(text){
    return l
  }))
  return el
+}
+// Use the same plastic letters on the season and weekly signs.
+function caption(el,text){
+ el.replaceChildren(node('span',text,'spoken'),letters(text))
+}
+export function prizeSign(n){
+ const number=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'][n]
+ bendText($('#seasonWelcome'),number?'Season '+number:'New Season')
+ caption($('#seasonDate'),monthOf(n))
+ caption($('#seasonCostume'),prizeOf(n).name)
+ $('#seasonMove').textContent=prizeOf(n).move
+}
+// Draw only the portraits which come into view, even with many tied winners.
+const faces=new WeakMap()
+function developFace(el){
+ const row=faces.get(el)
+ if(!row||!el.isConnected)return
+ const url=headshot(row.look)
+ if(url){
+   el.textContent=''
+   el.style.backgroundImage='url('+url+'),radial-gradient(ellipse at 50% 70%,#8366dd,#3c2661 86%,#251835)'
+   el.style.backgroundSize=portraitScale(row.look)*100+'% auto,cover'
+ }
+}
+const visibleFaces=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries)if(isIntersecting){
+   visibleFaces.unobserve(target)
+   developFace(target)
+ }
+})
+function weeklyRow(r){
+ const li=node('li','','rail'),title=node('div','','title'),badge=node('div','','frame '+['','gold','silver','bronze'][r.place])
+ const mat=node('div',r.name.charAt(0).toUpperCase(),'mat')
+ badge.append(mat)
+ faces.set(mat,r)
+ const details=r.games?r.games+(r.games===1?' game':' games')+' · '+Math.round(r.sum/r.games)+' avg':nth(r.place)+' place'
+ title.append(letters(r.name),node('div',details,'label'))
+ if(r.you)title.classList.add('you')
+ const place=letters(r.place),points=letters(r.best)
+ place.classList.add('place');points.classList.add('points')
+ li.append(place,badge,title,points)
+ li.setAttribute('aria-label',nth(r.place)+', '+r.name+(r.you?' (you)':'')+', high game '+r.best+', '+details)
+ return li
 }
 // This device's own record of a bowler, made if it has none.
 function own(data,name){
@@ -428,7 +478,7 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
  if(!profiles.length)profiles.push(profile('Player 1'))
  selector.replaceChildren(...profiles.map((p,i)=>new Option(p.name,i)))
  selector.selectedIndex=Math.max(0,profiles.findIndex(p=>normalize(p.name)===normalize(names[0]??'')))
- let active=modes.indexOf(mode),view=opened,scope='all',nearby=false,online=null,race=null,wanted,failed=false,asked=0
+ let active=modes.indexOf(mode),view=opened,scope='all',lastWeek=false,nearby=false,online=null,race=null,wanted,failed=false,asked=0
  async function load(){
    const turn=++asked
    online=null;race=null;failed=false
@@ -486,14 +536,36 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
      const li=node('li','','notice');li.append(node('span',line,'spoken'),letters(line));return li
    }))
  }
+ function renderWeekly(){
+   const board=online?.[active],rows=(lastWeek?board?.previous:board?.weekly)??[]
+   const counts=board?.weekCounts?.[+lastWeek],summary=$('#weekSummary')
+   caption($('#weeklyTitle'),'Weekly Top 3')
+   $('#weekDates').textContent=weekLabel((board?.week??weekOf())-Number(lastWeek))
+   $('#olderWeek').disabled=lastWeek
+   $('#newerWeek').disabled=!lastWeek
+   $('#weekMode').textContent=modes[active].name
+   const list=$('#weekWinners')
+   list.replaceChildren(...rows.map(weeklyRow))
+   if(!rows.length){
+     const label=failed?'Sign is offline':!board?'Loading…':!board.weekly?'Weekly scores unavailable':lastWeek?'No scores last week':'Be the first to bowl this week!'
+     list.append(node('li',label,'empty'))
+   }
+   for(const mat of list.querySelectorAll('.mat'))if(visibleFaces)visibleFaces.observe(mat);else developFace(mat)
+   summary.replaceChildren()
+   if(counts)summary.append(node('b',counts.bowlers),counts.bowlers===1?' bowler · ':' bowlers · ',node('b',counts.games),counts.games===1?' game':' games',lastWeek?' last week':' this week',node('br',''))
+   summary.append('Resets Monday at midnight Pacific time.')
+   if(board?.medals?.length)summary.append(node('div','Career podiums · '+board.medals.map(m=>nth(m.place)+' × '+m.wins).join(' · ')))
+   $('#progressNote').textContent='One shared game without bumpers qualifies. House and Pro lanes both count. Tied high games share a place.'
+ }
  function renderBoard(){
    const season=view==='season',local=!season&&scope==='here'
    $('#statModes').hidden=$('#scopes').hidden=season;$('#seasons').hidden=$('#seasonPlay').hidden=true
    $('#signHead').replaceChildren(...['','Bowler','Games',...season?['Rank','Rating']:['Avg','High']].map(t=>node('span',t)))
    Array.from($('#scopes').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(scope===scopes[i][0])))
-   $('#shareScores').checked=sharing();$('#claimName').hidden=season||local||!!linked.name
+   $('#shareScores').checked=sharing();$('#claimName').hidden=season||local||scope==='week'||!!linked.name
    const info=$('#boardInfo');info.replaceChildren()
    if(season){renderSeason();rails();return}
+   if(scope==='week'){renderWeekly();return}
    const board=online?.[active],near=board?.near??[],around=!local&&nearby&&near.length
    const here=ranking(data.profiles,active),rows=local?here:around?near:board?.top??[],known=local||online
    if(!local&&board){
@@ -502,18 +574,6 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
      if(mine){
        jump.onclick=()=>{nearby=!around;render();$('#boardInfo button')?.focus({preventScroll:true});$('#boardInfo').scrollIntoView({block:'start'})}
        info.append(jump)
-     }
-     if(board.weekly){
-       const panel=node('details','')
-       panel.append(node('summary','★ Weekly Top 3 · '+modes[active].name))
-       for(const [title,group] of [['This week',board.weekly],['Last week',board.previous]]){
-         panel.append(node('strong',title))
-         if(!group.length)panel.append(node('div','No scores yet'))
-         for(const r of group)panel.append(node('div',['','🥇','🥈','🥉'][r.place]+' '+r.name+' · '+r.best+(r.you?' · You':'')))
-       }
-       if(board.medals?.length)panel.append(node('div','Career podiums · '+board.medals.map(m=>['','🥇','🥈','🥉'][m.place]+' × '+m.wins).join('  ')))
-       panel.append(node('small','Highest game on either lane setting. Resets Monday at midnight Pacific time.'))
-       info.append(panel)
      }
    }
    const total=local?data.profiles.reduce((n,p)=>n+p.stats.reduce((m,s)=>m+s.games,0),0):online?.reduce((n,m)=>n+m.games,0)
@@ -553,6 +613,8 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
  function render(){
    modal.dataset.day=today()
    const board=view!=='stats'
+   visibleFaces?.disconnect()
+   modal.classList.toggle('week',view==='scores'&&scope==='week')
    modal.classList.toggle('ranked',board);modal.classList.toggle('season',view==='season')
    bendText($('#neonSign'),{stats:'My Stats',scores:'High Scores',season:'Season'}[view])
    for(const b of $('#views').children)b.setAttribute('aria-pressed',String(b.dataset.view===view))
@@ -603,10 +665,16 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
  }
  const focusView=()=>$('#views [data-view='+view+']').focus({preventScroll:true})
  for(const b of $('#views').children)b.onclick=()=>{if(b.dataset.view!==view)turn(b.dataset.view)}
- const scopes=[['all','Everyone'],['here','This device']]
+ function browseWeek(previous){
+   lastWeek=previous;render()
+   $(lastWeek?'#newerWeek':'#olderWeek').focus({preventScroll:true})
+ }
+ $('#olderWeek').onclick=()=>browseWeek(true)
+ $('#newerWeek').onclick=()=>browseWeek(false)
+ const scopes=[['all','All time'],['week','Weekly'],['here','This device']]
  $('#scopes').replaceChildren(...scopes.map(([value,label])=>{
    const b=node('button',label)
-   b.onclick=()=>{scope=value;nearby=false;if(value==='all')load();render()}
+   b.onclick=()=>{scope=value;nearby=false;lastWeek=false;if(value!=='here'&&(!online||failed))load();render()}
    return b
  }))
  const browse=by=>{if(!race)return;wanted=race.season+by;if(wanted===race.current)wanted=undefined;load();render()}
@@ -626,7 +694,7 @@ export function openProgress(names,mode=modes[0],start,opened='stats',closed){
  if(!modal.open)modal.showModal()
  modal.scrollTop=0;focusView()
  const refresh=setInterval(()=>{if(+modal.dataset.day!==today()){modal.dataset.day=today();if(view!=='stats')load();render()}},30000)
- modal.onclose=()=>{clearInterval(refresh);closed?.()}
+ modal.onclose=()=>{visibleFaces?.disconnect();clearInterval(refresh);closed?.()}
 }
 
 // A score alone cannot distinguish a gutter from a miss, or identify a

@@ -4,9 +4,9 @@ import {errandTime} from './errand.js'
 import {reaction as reactionTo,feelingOf} from './moves.js'
 import {watchBuild} from './updates.js'
 import {sharing,seasonBoard} from './leaderboard.js'
-import {record,honor,observe,specials,showResults,openProgress,goal,today,claimPrizes,onTrophy,onClaim} from './progress.js'
+import {prizeSign,record,honor,observe,specials,showResults,openProgress,goal,today,claimPrizes,onTrophy,onClaim} from './progress.js'
 import {showWelcome,milestone} from './welcome.js'
-import {photographer,photo} from './fame.js'
+import {photographer,photo,prizeStage} from './fame.js'
 import {prizeOf} from './costumes.js'
 import {monthOf,seasonAt,endOf,tierOf} from './season.js'
 import {oils,oilNamed,oilAt,oiled,tidy,proof} from './oil.js'
@@ -1501,7 +1501,7 @@ function records(view='stats'){
  openProgress(saved.length?saved.map(nameOf):[nameOf()],modes[0],(index,name,ranked=false)=>{
    closeIntro()
    const profile=savedBowler(name)
-   setup([profile??{name,hand:1,bumpers:false}])
+   setup([ranked?{...profile,name,hand:profile?.hand??1,bumpers:false}:profile??{name,hand:1,bumpers:false}])
    pickedMode=index;pickedPro=ranked;if(ranked)pickedAssist=false;showChoices()
  },view)
 }
@@ -1532,17 +1532,15 @@ function seasonNews(){
  const n=seasonAt(Date.now()),box=$('#newSeason'),key='neon-lanes.welcome-season'
  if(!n||!$('#intro').open||document.querySelector('dialog[open]:not(#intro)')||seenSeasons.has(n))return
  try{if(Number(localStorage.getItem(key))>=n)return}catch{}
- const prize=prizeOf(n),look={...lastLineup()[0]?.look??dealLook([]),costume:prize.name,move:prize.move}
- const art=photo(look,350,400)
- $('#seasonPhoto').hidden=!art;if(art)$('#seasonPhoto').src=art
- $('#seasonDate').textContent=monthOf(n)+' · Season '+n
- $('#seasonWelcome').textContent=prize.name
- $('#seasonReward').textContent='Finish in the top three to keep this costume and the '+prize.move+' victory move.'
- $('#seasonEnd').textContent='Ends '+new Date(endOf(n)).toLocaleString('en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' local time · Awards follow a 48-hour review.'
+ prizeSign(n)
+ prizeStage(n,lastLineup()[0]?.look)
+ const ends=new Date(endOf(n)).toLocaleString('en',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
+ $('#seasonEnd').textContent='Ends '+ends+'.'
  $('#seasonRecap').textContent=sharing()?'':'Turn on “Share my scores online” in High Scores to compete.'
- $('#rankNow').hidden=!sharing()
+ $('#rankNow').textContent=sharing()?'Play ranked':'Score sharing'
  $('#rankNow').onclick=()=>{
    box.close()
+   if(!sharing()){records('scores');$('#shareScores').focus();return}
    const player=lastLineup()[0]
    closeIntro();setup([{...player,name:nameOf(player),hand:player?.hand??1,bumpers:false}])
    pickedMode=0;pickedPro=true;pickedAssist=false;showChoices()
@@ -1550,7 +1548,7 @@ function seasonNews(){
  $('#seeSeason').onclick=()=>{box.close();records('season')}
  $('#laterSeason').onclick=()=>box.close()
  box.onclose=trophy
- box.showModal();seenSeasons.add(n)
+ box.showModal();box.scrollTop=0;seenSeasons.add(n)
  try{localStorage.setItem(key,n)}catch{}
  if(n>1&&sharing())seasonBoard(n-1).then(r=>{
    if(box.open&&r.season===n-1&&r.mine.length)$('#seasonRecap').textContent=monthOf(n-1)+(r.closed<n-1?' · Pending review':' · Final')+' — '+r.mine.map(m=>m.name+' · '+(m.place?tierOf(m.rating).name+' '+m.rating+' · #'+m.place:'Unranked')).join(' / ')
@@ -1563,7 +1561,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)seasonNews
 $('#stroll').onclick=()=>{
  const saved=lastLineup()[0],player={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved?.skin??0,look:saved?.look??cast[0].look}
  stage().close()
- const setUp=(index,name,ranked=false)=>{inHall().close();closeIntro();setup([savedBowler(name)??{...player,name}]);pickedMode=index;pickedPro=ranked;if(ranked)pickedAssist=false;showChoices()}
+ const setUp=(index,name,ranked=false)=>{inHall().close();closeIntro();const bowler=savedBowler(name)??{...player,name};setup([ranked?{...bowler,bumpers:false}:bowler]);pickedMode=index;pickedPro=ranked;if(ranked)pickedAssist=false;showChoices()}
  hall({player,theme:lit(),sfx,keep:keepBowler,
    shop:(p,done,start)=>openLocker(p,{title:'Pro Shop',name:nameOf(p),done,sfx,start}),
    balls:(p,done)=>openBalls(p,{title:'Pick a ball',name:nameOf(p),done,sfx}),

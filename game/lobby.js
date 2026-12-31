@@ -1,4 +1,4 @@
-import {cleanLook as podiumLook} from './looks.js'
+import {podium} from './podium.js'
 // The hall behind the lanes, shared by the bowling view and the lobby you can
 // walk around in, so both are the same alley: seats along the lanes, a wide
 // street behind them, and the arcade, the front doors, the pro shop and the
@@ -119,25 +119,8 @@ export function lobby({pinGeo,mats,skin,reflect}){
  // Above them hang the bowlers of the month.
  const wall=texture(12*cellWide,cellHigh,(c,w,h)=>gallery(c,w,h,[])),wide=7.68;flat(wall,boards.stats[0]-.18,5.18,deep-.15,wide,wide*cellHigh/(12*cellWide),pi,true);flat(tube('Bowler of the Month','#ff9d12',104,1400,200),boards.stats[0]-.18,6.03,deep-.14,3.6,.515,pi,true)
  // On the opposite side of the entrance, one podium per mode.
- const weekly=texture(1500,420,()=>{})
- flat(weekly,7.8,5.2,deep-.18,7.4,2.07,pi,true)
- async function spotlight(boards){
-   const c=weekly.image.getContext('2d')
-   c.fillStyle='#250e27';c.fillRect(0,0,1500,420)
-   c.textAlign='center';c.font='600 42px sign';c.fillStyle='#ffda84'
-   c.fillText('BOWLERS OF THE WEEK   •   LAST WEEK',750,48)
-   for(const [i,b] of boards.entries()){
-     c.fillStyle='#fff3dc';c.font='600 32px sign';c.fillText(['Classic','Pin Pile-Up','Mega Rack'][i],250+i*500,94)
-     for(const [j,r] of (b.previous??[]).slice(0,3).entries()){
-       const x=90+i*500+j*160,url=photo(podiumLook(r.look),132,190)
-       if(url){const img=new Image();img.src=url;try{await img.decode();c.drawImage(img,x-66,110,132,190)}catch{}}
-       c.fillStyle=['','#ffd46c','#cee2f8','#ffad82'][r.place]
-       c.font='600 29px sign';c.fillText(r.name,x,336,150);c.fillText('#'+r.place+' · '+r.best,x,376)
-     }
-     if(!b.previous?.length)c.fillText('Open for challengers',250+i*500,240)
-   }
-   weekly.needsUpdate=true
- }
+ const weekly=texture(2040,680,()=>{}),spotlight=podium(weekly)
+ flat(weekly,7.8,5.2,deep-.18,7.5,2.5,pi,true)
  let framed=''
  async function frame(){
    const best=calendar(await champions()),key=JSON.stringify(best);if(key===framed)return
@@ -159,7 +142,8 @@ export function lobby({pinGeo,mats,skin,reflect}){
  const looking=mirror(1.35,2.5,reflect?512:0);looking.position.set(mirrorAt[0],0,mirrorAt[1]);looking.rotation.y=pi;east.add(looking)
  box(oak,sx,.5,sz,long,1,.6);box(darkOak,sx,1.03,sz,long+.15,.07,.74);box(glowB,sx,.86,sz-.31,long,.03,.02)
  for(let k=0;k<8;k++)box(stripes[k%2],sx-long/2+.22+k*.436,3.55,deep-.72,.436,.05,1.35).rotation.x=-.34
- flat(tube('Pro Shop','#ff9d12',120,900,240),sx,4.35,deep-.13,2.9,.77,pi,true)
+ // Hang the shop sign below the awning, clear of the weekly cabinets.
+ flat(tube('Pro Shop','#ff9d12',120,900,240),sx,3.02,deep-.28,2.46,.656,pi,true)
  // The till and a bell.
  box(black,sx-1.2,1.22,sz,.42,.3,.36);box(glowA,sx-1.2,1.27,sz-.19,.26,.1,.01);mesh(round,paint(0xffc53d,{shininess:140}),sx+.7,1.1,sz-.05).scale.set(.08,.06,.08)
  const ballRack=new T.Group();ballRack.position.set(ballsAt[0],0,ballsAt[1]);ballRack.rotation.y=-pi/2;east.add(ballRack)

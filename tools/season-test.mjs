@@ -1,7 +1,9 @@
-import {midnight,weekOf,dayNumber} from "../game/clock.js"
+import {midnight,weekOf,weekLabel,dayNumber} from "../game/clock.js"
 const pt=(y,m,d,h=0,min=0,s=0)=>midnight(y,m,d)+((h*60+min)*60+s)*1000
 assert.equal(pt(2027,0,1),Date.UTC(2027,0,1,8))
 assert.equal(pt(2027,6,1),Date.UTC(2027,6,1,7))
+assert.match(weekLabel(weekOf(pt(2027,0,1))),/Dec 28, 2026.*Jan 3, 2027/)
+assert.match(weekLabel(weekOf(pt(2027,0,4))),/Jan 4.*10, 2027/)
 for(const [m,d,h] of [[2,14,23],[10,7,25]]){const end=pt(2027,m,d+1);assert.equal(end-pt(2027,m,d),h*3600000);assert.equal(dayNumber(end)-dayNumber(end-1),1);assert.equal(weekOf(end)-weekOf(end-1),1)}
 // Ranked seasons, against the Worker's own SQL. Run with node --experimental-sqlite.
 import {DatabaseSync} from 'node:sqlite'
@@ -178,6 +180,7 @@ assert.equal(board.top.length,50)
 assert.equal(board.bowlers,62)
 assert.equal(board.near.find(r=>r.you).place,56)
 assert.equal(board.weekly.length,55)
+assert.equal(board.weekCounts[0].bowlers,62)
 assert.ok(!JSON.stringify(board).includes('"device"'))
 now+=60000
 board=(await scores())[0]
@@ -203,3 +206,30 @@ t.forget(a)
 assert.equal(t.sql.exec('SELECT count(*) n FROM activity').one().n,0)
 assert.deepEqual(t.list(a,'A')[0].medals,[])
 console.log('Season statistics and awards passed')
+
+// The weekly sign counts only completed games in its own mode and week.
+t=fresh();now=pt(2027,0,3,18)
+const high=game('A',80)
+t.add(a,[high,high,game('A',40),game('A',60)],'a')
+t.add(b,[game('B',70)],'b')
+let report=t.list(a)[0]
+assert.equal(report.week,weekOf(now))
+assert.deepEqual({...report.weekCounts[0]},{bowlers:2,games:4})
+assert.deepEqual(report.weekly.map(r=>[r.name,r.games,r.sum,r.best]),[['A',3,180,80],['B',1,70,70]])
+assert.equal(t.list(a)[1].weekCounts[0].games,0)
+now+=day
+t.add(a,[game('A',20)],'a')
+report=t.list(a)[0]
+assert.equal(report.weekCounts[1].games,4)
+assert.equal(report.previous[0].sum,180)
+assert.equal(report.weekly[0].sum,20)
+t.rename(b,'B','A');t.join(b,a)
+report=t.list(a)[0]
+assert.equal(report.previous[0].games,4);assert.equal(report.previous[0].sum,250)
+assert.equal(report.weekCounts[1].bowlers,1)
+now+=7*day
+assert.equal(t.list(a)[0].previous[0].best,20)
+assert.equal(t.sql.exec('SELECT count(*) n FROM weekTotals').one().n,1)
+t.resetBowler(a,'A',2)
+assert.equal(t.sql.exec('SELECT count(*) n FROM weekTotals').one().n,0)
+console.log('Weekly sign totals passed')
