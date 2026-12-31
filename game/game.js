@@ -660,12 +660,16 @@ function update(){
    if(view){const face=document.createElement('img');face.alt='';face.src=portrait(p.look,{width:72,height:72});row.append(face)}
    row.append(name,score);roster.append(row)
  })
+ // With more players the card has a line for each, and the live event keeps its own list.
+ const shared=players.length>1&&!lesson&&!show
+ document.body.classList.toggle('shared',shared)
  let sc=scores(frames,mode),html=''
  for(let i=0;i<last(mode);i++){
  let f=frames[i]||[],marks=f.map((n,j)=>mark(f,j,i+1))
  html+='<div class="cell '+(i===frames.length-1?'active':'')+'"><small>'+(i+1)+'</small><div>'+marks.join(' ')+'</div>'+(sc[i]??'')+'</div>'
  }
- $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+tally(players[current])+'</div>'
+ if(shared)scoreLines()
+ else $('#board').innerHTML=html+'<div class=total><small>TOTAL</small>'+tally(players[current])+'</div>'
  $('#board').classList.toggle('dense',mode.pins(10)>10)
  $('.stats').innerHTML='<span>FRAME </span><b>'+frames.length+' / '+last(mode)+'</b><i></i>'+(!mode.single?'ROLL <b>'+Math.min(frames.at(-1).length+1,frames.length===last(mode)?3:2):'PINS <b>'+pins.filter(p=>!p.down).length)+'</b>'+(clicks&&!document.body.classList.contains('keyboard')&&!rolls.length&&mine()?'<i></i>Click the ball, then flick up':'')
  if(lesson?.drill)$('.stats').innerHTML=lesson.drill.name.toUpperCase()+' <b>'+Math.min(lesson.count,needed)+' / '+needed+'</b>'
@@ -674,6 +678,24 @@ function update(){
  if(!busy&&(aiming||+spin.value||snap||loft||whirl||pace!==plain.pace))shotLine()
  readouts()
  draw()
+}
+// Everyone's frames under each other. Whoever is up also sees the running score.
+function scoreLines(){
+ const count=last(mode),el=(tag,name,text)=>{const e=document.createElement(tag);if(name)e.className=name;if(text!==undefined)e.textContent=text;return e}
+ const top=el('div','line top');top.append(el('span','who'),...Array.from({length:count},(_,i)=>el('span',i===players[current].frames.length-1?'active':'',i+1)),el('b','','TOTAL'))
+ const lines=players.map((p,i)=>{
+   const line=el('div','line'+(i===current?' turn':p.quit!==undefined?' out':'')),who=el('span','who'),running=scores(p.frames,mode)
+   if(view){const face=el('img');face.alt='';face.src=portrait(p.look,{width:72,height:72});who.append(face)}
+   who.append(el('span','',p.name));line.append(who)
+   for(let f=0;f<count;f++){
+     const cell=el('span',i===current&&f===p.frames.length-1?'active':''),frame=p.frames[f]??[]
+     cell.append(el('i','',frame.map((n,j)=>mark(frame,j,f+1)).join(' ')))
+     if(i===current)cell.append(el('em','',running[f]??''))
+     line.append(cell)
+   }
+   line.append(el('b','',tally(p)));return line
+ })
+ document.body.style.setProperty('--others',players.length-1);$('#board').style.setProperty('--frames',count-1);$('#board').replaceChildren(top,...lines)
 }
 const kindOfShot=()=>({spin:+spin.value,snap,loft,whirl})
 // What this throw will be, in place of the frame count.
