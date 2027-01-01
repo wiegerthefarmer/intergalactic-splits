@@ -14,8 +14,8 @@ registerHooks({resolve(url,context,next){
  return next(url,context)
 }})
 const {Board,board:handle}=await import('../server/board.js'),{seasonAt,startOf,endOf,tierOf}=await import('../game/season.js')
-const {oils,oilAt,oilUntil,wornTo,oiled,proof}=await import('../game/oil.js'),{release}=await import('../game/throw.js')
-const {freshRack}=await import('../game/physics.js'),{bowlQuietly}=await import('../game/unseen.js'),{plausible,bowlAgain}=await import('../server/replay.js')
+const {oils,oilAt,oilUntil,gripOf,oiled,allowFor,houseOil,proof}=await import('../game/oil.js'),{release,levels}=await import('../game/throw.js')
+const {curve,plain}=await import('../game/shots.js'),{freshRack}=await import('../game/physics.js'),{bowlQuietly}=await import('../game/unseen.js'),{plausible,bowlAgain}=await import('../server/replay.js')
 function fresh(){
  const db=new DatabaseSync(':memory:')
  return new Board({storage:{setAlarm(at){alarms.push(at)},sql:{exec(query,...args){
@@ -29,7 +29,7 @@ let now=pt(2026,11,31,23,59);Date.now=()=>now
 let n=0
 // Ten open frames of the same pins: 10 to 90 points in steps of ten.
 // The throws are possible ones, but nobody has bowled them.
-const lane=(frames,oil=oilAt(now),hook=0)=>({oil:oil.name,throws:frames.flatMap((f,i)=>f.map(()=>proof({offset:0,aim:0,spin:hook,pace:9.75,snap:0,loft:0,whirl:0,granny:false,swiped:true,wobble:oiled(release(),{oil,frame:i+1,hook,swiped:true})})))})
+const lane=(frames,oil=oilAt(now),hook=0)=>({oil:oil.name,throws:frames.flatMap((f,i)=>f.map(()=>proof({offset:0,aim:0,spin:hook,pace:9.75,snap:0,loft:0,whirl:0,granny:false,wobble:oiled(release({level:levels.pro}),{oil,frame:i+1,hook,offset:0,at:0})})))})
 const game=(name,score,more={})=>{
  const frames=Array.from({length:10},()=>[score/10,0]),age=more.age??0
  return {id:'g'+n++,name,mode:'Classic',frames,lane:lane(frames,oilAt(now-age)),age:0,...more}
@@ -120,9 +120,23 @@ assert.deepEqual([1,7,8,14,15,21,22,31].map(d=>oils.indexOf(oilAt(pt(2027,0,d)))
 assert.equal(oils.indexOf(oilAt(pt(2027,1,1))),4);assert.ok(oils.includes(oilAt(pt(2026,11,29))))
 assert.equal(oilUntil(pt(2027,0,5)),pt(2027,0,8));assert.equal(oilUntil(pt(2026,11,29)),pt(2027,0,1))
 for(let k=0,at=pt(2027,0,1);k<60;k++){const next=oilUntil(at);assert.ok(next>at&&next-at<=10*day);assert.notEqual(oilAt(next),oilAt(at));assert.equal(oilAt(next-1),oilAt(at));at=next}
-assert.deepEqual([wornTo({grip:[-.2,.4],lean:[6,-6]},1),wornTo({grip:[-.2,.4],lean:[6,-6]},10)].map(w=>[+w.grip.toFixed(3),w.lean]),[[-.2,6],[.4,-6]])
-assert.deepEqual(oiled({aim:1,spin:2,speed:1.01},{oil:{grip:[.5,.5],lean:[4,4]},frame:3,hook:-40,swiped:true}),{aim:5,spin:-18,speed:1.01})
-assert.deepEqual(oiled({aim:1,spin:2,speed:1.01},{oil:{grip:[.5,.5],lean:[4,4]},frame:3,hook:-40,swiped:false}),{aim:7,spin:-14,speed:1.01})
+const near=(a,b,why)=>assert.ok(Math.abs(a-b)<.002,why+': '+a+', not '+b)
+// It wears evenly from the first frame to the tenth. Outside a hook turns more, inside less, on
+// both halves of the lane alike, and a straight ball feels nothing.
+const some={grip:[-.1,.2],dry:.5},middle=.43
+near(gripOf(some,1,middle,0),-.1,'fresh');near(gripOf(some,10,middle,0),.2,'worn');near(gripOf(some,12,-middle,0),.2,'other half')
+near(gripOf(some,1,middle+.25,0),.4,'dry');near(gripOf(some,1,middle-.25,0),-.6,'oily');near(gripOf(some,1,.9,0),.4,'no more than that')
+assert.deepEqual(oiled({aim:1,spin:2,speed:1.01},{oil:some,frame:3,hook:0,offset:.2,at:5}),{aim:1,spin:2,speed:1.01})
+near(oiled({aim:0,spin:0,speed:1},{oil:some,frame:1,hook:-40,offset:middle,at:0}).spin,4,'hook')
+// Real lanes change slowly: under two boards over a game for an ordinary hook of 50, and never
+// more than half a board from one frame to the next.
+const boards=grip=>Math.abs(grip)*50*.006/(2/39)
+for(const o of [...oils,houseOil]){assert.ok(boards(o.grip[1]-o.grip[0])<2,o.name);assert.ok(boards(o.grip[1]-o.grip[0])/9<.5);assert.ok(boards(o.grip[0])<1.5,o.name+' is near a house lane')}
+// A bot that allows for the oil ends up close to where it aimed.
+for(const oil of oils)for(const frame of [1,5,10]){
+ const shot={offset:.43,aim:0,spin:-45,pace:9.9},s=allowFor(shot,{oil,frame,z:13.7}),w=oiled({aim:0,spin:0,speed:1},{oil,frame,hook:s.spin,offset:s.offset,at:s.aim}),at=(s,w={aim:0,spin:0})=>curve(13.7,{...plain,...s,aim:s.aim+w.aim,spin:s.spin+w.spin})
+ assert.ok(Math.abs(at(s,w)-at(shot))<.04,oil.name+' '+frame+': '+(at(s,w)-at(shot)))
+}
 
 // Only games on Pro lanes that come with possible throws are ranked. The rest still
 // count on the other boards.
@@ -141,7 +155,7 @@ function bowl(name,two=false){
  for(let i=0;i<10;i++){
    const f=[];let pins=freshRack()
    for(;;){
-     const shot={offset:two?.5:.1,aim:0,spin:two?-25:0,pace:9.75,snap:0,loft:0,whirl:0,granny:false,two,swiped:true,wobble:oiled(release({two}),{oil,frame:i+1,hook:two?-25:0,swiped:true})},r=run(bowlQuietly(pins,shot,shot))
+     const shot={offset:two?.5:.1,aim:0,spin:two?-25:0,pace:9.75,snap:0,loft:0,whirl:0,granny:false,two,wobble:oiled(release({two,level:levels.pro}),{oil,frame:i+1,hook:two?-25:0,offset:two?.5:.1,at:0})},r=run(bowlQuietly(pins,shot,shot))
      f.push(r.n);throws.push(proof(shot));pins=r.standing.length?r.standing:freshRack()
      if(i<9?f.length===2||r.n===10:f.length===3||f.length===2&&f[0]+f[1]<10)break
    }
@@ -150,7 +164,18 @@ function bowl(name,two=false){
  return {id:'g'+n++,name,mode:'Classic',age:0,frames,lane:{oil:oil.name,throws}}
 }
 // It knows a throw with two hands too, for when those are let into ranked games.
-{const {frames,lane}=bowl('Both',true);assert.ok(lane.throws.every(t=>t.length===13)&&plausible(frames,lane));assert.ok(run(bowlAgain(frames,lane)).fair,'a two-handed game holds up')}
+{const {frames,lane}=bowl('Both',true);assert.ok(lane.throws.every(t=>t.length===14)&&plausible(frames,lane));assert.ok(run(bowlAgain(frames,lane)).fair,'a two-handed game holds up')}
+// Throws from before the lanes changed still count, by the rules and with the pins of their day.
+{
+ const old=(wobble,swiped,spin=0)=>[.1,0,spin,9.75,0,0,0,0,...wobble,+swiped],card=(oil,make)=>({oil,throws:Array.from({length:20},(_,i)=>make(i))}),open=Array.from({length:10},()=>[5,0])
+ assert.ok(plausible(open,card('Maple',i=>old([8+i*.01,0,1],false))),'buttons strayed three times as far')
+ assert.ok(!plausible(open,card('Maple',i=>old([8+i*.01,0,1],true))));assert.ok(plausible(open,card('Gravy',i=>old([-7-i*.01,0,1],true))),'and some oils slid')
+ assert.ok(!plausible(open,card('Maple',i=>[...old([8+i*.01,0,1],false),0,2])),'but not any more');assert.ok(!plausible(open,card('Maple',i=>[...old([.1+i*.01,0,1],true),0,3])))
+ const shot={offset:.25,aim:0,spin:0,pace:9.75,granny:false,two:false,wobble:{aim:0,spin:0,speed:1}},falls=early=>run(bowlQuietly(freshRack(),shot,{...shot,early}))
+ const before=falls(true),frames=[before.n===10?[10]:[before.n]],throws=[[.25,0,0,9.75,0,0,0,0,0,0,1,1]]
+ assert.notDeepEqual(before.standing,falls(false).standing,'the pins fall differently now')
+ assert.equal(run(bowlAgain(frames,{throws})).same,1)
+}
 t=fresh();alarms.length=0
 t.add(a,Array.from({length:5},()=>bowl('Real')),'x');const honest=t.season(a).mine[0].rating
 // A perfect scorecard on throws that miss the head pin.
@@ -161,6 +186,15 @@ for(let k=0;k<12&&(t.waking||!k);k++)await t.alarm()
 assert.equal(t.waking,false,'the checks end');assert.deepEqual(t.season(b).top.map(r=>[r.name,r.rating]),[['Real',honest]]);assert.equal(t.season(b).mine[0].place,null)
 now=pt(2027,1,3);assert.deepEqual(t.season(a).won.map(w=>({...w})),[{season:1,name:'Real',place:1}])
 assert.equal(t.sql.exec('SELECT COUNT(*) n FROM proofs').one().n,0,'nothing is kept after the prizes')
+// Feedback is for whoever holds the key. The rest of the world can only write.
+{
+ const {board}=await import('../server/board.js'),kept=fresh(),site='https://wiegerthefarmer.github.io'
+ const ask=(path,body,{origin=site,env={},from='1'}={})=>board(new Request('https://x'+path,{method:'POST',headers:{Origin:origin,'CF-Connecting-IP':from},body:JSON.stringify(body)}),{BOARD:{getByName:()=>kept},...env},path,{}).then(async r=>[r.status,r.ok&&await r.json()])
+ assert.equal((await ask('/feedback',{text:'  Great \u001b[31mgame '}))[0],200);assert.equal((await ask('/feedback',{text:' '}))[0],400);assert.equal((await ask('/feedback',{text:'x'},{origin:'http://localhost'}))[0],403)
+ assert.equal((await ask('/feedback/read',{key:''}))[0],403,'nobody reads it without a key');assert.equal((await ask('/feedback/read',{key:'no'},{env:{FEEDBACK_KEY:'yes'}}))[0],403)
+ const [status,notes]=await ask('/feedback/read',{key:'yes'},{env:{FEEDBACK_KEY:'yes'}});assert.equal(status,200);assert.deepEqual(notes.map(n=>[n.text,n.about]),[['Great [31mgame','']])
+ for(let i=0;i<9;i++)await ask('/feedback',{text:'more'});assert.equal((await ask('/feedback',{text:'too much'}))[0],429);assert.equal((await ask('/feedback',{text:'hi'},{from:'2'}))[0],200)
+}
 console.log('Ranked season checks passed')
 
 // A tie across the verification cutoff must not send an unchecked winner through.

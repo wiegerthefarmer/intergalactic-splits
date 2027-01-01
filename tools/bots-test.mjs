@@ -51,8 +51,8 @@ for(const mode of modes.slice(1)){
 
 // A line that is green strikes far more often than one through the middle.
 const rate=x=>{let n=0;for(let i=0;i<24;i++){const s={offset:0,aim:0,spin:0,pace:plain.pace};n+=run(bowlQuietly(freshRack(),{...s,offset:x-curve(13.7,{...plain,...s})})).n===10}return n/24}
-assert(inPocket(.1,{})&&inPocket(-.1,{})&&!inPocket(0,{})&&!inPocket(.25,{}))
-const pocket=rate(.1),middle=rate(.02)
+assert(inPocket(.14,{})&&inPocket(-.14,{})&&!inPocket(0,{})&&!inPocket(.25,{}))
+const pocket=rate(.14),middle=rate(.02)
 console.log('Strikes from the pocket',Math.round(pocket*100)+'%, from the middle',Math.round(middle*100)+'%')
 assert(pocket>.35&&pocket>middle+.2)
 

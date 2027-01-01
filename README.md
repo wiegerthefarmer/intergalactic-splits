@@ -123,9 +123,17 @@ These games count for everything a normal game does. A high score made with Assi
 
 New bowlers get a coach. The aim line turns green once it points at the pocket, the gap beside the head pin where strikes come from, and a line of text says what to do next. It leaves after three strikes, or switch it on and off in the [settings](#settings). `game/coach.js` decides what it says.
 
-**Pro lanes** in game setup are for people who want it harder, and Classic games on them are [ranked](#ranked-seasons). They start switched off, and without them nothing about the game is harder. The aim line is short, there is no coach, and the oil on the lane moves the ball: it changes how much a hook takes, pulls every ball a little to one side, and does both more or less as the game goes on. A line of text says how far the last ball finished from its line, and its path stays faintly on the lane, so you can adjust. They are only for games on one device.
+Without Assist, a Classic game is bowled by eye. Once the coach has left, the aim line ends at the arrows. After each ball a line of text says how many boards it finished from its line, and its path stays faintly on the lane. For the next full rack the bowler stands where they stood for the last one, with the same angle and hook, so a good shot can be thrown again and moved a little at a time. **Esc** goes back to the middle. The oil there is a mild one that wears by about a board over a game.
 
-There are seven oils, and everyone in the world bowls on the same one. It changes on the 1st, 8th, 15th and 22nd of the month at midnight Pacific time. Throws set with sliders or keys stray three times as far there as a swipe, because a swipe is hard enough by itself. `game/oil.js` has the oils.
+**Pro lanes** in game setup are for people who want it harder, and Classic games on them are [ranked](#ranked-seasons). They start switched off. There is no coach, throws are a little less exact, and the oil is a different one each week. They are only for games on one device.
+
+There are seven oils, and everyone in the world bowls on the same one, bots included. It changes on the 1st, 8th, 15th and 22nd of the month at midnight Pacific time. They work like the oil in a real alley, with more in the middle than near the gutters: a hook that is thrown too wide finds the dry boards and turns back, and one that is pulled inside slides on. Play wears the oil away or carries it down the lane, which moves an ordinary hook by less than two boards from the first frame to the tenth. A straight ball hardly notices. `game/oil.js` has the oils.
+
+Every throw strays a little, and by the same amount whether it comes from a finger, a mouse, a controller, the keys or the buttons. A straight ball ends up within 0.4 boards of its line two times out of three with Assist, 0.5 on the usual lanes and 0.6 on Pro lanes. `levels` in `game/throw.js` sets this.
+
+### The pins
+
+`game/physics.js` bowls with a ball and pins close to regulation size, pins of 3 lb 8 oz, and a lane that pulls the ball back on course after a pin has knocked it aside. In January 2027 the leaves were compared with [those of 1.39 million real frames without a strike](https://www.bscbowling.com/en/posts/spare-conversion-rate). The 10, the 7, the 4 and the 6-10 are the most common in both. Some rare splits, such as the 7-10, still turn up more often than in real life. After a change to the physics, run `tools/leaves.mjs` and deploy the server, which bowls ranked games again with the same pins.
 
 ## Walk around the alley
 
@@ -238,6 +246,10 @@ The all-time board still shows 50 rows. **Jump to me** shows your global place w
 The server counts, per UTC day, how many games start, throw a first ball, complete three and six frames, and finish. It splits them by game mode and by how they are played: solo, against bots, shared on one device, in a room or on the alley tour. A room's lane counts once, by the phone of its first bowler. Slow games, lessons and the live event are left out, and so are devices with **Share my scores online** off and games bowled without a connection. The counts hold no names, scores or device keys. They are one number per day, in `game/counts.js` and the `counts` table in `server/board.js`, and the Worker has to be deployed before anything is counted.
 
 `node tools/counts.mjs` shows the last 90 days. Like the high scores, anyone who asks the server can read them. `tools/counts-test.mjs` checks the counting.
+
+## Feedback
+
+**Send feedback** in the [settings](#settings) takes a few words from a player, and the browser and screen size if they leave the box ticked. It carries no name and nobody else can read it. The server keeps the latest 2,000 notes. To read them, set a key of your own once with `npx wrangler secret put FEEDBACK_KEY` in `server/`, then run `FEEDBACK_KEY=… node tools/feedback.mjs`. It needs the updated Worker. `game/feedback.js` is the player's side.
 
 ## Ranked seasons
 
