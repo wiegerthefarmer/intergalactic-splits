@@ -5,7 +5,7 @@
 import {DurableObject} from 'cloudflare:workers'
 import {board} from './board.js'
 import {club} from './club.js'
-import {text,cleanPlayer,cleanAim,cleanThrow,cleanRoll,cleanShot} from './clean.js'
+import {text,cleanPlayer,cleanAim,cleanThrow,cleanRoll,cleanShot,polite} from './clean.js'
 import {most,standing,award,tally} from './league.js'
 export {Board} from './board.js'
 export {Club} from './club.js'
@@ -66,7 +66,7 @@ export class Room extends DurableObject{
    const me=this.room?.members.find(m=>m.key===key)
    if(!me?.players.length)return null
    const {game}=this.room,online=this.online(),others=this.room.members.filter(m=>m!==me&&online.has(m.n)&&m.players.length)
-   return {playing:!!game&&!game.over&&game.lanes.some(l=>l.players.some(p=>p.owner===me.n&&p.quit===undefined)),others:others.flatMap(m=>m.players.map(p=>p.name))}
+   return {playing:!!game&&!game.over&&game.lanes.some(l=>l.players.some(p=>p.owner===me.n&&p.quit===undefined)),others:others.flatMap(m=>m.players.map(p=>polite(p).name))}
  }
  async save(){
    await this.ctx.storage.put('room',this.room)
@@ -105,19 +105,21 @@ export class Room extends DurableObject{
  captain(lane,online,boss){return this.room.game.league?lane.players.find(p=>online.has(p.owner)&&p.quit===undefined)?.owner:boss}
  driver(owner,lane,online,captain){return captain!==undefined&&lane.covered.includes(owner)&&!online.has(owner)?captain:owner}
  // A lane for the other teams, and whether anyone is still there to finish it.
- view(lane,online=this.online()){return {...standing(lane,this.room.game.mode),here:lane.players.some(p=>p.quit===undefined&&online.has(p.owner))}}
+ view(lane,online=this.online()){const s=standing(lane,this.room.game.mode);return {...s,players:s.players.map(polite),here:lane.players.some(p=>p.quit===undefined&&online.has(p.owner))}}
  // Everyone gets the whole state whenever someone comes, goes or starts. To a
  // phone in a league its own lane is the game, and `lanes` sums up all of them.
+ // Strangers can meet in a room, so a rude name reaches only the phone it is from,
+ // which keeps its scores under it.
  announce(except){
    const online=this.online(except),boss=this.boss(online),{members,game,teams,table}=this.room
-   const state={type:'room',boss,leagues:most,teams:teams??0,table,members:members.map(m=>({n:m.n,team:m.team??0,players:m.players,online:online.has(m.n),near:this.near(m,online),ready:m.ready})),
+   const state={type:'room',boss,leagues:most,teams:teams??0,table,members:members.map(m=>({n:m.n,team:m.team??0,players:m.players.map(polite),online:online.has(m.n),near:this.near(m,online),ready:m.ready})),
      lanes:game?.league?game.lanes.map(l=>this.view(l,online)):undefined}
    for(const ws of this.ctx.getWebSockets()){
      const you=this.seat(ws)
      if(ws===except||you===undefined)continue
      const lane=this.lane(you),captain=lane&&this.captain(lane,online,boss)
-     this.post(ws,{...state,you,game:game&&{id:game.id,mode:game.mode,theme:game.theme,captain,...game.league?{league:true,team:lane.team,results:game.results}:{},
-       rolls:lane.rolls,players:lane.players.map(p=>({...p,driver:this.driver(p.owner,lane,online,captain)}))}})
+     this.post(ws,{...state,you,members:state.members.map(m=>m.n===you?{...m,players:members[you].players}:m),game:game&&{id:game.id,mode:game.mode,theme:game.theme,captain,...game.league?{league:true,team:lane.team,results:game.results}:{},
+       rolls:lane.rolls,players:lane.players.map(p=>({...p.owner===you?p:polite(p),driver:this.driver(p.owner,lane,online,captain)}))}})
    }
  }
  post(ws,message){try{ws.send(typeof message==='string'?message:JSON.stringify(message))}catch{}}

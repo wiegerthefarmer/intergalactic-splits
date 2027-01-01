@@ -180,7 +180,7 @@ At 5 a part is as loud as the game was mixed. Moving a slider plays a sample of 
 
 The Playing section includes **Share my scores online**, **Share the alley**, **Animations**, **Coach**, **PA on screen** and **Reactions**. **Animations** covers the flicker of the neon, moving lights, dances, camera moves and replays. On a first visit it follows the device’s reduced motion setting. Once you change it, the game remembers your choice. Code asks `calm` in `game/motion.js`, and the style sheet has `.still`. **PA on screen** shows the words of each announcement on a sign over the lanes, also when the sound is off. It is off until you turn it on. They are in `game/settings.js`, and the sign is in `game/captions.js`. `privacy.html`, linked under them, says what the game stores and who can see it. Update it when that changes.
 
-Names that strangers see go through `game/names.js`. A rude one shows as a nickname on the lanes and as Bowler on the boards, and cannot be used for a bowling card. The server checks names with the same file once it is deployed. `nameLimit` there is the longest name, 15 characters. Deploy the server before publishing a longer one, or it cuts names short.
+Names that strangers see go through `game/names.js`. A rude one shows as a nickname on the lanes, in rooms and to friends, and as Bowler on the boards, and cannot be used for a bowling card. Whoever typed it still sees it on their own device. The server checks names with the same file once it is deployed. `nameLimit` there is the longest name, 15 characters. Deploy the server before publishing a longer one, or it cuts names short.
 
 ## Unlocks
 

@@ -38,6 +38,17 @@ async function whole(phones,each){
  }
 }
 
+// Strangers meet in rooms too. A rude name reaches only the phone it was typed on.
+{
+ const {room,phone}=await makeRoom(),a=await phone(['Shit','Abe']),b=await phone(['Bo'])
+ const said=ws=>JSON.stringify(ws.got).includes('Shit')
+ await a.say({type:'start',mode:'Classic',theme:'Neon'})
+ assert.equal(lineup(a),'Shit,Abe,Bo');assert.equal(a.state.members[0].players[0].name,'Shit');assert(!said(b))
+ assert.match(lineup(b),/^[A-Z][a-z]+,Abe,Bo$/);assert.equal(JSON.stringify(room.peek(b.key)).includes('Shit'),false)
+ const league=await makeRoom(),c=await league.phone(['Shit']),d=await league.phone(['Di'])
+ await c.say({type:'league',teams:2});await c.say({type:'start',mode:'Classic',theme:'Neon'})
+ await c.say({type:'result',game:1,seq:0,p:0,n:3});assert(d.last('lane'));assert(!said(d))
+}
 // A plain room still takes four, and only the first host starts it.
 {
  const {phone}=await makeRoom(),a=await phone(['Ann','Abe']),b=await phone(['Bo']),c=await phone(['Cy','Cat']),d=await phone(['Di'])

@@ -69,7 +69,7 @@ export class Club extends DurableObject{
      if(m.do==='enter'){
        const was=me&&JSON.parse(me.card).name,owned=me&&this.one('SELECT board FROM names WHERE member=?',me.id)?.board
        me=this.enter(m,token,me)
-       const now=this.face(me.id).name
+       const now=JSON.parse(this.one('SELECT card FROM members WHERE id=?',me.id).card).name
        // The name is already changed, so a board that fails must not undo the answer.
        if(secret(owned)&&was!==now)try{await this.env.BOARD.getByName('everyone').rename(owned,was,now)}catch(e){console.error(e)}
      }
@@ -96,7 +96,7 @@ export class Club extends DurableObject{
    const key=nameKey(c.name)
    if(renaming){
      if(/^player\d*$/.test(key))deny('plain')
-   if(rude(c.name))deny('rude')
+     if(rude(c.name))deny('rude')
      const owner=this.one('SELECT member FROM names WHERE id=?',key)
      if(owner&&owner.member!==me?.id)deny('taken')
      if(me)at=Math.max(at,me.at+1)
@@ -117,9 +117,11 @@ export class Club extends DurableObject{
  owners(keys){
    return keys.map(key=>this.one('SELECT board FROM names WHERE id=?',key)?.board??null)
  }
+ // What others see. Cards from before a word was on the list keep their name, but
+ // only their owner still reads it.
  face(id){
    const row=this.one('SELECT card FROM members WHERE id=?',id)
-   return row?JSON.parse(row.card):{...card({}),name:'Bowler'}
+   return row?polite(JSON.parse(row.card)):{...card({}),name:'Bowler'}
  }
  peek({code}){
    const row=this.one('SELECT id FROM members WHERE code=?',text(code,8))
@@ -184,7 +186,7 @@ export class Club extends DurableObject{
    for(const id of [me.id,them.id])if(this.one('SELECT COUNT(*) n FROM friends WHERE a=? AND off=0',id).n>=limits.friends)deny('friends')
    for(const [a,b] of [[me.id,them.id],[them.id,me.id]])this.sql.exec('INSERT INTO friends(a,b) VALUES(?,?) ON CONFLICT DO UPDATE SET off=0',a,b)
    this.walkTargets=null
-   this.tell([them.id],{title:JSON.parse(me.card).name+' is now your friend',body:'Challenge them to a game whenever you like.',tag:'friend-'+me.id})
+   this.tell([them.id],{title:this.face(me.id).name+' is now your friend',body:'Challenge them to a game whenever you like.',tag:'friend-'+me.id})
    return {added:them.id}
  }
  // The other person cannot come back with an old invite.

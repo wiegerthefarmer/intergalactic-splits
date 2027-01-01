@@ -83,4 +83,12 @@ const again=await phone(1);assert.equal(again.now.mine.room,b.last.accepted.room
 
 // Everything ends.
 db.exec('UPDATE duels SET until=1');const d=await phone(4);assert.equal(d.now.list.length,0);assert.equal(db.prepare('SELECT COUNT(*) n FROM duels').get().n,0)
+// A card from before its name was on the list shows its friends a nickname.
+{
+ const look={kind:'x'},row=(id,k,name)=>db.prepare('INSERT INTO members VALUES(?,?,?,?,?)').run(id,k,'CODE'+id,JSON.stringify({name,look}),1)
+ row('old','t1','Shit');row('pal','t2','Pal')
+ for(const [x,y] of [['old','pal'],['pal','old']])db.prepare('INSERT INTO friends(a,b) VALUES(?,?)').run(x,y)
+ assert.equal(club.state('old').me.name,'Shit');assert.notEqual(club.state('pal').friends[0].name,'Shit')
+ assert.notEqual(club.peek({code:'CODEold'}).name,'Shit')
+}
 console.log('Challenge checks passed')
