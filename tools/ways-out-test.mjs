@@ -28,21 +28,21 @@ const shared=(rolls,extra={})=>({id:7,mode:'Classic',theme:'',players:[{...bob,o
 // The buttons are the same without WebGL, and a drawn alley takes this browser far longer.
 const lane=(team,over={})=>({team,players:[],frame:3,current:0,average:null,over:false,here:true,...over})
 
-async function visit({saved,says,query='',pad=false,drawn=false}={}){
+// The sign for a new season and the chalkboard come up by themselves, so only their own cases have them.
+async function visit({saved,says,query='',pad=false,drawn=false,season='999',news}={}){
  const context=await browser.newContext({viewport:{width:390,height:760},hasTouch:true,isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'}),page=await context.newPage()
  page.setDefaultTimeout(drawn?20000:8000)
  page.faults=[];page.on('pageerror',e=>page.faults.push(e.message))
  await context.route(u=>!u.href.startsWith(base),route=>route.request().url().endsWith('/rooms')?route.fulfill({json:{code:'ABCDE'},headers:{'access-control-allow-origin':'*'}}):route.abort())
  await page.routeWebSocket(/./,ws=>ws.close());await page.routeWebSocket(/\/rooms\//,ws=>{ws.onMessage(m=>{if(m==='ping')ws.send('pong');else if(JSON.parse(m).type==='hello'&&says)for(const s of [says].flat())s==='moved'?ws.close({code:4007}):ws.send(JSON.stringify(s))})})
- await page.addInitScript(({saved,pad,drawn})=>{
+ await page.addInitScript(({saved,pad,drawn,season,news})=>{
+   if(!sessionStorage.signs){localStorage.setItem('neon-lanes.welcome-season',season);if(news)localStorage.setItem('neon-lanes.news',news);sessionStorage.signs=1}
    if(!drawn){const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...a){return kind.startsWith('webgl')?null:get.call(this,kind,...a)}}
    // Walking takes a step for each frame, so the frames of the 3D alley stay empty here.
    else for(const draw of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[draw]=()=>{}
-   // The welcome to a new season would be in front of everything.
-   localStorage.setItem('neon-lanes.welcome-season','9999')
    if(saved&&!sessionStorage.planted){localStorage.setItem('neon-lanes.game',JSON.stringify(saved));sessionStorage.planted=1}
    if(pad){window.pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.pad]}
- },{saved,pad,drawn})
+ },{saved,pad,drawn,season,news})
  await page.goto(base+query);await page.waitForFunction(()=>!document.body.classList.contains('loading'))
  if(!query){await page.click('#entrance button');await page.waitForFunction(()=>!document.querySelector('#entrance').open,null,{timeout:20000})}
  return page
@@ -55,7 +55,7 @@ const front=page=>page.evaluate(()=>{
  return top.id||'dialog'
 })
 // Every way out there is to tap, the most direct first.
-const exits={lane:['#reset'],sheet:['#sheetClose'],dialog:['#home','#cancel'],lobby:['#leave'],rewards:['#rewardsHome'],hall:['#hallClose'],career:['#careerClose'],party:['#partyBack'],locker:['#undress'],arcade:['#leaveCabinet','#leaveArcade'],mixer:['#levelsDone'],jukebox:['#jukeDone'],school:['#schoolClose'],clubhouse:['#clubClose'],joinGame:['#cancelJoin'],tour:['#tourBack','#tourClose'],training:['#trainingBack'],postcard:['#closePrint'],medal:['#medalLater']}
+const exits={news:['#newsDone'],newSeason:['#laterSeason'],lane:['#reset'],sheet:['#sheetClose'],dialog:['#home','#cancel'],lobby:['#leave'],rewards:['#rewardsHome'],hall:['#hallClose'],career:['#careerClose'],party:['#partyBack'],locker:['#undress'],arcade:['#leaveCabinet','#leaveArcade'],mixer:['#levelsDone'],jukebox:['#jukeDone'],school:['#schoolClose'],clubhouse:['#clubClose'],joinGame:['#cancelJoin'],tour:['#tourBack','#tourClose'],training:['#trainingBack'],postcard:['#closePrint'],medal:['#medalLater']}
 async function home(page,most=5){
  const trail=[]
  for(let i=0;i<=most;i++){
@@ -82,6 +82,7 @@ const cases=[
  ['host setup',{},tap('#play','#friends'),'dialog'],['join picker',{},tap('#play','#join'),'joinGame'],['friends',{},tap('#play','#club'),'clubhouse'],
  ['alley tour',{},tap('#play','#touring'),'tour'],['lessons',{},tap('#lessonDoor'),'training'],['stats',{},tap('#records'),'career'],
  ['daily challenge',{},tap('#daily'),'dialog'],['settings',{},tap('#hush'),'mixer'],['jukebox',{},tap('#tunes'),'jukebox'],
+ ['news since last time',{news:'[]'},async()=>{},'news'],['season sign, then the news',{season:'0',news:'[]'},async()=>{},'newSeason'],['what is new',{},tap('#hush','#newsAgain'),'news'],
  ['walk around',{drawn:true},tap('#stroll'),'hall'],
  // On the lane.
  ['a game',{},tap('#play','#solo','#ok'),'lane'],['a resumed game',{saved:half},resume,'lane'],['players in a game',{saved:half},async p=>{await resume(p);await p.click('#more');await p.click('#players')},'dialog'],
