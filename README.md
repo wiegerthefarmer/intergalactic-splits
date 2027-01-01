@@ -182,6 +182,12 @@ The Playing section includes **Share my scores online**, **Share the alley**, **
 
 Names that strangers see go through `game/names.js`. A rude one shows as a nickname on the lanes and as Bowler on the boards, and cannot be used for a bowling card. The server checks names with the same file once it is deployed. `nameLimit` there is the longest name, 15 characters. Deploy the server before publishing a longer one, or it cuts names short.
 
+## What's new
+
+Whoever comes back finds a chalkboard behind the front doors with what changed since their last visit. It comes out once, and not if nothing changed or on a first visit. **What's new** in the settings shows the whole list at any time. Someone who played before there was a board gets what changed since their last finished game, or the latest five lines if the records do not say when that was.
+
+The lines are in `game/news.js`. Add one on top of the list in the same pull request as a change that players notice, so that it goes live together with it. The device remembers the ids it has shown. `node tools/news-test.mjs` checks who sees what.
+
 ## Unlocks
 
 Every bowler and character is open from the start, in their own clothes and with their own victory move. Bodies, faces, hair and four house balls are free too. Everything else in the pro shop has to be earned: 122 shirts, pants, patterns, dyes, hats, glasses, shoes, moves and balls. What a bowler comes with stays with that bowler, so Kingpin's crown does not fit Maya until you earn one. Stars are the money. Finishing a game earns one, plus one for each strike in it. Each achievement is worth two, and so is each goal of the [Alley Tour](#alley-tour). Things of one kind cost about the same, from 1 star for a plain dye to 8 for the space suit, and each has a one in six chance of being on sale on any day. The [claw machine](#walk-around-the-alley) gives the same things away for nothing. Tapping something with a price tries it on. One dye does for shirts, pants and stripes. Anyone who played before these things had a price keeps what they were wearing and what is in the bowlers they made, unless they started over since. `tools/shop-test.mjs` checks all of this. Prices and sales are in `game/unlocks.js`.
@@ -457,6 +463,8 @@ node --experimental-sqlite tools/season-test.mjs
 node --experimental-sqlite tools/counts-test.mjs
 # Team league rooms
 node tools/league-test.mjs
+# What's new since the last visit
+node tools/news-test.mjs
 # Title, milestones, first throw and reduced motion
 node tools/welcome-test.mjs
 # Bots, the coach's green line and the name filter

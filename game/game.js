@@ -66,6 +66,7 @@ import {neighbors,describe} from './beside.js'
 import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './online.js'
 import {showStandings,stillBowling,showRanking,headline,ranked} from './league.js'
 import {calm} from './motion.js'
+import {putOutBoard,allNews} from './news.js'
 const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
@@ -1382,7 +1383,7 @@ let opening=true
 // Keep the same trio when returning from help or rotating the screen.
 let featured
 function intro(){
- document.body.classList.add('title');$('#intro').showModal();takeLane();song(true);checkBuild();claimPrizes().then(()=>{trophy();seasonNews()})
+ document.body.classList.add('title');$('#intro').showModal();takeLane();song(true);checkBuild();claimPrizes().then(()=>{trophy();bulletins()})
  featured=lastLineup().filter(p=>p.look).slice(0,3).map(p=>({...p,name:''}))
  while(featured.length<3)featured.push({name:'',hand:1,look:dealLook(featured.map(p=>p.look))})
  if(view)draw()
@@ -1618,7 +1619,7 @@ for(const type of ['pointerdown','pointermove','pointerup','click','keydown','ke
  if(stirred()||spent&&type!=='pointermove'){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()}
 },{capture:true,passive:false})
 setInterval(()=>{
- if($('#intro').open&&+$('#daily').dataset.day!==today()){refreshTitle();seasonNews();claimPrizes()}
+ if($('#intro').open&&+$('#daily').dataset.day!==today()){refreshTitle();bulletins();claimPrizes()}
  const menu=$('#intro').open&&!room&&!connecting&&!document.hidden&&!$('#bigScreen').disabled&&!document.querySelector('dialog[open]:not(#intro)')
  if(!menu)stirredAt=performance.now()
  else if(performance.now()-stirredAt>patience*1000)tuneIn()
@@ -1658,7 +1659,7 @@ const trophies=[]
 if(view)photographer(portrait)
 function trophy(){
  const box=$('#medal')
- if($('#newSeason').open||box.open||!trophies.length||$('#entrance').open||!$('#intro').open&&!$('#career').open)return
+ if($('#newSeason').open||$('#news').open||box.open||!trophies.length||$('#entrance').open||!$('#intro').open&&!$('#career').open)return
  const {season,name,place}=trophies.shift(),prize=prizeOf(season),p=savedBowler(name)??{name,hand:1,bumpers:false,granny:false,skin:0,look:dealLook([])}
  const look={...p.look??dealLook([]),costume:prize.name,move:prize.move},art=photo(look,560,640)
  $('#medalArt').style.backgroundImage=art?'url('+art+')':'';$('#medalArt').hidden=!art
@@ -1701,10 +1702,18 @@ function seasonNews(){
    if(box.open&&r.season===n-1&&r.mine.length)$('#seasonRecap').textContent=monthOf(n-1)+(r.closed<n-1?' · Pending review':' · Final')+' — '+r.mine.map(m=>m.name+' · '+(m.place?tierOf(m.rating).name+' '+m.rating+' · #'+m.place:'Unranked')).join(' / ')
  }).catch(()=>{})
 }
-$('#entrance').addEventListener('close',()=>{trophy();seasonNews()})
-$('#medal').addEventListener('close',seasonNews)
-window.addEventListener('focus',seasonNews)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)seasonNews()})
+// The chalkboard with what changed comes after a medal and a new season.
+function bulletins(){
+ seasonNews()
+ if($('#intro').open&&!document.querySelector('dialog[open]:not(#intro)'))putOutBoard()
+}
+$('#news').addEventListener('close',()=>{trophy();bulletins()})
+$('#newsDone').onclick=$('#newsClose').onclick=()=>$('#news').close()
+$('#newsAgain').onclick=allNews
+$('#entrance').addEventListener('close',()=>{trophy();bulletins()})
+for(const id of ['#medal','#newSeason','#career'])$(id).addEventListener('close',bulletins)
+window.addEventListener('focus',bulletins)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)bulletins()})
 $('#stroll').onclick=()=>{
  const saved=lastLineup()[0],player={name:'',hand:1,bumpers:false,granny:false,...saved,skin:saved?.skin??0,look:saved?.look??cast[0].look}
  stage().close()
@@ -2701,8 +2710,9 @@ controller({
  used(){unlock();teachFor('pad')},stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#newSeason','#entrance','#postcard','#medal','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#rewards','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#news','#newSeason','#entrance','#postcard','#medal','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#rewards','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
+   if($('#news').open)return $('#news').close()
    if($('#mixer').open)return $('#mixer').close()
    if($('#arcade').open)return stepBack()
    for(const id of ['#newSeason','#postcard','#medal','#jukebox','#joinGame','#tour',...$('#career').open?[]:['#rewards']])if($(id).open){$(id).close();return}
