@@ -38,6 +38,8 @@ async function visit({saved,says,query='',pad=false,drawn=false}={}){
    if(!drawn){const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...a){return kind.startsWith('webgl')?null:get.call(this,kind,...a)}}
    // Walking takes a step for each frame, so the frames of the 3D alley stay empty here.
    else for(const draw of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[draw]=()=>{}
+   // The welcome to a new season would be in front of everything.
+   localStorage.setItem('neon-lanes.welcome-season','9999')
    if(saved&&!sessionStorage.planted){localStorage.setItem('neon-lanes.game',JSON.stringify(saved));sessionStorage.planted=1}
    if(pad){window.pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.pad]}
  },{saved,pad,drawn})
