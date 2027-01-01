@@ -10,7 +10,7 @@ import {showWelcome,milestone} from './welcome.js'
 import {photographer,photo,prizeStage} from './fame.js'
 import {prizeOf} from './costumes.js'
 import {monthOf,seasonAt,endOf,tierOf} from './season.js'
-import {oils,oilNamed,oilAt,oiled,tidy,proof} from './oil.js'
+import {oils,houseOil,oilNamed,oilAt,oiled,allowFor,tidy,proof} from './oil.js'
 import {gesture} from './trails.js'
 import {skins,common,picture,warm} from './skins.js'
 import {sfx,celebrate,callUp,slowCrash,unlock,welcome,theme as song} from './effects.js'
@@ -42,14 +42,16 @@ import {openLocker,openBalls} from './locker.js'
 import {impact,freshRack,rackShape,entry,pinCenter,isSplit} from './physics.js'
 import {themes,underBlacklight,alleyName,findAlley} from './themes.js'
 import {modes,scores,perfect,last} from './modes.js'
-import {steady,release} from './throw.js'
+import './feedback.js'
+import {rescue} from './rescue.js'
+import {steady,release,levels} from './throw.js'
 import {modeNamed,summary} from './tour.js'
 import {openTour} from './champions.js'
 import {openLessons,desk,finish as graduate,after as lessonAfter} from './pro.js'
 import {pro as teacher,look as teacherLook,needed,proShot,setPins,stands,points,settled,judge,tell,findLine} from './training.js'
 import {strikeBall,spareBall,pickLine,numbered} from './assist.js'
 import {strikeFeat,spareFeat} from './feats.js'
-import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket,styles,heldAs,sameStyle,revs} from './shots.js'
+import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket,styles,heldAs,sameStyle,revs,sideways} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
 import {controller} from './pad.js'
@@ -88,6 +90,7 @@ addEventListener('keydown',e=>{
 },true)
 for(const b of document.querySelectorAll('.styles button,#players,#look'))b.addEventListener('click',()=>unfold(false))
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false}),view=gl?alley(cv,gl):null
+if(view)rescue(cv)
 let c=view?null:cv.getContext('2d'),floor,pad,W,H,Y,B,L,F,bg,seed=3,rand=()=> (seed=seed*16807%2147483647)/2147483647
 function grad(x,y,u,v,...colors){let g=c.createLinearGradient(x,y,u,v);colors.forEach((a,i)=>g.addColorStop(i/(colors.length-1),a));return g}
 function box(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
@@ -281,7 +284,7 @@ function showChoices(){
  const venue=themes[pickedTheme]
  $('#venueSummary').textContent=(venue?.name??'Surprise me')+(pickedCosmic&&!always?' · Black light':'')
  $('#helpLevelSummary').textContent=pickedPro?'Pro lanes':pickedAssist?'Assist':'House lanes'
- $('#oil').textContent=(pickedMode?'Harder. A':'For ranked games. A')+' short aim line, and '+oilAt(Date.now()).name+' oil that moves the ball'
+ $('#oil').textContent=(pickedMode?'Harder. ':'For ranked games. ')+'Throws are less exact, and '+oilAt(Date.now()).name+' oil changes how hooks turn'
 }
 $('#uv').onclick=()=>{pickedCosmic=!pickedCosmic;showChoices()}
 // Pro lanes are bowled without help, so only one of these two can be on.
@@ -414,19 +417,27 @@ let boundary=.81
 // are bowled there. A game keeps the oil it started on. See oil.js.
 const lastLanes=()=>recall('lanes',[{name:'house'},{name:'pro'}])===1
 let pro=false,pickedPro=lastLanes(),oil=oils[0]
+// What is on the lane: this week's oil on Pro lanes, a mild one in a Classic game, and nothing
+// with Assist, in lessons, on the tour or in the big racks, where every ball does what it is told.
+const slick=()=>pro?oil:mode===modes[0]&&!assist&&!lesson?houseOil:null
+// How far throws stray. Other games than Classic, and the tour, are as they always were.
+const level=()=>pro?levels.pro:mode===modes[0]&&!assist?levels.house:levels.assist
+// In a Classic game without Assist the bowler lines up by eye: the line ends at the arrows, and
+// after each ball the lane shows where it went. New bowlers see all of it while the coach is there.
+const byEye=()=>pro||mode===modes[0]&&!assist&&!lesson&&!coaching()
 // One alley of the tour hides it too.
-const shortLine=()=>pro||!!mode.stop?.short
+const shortLine=()=>byEye()||!!mode.stop?.short
 // What is different about the lane, on the tour or with a giant rack.
 const house=()=>mode.stop?mode.stop.lane:mode.lane
 const ranks=()=>pro&&mode===modes[0]
 // Where the ball meets the head pin's row on a lane without oil, or straying.
 const meant=()=>curve(13.7,{offset,aim:+aim.value,spin:+spin.value,granny,two,snap,loft,whirl,pace})
-// There is no coach on Pro lanes, only the oil and what the last ball did on it.
+// Without a coach there is only what the last ball did, and on Pro lanes the oil.
 function laneNotes(){
- if(!pro||!mine()||ended||busy||look.active)return ''
- const {drift}=players[current]
- if(drift===undefined)return '<b>'+oil.name+' oil.</b> '+oil.about
- return 'Last ball '+(Math.abs(drift)<3?'held <b>its line</b>.':'finished <b>'+Math.abs(drift)+'% '+(drift<0?'left':'right')+'</b> of its line.')
+ if(!byEye()||!mine()||ended||busy||look.active)return ''
+ const {off}=players[current],far=Math.round(Math.abs(off))
+ if(off===undefined)return pro?'<b>'+oil.name+' oil.</b> '+oil.about:''
+ return 'Last ball '+(!far?'held <b>its line</b>.':'finished <b>'+far+(far>1?' boards ':' board ')+(off<0?'left':'right')+'</b> of its line.')
 }
 // The rule of a stop on the tour, before the first throw, and after a first ball that
 // left pins which are fading.
@@ -455,9 +466,9 @@ const advised=()=>mine()&&!ended&&!busy&&!look.active&&full===10&&!pro&&!lesson
 function showAdvice(){
  plan()
  const ways=document.body.classList.contains('pad')?words.pad:document.body.classList.contains('keyboard')?words.keys:clicks?words.mouse:words.touch
- const text=lesson||tip?!mine()||busy||look.active?'':guide()?.path||lesson?tutor.next(posed()):'Looking for the best line…':houseRule()||(advised()?advice({fresh:pins.length===full,good:strikeLine(),ways}):laneNotes()),el=$('#coach')
+ const text=lesson||tip?!mine()||busy||look.active?'':guide()?.path||lesson?tutor.next(posed()):'Looking for the best line…':houseRule()||advised()&&advice({fresh:pins.length===full,good:strikeLine(),ways})||laneNotes(),el=$('#coach')
  if(el.innerHTML!==text)el.innerHTML=text
- el.classList.toggle('oil',pro||!!lesson||!!tip);el.classList.toggle('seeking',!!tip&&!tip.path)
+ el.classList.toggle('oil',byEye()||!!lesson||!!tip);el.classList.toggle('seeking',!!tip&&!tip.path)
  el.hidden=!text;document.body.classList.toggle('coached',!!text)
 }
 // How far this throw strays from the chosen line. Zero while aiming.
@@ -559,8 +570,8 @@ function onAir(){
 const sinceCut=()=>(resetPhase-cutAway)*fetchTime()
 function draw(){
  const tv=onAir()
- // On Pro lanes the line of the last ball stays while its bowler sets up the next one.
- const last=(pro||lesson)&&!busy&&!ended&&mine()&&!trace.length&&players[current].line,trail=last||trace
+ // Without the long line, that of the last ball stays while its bowler sets up the next one.
+ const last=(byEye()||lesson)&&!busy&&!ended&&mine()&&!trace.length&&players[current].line,trail=last||trace
  const opacity=last?.4:resetPhase<0?1:Math.max(0,1-resetPhase*5)
  if(plan())showAdvice()
  const led=guide();if(led)guideThrow(led)
@@ -737,12 +748,14 @@ function pulse(hit){
 // Like requestAnimationFrame, but the live event can drop what is under way.
 let era=0
 const soon=step=>{const mine=era;return requestAnimationFrame(now=>{if(mine===era)step(now)})}
+// One of the 39 boards of the lane.
+const board=2/39
 let gutter=false,ditch,ball,simulate,follow=0,wind=0,thrown
 // The last throw from this device, for whoever watches the broadcast.
 let aired
 // `seen` is a shot from another device. It plays the same way as our own.
-// `swiped` says that a finger, a mouse or a stick drew all of it, without buttons.
-function roll(v=pace,seen=null,bot=false,swiped=false){
+// `set` is the hook and the kind of throw from before a swipe drew the rest.
+function roll(v=pace,seen=null,bot=false,set=null){
  if(busy||!seen&&!show&&!bot&&(ended||dlg.open||$('#lobby').open||drag||look.active||!mine()))return
  unlock()
  let bank=0,rolling=false,tapped=false
@@ -773,14 +786,18 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
  busy=true;document.body.classList.add('busy')
  if(watched())cv.animate([{opacity:.16},{opacity:1}],{duration:250})
  // In a lesson the ball goes exactly where it is sent, so what the pro says is true.
- wobble=seen?.wobble??(lesson?steady:release({two}))
- if(pro&&!seen&&mine()){
+ wobble=seen?.wobble??(lesson?steady:release({two,level:level()}))
+ // A bot bowls on the same oil as everybody else.
+ if(slick()&&rival())wobble=oiled(wobble,{oil:slick(),frame:frames.length,hook:+spin.value,offset,at:+aim.value})
+ // Where a good bowler would stand again for the next full rack.
+ if(!seen&&mine()&&pins.length===full)players[current].stance={offset,aim:+aim.value,spin:+spin.value,snap,loft,whirl,pace:v,...set}
+ if(slick()&&!seen&&mine()){
    ;[offset,snap,loft,pace]=[offset,snap,loft,v].map(tidy);v=pace
    const p=players[current],goal=meant()
-   wobble=oiled(wobble,{oil,frame:frames.length,hook:+spin.value,swiped})
-   p.drift=Math.round((freePath(13.7)-goal)/.011)
+   wobble=oiled(wobble,{oil:slick(),frame:frames.length,hook:+spin.value,offset,at:+aim.value})
+   p.off=(freePath(13.7)-goal)/board
    // The server can bowl this throw again to see whether a score is real.
-   if(ranks())thrown=proof({offset,aim:+aim.value,spin:+spin.value,pace:v,snap,loft,whirl,granny,two,wobble,swiped})
+   if(ranks())thrown=proof({offset,aim:+aim.value,spin:+spin.value,pace:v,snap,loft,whirl,granny,two,wobble})
  }
  if(!seen&&!show&&!bot)aired=air.throwOf({p:own().indexOf(players[current]),pose:pose(),v,wobble,pins,full})
  if(gameId&&!seen)room?.send({type:'throw',...turn(),...pose(),v,wobble})
@@ -822,7 +839,7 @@ function roll(v=pace,seen=null,bot=false,swiped=false){
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl,{...house(),revs:revs({two,spin:+spin.value+wobble.spin})})
+           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl,{...house(),revs:revs({two,spin:+spin.value+wobble.spin}),turn:sideways(z,v,{...house(),offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,two,snap,loft,whirl,pace}).turn})
          ball=simulate()
        }
        z+=v/240
@@ -943,7 +960,8 @@ function settle(start){
  }else rolls[played]={n,standing:standing.map(({x,z})=>[x,z]),...thrown&&{thrown},...mode.stop&&{spin:+spin.value}}
  if(mode.stop)(players[current].spins??=[]).push(+spin.value)
  if(lesson)players[current].line=[...trace]
- if(pro&&mine()){players[current].line=[...trace];(players[current].proof??=[]).push(thrown)}
+ if(byEye()&&mine())players[current].line=[...trace]
+ if(pro&&mine())(players[current].proof??=[]).push(thrown)
  thrown=undefined
  if(mine()&&full===10&&pins.length===10&&!gutter&&!apart())coached({strike:n===10,x:path(13.7)})
  feel(reactionTo({n,up:pins.length,full,gutter}))
@@ -1032,6 +1050,7 @@ function settle(start){
    if(ended){finish();return}
    clearShot()
    if(lesson)getReady(lesson.stance)
+   else standBack()
    applyRails()
    setStyle(players[current])
    if(!away())leaveLook()
@@ -1104,7 +1123,7 @@ function keepGame(){
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
    else localStorage.setItem(saved,JSON.stringify({match,counted:Number.isFinite(counted)?counted:undefined,pro,assist,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
-     players:players.map(({frames,skin,line,drift,proof,spins,...p})=>({...p,skin:skins[skin].name})),
+     players:players.map(({frames,skin,line,off,proof,spins,...p})=>({...p,skin:skins[skin].name})),
      rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n,thrown:r.thrown,spin:r.spin})}))
  }catch{}
 }
@@ -1268,7 +1287,7 @@ function replayRolls(){
 }
 // Put the current bowler on the approach.
 function settleIn(){
- stockRack();clearShot();view?.wear(players[current].look);applyRails();setStyle(players[current]);update()
+ stockRack();clearShot();standBack();view?.wear(players[current].look);applyRails();setStyle(players[current]);update()
 }
 // Between shots, show whatever happened on the other devices.
 function catchUp(){
@@ -1351,6 +1370,13 @@ function watch(){
 function setAim(value){
  aiming=value
  document.body.classList.toggle('aiming',aiming)
+}
+// For a full rack the bowler stands where they stood for the last one, so a good shot can be
+// thrown again and moved a little at a time. With Assist the pro says where.
+function standBack(){
+ const {stance}=players[current]??{}
+ if(!stance||assist||mode.stop||ended||!mine()||pins.length!==full)return
+ offset=limit(stance.offset,reachable());aim.value=stance.aim;spin.value=stance.spin;({snap,loft,whirl,pace}=stance)
 }
 function clearShot(){
  setAim(false)
@@ -2180,9 +2206,13 @@ async function playSlow(id){
 const caughtUp=()=>!!room?.slow&&!ended&&!mine()&&played>=rolls.length
 // Bowl for the bot who is up: step into place, wait a moment, swing.
 let botting=null,hurry=false,says=''
+function botShot(){
+ const shot=planShot(pins,{...players[current],...holds(players[current])},full,Math.random,house())
+ return slick()?allowFor({...shot,...holds(players[current])},{oil:slick(),frame:frames.length,z:13.7}):shot
+}
 function bowlBot(){
  if(botting?.seq===played&&botting.match===match)return
- const self=botting={seq:played,match,...planShot(pins,players[current],full,Math.random,house()),from:performance.now(),wait:1400+Math.random()*400}
+ const self=botting={seq:played,match,...botShot(),from:performance.now(),wait:1400+Math.random()*400}
  caption()
  watch()
  function step(now){
@@ -2217,7 +2247,11 @@ function jumpAhead(){
    if(era!==mine)return
    const until=performance.now()+24
    while(rival()&&!ended){
-     throwing??=bowlQuietly(pins,planShot(pins,{...players[current],...holds(players[current])},full,Math.random,house()),{full,...holds(players[current]),lane:house()})
+     if(!throwing){
+       const shot=botShot(),held=holds(players[current]);let wobble=release({two:held.two,level:level()})
+       if(slick())wobble=oiled(wobble,{oil:slick(),frame:frames.length,hook:shot.spin,offset:shot.offset,at:shot.aim})
+       throwing=bowlQuietly(pins,shot,{full,...held,wobble,lane:house()})
+     }
      const {done,value}=throwing.next()
      if(done){
        throwing=null
@@ -2546,7 +2580,7 @@ function follows(){
 const flicked=()=>drag.swing&&drag.points.at(-1).y>=80
 // Throw, or keep hold of the ball after a movement too small to be a throw.
 function letGo(){
- if(flicked()){const drawn=!drag.spin;endHold();roll(pace,null,false,drawn);return}
+ if(flicked()){const set={spin:drag.spin,...drag.kind};endHold();roll(pace,null,false,set);return}
  const {x,y}=drag.now
  spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind);wind=0
  ink.clear();document.body.classList.remove('swinging','pulling')
@@ -2680,13 +2714,11 @@ cv.onpointerup=e=>{
  }
  if(e.pointerType==='mouse'&&!drag.mode){pickUp(e);return}
  ink.release()
- // A thumb's swing that counts as straight takes the finger out of the throw, so on
- // Pro lanes it strays like one from a button. See oil.js.
- const release=drag.swing&&drag.y-e.clientY>44,drawn=!drag.spin&&!(drag.touch&&!+spin.value&&!whirl)
- if(!release){spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind)}
+ const thrown=drag.swing&&drag.y-e.clientY>44,set={spin:drag.spin,...drag.kind}
+ if(!thrown){spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind)}
  drag=null
  document.body.classList.remove('swinging','pulling')
- if(release)roll(pace,null,false,drawn)
+ if(thrown)roll(pace,null,false,set)
  else{wind=0;settleOnGold();update()}
 }
 cv.onpointercancel=e=>{
@@ -2701,8 +2733,9 @@ controller({
  used(){unlock();teachFor('pad')},stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#newSeason','#entrance','#postcard','#medal','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#rewards','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#rescue','#feedback','#newSeason','#entrance','#postcard','#medal','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#rewards','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
+   if($('#feedback').open)return $('#feedback').close()
    if($('#mixer').open)return $('#mixer').close()
    if($('#arcade').open)return stepBack()
    for(const id of ['#newSeason','#postcard','#medal','#jukebox','#joinGame','#tour',...$('#career').open?[]:['#rewards']])if($(id).open){$(id).close();return}
@@ -2735,11 +2768,11 @@ controller({
  hint(aiming){$('#padHint').innerHTML=aiming?'Left stick: ← → <b>angle</b>, ↑ ↓ <b>power</b> · <b>A</b> to go back · Flick right stick to <b>throw</b>':'Left stick: <b>move</b> · <b>A</b> for angle and power · Flick right stick to <b>throw</b>'},
  // The left stick sets the power, so the speed of the flick does not matter.
  fling(points,lob,top){
-   const power=(pace-slowest)/(fastest-slowest),drawn=!+spin.value
+   const power=(pace-slowest)/(fastest-slowest),set={spin:+spin.value,snap,whirl,loft}
    loft=Math.max(loft,lob)
    shape(points,power,{spin:+spin.value,kind:{snap,whirl}})
    if(top&&!whirl)twirl()
-   roll(pace,null,false,drawn)
+   roll(pace,null,false,set)
  }
 })
 let part=0

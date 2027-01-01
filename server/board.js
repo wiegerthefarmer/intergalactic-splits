@@ -58,7 +58,8 @@ export class Board extends DurableObject{
      CREATE TABLE IF NOT EXISTS winners(season INTEGER,device TEXT,id TEXT,name TEXT,place INTEGER,total INTEGER,at INTEGER,look TEXT,PRIMARY KEY(season,device,id)) WITHOUT ROWID;
      CREATE TABLE IF NOT EXISTS closed(season INTEGER PRIMARY KEY);
      CREATE TABLE IF NOT EXISTS proofs(season INTEGER,device TEXT,id TEXT,game TEXT,score INTEGER,frames TEXT,lane TEXT,fair INTEGER,PRIMARY KEY(season,device,id,game)) WITHOUT ROWID;
-     CREATE TABLE IF NOT EXISTS counts(day TEXT,mode TEXT,kind TEXT,step TEXT,n INTEGER,PRIMARY KEY(day,mode,kind,step)) WITHOUT ROWID`)
+     CREATE TABLE IF NOT EXISTS counts(day TEXT,mode TEXT,kind TEXT,step TEXT,n INTEGER,PRIMARY KEY(day,mode,kind,step)) WITHOUT ROWID;
+     CREATE TABLE IF NOT EXISTS feedback(at INTEGER,text TEXT,about TEXT)`)
    // The best score without Assist, for lines from after it came. In older ones it is `best`.
    if(!this.sql.exec('PRAGMA table_info(bowlers)').toArray().some(c=>c.name==='clean'))this.sql.exec('ALTER TABLE bowlers ADD COLUMN clean INTEGER')
    this.busy=new Map();this.since=Date.now()
@@ -106,6 +107,19 @@ export class Board extends DurableObject{
    for(const step of new Set(list))this.sql.exec('INSERT INTO counts VALUES(?,?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1',day,mode,kind,step)
    return true
  }
+ // What players write to the maker of the game. Ten a day from one address is plenty, and only
+ // the latest stay. Nothing here says who wrote it.
+ note({text:words,about},from){
+   const today=Math.floor(Date.now()/day)
+   if(this.noted?.day!==today)this.noted={day:today,from:new Map(),all:0}
+   const n=(this.noted.from.get(from)??0)+1
+   if(n>10||this.noted.all>=500)return false
+   this.noted.from.set(from,n);this.noted.all++
+   this.sql.exec('INSERT INTO feedback VALUES(?,?,?)',Date.now(),words,about)
+   this.sql.exec('DELETE FROM feedback WHERE rowid NOT IN (SELECT rowid FROM feedback ORDER BY rowid DESC LIMIT 2000)')
+   return true
+ }
+ notes(){return this.sql.exec('SELECT at,text,about FROM feedback ORDER BY at DESC LIMIT 300').toArray()}
  counts(){return this.sql.exec('SELECT * FROM counts WHERE day>=? ORDER BY day,mode,kind,step',new Date(Date.now()-90*day).toISOString().slice(0,10)).toArray()}
  // Whether a score was made before the bowler started a fresh card.
  stale(device,id,generation){
@@ -408,12 +422,23 @@ export class Board extends DurableObject{
 }
 // Handles the leaderboard's requests, or returns nothing for any other path.
 export async function board(request,env,pathname,headers){
- if(request.method!=='POST'||!['/counts','/counts/read','/leaderboard','/scores','/scores/assisted','/scores/forget','/scores/rename','/arcade','/arcade/top','/season'].includes(pathname))return
+ if(request.method!=='POST'||!['/feedback','/feedback/read','/counts','/counts/read','/leaderboard','/scores','/scores/assisted','/scores/forget','/scores/rename','/arcade','/arcade/top','/season'].includes(pathname))return
  // Test copies of the game may look, but not add scores.
- if(['/counts','/scores','/scores/assisted','/scores/rename','/arcade'].includes(pathname)&&request.headers.get('Origin')!=='https://wiegerthefarmer.github.io')return new Response('Not allowed',{status:403,headers})
+ if(['/feedback','/counts','/scores','/scores/assisted','/scores/rename','/arcade'].includes(pathname)&&request.headers.get('Origin')!=='https://wiegerthefarmer.github.io')return new Response('Not allowed',{status:403,headers})
  const body=await request.text()
  let sent
  try{if(body.length<40000)sent=JSON.parse(body)}catch{}
+ if(pathname==='/feedback'){
+   const words=text(sent?.text,1000)
+   if(!words)return new Response('Bad request',{status:400,headers})
+   const done=await env.BOARD.getByName('everyone').note({text:words,about:text(sent.about,300)},request.headers.get('CF-Connecting-IP')??'')
+   return done?Response.json(true,{headers}):new Response('Too many',{status:429,headers})
+ }
+ // Only for whoever holds the key, and for nobody while there is none.
+ if(pathname==='/feedback/read'){
+   if(!env.FEEDBACK_KEY||sent?.key!==env.FEEDBACK_KEY)return new Response('Not allowed',{status:403,headers})
+   return Response.json(await env.BOARD.getByName('everyone').notes(),{headers})
+ }
  // The counts come without a device's key.
  if(pathname==='/counts/read')return Response.json(await env.BOARD.getByName('everyone').counts(),{headers})
  if(pathname==='/counts'){

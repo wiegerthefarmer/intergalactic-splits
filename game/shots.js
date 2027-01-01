@@ -26,6 +26,11 @@ export function curve(t,{offset,aim,spin,granny,two,snap=0,loft=0,whirl=0,pace=9
  const turn=ice?1.15*spin*bite*Math.max(0,(h-.5)/.5)**(1.8+snap*.7):spin*bite*h**(3+snap*(snap>0?2.2:1.35))
  return (offset+aim*.011*q+grip*turn+wind*h*h)*(1-hole*Math.min(1,q)**4)
 }
+// How fast a ball moves sideways at t when it goes v ahead, and how much of that is its hook.
+export function sideways(t,v,shot){
+ const at=s=>(curve(t+.01,s)-curve(t,s))*100*v
+ return {side:at(shot),turn:at(shot)-at({...shot,spin:0})}
+}
 // The styles in the order that a key or a button goes through them. Players, throws and
 // lessons carry `two` or `granny`, and neither for the standard one.
 export const styles=[{name:'Standard'},{name:'2 hands',two:true},{name:'Granny',granny:true}]
@@ -100,5 +105,5 @@ export function shotName({spin,snap,loft,whirl},hand=1){
 export function inPocket(x,{spin=0,whirl=0,two=false}){
  const far=Math.abs(x)
  if(whirl)return false
- return Math.abs(spin)>=20&&x*spin<0?two?far>.09&&far<.22:far>.08&&far<.19:far>.065&&far<.14
+ return Math.abs(spin)>=20&&x*spin<0?two?far>.125&&far<.24:far>.095&&far<.205:far>.105&&far<.17
 }

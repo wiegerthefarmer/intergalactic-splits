@@ -56,8 +56,8 @@ export const chapters=[
    rack('Baby 2-7',[2,7],[.26,-66],'The other baby split. Same gap, same ball, this time from the right.','It just fits on this side too.'),
    rack('The 5-7',[5,7],[.26,0],'Clip the 5 on its right side, and it slides across into the 7.','The thinner you hit the 5, the more it goes sideways.'),
    rack('The 5-10',[5,10],[-.26,0],'Clip the 5 on its left this time, and it slides over to the 10.','The 5 did the work. You only showed it the way.'),
-   rack('The 6-7-10',[6,7,10],[.75,8,12],'Throw it hard down the right edge. Brush the 6 and it slides all the way over to the 7.','Thin on the 6, and the ball went on to the 10.',{thin:brush}),
-   rack('The Big Four',[4,6,7,10],[.75,8,12],'Two on each side, and nobody gets all four. Brush the 6 again and take three.','The 6 took one from the other side. Three of four is good bowling.',{enough:3,thin:brush}),
+   rack('The 6-7-10',[6,7,10],[.7,14,12],'Throw it hard down the right edge. Brush the 6 and it slides all the way over to the 7.','Thin on the 6, and the ball went on to the 10.',{thin:brush}),
+   rack('The Big Four',[4,6,7,10],[.7,14,12],'Two on each side, and nobody gets all four. Brush the 6 again and take three.','The 6 took one from the other side. Three of four is good bowling.',{enough:3,thin:brush}),
    rack('The 7-10',[7,10],[-.3,87],'The hardest leave in bowling. A pro takes one of them, and smiles.','One is a win here. Trust me.',{enough:1})
  ]}
 ]
