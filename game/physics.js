@@ -23,13 +23,23 @@ export function freshRack(count=10){
 // Integrating the lathed profile as uniform disks places the center of mass
 // 0.253 units above the base. Use the same pivot for rendering and collisions.
 export const pinCenter=.253
+// Close to regulation sizes: a ball 8.3 inches across and a pin 4.7 at its widest. Ball and pins
+// were a tenth and a twentieth smaller than real ones, so the ball slipped past the 5 pin and
+// left splits that nobody sees on a real lane. The shapes below are for the smaller pin.
+export const ballRadius=.2
+export const stout=1.03
+// How hard the dry lane under the pins holds on to the ball.
+const hold=.25
 // The ball only collides with pins. The code below guides it past the walls.
 const pinGroup=2
 // Where the ball enters the simulation, just short of the head pin.
 export const entry=pins=>Math.min(...pins.map(p=>p.z))-.55
 const up = new Vec3(0,1,0)
 // The alley tour has lanes with less gravity, ice, water and other pins or balls. See tour.js. For `revs` see shots.js.
-export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1,whirl=0,{gravity=1,slick=1,revs=0,bounce=1,stone=1,cannon=1,water=0}={}) {
+// `turn` is how fast a hook moves sideways when it arrives. `early` is the pins as they were until
+// January 2027, for the server to check games from before. It can go once Season 1 is closed.
+export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1,whirl=0,{gravity=1,slick=1,revs=0,bounce=1,stone=1,cannon=1,water=0,turn=0,early=false}={}) {
+  const wide=early?1:stout,radius=early?.185:ballRadius
   const world = new World({gravity:new Vec3(0,-18.6*gravity,0),allowSleep:true})
   world.broadphase.useBoundingBoxes=true
   const crowded=pins.length>10
@@ -37,8 +47,8 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
   // USBC pins rebound at .605 to .735 of the impact speed.
   const surfaces={
     maple:{friction:.22*slick,restitution:Math.min(.9,.3*bounce)},
-    resin:{friction:.12,restitution:Math.min(.9,.67*bounce)},
-    urethane:{friction:.1+.1*Math.abs(revs),restitution:Math.min(.9,.67*bounce)},
+    resin:{friction:.12,restitution:Math.min(.9,(early?.67:.64)*bounce)},
+    urethane:{friction:.1+.1*Math.abs(revs),restitution:Math.min(.9,(early?.67:.64)*bounce)},
     rubber:{friction:.3,restitution:.4}
   }
   world.solver=new ContactSolver((a,b)=>surfaces[a===resin?b.name:a.name])
@@ -60,19 +70,19 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
   panel(rubber,0,.12,16.34,2*half+.6,1.42,.15)
   panel(rubber,0,.96,15.15,2*half+.6,.16,2.4)
   for(const p of pins){
-    const b=p.body=new Body({mass:1.55*stone,material:resin,position:new Vec3(p.x,pinCenter+.001,p.z),linearDamping:.04+water,angularDamping:.12+water,sleepTimeLimit:.38,collisionFilterGroup:pinGroup})
-    const base=new Cylinder(.082,.046,.112,12)
+    const b=p.body=new Body({mass:(early?1.55:1.6)*stone,material:resin,position:new Vec3(p.x,pinCenter+.001,p.z),linearDamping:.04+water,angularDamping:.12+water,sleepTimeLimit:.38,collisionFilterGroup:pinGroup})
+    const base=new Cylinder(.082*wide,.046,.112,12)
     b.addShape(base,new Vec3(0,.056-pinCenter,0))
     // Matching cylinders is slow. In a big rack the flat base only meets the
     // lane, and a sphere stands in for it against other pins.
     if(crowded){
       base.collisionFilterGroup=4;base.collisionFilterMask=1
-      const stand=new Sphere(.078)
+      const stand=new Sphere(.078*wide)
       stand.collisionFilterMask=pinGroup
       b.addShape(stand,new Vec3(0,.08-pinCenter,0))
     }
     for(const [y,r] of [[.171,.110],[.250,.096],[.339,.067],[.438,.046],[.515,.055],[.588,.069]])
-      b.addShape(new Sphere(r),new Vec3(0,y-pinCenter,0))
+      b.addShape(new Sphere(r*wide),new Vec3(0,y-pinCenter,0))
     if(crowded)for(const shape of b.shapes)if(shape!==base)shape.collisionFilterGroup=pinGroup
     // Replace Cannon's box approximation after all colliders are attached.
     // Transverse and axial moments from the same profile at 1.55 kg.
@@ -87,20 +97,33 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
   }
   // The ball has its real mass, so each pin it strikes slows and deflects it.
   // It stays on the lane: linearFactor removes only the vertical motion.
-  const radius=.185,dt=crowded?1/120:1/240
+  const dt=crowded?1/120:1/240
   const ball=new Body({mass:mass*cannon,material:urethane,shape:new Sphere(radius),allowSleep:false,linearDamping:0,
     collisionFilterMask:pinGroup,
     position:new Vec3(x,radius,start),velocity:new Vec3(side,0,speed),linearFactor:new Vec3(1,0,1)})
-  // Its spin comes from rolling, not from pin contact.
+  // Pins do not change its spin. `roll` is how fast it would go if it did not slip. A pin
+  // knocks it off course, and then the lane pulls it back, so a good ball drives on through
+  // the rack. A hook still has some turn left to use up.
   ball.fixedRotation=true
   ball.updateMassProperties()
   world.addBody(ball)
   // Callers advance 1/240 s at a time. Big racks take one double step instead of two.
+  const roll={x:side+turn,z:speed}
   let odd=false
   return ()=>{
     if(crowded&&(odd=!odd)===false)return ball.position
     if(ball.world){
-      const {x:vx,z:vz}=ball.velocity
+      const v=ball.velocity
+      if(early){roll.x=v.x;roll.z=v.z}
+      else{
+        const x=v.x-roll.x,z=v.z-roll.z,slip=Math.hypot(x,z)
+        if(slip>1e-6){
+          // A solid ball gains spin 2.5 times as fast as it loses speed.
+          const a=Math.min(hold*slick*18.6*gravity*dt,slip/3.5)/slip
+          v.x-=x*a;v.z-=z*a;roll.x+=2.5*a*x;roll.z+=2.5*a*z
+        }
+      }
+      const {x:vx,z:vz}=roll
       // A spinner turns like a top, and its side drags each pin along.
       ball.angularVelocity.set(vz/radius,(whirl||revs)*62,-vx/radius)
     }
@@ -109,7 +132,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
     if(railHit&&pos.z<start+.18&&Math.abs(pos.x)>half-.19&&pos.x*ball.velocity.x>0){
       const sign=Math.sign(pos.x)
       pos.x=sign*2*(half-.19)-pos.x
-      ball.velocity.x*=-1
+      ball.velocity.x*=-1;roll.x*=-1
       railHit(sign)
     }
     // An edge shot runs along the sideboard and drops into the pit.

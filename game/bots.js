@@ -7,9 +7,9 @@ import {lineUp} from './attract.js'
 // `miss` is how far off the target a bot usually is, in lane units. `spare` does
 // the same for a second ball, and `wild` is how often a throw goes badly wrong.
 export const levels=[
- {name:'Easy',about:'Still learning. Usually scores 80 to 120.',miss:.46,spare:.5,wild:.22},
- {name:'Normal',about:'Bowls every week. Usually scores 120 to 170.',miss:.15,spare:.17,wild:.04},
- {name:'Hard',about:'Rarely misses. Usually scores 160 to 220.',miss:.055,spare:.07,wild:0}
+ {name:'Easy',about:'Still learning. Usually scores 80 to 120.',miss:.47,spare:.5,wild:.22},
+ {name:'Normal',about:'Bowls every week. Usually scores 120 to 170.',miss:.21,spare:.2,wild:.05},
+ {name:'Hard',about:'Rarely misses. Usually scores 160 to 220.',miss:.095,spare:.09,wild:0}
 ]
 export const levelOf=name=>levels.find(l=>l.name===name)
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase()

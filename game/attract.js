@@ -59,7 +59,7 @@ export function lineUp(pins,{hand,granny,two,miss,spin,pace,lane},rack=10){
  // Clip the front pin on the side away from the others, to push it into them.
  const lean=full||!beside.length?0:Math.sign(beside.reduce((s,p)=>s+p.x-front.x,0))
  const hook=full?-hand*Math.round(spin):-hand*8
- const at=full?hand*(two?.155:.14):front.x-lean*.1,z=full?front.z-.3:front.z
+ const at=full?hand*(two?.18:.145):front.x-lean*.1,z=full?front.z-.3:front.z
  const offset=full?hand*between(.25,.42):-Math.sign(front.x)*between(.15,.4)
  const speed=granny?Math.min(15,pace*1.15):pace
  // Where the ball ends up without any angle, and how far one step of angle moves it.

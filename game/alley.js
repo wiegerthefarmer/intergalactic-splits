@@ -1,7 +1,7 @@
 import {fluff} from './pelt.js'
 import {dressBall,coat} from './glass.js'
 import {spares,rollIn,resting,hoodZ} from './house.js'
-import {pinCenter,freshRack,rackShape} from './physics.js'
+import {pinCenter,freshRack,rackShape,ballRadius,stout} from './physics.js'
 import {laneTrail,golden} from './trails.js'
 import {skins,holes,small,sharpen,warm} from './skins.js'
 import {company} from './social.js'
@@ -558,6 +558,8 @@ export function alley(canvas,context){
      if(q<1){heldBall(crew[current].f,hand,ball.position);ball.position.y=Math.max(.185,ball.position.y);loose.hold(ball.position,path(0),pos.z)}
      else if(t<4&&!body)loose.ease(ball.position,now*.001)
    }
+   // In the hand it fits the fingers. Down the lane it grows to the size that the pins feel.
+   ball.scale.setScalar(1+(ballRadius/.185-1)*smooth(z/5))
    if(whirl)ball.rotation.set(.5,whirl*now*.03,0,'YXZ')
    else ball.rotation.set(-distance(t)/.185-wind*.6,-spin*t*.003,spin*t*.009,'XYZ')
    if((approach||around)&&q<1)granny&&!crew[current].walking?ball.quaternion.setFromAxisAngle(v(1,0,0),-.3):heldTurn(crew[current].f,hand,ball.quaternion)
@@ -659,7 +661,7 @@ export function alley(canvas,context){
      const rot=p.body?.quaternion
      if(rot)obj.quaternion.set(-rot.x,-rot.y,rot.z,rot.w)
      else obj.quaternion.setFromAxisAngle(sideways,-tip*1.4)
-     obj.updateMatrix();pins.setMatrixAt(shown++,obj.matrix)
+     obj.scale.set(stout,1,stout);obj.updateMatrix();pins.setMatrixAt(shown++,obj.matrix)
      if(!low)continue
      shadeObj.position.set(p.x,.006,obj.position.z)
      shadeObj.updateMatrix();pinShades.setMatrixAt(shades++,shadeObj.matrix)

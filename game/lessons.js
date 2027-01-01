@@ -1,6 +1,6 @@
 // The techniques page: what each throw is for, how to make it, and a demo that
 // runs through the same swipe reading, curve and pin physics as a real throw.
-import {plain,slowest,fastest,lift,curve,readSwipe,shotName,revs} from './shots.js'
+import {plain,slowest,fastest,lift,curve,readSwipe,shotName,revs,sideways} from './shots.js'
 import {freshRack,impact} from './physics.js'
 const swipeTall=300,gate=13.45,rail=.81
 const bend=(size,from=0,power=2)=>u=>size*(Math.max(0,u-from)/(1-from))**power
@@ -28,24 +28,24 @@ export const lessons=[
  {group:'The shots',about:'The shape of your throw makes the shot. Its name shows as you throw.'},
  {name:'Straight ball',swipe:straight,power:.6,place:.55,pins:[6,10],when:'Your safest throw. Use it to pick off one or two pins.',
   does:['Swipe straight up.','Line it up, then press Space.','Pull the right stick back and flick it straight forward.'],keys:['Space']},
- {name:'Hook',swipe:bend(-.4),power:.4,place:.55,when:'The strike ball. It angles into the pocket beside the head pin.',
+ {name:'Hook',swipe:bend(-.4),power:.4,place:.59,when:'The strike ball. It angles into the pocket beside the head pin.',
   does:['Swipe up and bend toward your {in}.','Hold {inKey} to add hook, then press Space.','Flick the right stick forward, bending {in}. Or hold {inBumper} first, then flick straight.'],keys:['{inKey}','Space']},
- {name:'Late hook',swipe:bend(-.3,.6,1.6),power:.4,place:.45,when:'Runs straight for longer, then snaps in hard at the pins.',
+ {name:'Late hook',swipe:bend(-.3,.6,1.6),power:.4,place:.35,when:'Runs straight for longer, then snaps in hard at the pins.',
   does:['Swipe straight up, then flick {in} at the very end.','Hold {inKey} for hook, tap E three times to break later, then press Space.','Flick the right stick straight forward and finish to the {in}.'],keys:['{inKey}','E','Space']},
  {name:'Curve',swipe:early(-.5,.5),power:.3,place:.45,when:'A wide arc that starts turning early and comes in from the side.',
   does:['Bend {in} early, then finish in a straight line.','Hold {inKey} for hook, tap Q three times to break earlier, then press Space.','Start the right stick flick to the {in}, then finish straight.'],keys:['{inKey}','Q','Space']},
  {name:'Backup ball',swipe:bend(.78),power:.4,place:-.15,pins:[3,6,10],when:'Hooks the opposite way, for spares on your throwing side.',
   does:['Swipe up and bend far toward your {out}. A small bend that way still counts as straight.','Hold {outKey} to add hook, then press Space.','Flick the right stick forward, bending {out}. Or hold {outBumper} first, then flick straight.'],keys:['{outKey}','Space']},
- {name:'Loft',hold:'Left trigger',swipe:bend(-.4),loft:1,power:.4,place:.55,when:'Flies over the first part of the lane and saves its hook for the end.',
+ {name:'Loft',hold:'Left trigger',swipe:bend(-.4),loft:1,power:.4,place:.57,when:'Flies over the first part of the lane and saves its hook for the end.',
   does:['Pull the ball well back until LOFT shows, then swipe up. Bend the swipe to add hook.','Press F once for half loft or twice for full, then Space. Hold {inKey} first to add hook.','Hold the left trigger while you flick the right stick.'],keys:['{inKey}','F','F','Space']},
- {name:'Spinner',hold:'Right trigger',swipe:u=>.13*Math.sin(2*Math.PI*u),power:.5,place:-.1,when:'Spins like a top, runs straight and slings pins sideways.',
+ {name:'Spinner',hold:'Right trigger',swipe:u=>.13*Math.sin(2*Math.PI*u),power:.5,place:-.14,when:'Spins like a top, runs straight and slings pins sideways.',
   does:['Swipe an S.','Press X, then Space.','Hold the right trigger while you flick the right stick.'],keys:['X','Space']},
  {group:'Tricks',about:'Mix these with any shot above.'},
  {name:'Cross-lane',setup:true,swipe:straight,power:.6,place:-.6,angle:100,pins:[10],when:'Throw corner to corner at a corner pin. The ball stays clear of the gutter until the end.',
   does:['Slide the ball to one side, slide the lane toward the far corner, then swipe straight up.','Move with ← or →, press Enter, aim across with the opposite arrow, then press Space.','Step aside with the left stick, press A, aim back across with the same stick, then flick the right stick.'],keys:['Space']},
- {name:'Two-handed hook',first:'G',pad:'Y',swipe:bend(-.32),two:true,power:.4,place:.62,when:'Both hands stay on the ball, so a small bend makes a big hook that hits hard. Small mistakes grow just as fast.',
+ {name:'Two-handed hook',first:'G',pad:'Y',swipe:bend(-.32),two:true,power:.4,place:.68,when:'Both hands stay on the ball, so a small bend makes a big hook that hits hard. Small mistakes grow just as fast.',
   does:['Tap the throw style beside Menu until it says 2 hands, then swipe up and bend a little toward your {in}.','Press G, hold {inKey} to add hook, then press Space.','Press Y, then flick the right stick forward, bending {in}.'],keys:['{inKey}','Space']},
- {name:'Granny',first:'G',pad:'Y',swipe:straight,granny:true,power:.5,place:-.12,when:'A slow two-handed roll between your legs. It hooks half as much.',
+ {name:'Granny',first:'G',pad:'Y',swipe:straight,granny:true,power:.5,place:-.15,when:'A slow two-handed roll between your legs. It hooks half as much.',
   does:['Tap the throw style beside Menu until it says Granny, then swipe up as usual.','Press G until it says Granny, then Space.','Press Y until it says Granny, then throw as usual.'],keys:['Space']},
  {name:'Bank shot',setup:true,first:'B',pad:'X',swipe:straight,bumpers:true,power:.6,place:.5,angle:100,when:'Bounce off the rail and come in from the side. The dotted line shows the bounce.',
   does:['Turn on Bumpers, aim at the rail, then swipe up.','Press B, move sideways, press Enter, aim at the rail with ← or →, then press Space.','Press X, move over, press A, aim at the rail with the left stick, then flick the right stick.'],keys:['Space']}
@@ -84,7 +84,7 @@ export function* film(lesson,hand=1,frames=[]){
    }
    if(z<gate)z=Math.min(gate,z+v/240*(.85+.15*z/gate))
    else{
-     run??=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,()=>{},null,7.26,gate,1,s.whirl,{revs:revs(s)})
+     run??=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,()=>{},null,7.26,gate,1,s.whirl,{revs:revs(s),turn:sideways(z,v,s).turn})
      ball=run();after+=1/240
    }
  }

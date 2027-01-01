@@ -6,6 +6,10 @@
 import {bowlers,progressOf} from './progress.js'
 
 export const news=[
+ {id:'real-pins',day:'2027-01-01',icon:'pin',title:'Pins fall more like real pins',text:'Fewer impossible splits. The common leaves are now the ones you know from a real alley, for bots too.'},
+ {id:'real-oil',day:'2027-01-01',icon:'ball',title:'Pro lanes you can dial in',text:'Real oil patterns, misses told in boards, the same aim for every control, and your last setup comes back.'},
+ {id:'by-eye',day:'2027-01-01',icon:'eye',title:'Aim by eye',text:'The aiming line now stops at the arrows. Turn on Assist if you would like the full line back.'},
+ {id:'feedback',day:'2027-01-01',icon:'card',title:'Tell us what you think',text:'Found a fault, or have an idea? Write a few words with Send feedback in the settings.'},
  {id:'feats',day:'2026-12-31',icon:'burst',title:'Hard shots get a bigger party',text:'Splits light up, the rarest ones get fireworks, and every strike in a row makes it bigger.'},
  {id:'live',day:'2026-12-31',icon:'eye',title:'Watch real players live',text:'Press Watch on the main menu to follow someone’s game as it happens, and send a cheer.'},
  {id:'streak',day:'2026-12-31',icon:'star',title:'Bowl every day for more stars',text:'Finish a game a day to build a streak. Day seven is a present from the pro shop.'},
