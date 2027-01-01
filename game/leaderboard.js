@@ -101,7 +101,7 @@ export async function submitScore(game,name,score,generation){
  return row.sent?ranks[game]:undefined
 }
 // Names nobody should read are left off the boards.
-const polite=boards=>{for(const b of boards)for(const row of b.top??[])if(rude(row.name))row.name='Bowler';return boards}
+const polite=boards=>{for(const b of boards)for(const row of [b.top,b.near,b.weekly,b.previous].flatMap(rows=>rows??[]))if(rude(row.name))row.name='Bowler';return boards}
 export async function worldScores(){
  await sync()
  const reply=await post('/arcade/top',{})
