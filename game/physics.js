@@ -92,7 +92,7 @@ export function impact(pins,x,side,speed,hit,railHit,mass=6.6,start=13.45,half=1
     world.addBody(b)
     b.addEventListener('collide',e=>{
       const force=Math.abs(e.contact.getImpactVelocityAlongNormal())
-      if(force>1.2)hit(force)
+      if(force>1.2)hit(force,p)
     })
   }
   // The ball has its real mass, so each pin it strikes slows and deflects it.

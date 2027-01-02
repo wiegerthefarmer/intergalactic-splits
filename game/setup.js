@@ -123,13 +123,15 @@ export function remember(players){
  save({known:known.slice(0,limit),lineup})
  noticed(lineup)
 }
-// The lobby changes one bowler's look or ball without a trip through setup.
-export function keepBowler(p,seat){
+// Changes one bowler's look or ball without a trip through setup, and with `habits` also
+// how they throw.
+export function keepBowler(p,seat,habits=false){
  const data=load(),like=o=>p.name?same(o.name,p.name):!o.name
+ const change={skin:p.skin,look:p.look,...habits?{hand:p.hand,granny:!!p.granny,two:!!p.two}:{}}
  const at=seat??data.lineup.findIndex(like)
- if(at>=0)Object.assign(data.lineup[at],{skin:p.skin,look:p.look})
+ if(at>=0)Object.assign(data.lineup[at],change)
  else if(!data.lineup.length)data.lineup=[p]
- for(const o of data.known)if(p.name&&like(o))Object.assign(o,{skin:p.skin,look:p.look})
+ for(const o of data.known)if(p.name&&like(o))Object.assign(o,change)
  save(data)
  noticed([...data.lineup,...data.known])
 }

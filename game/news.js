@@ -6,6 +6,9 @@
 import {bowlers,progressOf} from './progress.js'
 
 export const news=[
+ {id:'my-bowler',day:'2027-01-02',icon:'card',title:'My bowler on the main menu',text:'Your look, ball, throwing hand and style in one place. Change ball is in the lane menu too.'},
+ {id:'power',day:'2027-01-02',icon:'ball',title:'A slider for power',text:'Set your speed beside position, angle and hook. On a phone, turn on Aim sliders in the menu.'},
+ {id:'few-pins',day:'2027-01-02',icon:'pin',title:'Spares sound like spares',text:'With fewer than five pins standing you hear each pin, not a strike.'},
  {id:'real-pins',day:'2027-01-01',icon:'pin',title:'Pins fall more like real pins',text:'Fewer impossible splits. The common leaves are now the ones you know from a real alley, for bots too.'},
  {id:'real-oil',day:'2027-01-01',icon:'ball',title:'Pro lanes you can dial in',text:'Real oil patterns, misses told in boards, the same aim for every control, and your last setup comes back.'},
  {id:'by-eye',day:'2027-01-01',icon:'eye',title:'Aim by eye',text:'The aiming line now stops at the arrows. Turn on Assist if you would like the full line back.'},
