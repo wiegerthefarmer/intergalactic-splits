@@ -51,7 +51,7 @@ import {openLessons,desk,finish as graduate,after as lessonAfter} from './pro.js
 import {pro as teacher,look as teacherLook,needed,proShot,setPins,stands,points,settled,judge,tell,findLine} from './training.js'
 import {strikeBall,spareBall,pickLine,numbered} from './assist.js'
 import {strikeFeat,spareFeat} from './feats.js'
-import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,shotName,inPocket,styles,heldAs,sameStyle,revs,sideways} from './shots.js'
+import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,swipePower,shotName,inPocket,styles,heldAs,sameStyle,revs,sideways} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
 import {controller} from './pad.js'
@@ -2712,7 +2712,7 @@ function sample(e,render=true){
  if(drag.held)follows()
  if(!render)return
  ink.paint(drag)
- shape(drag.points,Math.min(1,dy/Math.max(1,e.timeStamp-drag.time)/1.15),drag)
+ shape(drag.points,swipePower(dy,e.timeStamp-drag.time,drag.touch),drag)
  wind=Math.min(1,dy/110)
  readouts()
  draw()
