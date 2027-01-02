@@ -753,7 +753,7 @@ function powerBar(){
  bar.hidden=speed===undefined
  if(bar.hidden)return
  const n=Math.round((speed-slowest)/(fastest-slowest)*100)
- bar.style.setProperty('--power',n+'%');bar.firstChild.textContent=now?'Power':'Last';bar.lastChild.textContent=n+'%'
+ bar.style.setProperty('--power',n+'%');bar.classList.toggle('now',now);bar.lastChild.textContent=n+'%'
 }
 function pulse(hit){
  if(room?.role==='remote')navigator.vibrate?.(hit?[35,40,55]:22)

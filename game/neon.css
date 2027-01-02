@@ -211,10 +211,7 @@ body:not(.lesson) #drawer .styles,.lesson #quick,.watching #quick{display:none!i
 @media(max-width:700px),(max-height:700px){#doors #mine{font-size:18px}#doors #mine svg{width:20px;height:20px}}
 @media(max-height:570px) and (max-width:700px){body:not(.gestures) #sliders{gap:2px 16px}#sliders input{margin:7px 0 3px}}
 /* The power of a throw stays at the side until the next one. */
-#powerBar{position:fixed;z-index:2;right:max(8px,env(safe-area-inset-right));top:45%;display:grid;justify-items:center;gap:5px;box-sizing:border-box;width:50px;padding:7px 2px;border:1px solid #ffffff28;border-radius:14px;background:#0b0c0ed9;pointer-events:none}#powerBar[hidden],:is(.title,.tv,.live,.watching,.looking,.replaying,.demo) #powerBar{display:none}
-#powerBar small{font:600 12px/1 bar;letter-spacing:0;color:#e6d9bd}#powerBar b{font:20px/1 race;color:#fff}
-#powerBar i{all:unset;display:block;width:16px;height:clamp(64px,16dvh,130px);border-radius:8px;background:linear-gradient(0deg,#22e36f,#ffc13b 55%,#ff3b2b);clip-path:inset(0 round 8px);position:relative}
-#powerBar i:after{content:"";position:absolute;inset:0 0 var(--power);background:#2b2e32}
-@media(max-height:570px){#powerBar{top:84px}}
+#powerBar{position:fixed;z-index:1;left:max(6px,env(safe-area-inset-left));top:48%;display:grid;justify-items:center;gap:4px;width:28px;opacity:.6;pointer-events:none}#powerBar.now{opacity:.95}#powerBar[hidden],:is(.title,.tv,.live,.watching,.looking,.replaying,.demo) #powerBar{display:none}
+#powerBar i{all:unset;display:block;width:5px;height:56px;border-radius:3px;background:linear-gradient(0deg,#ffe2a6 var(--power),#0b0c0ea6 0);box-shadow:0 0 0 1px #0b0c0e80}#powerBar b{font:600 11px/1 bar;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
 /* A throw that is held waits for the finger. */
 #commit{display:none;padding:8px 15px;border-radius:20px;background:#0c0b0ae8;font-size:14px;white-space:nowrap}#commit b{color:var(--aqua)}.throwReady.swinging:not(.busy) #commit{display:block}
