@@ -2725,6 +2725,8 @@ function sample(e,render=true){
  const x=dx-drag.origin
  const last=drag.points.at(-1)
  if(!drag.held&&last.y>=44&&dy<last.y/2){callOff(e);return}
+ // After a slow frame the clock can run out before the finger's moves are in. It was not resting.
+ if(drag.locked&&e.timeStamp-drag.risen<=rest){drag.locked=false;document.body.classList.remove('throwReady')}
  if(drag.locked||dy<last.y-10||dy<15)return
  // Once the finger rests, what is on screen is the throw, for as long as it stays there.
  if(!drag.held&&last.y>=80&&e.timeStamp-drag.risen>rest){lockIn();return}
@@ -2747,14 +2749,14 @@ function sample(e,render=true){
 }
 function lockIn(){
  if(drag.locked)return
- drag.locked=true;document.body.classList.add('locked');pulse(false)
+ drag.locked=true;document.body.classList.add('throwReady');pulse(false)
 }
 // Back behind the ball: the throw is off, and the finger can go up again for another.
 function callOff(e){
  clearTimeout(drag.timer)
  spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind);wind=0
  Object.assign(drag,{back:true,swing:false,locked:false,risen:undefined,mark:0,pull:0,low:0,origin:0,points:[{x:0,y:0}],x:e.clientX,y:e.clientY,time:e.timeStamp})
- ink.clear();document.body.classList.remove('swinging','pulling','locked');update()
+ ink.clear();document.body.classList.remove('swinging','pulling','throwReady');update()
 }
 // Turn a swipe into a throw, on top of whatever was already set up.
 function shape(points,power,{spin:start,kind,touch}){
@@ -2794,7 +2796,7 @@ cv.onpointerup=e=>{
  const thrown=drag.swing&&drag.points.at(-1).y>44,set={spin:drag.spin,...drag.kind}
  if(!thrown){spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind)}
  drag=null
- document.body.classList.remove('swinging','pulling','locked')
+ document.body.classList.remove('swinging','pulling','throwReady')
  if(thrown)roll(pace,null,false,set)
  else{wind=0;settleOnGold();update()}
 }
@@ -2802,7 +2804,7 @@ cv.onpointercancel=e=>{
  if(drag?.id!==e.pointerId)return
  clearTimeout(drag.timer);aim.value=drag.aim;spin.value=drag.spin;offset=drag.offset
  ;({snap,loft,whirl,pace}=drag.kind)
- ink.clear();document.body.classList.remove('swinging','pulling','locked')
+ ink.clear();document.body.classList.remove('swinging','pulling','throwReady')
  drag=null;wind=0;update()
 }
 // A controller does what the drags do. See pad.js for the buttons.
