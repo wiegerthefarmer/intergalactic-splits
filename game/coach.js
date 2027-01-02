@@ -1,7 +1,7 @@
 // Shows a new bowler where strikes come from. A ball into the middle of the head
 // pin leaves a split, and one just beside it takes the rack. While the coach is on,
 // the aim line turns green once it points at that gap, and a short line of text says
-// what to do next. It leaves by itself after three strikes.
+// what to do next, also while a swipe is held. It leaves by itself after three strikes.
 import {bowlers,progressOf} from './progress.js'
 
 const key='neon-lanes.coach',enough=3

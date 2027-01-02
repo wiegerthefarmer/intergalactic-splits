@@ -123,7 +123,7 @@ These games count for everything a normal game does. A high score made with Assi
 
 ## Coach and pro lanes
 
-New bowlers get a coach. The aim line turns green once it points at the pocket, the gap beside the head pin where strikes come from, and a line of text says what to do next. It leaves after three strikes, or switch it on and off in the [settings](#settings). `game/coach.js` decides what it says.
+New bowlers get a coach. The aim line turns green once it points at the pocket, the gap beside the head pin where strikes come from, and a line of text says what to do next, also while a swipe is held at its end. It leaves after three strikes, or switch it on and off in the [settings](#settings). `game/coach.js` decides what it says.
 
 Without Assist, a Classic game is bowled by eye. Once the coach has left, the aim line ends at the arrows. After each ball a line of text says how many boards it finished from its line, and its path stays faintly on the lane. For the next full rack the bowler stands where they stood for the last one, with the same angle and hook, so a good shot can be thrown again and moved a little at a time. **Esc** goes back to the middle. The oil there is a mild one that wears by about a board over a game.
 

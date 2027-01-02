@@ -6,6 +6,7 @@
 import {bowlers,progressOf} from './progress.js'
 
 export const news=[
+ {id:'quiet-hold',day:'2027-01-02',icon:'eye',title:'Tips leave once you know them',text:'The line about letting go or pulling back leaves after three strikes. Turn on Coach in Settings to see it again.'},
  {id:'closer-look',day:'2027-01-02',icon:'eye',title:'A closer look at your bowler',text:'In the pro shop, pinch, scroll or press + to zoom in. My bowler now shows you from head to toe.'},
  {id:'footwear',day:'2027-01-02',icon:'star',title:'Shoes of every shape',text:'High heels, disco boots, cowboy boots, roller skates, bunny slippers and more in the pro shop.'},
  {id:'haircuts',day:'2027-01-02',icon:'star',title:'Thirteen new haircuts',text:'Mullet, wolf cut, fade, curtains, space buns, locs and more. All of them are free.'},
