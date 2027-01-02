@@ -22,7 +22,7 @@ export const parts={
  tone:{label:'Skin, fur or shell',list:tones},
  mood:{label:'Mood',list:named('Happy, Cool, Fierce, Goofy, Sleepy')},
  glasses:{label:'Glasses',list:named('None, Round, Shades, Visor, Stars, Eyepatch')},
- hair:{label:'Hair',list:named('None, Crop, Pompadour, Afro, Mohawk, Long, Bob, Bun, Braids, Curls, Spikes, Side part, Ponytail, Waves, Short afro')},
+ hair:{label:'Hair',list:named('None, Crop, Pompadour, Afro, Mohawk, Long, Bob, Bun, Braids, Curls, Spikes, Side part, Ponytail, Waves, Short afro, Mullet, Wolf cut, Fade, Textured fringe, Curtains, Curly top, Undercut, Pixie, Space buns, Top knot, Locs, Box braids, Cornrows')},
  beard:{label:'Beard',list:named('None, Moustache, Handlebar, Goatee, Full beard, Stubble')},
  dye:{label:'Hair color',list:dyes},
  hat:{label:'Hat',list:named('None, Cap, Beanie, Headband, Cowboy, Crown, Headphones, Propeller')},
@@ -33,11 +33,13 @@ export const parts={
  bottom:{label:'Pants, shorts or skirt',list:named('Trousers, Jeans, Shorts, Skirt, Flares, Track pants, Suit pants, Overalls, Space pants')},
  legs:{label:'Color',list:dyes},
  move:{label:'Victory move',list:named('Disco, Robot, Air guitar, Flex, Spin, Shuffle, Power punch, Drum solo, Moon bounce, Surf, Windmill, Victory march').concat(costumes.map(c=>({name:c.move})))},
- // Rental shoes take the shirt's colors unless a pair is picked.
- shoes:{label:'Bowling shoes',list:[{name:'Match',label:'Match shirt'},...dyes]},
+ // Rental shoes take the shirt's colors unless another is picked, and other pairs have their own.
+ shoes:{label:'Shoe color',list:[{name:'Match',label:'Standard'},...dyes]},
  hem:{label:'Stripe and hem color',list:[{name:'Match',label:'Match shirt'},...dyes]},
  // Won in the ranked seasons, and worn over everything else.
- costume:{label:'Costumes of the month',list:[{name:'None',label:'Own clothes'},...costumes.map(({name})=>({name}))]}
+ costume:{label:'Costumes of the month',list:[{name:'None',label:'Own clothes'},...costumes.map(({name})=>({name}))]},
+ // The pair itself. Shoes are drawn in footwear.js.
+ footwear:{label:'Shoes',list:named('Bowling shoes, High-tops, Trainers, Slip-ons, Loafers, Sandals, High heels, Disco boots, Sheepskin boots, Cowboy boots, Combat boots, Roller skates, Bunny slippers')}
 }
 export const tabs=[
  {name:'Who',keys:[]},
@@ -46,14 +48,14 @@ export const tabs=[
  {name:'Hair',keys:['hair','dye','hat']},
  {name:'Shirt',keys:['top','pattern','main','trim']},
  {name:'Pants',keys:['bottom','legs','hem']},
- {name:'Shoes',keys:['shoes']},
+ {name:'Shoes',keys:['footwear','shoes']},
  {name:'Move',keys:['move']},
  {name:'Prizes',keys:['costume']}
 ]
 const order=Object.keys(parts)
 const bowler=(name,text)=>{
  const picks=text.split(', ')
- return {name,look:{...Object.fromEntries(order.map((key,i)=>[key,picks[i]??(key==='costume'?'None':'Match')])),from:name}}
+ return {name,look:{...Object.fromEntries(order.map((key,i)=>[key,picks[i]??(key==='costume'?'None':key==='footwear'?'Bowling shoes':'Match')])),from:name}}
 }
 // Everyday people.
 export const people=[
@@ -90,6 +92,8 @@ export const characters=[
  bowler('Wrapunzel','Mummy, Tall, Linen, Sleepy, None, None, None, Ink, None, Tank top, Aloha, Coral, Turquoise, Shorts, Forest, Windmill')
 ]
 // People in the hall behind the lanes, who are never seen bowling.
+// Some of them show what is new in the pro shop.
+const seen={Rosa:{footwear:'Roller skates'},Theo:{hair:'Curtains',footwear:'High-tops'},Nina:{hair:'Space buns',footwear:'Bunny slippers'},Ivy:{hair:'Wolf cut',footwear:'Trainers'},Frankie:{hair:'Mullet',footwear:'Cowboy boots'},Leon:{footwear:'Disco boots'},Gia:{hair:'Box braids',footwear:'High heels'},June:{footwear:'Sheepskin boots'},Kofi:{hair:'Locs',hat:'None',footwear:'High-tops'}}
 export const locals=[
  bowler('Rosa','Woman, Classic, Umber, Happy, None, Curls, None, Ink, None, T-shirt, Stripes, Sunshine, Navy, Jeans, Denim, Disco'),
  bowler('Theo','Man, Tall, Peach, Cool, None, Waves, Stubble, Auburn, None, Hoodie, Solid, Cobalt, Cream, Jeans, Ink, Shuffle'),
@@ -102,7 +106,7 @@ export const locals=[
  bowler('June','Woman, Stout, Porcelain, Happy, Round, Curls, None, Silver, None, Sweater, Solid, Lilac, Cream, Skirt, Navy, Shuffle'),
  bowler('Kofi','Man, Tall, Espresso, Cool, None, Crop, Goatee, Ink, Cap, T-shirt, Solid, Lime, Ink, Jeans, Denim, Robot'),
  bowler('Bea','Woman, Small, Honey, Happy, None, Ponytail, None, Brown, Headband, Hoodie, Solid, Coral, Cream, Jeans, Navy, Spin')
-]
+].map(b=>({...b,look:{...b.look,...seen[b.name]}}))
 // Who stands behind the counters. Their kinds are in staff.js, and not for sale.
 export const keepers={
  shop:bowler('Gloop','Blob, Classic, Fern, Happy, None, None, None, Ink, None, Shirt, Stripes, Cream, Turquoise, Trousers, Brown, Shuffle'),
@@ -114,7 +118,7 @@ export const cast=characters.map((_,i)=>characters[i*7%characters.length]).flatM
 // What some characters have no place for. A sheet hides a shirt, but not its pattern, and
 // a ghost floats, so it has no use for pants or shoes.
 const smooth=['Frog','Mummy','Ghost','Fishbowl','Gumball machine']
-export const shows=(key,{kind})=>!(smooth.includes(kind)&&['hair','beard','dye'].includes(key)||kind==='Ghost'&&['top','bottom','legs','hem','shoes'].includes(key))
+export const shows=(key,{kind})=>!(smooth.includes(kind)&&['hair','beard','dye'].includes(key)||kind==='Ghost'&&['top','bottom','legs','hem','shoes','footwear'].includes(key))
 export const sameLook=(a,b)=>!!a&&!!b&&order.every(key=>a[key]===b[key])
 // `from` names the ready-made bowler a look started as. Without it, it is the one
 // who has the most in common.
