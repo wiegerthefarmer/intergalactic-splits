@@ -30,7 +30,7 @@ function render(){
  pick.parentNode.hidden=list.length<2
  pick.replaceChildren(...list.map(p=>new Option(p.called,p.called,false,p===who)))
  $('#bowlerLook').hidden=!models
- if(models)$('#bowlerLook i').style.backgroundImage='url('+portrait(who.look,{width:176,height:176})+')'
+ if(models)$('#bowlerLook i').style.backgroundImage='url('+portrait(who.look,{view:'body',width:200,height:300})+')'
  $('#bowlerBall i').style.backgroundImage=pictureUrl(who.skin);$('#bowlerBall small').textContent=skins[who.skin].name
  choice($('#bowlerHand'),['Left','Right'],who.hand===-1?0:1,i=>{who.hand=i?1:-1})
  choice($('#bowlerStyle'),styles.map(s=>s.name),styles.indexOf(heldAs(who)),i=>{const {granny=false,two=false}=styles[i];Object.assign(who,{granny,two})})

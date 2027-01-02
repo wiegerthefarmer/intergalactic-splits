@@ -15,6 +15,7 @@ const list=text=>text.split(', ')
 const cost=new Map(Object.entries({
  color:'Ink 1, Cream 1, Forest 1, Brown 1, Blonde 1, Auburn 1, Navy 1, Denim 1, Sand 1, Olive 1, Cherry 2, Coral 2, Tangerine 2, Sunshine 2, Lime 2, Turquoise 2, Sky 2, Cobalt 2, Violet 2, Hot pink 2, Lilac 2, Silver 2',
  shoes:'Ink 2, Cream 2, Forest 2, Brown 2, Blonde 2, Auburn 2, Navy 2, Denim 2, Sand 2, Olive 2, Turquoise 2, Cherry 3, Coral 3, Tangerine 3, Sunshine 3, Lime 3, Sky 3, Cobalt 3, Violet 3, Hot pink 3, Lilac 3, Silver 4',
+ footwear:'Sandals 2, High-tops 3, Trainers 3, Slip-ons 3, Loafers 3, High heels 4, Sheepskin boots 4, Combat boots 4, Cowboy boots 5, Bunny slippers 5, Disco boots 6, Roller skates 6',
  pattern:'Stripes 2, Panels 2, Plaid 3, Aloha 3, Checks 3, Stars 3, Leopard 4, Flames 4',
  glasses:'Round 2, Shades 3, Visor 3, Eyepatch 4, Stars 4',
  hat:'Cap 2, Beanie 3, Headband 3, Headphones 4, Cowboy 5, Propeller 5, Crown 7',

@@ -9,7 +9,8 @@ const none=new T.Quaternion(),ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3
 export const sides=['R','L']
 export const outward=side=>side==='R'?-1:1
 // The heel and the ball of the foot, seen from the ankle.
-const ball=new T.Vector3(0,-.07,.11),heel=new T.Vector3(0,-.1,-.09),floor=.1
+// Some shoes lift it, by `f.lift`.
+const ball=new T.Vector3(),heel=new T.Vector3()
 
 const chain=[]
 // Where a bone is and how it is turned, below the figure's group.
@@ -44,7 +45,8 @@ const solved={leg:Q(),knee:Q(),ankle:Q(),toe:Q()},goal=V()
 // is up, and which way the toes point. `open` spreads the knees,
 // in radians. A raised heel rolls over the ball of the foot.
 function leg(f,side,spec){
- const {x,y=0,z=0,pitch=0,yaw=0,open=0}=spec,pivot=pitch>0?ball:heel
+ const {x,y=0,z=0,pitch=0,yaw=0,open=0}=spec,floor=.1+(f.lift??0);ball.set(0,.03-floor,.11);heel.set(0,-floor,-.09)
+ const pivot=pitch>0?ball:heel
  foot.setFromEuler(turn.set(pitch,yaw,0,'YXZ'))
  goal.copy(pivot).applyAxisAngle(tmp.set(0,1,0),yaw).sub(to.copy(pivot).applyQuaternion(foot))
  goal.x+=x;goal.y+=floor+y;goal.z+=z

@@ -10,7 +10,9 @@ import {seasonAt} from './season.js'
 import {sparkle} from './sparkle.js'
 
 const $=s=>document.querySelector(s)
-const heads=['kind','mood','glasses','beard','hair','hat'],views={shoes:'feet',top:'chest',pattern:'chest',bottom:'legs'}
+// The part of the bowler that each tab is about.
+const nearest={Face:'head',Hair:'head',Shirt:'chest',Pants:'legs',Shoes:'feet'}
+const heads=['kind','mood','glasses','beard','hair','hat'],views={shoes:'boots',footwear:'boots',top:'chest',pattern:'chest',bottom:'legs'}
 // The till shows what a bowler can spend. Whatever is being tried on takes the
 // place of Surprise me with its price. `bought` puts it on, as the part it was tried on for.
 function till(who,hint,surprise,bought){
@@ -134,14 +136,15 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap,start}){
  // Pictures are drawn one at a time so that the stage keeps moving.
  function paint(){
    if(!open)return
-   const next=queue.shift()
+   // Those in sight come first.
+   const view=options.getBoundingClientRect(),seen=queue.findIndex(i=>{const b=i.getBoundingClientRect();return b.bottom>view.top&&b.top<view.bottom}),[next]=queue.splice(Math.max(0,seen),1)
    if(!next)return
    if(next.isConnected)next.style.backgroundImage='url('+portrait(...next.shot)+')'
    timer=setTimeout(paint,12)
  }
  function shot(look,view,move){
    const i=document.createElement('i');i.className=view
-   i.shot=[look,{view,move,width:view==='head'?116:120,height:{head:116,feet:96,chest:112,legs:128}[view]??160}]
+   i.shot=[look,{view,move,width:view==='head'?116:120,height:{head:116,boots:96,chest:112,legs:128}[view]??160}]
    queue.push(i)
    return i
  }
@@ -241,7 +244,7 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap,start}){
    if(at>=0)all()[at]?.focus({preventScroll:true})
  }
  function select(i){
-   tab=i;show.feet(tabs[i].name==='Shoes');options.scrollTop=0;refresh();tally()
+   tab=i;show.watch(nearest[tabs[i].name]??'head');options.scrollTop=0;refresh();tally()
    bar.replaceChildren(...tabs.map((t,n)=>{const b=button(t.name,()=>{select(n);bar.children[n].focus()},n===i);return b}))
    bar.children[i].scrollIntoView?.({block:'nearest',inline:'nearest'})
    draw()
@@ -262,6 +265,18 @@ export function openLocker(player,{title,name,done,sfx,others=[],swap,start}){
  $('#dressed').textContent='Save';$('#dressed').onclick=()=>same()?finish():keep(finish)
  // Back puts a question away first.
  box.oncancel=e=>{e.preventDefault();if($('#shopAsk').hidden)box.close();else unask()}
- box.onclose=()=>{open=false;if(!kept)player.look=before;clearTimeout(timer);show.close();options.replaceChildren();who.hidden=true;$('#locker h2').hidden=false;done();if(next>=0)swap(next)}
+ box.onclose=()=>{open=false;zoom.hidden=true;box.twist=null;view.removeEventListener('keydown',keys);for(const a of ['tabindex','role','aria-label'])view.removeAttribute(a);if(!kept)player.look=before;clearTimeout(timer);show.close();options.replaceChildren();who.hidden=true;$('#locker h2').hidden=false;done();if(next>=0)swap(next)}
+ // Closer and back, for whoever has no second finger or wheel.
+ const zoom=$('#zoom'),[nearer,further]=zoom.children,view=show.canvas
+ nearer.onclick=()=>show.closer(1);further.onclick=()=>show.closer(-1)
+ const keys=e=>{
+   const go={ArrowLeft:()=>show.spin(-.2),ArrowRight:()=>show.spin(.2),ArrowUp:()=>show.slide(.2),ArrowDown:()=>show.slide(-.2),'+':()=>show.closer(1),'=':()=>show.closer(1),'-':()=>show.closer(-1)}[e.key]
+   if(!go||e.ctrlKey||e.metaKey||e.altKey)return
+   e.preventDefault();go()
+ }
+ zoom.hidden=false;view.tabIndex=0;view.setAttribute('role','img');view.setAttribute('aria-label','Your bowler. Use the left and right arrow keys to turn, plus and minus to zoom, and up and down to look around up close.');view.addEventListener('keydown',keys)
+ // A controller's right stick turns the bowler, and looks up and down when close.
+ box.twist=(x,y)=>{if(x)show.spin(x);if(y)show.slide(-y)}
+ show.hear(({closer,back})=>{nearer.setAttribute('aria-disabled',String(!closer));further.setAttribute('aria-disabled',String(!back))})
  refresh();select(Math.max(0,tabs.findIndex(t=>t.name===start)));box.showModal();show.open($('#stage'));$('#dressed').focus({preventScroll:true})
 }
