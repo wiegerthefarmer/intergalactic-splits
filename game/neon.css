@@ -210,3 +210,10 @@ body:not(.lesson) #drawer .styles,.lesson #quick,.watching #quick{display:none!i
 @media(min-width:701px){#sliders{gap:22px}#sliders label{width:min(15vw,150px)}#sliders .primary{width:min(18vw,162px)}}
 @media(max-width:700px),(max-height:700px){#doors #mine{font-size:18px}#doors #mine svg{width:20px;height:20px}}
 @media(max-height:570px) and (max-width:700px){body:not(.gestures) #sliders{gap:2px 16px}#sliders input{margin:7px 0 3px}}
+/* The power of a throw stays at the side until the next one. */
+#powerBar{position:fixed;z-index:1;left:max(8px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:4px;width:28px;opacity:.6;pointer-events:none}#powerBar.now{opacity:.95}#powerBar[hidden],:is(.title,.tv,.live,.watching,.looking,.replaying,.demo) #powerBar{display:none}
+#powerBar i{all:unset;display:block;width:5px;height:56px;border-radius:3px;background:linear-gradient(0deg,#ffe2a6 var(--power),#0b0c0ea6 0);box-shadow:0 0 0 1px #0b0c0e80}#powerBar b{font:600 11px/1 bar;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
+/* The sliders on a narrow screen show the power themselves, and need the room. */
+@media(max-width:700px){body:not(.gestures,.busy) #powerBar{display:none}}
+/* A throw that is held waits for the finger. */
+#commit{display:none;padding:8px 15px;border-radius:20px;background:#0c0b0ae8;font-size:14px;white-space:nowrap}#commit b{color:var(--aqua)}.throwReady.swinging:not(.busy) #commit{display:block}

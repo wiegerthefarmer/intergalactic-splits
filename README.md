@@ -20,7 +20,7 @@ Set up the shot, then throw:
 
 1. Slide the ball sideways to choose where you stand.
 2. Slide sideways on the lane, beyond the foul line, to set the angle. The dotted line and ring show the path.
-3. Swipe up to throw. A faster swipe gives more power, and its shape makes the shot.
+3. Swipe up to throw. A faster swipe gives more power, and its shape makes the shot. The speed counts, not the length. With a finger it is the speed of the fastest half of the swipe, so a slow start or end does not hold it back. A small bar on the left shows the power until the ball is done (`swipePower` in `game/shots.js`).
 
 With a mouse or touchpad you can drag the same way, or use single clicks. Click the ball to pick it up, slide sideways to move, then flick up. The ball goes when the flick ends. Click the lane to aim and click again to set the angle. A click or **Escape** puts the ball down.
 
@@ -53,7 +53,7 @@ Nobody throws a ball they did not get first. After each throw, if you are up aga
 
 Choose **Learn to Bowl → Controls & rules** or **?** during a game. Scroll past the game basics to see every throw demonstrated with swipes, keyboard or controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
 
-Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
+Hold the finger or the mouse button at the end of a swipe and the throw stays as it is on screen. Let go to throw it, or pull back down past the middle of the swipe to cancel, and swipe up again. Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
 
 With a keyboard, press **Enter** to play and again to start. Use **Tab** or **Shift + Tab** to navigate and **Enter** to select. On the lane, **← →** move the bowler. Press **Enter** to aim with those arrows, then **Enter** again to return to moving. **↑ ↓** adjust power in either step. Press **Space** to bowl or **Esc** to reset the shot. If a button or slider has focus, **Esc** returns control to the lane.
 
