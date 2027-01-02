@@ -216,4 +216,4 @@ body:not(.lesson) #drawer .styles,.lesson #quick,.watching #quick{display:none!i
 /* The sliders on a narrow screen show the power themselves, and need the room. */
 @media(max-width:700px){body:not(.gestures,.busy) #powerBar{display:none}}
 /* A throw that is held waits for the finger. */
-#commit{display:none;padding:8px 15px;border-radius:20px;background:#0c0b0ae8;font-size:14px;white-space:nowrap}#commit b{color:var(--aqua)}.throwReady.swinging:not(.busy) #commit{display:block}
+#commit{display:none;padding:8px 15px;border-radius:20px;background:#0c0b0ae8;font-size:14px;white-space:nowrap}#commit b{color:var(--aqua)}.throwReady.swinging:not(.busy) #commit:not([hidden]){display:block}

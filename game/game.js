@@ -2749,6 +2749,8 @@ function sample(e,render=true){
 }
 function lockIn(){
  if(drag.locked)return
+ // What to do now is a tip for new bowlers, so it leaves with the coach.
+ $('#commit').hidden=!coaching()
  drag.locked=true;document.body.classList.add('throwReady');pulse(false)
 }
 // Back behind the ball: the throw is off, and the finger can go up again for another.

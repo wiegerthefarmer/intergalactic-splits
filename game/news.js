@@ -6,6 +6,7 @@
 import {bowlers,progressOf} from './progress.js'
 
 export const news=[
+ {id:'quiet-hold',day:'2027-01-02',icon:'eye',title:'Tips leave once you know them',text:'The line about letting go or pulling back leaves after three strikes. Turn on Coach in Settings to see it again.'},
  {id:'hold-swipe',day:'2027-01-02',icon:'eye',title:'Look before you let go',text:'Hold your finger still after a swipe and the throw waits. Let go to throw, or pull back down to cancel.'},
  {id:'swipe-speed',day:'2027-01-02',icon:'ball',title:'See your power',text:'A power bar shows how hard you swipe until the ball is done. Long swipes have more range.'},
  {id:'my-bowler',day:'2027-01-02',icon:'card',title:'My bowler on the main menu',text:'Your look, ball, throwing hand and style in one place. Change ball is in the lane menu too.'},
