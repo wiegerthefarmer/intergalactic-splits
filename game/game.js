@@ -61,6 +61,7 @@ import {stage,portrait} from './stage.js'
 import {openFriends,closeFriends} from './friends.js'
 import {club,cardBowler,sync,ask,onClub,onRenamed} from './card.js'
 import {slowRoom} from './slow.js'
+import {openMyBowler} from './mybowler.js'
 import {initDuels,openDuels,watchDuel,leaveDuel,withdrawDuel,answerDuel} from './duels.js'
 import {standing as tellAlley,shareShot,advertise,hallOnline,tuneToAll,cheerFor,onCheer,packed} from './live.js'
 import * as air from './air.js'
@@ -69,7 +70,7 @@ import {createRoom,joinRoom,lastRoom,sure,showLobby,hideLobby,invited} from './o
 import {showStandings,stillBowling,showRanking,headline,ranked} from './league.js'
 import {calm} from './motion.js'
 import {putOutBoard,allNews} from './news.js'
-const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin]=document.querySelectorAll('input'),dlg=$('dialog')
+const $=s=>document.querySelector(s),cv=$('canvas'),[place,aim,spin,strength]=document.querySelectorAll('input'),dlg=$('dialog')
 const ink=gesture($('#ink')),sparks=flair($('#flair')),film=recorder(),trace=[]
 function manual(enabled){
  document.body.classList.toggle('gestures',!enabled)
@@ -494,7 +495,7 @@ function broadcast(clip,camera,title,done){
  document.body.classList.add('replaying');sparks.settle()
  dropReplay=clip.play({
    show(shot){replay={...shot,instant:title==='Replay',camera,half:clip.half,gate:clip.gate,skin:clip.skin};draw()},
-   hit(){echo=slowCrash()},
+   hit(){echo=slowCrash(clip.few)},
    done(skipped){
      if(skipped)echo?.()
      replay=null;document.body.classList.remove('replaying')
@@ -742,6 +743,7 @@ function readouts(){
  place.value=offset/reachable()*100
  showAdvice()
  for(let el of [place,aim,spin])el.previousElementSibling.textContent=el.value==0?'Center':(el.value<0?'L ':'R ')+Math.abs(el.value)+'%'
+ strength.value=Math.round((pace-slowest)/(fastest-slowest)*100);strength.previousElementSibling.textContent=strength.value+'%'
 }
 function pulse(hit){
  if(room?.role==='remote')navigator.vibrate?.(hit?[35,40,55]:22)
@@ -760,6 +762,7 @@ function roll(v=pace,seen=null,bot=false,set=null){
  if(busy||!seen&&!show&&!bot&&(ended||dlg.open||$('#lobby').open||drag||look.active||!mine()))return
  unlock()
  let bank=0,rolling=false,tapped=false
+ const struck=new Set()
  if(!seen)pulse(false)
  shot=seen
  if(seen){
@@ -840,7 +843,7 @@ function roll(v=pace,seen=null,bot=false,set=null){
        after+=1/240
        if(!gutter){
          if(!simulate)simulate=impact(pins,path(z),(path(z+.01)-path(z))*100*v,v,
-           force=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',Math.min(.48,force*.055))},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl,{...house(),revs:revs({two,spin:+spin.value+wobble.spin}),turn:sideways(z,v,{...house(),offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,two,snap,loft,whirl,pace}).turn})
+           (force,pin)=>{if(!seen&&!tapped){pulse(true);tapped=true} sfx('pins',{few:pins.length<5,first:!struck.has(pin)});struck.add(pin)},bumpers?side=>sfx('rail',side):null,7.26*heft,gate,half,whirl,{...house(),revs:revs({two,spin:+spin.value+wobble.spin}),turn:sideways(z,v,{...house(),offset,aim:+aim.value+wobble.aim,spin:+spin.value+wobble.spin,granny,two,snap,loft,whirl,pace}).turn})
          ball=simulate()
        }
        z+=v/240
@@ -969,7 +972,7 @@ function settle(start){
  played++
  f.push(n)
  const shown=mark(f,f.length-1),st=shown==='X',sp=shown==='/'
- const clip={play:film.clip(),gate,half,skin:order[0],camera:played%3,rank:(st?3:sp?2:n/full)+(cheered&&feat?.tier>1?feat.tier:0),
+ const clip={play:film.clip(),few:pins.length<5,gate,half,skin:order[0],camera:played%3,rank:(st?3:sp?2:n/full)+(cheered&&feat?.tier>1?feat.tier:0),
    caption:players[current].name+'  ·  F'+frames.length+'  ·  '+(st?'Strike':sp?feat?.tier&&feat.sub||'Spare':n+' pins')}
  if(clip.play&&!quiet()&&!rival()&&!lesson){
    reel.unshift(clip);reel.sort((a,b)=>b.rank-a.rank)
@@ -1347,6 +1350,7 @@ function watch(){
  document.body.classList.toggle('online',!!gameId);document.body.classList.toggle('watching',others)
  if(!others){closeWaiting();if(document.body.classList.contains('roaming'))leaveLook()}
  $('#players').lastChild.textContent=gameId?room?.slow?'Friends':'Room':'Players'
+ $('#swapBall').hidden=!!gameId||!own().length
  $('#ahead').hidden=!room?.slow||!others||ended||played>=rolls.length
  $('#hurry').hidden=!bot||hurry;document.body.classList.toggle('rival',bot&&others)
  const gone=others&&!bot&&!lost&&!room.members.find(m=>m.n===bowler.driver)?.online,box=$('#watch')
@@ -1443,7 +1447,7 @@ function refreshTitle(){
  showWelcome(lastLineup().map(nameOf))
 }
 onClub(refreshTitle)
-for(const id of ['#career','#locker','#hall','#clubhouse','#mixer'])$(id).addEventListener('close',refreshTitle)
+for(const id of ['#career','#locker','#hall','#clubhouse','#mixer','#mybowler'])$(id).addEventListener('close',refreshTitle)
 window.addEventListener('focus',refreshTitle)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshTitle()})
 window.addEventListener('storage',e=>{if(e.key===saved||e.key==='neon-lanes.players')refreshTitle()})
@@ -2298,6 +2302,28 @@ function friendsBoard(code,more){
  openFriends({models:!!view,...more,play:playFromBoard,closed(){if(more?.after)more.after();else if($('#intro').open&&!$('#hall').open)showCrew()}},code)
 }
 $('#club').onclick=()=>friendsBoard()
+function myBowler(){
+ if(view)stage().close()
+ openMyBowler({models:!!view,closed(){if($('#intro').open&&!$('#clubhouse').open)showCrew()}})
+}
+$('#mine').onclick=myBowler
+$('#bowlerCard').onclick=()=>{$('#mybowler').close();friendsBoard()}
+// Another ball between two throws. The game goes on where it was. In a room the others
+// would still see the old one, so there it waits for the next game.
+$('#swapBall').onclick=()=>{
+ if(busy||drag||gameId)return
+ unfold(false)
+ const p=mine()?players[current]:own()[0];if(!p)return
+ openBalls(p,{title:'Change ball · '+p.name,name:p.name,models:!!view,sfx,done(){
+   const seat=lastLineup().findIndex((q,i)=>nameOf(q,i)===p.name)
+   keepBowler(p,seat<0?undefined:seat);stockRack();if(!ended)keepGame();update()
+ }})
+}
+// The swipes on one page, for whoever has no list of keys to look at.
+$('#swipeGuide').hidden=clicks
+$('#swipeGuide').onclick=()=>{unfold(false);$('#swipes').classList.toggle('left',players[current].hand===-1);$('#swipes').showModal();$('#swipes').scrollTop=0}
+$('#swipesDone').onclick=$('#swipesClose').onclick=()=>$('#swipes').close()
+$('#swipesAll').onclick=()=>{$('#swipes').close();learn()}
 // The board also opens over the high scores and the rewards.
 function playFromBoard(id){
  if(!$('#intro').open)return 'later'
@@ -2474,6 +2500,9 @@ function adjust(){
  if(performance.now()-lastClick>85){sfx('adjust');lastClick=performance.now()}
 }
 aim.oninput=spin.oninput=()=>{adjust();update()}
+// 38% is where the slider starts, so there it gives exactly the usual speed.
+const usual=Math.round((plain.pace-slowest)/(fastest-slowest)*100)
+strength.oninput=()=>{const n=+strength.value;pace=n===usual?plain.pace:slowest+n/100*(fastest-slowest);adjust();update()}
 // Set up the finer points of a throw from the keyboard or a controller.
 function tune(change){
  if(busy||drag||look.active||dlg.open||!mine())return
@@ -2742,19 +2771,20 @@ controller({
  used(){unlock();teachFor('pad')},stirred,
  // The sticks replace the sliders, which leaves room for the hint.
  plugged:()=>manual(false),
- menu:()=>['#rescue','#news','#feedback','#newSeason','#entrance','#postcard','#medal','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#rewards','dialog','#lobby','#hall','#party','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
+ menu:()=>['#rescue','#news','#feedback','#newSeason','#entrance','#postcard','#medal','#mixer','#school','#training','#tour','#arcade','#jukebox','#joinGame','#locker','#clubhouse','#career','#rewards','#swipes','dialog','#lobby','#hall','#party','#mybowler','#intro'].map($).find(d=>d.open)??(waitingOpen()?$('#sheet'):null),
  back(){
    if($('#feedback').open)return $('#feedback').close()
    if($('#news').open)return $('#news').close()
    if($('#mixer').open)return $('#mixer').close()
    if($('#arcade').open)return stepBack()
-   for(const id of ['#newSeason','#postcard','#medal','#jukebox','#joinGame','#tour',...$('#career').open?[]:['#rewards']])if($(id).open){$(id).close();return}
+   for(const id of ['#newSeason','#postcard','#medal','#jukebox','#joinGame','#tour','#swipes',...$('#career').open?[]:['#rewards']])if($(id).open){$(id).close();return}
    const menu=['#school','#training','#locker','#clubhouse','#career','dialog','#lobby'].map($).find(d=>d.open)
    if(skippable())skippable()()
    // The pro shop has its own way back, because it may have a question open.
    else if(menu?.id==='locker')menu.dispatchEvent(new Event('cancel',{cancelable:true}))
    else if(menu)[...menu.querySelectorAll('#trainingBack,#clubClose,#careerClose,#schoolClose,#cancel,#begin')].find(b=>b.offsetParent&&(b.id!=='begin'||gameId&&!ended))?.click()
    else if($('#party').open)$('#party').close()
+   else if($('#mybowler').open)$('#mybowler').close()
    else if($('#hall').open)inHall().back()
    else if(waitingOpen())closeWaiting()
    else if(look.active)faceLane()

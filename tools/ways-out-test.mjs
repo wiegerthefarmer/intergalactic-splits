@@ -55,7 +55,7 @@ const front=page=>page.evaluate(()=>{
  return top.id||'dialog'
 })
 // Every way out there is to tap, the most direct first.
-const exits={news:['#newsDone'],newSeason:['#laterSeason'],lane:['#reset'],sheet:['#sheetClose'],dialog:['#home','#cancel'],lobby:['#leave'],rewards:['#rewardsHome'],hall:['#hallClose'],career:['#careerClose'],party:['#partyBack'],locker:['#undress'],arcade:['#leaveCabinet','#leaveArcade'],mixer:['#levelsDone'],jukebox:['#jukeDone'],school:['#schoolClose'],clubhouse:['#clubClose'],joinGame:['#cancelJoin'],tour:['#tourBack','#tourClose'],training:['#trainingBack'],postcard:['#closePrint'],medal:['#medalLater']}
+const exits={news:['#newsDone'],newSeason:['#laterSeason'],lane:['#reset'],sheet:['#sheetClose'],dialog:['#home','#cancel'],lobby:['#leave'],rewards:['#rewardsHome'],hall:['#hallClose'],career:['#careerClose'],party:['#partyBack'],mybowler:['#bowlerClose'],swipes:['#swipesDone'],locker:['#undress','#dressed'],arcade:['#leaveCabinet','#leaveArcade'],mixer:['#levelsDone'],jukebox:['#jukeDone'],school:['#schoolClose'],clubhouse:['#clubClose'],joinGame:['#cancelJoin'],tour:['#tourBack','#tourClose'],training:['#trainingBack'],postcard:['#closePrint'],medal:['#medalLater']}
 async function home(page,most=5){
  const trail=[]
  for(let i=0;i<=most;i++){
@@ -79,13 +79,14 @@ const resume=tap('#play','#resume')
 const cases=[
  // The title screen and what opens from it.
  ['go bowling',{},tap('#play'),'party'],['solo setup',{},tap('#play','#solo'),'dialog'],['shared setup',{},tap('#play','#localBowl'),'dialog'],
- ['host setup',{},tap('#play','#friends'),'dialog'],['join picker',{},tap('#play','#join'),'joinGame'],['friends',{},tap('#play','#club'),'clubhouse'],
+ ['host setup',{},tap('#play','#friends'),'dialog'],['join picker',{},tap('#play','#join'),'joinGame'],['friends',{},tap('#play','#club'),'clubhouse'],['my bowler',{},tap('#mine'),'mybowler'],['my bowler, ball',{},tap('#mine','#bowlerBall'),'locker'],['my bowler, card',{},tap('#mine','#bowlerCard'),'clubhouse'],
  ['alley tour',{},tap('#play','#touring'),'tour'],['lessons',{},tap('#lessonDoor'),'training'],['stats',{},tap('#records'),'career'],
  ['daily challenge',{},tap('#daily'),'dialog'],['settings',{},tap('#hush'),'mixer'],['jukebox',{},tap('#tunes'),'jukebox'],
  ['news since last time',{news:'[]'},async()=>{},'news'],['season sign, then the news',{season:'0',news:'[]'},async()=>{},'newSeason'],['what is new',{},tap('#hush','#newsAgain'),'news'],
  ['walk around',{drawn:true},tap('#stroll'),'hall'],
  // On the lane.
  ['a game',{},tap('#play','#solo','#ok'),'lane'],['a resumed game',{saved:half},resume,'lane'],['players in a game',{saved:half},async p=>{await resume(p);await p.click('#more');await p.click('#players')},'dialog'],
+ ['change ball in a game',{saved:half},async p=>{await resume(p);await p.click('#more');await p.click('#swapBall')},'locker'],['swipe guide',{saved:half},async p=>{await resume(p);await p.click('#more');await p.click('#swipeGuide')},'swipes'],
  ['help in a game',{saved:half},async p=>{await resume(p);await p.click('#help')},'school'],['a lesson',{},tap('#lessonDoor','#courses button'),'lane'],
  // After a game.
  ['podium',{saved:solo},resume,'dialog'],['podium for two',{saved:two},resume,'dialog'],['tour podium',{saved:tour},resume,'dialog'],

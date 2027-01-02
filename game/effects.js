@@ -294,7 +294,8 @@ function stopRoll(seconds){
 }
 // The recorded strike plays untouched. A shot that only clips a few pins is
 // quieter and dies away early; it is never pitched, restarted or echoed.
-function pinContact(){
+function pinContact({few,first}={}){
+ if(few){if(first)knock();return}
  const now=performance.now()
  if(now-lastPin>1500){
    contacts=0
@@ -308,6 +309,28 @@ function pinContact(){
    },110)
  }
  lastPin=now;contacts++
+}
+// Fewer than five pins get no strike. Each pin that is hit has a knock of its own, cut from
+// where one rings out by itself in the same recording: where it starts, and how loud.
+const knocks=[[.331,1.7],[.566,2],[.213,1.5],[.331,1.3]]
+let knocked=0
+function knock(){
+ const now=performance.now()
+ if(now-lastPin>1500){
+   knocked=0;stopRoll(.02)
+   // The pin and the ball come to rest in the pit.
+   play('strike',1.6,{offset:.88,delay:.2,to:'ball'})
+ }
+ lastPin=now
+ const [offset,level]=knocks[knocked++%knocks.length]
+ ring(play('strike',level,{offset,to:'ball'}),level,.085)
+}
+// Fades one knock out before the next one in the recording.
+function ring(voice,level,long){
+ if(!voice)return
+ const {gain,start}=voice
+ gain.setValueAtTime(0,start);gain.linearRampToValueAtTime(level,start+.003)
+ gain.setTargetAtTime(0,start+long,.04)
 }
 // In a big rack the recorded crash rolls on as more pins go down.
 let lastCrash=0
@@ -377,10 +400,12 @@ export async function callUp(name){
  hold(delay+recorded[key].duration,delay)
  play(key,.8,{delay,to:'pa'})
 }
-// The same crash at half speed for the replay. Returns a way to cut it short.
-export function slowCrash(){
+// The same crash at half speed for the replay, or one knock for a few pins. Returns a way
+// to cut it short.
+export function slowCrash(few){
  if(!audio||muted||document.hidden)return
- const voice=play('strike',1.5,{pitch:.5,cut:2600,to:'ball'})
+ const voice=play('strike',1.5,{pitch:.5,cut:2600,offset:few?.331:0,to:'ball'})
+ if(few)ring(voice,1.5,.17)
  return ()=>voice?.gain.setTargetAtTime(0,audio.currentTime,.06)
 }
 // A plain tone for the arcade, or a hiss.
@@ -403,7 +428,7 @@ export function sfx(type,arg=0){
    case 'neon':play('neon',.85);break
    case 'adjust':play('tick',.25,{pitch:.8});break
    case 'roll':rollBall(arg);break
-   case 'pins':pinContact();break
+   case 'pins':pinContact(arg);break
    case 'pinDown':bigCrash(arg);break
    case 'gutter':stopRoll(.35);break
    // Fallen pins knock together: the loose end of the strike recording.

@@ -4,7 +4,7 @@ A ten-frame bowling game for one to four players, or up to four teams online, re
 
 Choose **Go Bowling** for **Solo**, **Alley Tour** or **Play Together**. With friends, choose **Share this device**, **Host game**, **Join game** or **TV mode**. A note on Go Bowling tells you when you can resume a local game or rejoin an online room.
 
-Choose **Walk around the alley** to explore the 3D lobby. **Learn to Bowl** opens Rollanda’s practice lane and **Controls & rules**. **Stats & scores** has your stats, the high scores and the season, and **Daily challenge** opens the day's game mode.
+Choose **Walk around the alley** to explore the 3D lobby. **Learn to Bowl** opens Rollanda’s practice lane and **Controls & rules**. **My bowler** has your look, ball, throwing hand and throw style in one place (`game/mybowler.js`). The gear opens **Settings** on every screen. **Stats & scores** has your stats, the high scores and the season, and **Daily challenge** opens the day's game mode.
 
 In **Game setup**, pick the players and a game mode. Expand **Bots**, **Alley & lighting**, **Assist & Pro lanes** or **Online play** for more options. The section headings show your current choices. Each player can pick a look, ball, throwing hand, throw style and bumpers. Whoever leaves the name empty goes by a nickname, the same one every time. Names and settings are saved in the browser on that device. **Solo** starts with one player and no bots. **Share this device** brings back your last lineup with at least two players. Tap a name under **Previous players** to add or remove that bowler. Select **Edit** to forget one.
 
@@ -14,7 +14,7 @@ With **2 hands** both hands stay on the ball until the line. The same bend hooks
 
 The game starts at its front doors, where the Intergalactic Splits sign hangs, bent out of glass tubes and still dark. The line under it, like “It’s Bowling Night.” or “Gravity not included.”, changes with every visit. A bar fills while the game loads, and then turns into **Enter the alley**. A tap, click, key (except **M** for mute) or controller selection switches the sign on: the tubes catch one after the other with a buzz, and then the doors open. A second tap opens them at once. The sign at the top of the screen comes on when a game starts. With **Animations** off the tubes brighten one after the other without flickering, and the doors fade away instead of sliding.
 
-The **Menu** button at the bottom of the screen, the one with three lines, unfolds **Players**, the black light, the bumpers and the aim sliders. It folds away on a tap anywhere else. Beside it are quick buttons for the throw style, the view and **Look**.
+The **Menu** button at the bottom of the screen, the one with three lines, unfolds **Players**, **Change ball**, the black light, the bumpers, the aim sliders and, on a touch screen, the **Swipe guide**. The sliders set the position, angle, hook and power. Another ball does not interrupt the game. In a room the others keep seeing the ball the game started with, so **Change ball** is not there. It folds away on a tap anywhere else. Beside it are quick buttons for the throw style, the view and **Look**.
 
 Set up the shot, then throw:
 
@@ -37,6 +37,8 @@ The name of the shot shows while you drag:
 | Spinner | Swipe an S |
 
 Slow balls hook more than fast ones. `game/shots.js` reads the drags and shapes the paths, and lists the styles.
+
+With fewer than five pins standing, each pin that is hit knocks by itself instead of the strike recording. See `knock` in `game/effects.js`.
 
 A thumb turns around the corner of the phone, so a swipe that feels straight bends toward the throwing hand. On a touch screen a bend of that size counts as a straight ball. `tools/swipe-test.mjs` checks it.
 
