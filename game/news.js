@@ -7,7 +7,7 @@ import {bowlers,progressOf} from './progress.js'
 
 export const news=[
  {id:'hold-swipe',day:'2027-01-02',icon:'eye',title:'Look before you let go',text:'Hold your finger still after a swipe and the throw waits. Let go to throw, or pull back down to cancel.'},
- {id:'swipe-speed',day:'2027-01-02',icon:'ball',title:'See your power',text:'A power bar shows how hard you swipe and keeps your last throw on screen. Long swipes have more range.'},
+ {id:'swipe-speed',day:'2027-01-02',icon:'ball',title:'See your power',text:'A power bar shows how hard you swipe until the ball is done. Long swipes have more range.'},
  {id:'my-bowler',day:'2027-01-02',icon:'card',title:'My bowler on the main menu',text:'Your look, ball, throwing hand and style in one place. Change ball is in the lane menu too.'},
  {id:'power',day:'2027-01-02',icon:'ball',title:'A slider for power',text:'Set your speed beside position, angle and hook. On a phone, turn on Aim sliders in the menu.'},
  {id:'few-pins',day:'2027-01-02',icon:'pin',title:'Spares sound like spares',text:'With fewer than five pins standing you hear each pin, not a strike.'},

@@ -746,10 +746,10 @@ function readouts(){
  strength.value=Math.round((pace-slowest)/(fastest-slowest)*100);strength.previousElementSibling.textContent=strength.value+'%'
  powerBar()
 }
-// The power of the throw that is being made, and after that of this bowler's last one.
-let tuned=false
+// The power of the throw that is being made, until its ball is done.
+let tuned=false,rolled
 function powerBar(){
- const now=tuned||!!drag?.swing,speed=now?pace:players[current]?.power,bar=$('#powerBar')
+ const now=tuned||!!drag?.swing,speed=now?pace:rolled,bar=$('#powerBar')
  bar.hidden=speed===undefined
  if(bar.hidden)return
  const n=Math.round((speed-slowest)/(fastest-slowest)*100)
@@ -784,7 +784,7 @@ function roll(v=pace,seen=null,bot=false,set=null){
    ;({snap=0,loft=0,whirl=0}=seen)
  }
  pace=v;tuned=false
- if(!seen&&!bot&&!show){players[current].power=v;powerBar()}
+ if(!seen&&!bot&&!show){rolled=v;powerBar()}
  const led=seen||bot?null:guide()
  if(led?.drill&&!lesson?.demo){
    // Close to her line is on it, and what counts as a straight ball goes straight at the pins.
@@ -1138,7 +1138,7 @@ function keepGame(){
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
    else localStorage.setItem(saved,JSON.stringify({match,counted:Number.isFinite(counted)?counted:undefined,pro,assist,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
-     players:players.map(({frames,skin,line,off,power,proof,spins,...p})=>({...p,skin:skins[skin].name})),
+     players:players.map(({frames,skin,line,off,proof,spins,...p})=>({...p,skin:skins[skin].name})),
      rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n,thrown:r.thrown,spin:r.spin})}))
  }catch{}
 }
@@ -1395,7 +1395,7 @@ function standBack(){
  offset=limit(stance.offset,reachable());aim.value=stance.aim;spin.value=stance.spin;({snap,loft,whirl,pace}=stance)
 }
 function clearShot(){
- tuned=false
+ tuned=false;rolled=undefined;powerBar()
  setAim(false)
  trace.length=0;ink.clear();film.clear();feel('')
  target=null
