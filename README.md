@@ -53,7 +53,7 @@ Nobody throws a ball they did not get first. After each throw, if you are up aga
 
 Choose **Learn to Bowl → Controls & rules** or **?** during a game. Scroll past the game basics to see every throw demonstrated with swipes, keyboard or controller. Adding `?learn` to the address opens it directly. The demos run through the game's own swipe reading and pin physics. The lessons are in `game/lessons.js` and the page in `game/school.js`.
 
-Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
+Hold the finger or the mouse button at the end of a swipe and the throw stays as it is on screen. Let go to throw it, or pull back down past the middle of the swipe to cancel, and swipe up again. Each drag does one of these, decided by its first movement. Every throw strays slightly from your line, hook and speed, so repeating a shot does not guarantee the same result.
 
 With a keyboard, press **Enter** to play and again to start. Use **Tab** or **Shift + Tab** to navigate and **Enter** to select. On the lane, **← →** move the bowler. Press **Enter** to aim with those arrows, then **Enter** again to return to moving. **↑ ↓** adjust power in either step. Press **Space** to bowl or **Esc** to reset the shot. If a button or slider has focus, **Esc** returns control to the lane.
 

@@ -216,3 +216,5 @@ body:not(.lesson) #drawer .styles,.lesson #quick,.watching #quick{display:none!i
 #powerBar i{all:unset;display:block;width:16px;height:clamp(64px,16dvh,130px);border-radius:8px;background:linear-gradient(0deg,#22e36f,#ffc13b 55%,#ff3b2b);clip-path:inset(0 round 8px);position:relative}
 #powerBar i:after{content:"";position:absolute;inset:0 0 var(--power);background:#2b2e32}
 @media(max-height:570px){#powerBar{top:84px}}
+/* A throw that is held waits for the finger. */
+#commit{display:none;padding:8px 15px;border-radius:20px;background:#0c0b0ae8;font-size:14px;white-space:nowrap}#commit b{color:var(--aqua)}.locked.swinging:not(.busy) #commit{display:block}

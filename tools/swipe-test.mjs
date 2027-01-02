@@ -26,11 +26,11 @@ assert.equal(before,100)
 // A finger speeds up and slows down. Only how fast it goes counts, not how far, and resting
 // before or after makes no difference.
 const ease=u=>u*u*u*(10-15*u+6*u*u),finger=(tall,time)=>Array.from({length:Math.round(time/8)+1},(_,i,a)=>{const u=Math.min(1,i*8/time);return {x:0,y:tall*ease(u),t:i*8}})
-const power=(tall,time)=>swipePower(finger(tall,time),time,true)
+const power=(tall,time)=>swipePower(finger(tall,time),true)
 assert.equal(power(600,500),1,'the fastest swipe over the whole screen is full power')
 assert(Math.abs(power(600,1200)-power(300,600))<.03,'the same speed is the same power at any length')
 for(const [tall,time,low,high] of [[600,1000,.55,.7],[600,2000,.25,.35],[280,500,.5,.65],[280,1000,.25,.35]]){const n=power(tall,time);assert(n>low&&n<high,tall+' in '+time+': '+n)}
 const even=Array.from({length:51},(_,i)=>({x:0,y:i*10,t:i*10})),flick=[...Array.from({length:41},(_,i)=>({x:0,y:i*10,t:i*20})),{x:0,y:500,t:816}]
-assert(Math.abs(swipePower(even,500,true)-1/1.7)<.01);assert(swipePower(flick,816,true)<.5,'a flick at the end is not the speed of the swipe')
-assert.equal(swipePower([{x:0,y:0,t:0},{x:0,y:300,t:1000}],1000,false),300/1150)
+assert(Math.abs(swipePower(even,true)-1/1.7)<.01);assert(swipePower(flick,true)<.5,'a flick at the end is not the speed of the swipe')
+assert.equal(swipePower([{x:0,y:0,t:0},{x:0,y:300,t:1000}],false),300/1150)
 console.log('Swipe checks passed')

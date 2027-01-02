@@ -51,7 +51,7 @@ import {openLessons,desk,finish as graduate,after as lessonAfter} from './pro.js
 import {pro as teacher,look as teacherLook,needed,proShot,setPins,stands,points,settled,judge,tell,findLine} from './training.js'
 import {strikeBall,spareBall,pickLine,numbered} from './assist.js'
 import {strikeFeat,spareFeat} from './feats.js'
-import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,swipePower,shotName,inPocket,styles,heldAs,sameStyle,revs,sideways} from './shots.js'
+import {plain,slowest,fastest,flight,lift,curve,readSwipe,readPull,swipePower,rest,shotName,inPocket,styles,heldAs,sameStyle,revs,sideways} from './shots.js'
 import {wipe,minigames,closeWaiting,waitingOpen} from './waiting.js'
 import {openSchool,schoolOpen} from './school.js'
 import {controller} from './pad.js'
@@ -2698,6 +2698,11 @@ function sample(e,render=true){
    if(render){readouts();draw()}
    return
  }
+ // Pulled back after a throw that was called off. A new one starts where the finger turns up.
+ if(drag.back&&!drag.swing){
+   if(e.clientY>=drag.y){drag.x=e.clientX;drag.y=e.clientY;drag.time=e.timeStamp;return}
+   if(dy<15)return
+ }
  if(!drag.swing&&dy<15){
    drag.time=e.timeStamp;drag.low=dx;drag.pull=Math.max(drag.pull,-dy)
    wind=Math.min(1,Math.max(0,-dy/80))
@@ -2719,7 +2724,14 @@ function sample(e,render=true){
  }
  const x=dx-drag.origin
  const last=drag.points.at(-1)
- if(dy<last.y-10||dy<15)return
+ if(!drag.held&&last.y>=44&&dy<last.y/2){callOff(e);return}
+ if(drag.locked||dy<last.y-10||dy<15)return
+ // Once the finger rests, what is on screen is the throw, for as long as it stays there.
+ if(!drag.held&&last.y>=80&&e.timeStamp-drag.risen>rest){lockIn();return}
+ if(drag.risen===undefined||dy>=drag.mark+8){
+   drag.mark=dy;drag.risen=e.timeStamp
+   if(!drag.held){clearTimeout(drag.timer);const mine=drag;drag.timer=setTimeout(()=>{if(drag===mine&&mine.swing&&mine.points.at(-1).y>=80)lockIn()},rest)}
+ }
  // A finger that rests at the top is no slower for it.
  let t=e.timeStamp
  if(dy<=last.y){dy=last.y;if(drag.points.length>1){t=last.t;drag.points.pop()}}
@@ -2727,11 +2739,22 @@ function sample(e,render=true){
  if(drag.held)follows()
  if(!render)return
  ink.paint(drag)
- shape(drag.points,swipePower(drag.points,e.timeStamp-drag.time,drag.touch),drag)
+ shape(drag.points,swipePower(drag.points,drag.touch),drag)
  wind=Math.min(1,dy/110)
  readouts()
  draw()
  shotLine()
+}
+function lockIn(){
+ if(drag.locked)return
+ drag.locked=true;document.body.classList.add('locked');pulse(false)
+}
+// Back behind the ball: the throw is off, and the finger can go up again for another.
+function callOff(e){
+ clearTimeout(drag.timer)
+ spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind);wind=0
+ Object.assign(drag,{back:true,swing:false,locked:false,risen:undefined,mark:0,pull:0,low:0,origin:0,points:[{x:0,y:0}],x:e.clientX,y:e.clientY,time:e.timeStamp})
+ ink.clear();document.body.classList.remove('swinging','pulling','locked');update()
 }
 // Turn a swipe into a throw, on top of whatever was already set up.
 function shape(points,power,{spin:start,kind,touch}){
@@ -2767,18 +2790,19 @@ cv.onpointerup=e=>{
  }
  if(e.pointerType==='mouse'&&!drag.mode){pickUp(e);return}
  ink.release()
- const thrown=drag.swing&&drag.y-e.clientY>44,set={spin:drag.spin,...drag.kind}
+ clearTimeout(drag.timer)
+ const thrown=drag.swing&&drag.points.at(-1).y>44,set={spin:drag.spin,...drag.kind}
  if(!thrown){spin.value=drag.spin;({snap,loft,whirl,pace}=drag.kind)}
  drag=null
- document.body.classList.remove('swinging','pulling')
+ document.body.classList.remove('swinging','pulling','locked')
  if(thrown)roll(pace,null,false,set)
  else{wind=0;settleOnGold();update()}
 }
 cv.onpointercancel=e=>{
  if(drag?.id!==e.pointerId)return
- aim.value=drag.aim;spin.value=drag.spin;offset=drag.offset
+ clearTimeout(drag.timer);aim.value=drag.aim;spin.value=drag.spin;offset=drag.offset
  ;({snap,loft,whirl,pace}=drag.kind)
- ink.clear();document.body.classList.remove('swinging','pulling')
+ ink.clear();document.body.classList.remove('swinging','pulling','locked')
  drag=null;wind=0;update()
 }
 // A controller does what the drags do. See pad.js for the buttons.

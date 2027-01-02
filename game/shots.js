@@ -92,13 +92,15 @@ const outward=tall=>Math.min(.27,.00095*tall)*tall
 const hook=(bend,tall,thumb=0)=>thumb&&bend*thumb>0
  ?Math.round(thumb*Math.min(100,Math.max(0,Math.abs(bend)-4-outward(tall))*250/Math.max(38,tall*.33)))
  :clamp(Math.round(Math.sign(bend)*Math.max(0,Math.abs(bend)-4)*100/Math.max(38,tall*.33)),-100,100)
+// A finger that has not gone up for this long, in milliseconds, has made its throw.
+export const rest=150
 // Power from 0 to 1 for the speed of a swipe, in pixels and milliseconds. With a mouse it is the
 // average. A finger starts and ends slowly, so on glass it is the fastest stretch that covers half
 // of the height. That leaves out the slow ends, and a flick is too short to count by itself.
 export const fullSpeed=1.7
-export function swipePower(points,time,touch){
- const tall=points.at(-1).y
- if(!touch)return Math.min(1,tall/Math.max(1,time)/1.15)
+export function swipePower(points,touch){
+ const {y:tall,t:end}=points.at(-1)
+ if(!touch)return Math.min(1,tall/Math.max(1,end-points[0].t)/1.15)
  let best=Infinity,i=0
  for(const p of points){
    const from=p.y-tall/2
