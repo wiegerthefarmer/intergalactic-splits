@@ -6,7 +6,7 @@ import {curve,shotName,styles,heldAs} from './shots.js'
 import {bowlQuietly} from './unseen.js'
 
 export const pro='Rollanda'
-export const look={kind:'Woman',build:'Tall',tone:'Umber',mood:'Happy',glasses:'None',hair:'Ponytail',beard:'None',dye:'Ink',hat:'Headband',top:'Bowling shirt',pattern:'Panels',main:'Cherry',trim:'Cream',bottom:'Trousers',legs:'Ink',move:'Shuffle',shoes:'Match',hem:'Match',costume:'None',from:'Grace'}
+export const look={kind:'Woman',build:'Tall',tone:'Umber',mood:'Happy',glasses:'None',hair:'Ponytail',beard:'None',dye:'Ink',hat:'Headband',top:'Bowling shirt',pattern:'Panels',main:'Cherry',trim:'Cream',bottom:'Trousers',legs:'Ink',move:'Shuffle',shoes:'Match',hem:'Match',costume:'None',footwear:'Bowling shoes',from:'Grace'}
 // The ways to play, in the order of the buttons. `keys` is for a keyboard and `pad` for
 // a controller. A finger and a mouse draw the same shapes.
 export const ways=[{id:'touch',name:'Finger'},{id:'mouse',name:'Mouse'},{id:'keys',name:'Keyboard'},{id:'pad',name:'Controller'}]

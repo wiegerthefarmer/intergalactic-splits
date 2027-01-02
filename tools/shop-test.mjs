@@ -10,7 +10,7 @@ const {progressOf,grant,buy,clearRecord,keepOpened,winPrize,record,nextGoal,goal
 const {costumes,idsOf,wear,dressed,prizeOf,monthFor}=await import('../game/costumes.js')
 const {skins}=await import('../game/skins.js')
 
-const prizes=new Set(costumes.flatMap(idsOf)),goods=['glasses','hat','top','pattern','main','trim','bottom','legs','hem','shoes','move'],plain=['None','Solid','Match']
+const prizes=new Set(costumes.flatMap(idsOf)),goods=['glasses','hat','top','pattern','main','trim','bottom','legs','hem','shoes','footwear','move'],plain=['None','Solid','Match','Bowling shoes']
 const nobody=progressOf('New'),free=unlocked(nobody),ready=[...people,...characters]
 assert.equal(countOpen(nobody),0,'a new bowler starts with nothing from the shop')
 for(const key of goods)for(const {name} of parts[key].list){

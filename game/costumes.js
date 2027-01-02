@@ -2,7 +2,7 @@
 // month, for the three best bowlers of its season. A costume goes over whatever
 // somebody wears, on any body, and leaves the face and the hair. What is made
 // for it alone is in regalia.js, and its moves are in seasonal.js.
-const costume=(name,move,about,wear,rise=.3)=>({name,move,about,rise,wear})
+const costume=(name,move,about,wear,rise=.3)=>({name,move,about,rise,wear:{...wear,footwear:'Bowling shoes'}})
 // From January to December. `rise` is how far the hat stands above the head.
 export const costumes=[
  costume('Frost Monarch','Blizzard','An ice crown, a fur collar and a frozen cape',{top:'Tuxedo',pattern:'Solid',main:'Sky',trim:'Cream',bottom:'Suit pants',legs:'Cream',hem:'Sky',shoes:'Silver'},.3),
