@@ -210,3 +210,9 @@ body:not(.lesson) #drawer .styles,.lesson #quick,.watching #quick{display:none!i
 @media(min-width:701px){#sliders{gap:22px}#sliders label{width:min(15vw,150px)}#sliders .primary{width:min(18vw,162px)}}
 @media(max-width:700px),(max-height:700px){#doors #mine{font-size:18px}#doors #mine svg{width:20px;height:20px}}
 @media(max-height:570px) and (max-width:700px){body:not(.gestures) #sliders{gap:2px 16px}#sliders input{margin:7px 0 3px}}
+/* The power of a throw stays at the side until the next one. */
+#powerBar{position:fixed;z-index:2;right:max(8px,env(safe-area-inset-right));top:45%;display:grid;justify-items:center;gap:5px;box-sizing:border-box;width:50px;padding:7px 2px;border:1px solid #ffffff28;border-radius:14px;background:#0b0c0ed9;pointer-events:none}#powerBar[hidden],:is(.title,.tv,.live,.watching,.looking,.replaying,.demo) #powerBar{display:none}
+#powerBar small{font:600 12px/1 bar;letter-spacing:0;color:#e6d9bd}#powerBar b{font:20px/1 race;color:#fff}
+#powerBar i{all:unset;display:block;width:16px;height:clamp(64px,16dvh,130px);border-radius:8px;background:linear-gradient(0deg,#22e36f,#ffc13b 55%,#ff3b2b);clip-path:inset(0 round 8px);position:relative}
+#powerBar i:after{content:"";position:absolute;inset:0 0 var(--power);background:#2b2e32}
+@media(max-height:570px){#powerBar{top:84px}}

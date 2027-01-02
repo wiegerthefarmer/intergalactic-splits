@@ -92,12 +92,22 @@ const outward=tall=>Math.min(.27,.00095*tall)*tall
 const hook=(bend,tall,thumb=0)=>thumb&&bend*thumb>0
  ?Math.round(thumb*Math.min(100,Math.max(0,Math.abs(bend)-4-outward(tall))*250/Math.max(38,tall*.33)))
  :clamp(Math.round(Math.sign(bend)*Math.max(0,Math.abs(bend)-4)*100/Math.max(38,tall*.33)),-100,100)
-// Power from 0 to 1 for the average speed of a swipe, in pixels and milliseconds. A finger that
-// sweeps the whole screen is fast by nature, so on glass full power takes about twice the speed
-// that it does with a mouse. The curve rises early, so a short swipe still gets somewhere.
-export const swipePower=(tall,time,touch)=>{
- const speed=tall/Math.max(1,time)
- return touch?Math.min(1,speed/2.4)**.8:Math.min(1,speed/1.15)
+// Power from 0 to 1 for the speed of a swipe, in pixels and milliseconds. With a mouse it is the
+// average. A finger starts and ends slowly, so on glass it is the fastest stretch that covers half
+// of the height. That leaves out the slow ends, and a flick is too short to count by itself.
+export const fullSpeed=1.7
+export function swipePower(points,time,touch){
+ const tall=points.at(-1).y
+ if(!touch)return Math.min(1,tall/Math.max(1,time)/1.15)
+ let best=Infinity,i=0
+ for(const p of points){
+   const from=p.y-tall/2
+   if(from<0)continue
+   while(points[i+1].y<from)i++
+   const a=points[i],b=points[i+1]
+   best=Math.min(best,p.t-a.t-(b.t-a.t)*(from-a.y)/((b.y-a.y)||1))
+ }
+ return Math.min(1,tall/2/Math.max(16,best)/fullSpeed)
 }
 // Pulling the ball back a long way before the swipe lofts it.
 export const readPull=pull=>clamp((pull-70)/55,0,1)

@@ -744,6 +744,16 @@ function readouts(){
  showAdvice()
  for(let el of [place,aim,spin])el.previousElementSibling.textContent=el.value==0?'Center':(el.value<0?'L ':'R ')+Math.abs(el.value)+'%'
  strength.value=Math.round((pace-slowest)/(fastest-slowest)*100);strength.previousElementSibling.textContent=strength.value+'%'
+ powerBar()
+}
+// The power of the throw that is being made, and after that of this bowler's last one.
+let tuned=false
+function powerBar(){
+ const now=tuned||!!drag?.swing,speed=now?pace:players[current]?.power,bar=$('#powerBar')
+ bar.hidden=speed===undefined
+ if(bar.hidden)return
+ const n=Math.round((speed-slowest)/(fastest-slowest)*100)
+ bar.style.setProperty('--power',n+'%');bar.firstChild.textContent=now?'Power':'Last';bar.lastChild.textContent=n+'%'
 }
 function pulse(hit){
  if(room?.role==='remote')navigator.vibrate?.(hit?[35,40,55]:22)
@@ -773,7 +783,8 @@ function roll(v=pace,seen=null,bot=false,set=null){
    players[current].bumpers=seen.bumpers;applyRails();setStyle(seen)
    ;({snap=0,loft=0,whirl=0}=seen)
  }
- pace=v
+ pace=v;tuned=false
+ if(!seen&&!bot&&!show){players[current].power=v;powerBar()}
  const led=seen||bot?null:guide()
  if(led?.drill&&!lesson?.demo){
    // Close to her line is on it, and what counts as a straight ball goes straight at the pins.
@@ -1127,7 +1138,7 @@ function keepGame(){
  try{
    if(ended||!rolls.length)localStorage.removeItem(saved)
    else localStorage.setItem(saved,JSON.stringify({match,counted:Number.isFinite(counted)?counted:undefined,pro,assist,oil:oil.name,mode:mode.name,theme:theme<0?undefined:alleyName(themes[theme],cosmic),
-     players:players.map(({frames,skin,line,off,proof,spins,...p})=>({...p,skin:skins[skin].name})),
+     players:players.map(({frames,skin,line,off,power,proof,spins,...p})=>({...p,skin:skins[skin].name})),
      rolls:rolls.map((r,i)=>i===rolls.length-1?r:{n:r.n,thrown:r.thrown,spin:r.spin})}))
  }catch{}
 }
@@ -1384,6 +1395,7 @@ function standBack(){
  offset=limit(stance.offset,reachable());aim.value=stance.aim;spin.value=stance.spin;({snap,loft,whirl,pace}=stance)
 }
 function clearShot(){
+ tuned=false
  setAim(false)
  trace.length=0;ink.clear();film.clear();feel('')
  target=null
@@ -2502,13 +2514,13 @@ function adjust(){
 aim.oninput=spin.oninput=()=>{adjust();update()}
 // 38% is where the slider starts, so there it gives exactly the usual speed.
 const usual=Math.round((plain.pace-slowest)/(fastest-slowest)*100)
-strength.oninput=()=>{const n=+strength.value;pace=n===usual?plain.pace:slowest+n/100*(fastest-slowest);adjust();update()}
+strength.oninput=()=>{const n=+strength.value;pace=n===usual?plain.pace:slowest+n/100*(fastest-slowest);tuned=true;adjust();update()}
 // Set up the finer points of a throw from the keyboard or a controller.
 function tune(change){
  if(busy||drag||look.active||dlg.open||!mine())return
  change();adjust();update()
 }
-const faster=by=>pace=Math.max(slowest,Math.min(fastest,pace+by))
+const faster=by=>{pace=Math.max(slowest,Math.min(fastest,pace+by));tuned=true}
 const later=by=>snap=limit(Math.round((snap+by)*10)/10,1)
 const twirl=()=>whirl=whirl?0:+spin.value>0?1:-1
 place.oninput=()=>{offset=place.value/100*reachable();adjust();update()}
@@ -2703,16 +2715,19 @@ function sample(e,render=true){
    document.body.classList.add('swinging')
    if(dy<50)drag.time=Math.max(drag.time,e.timeStamp-65)
    drag.origin=drag.pull>12?drag.low:0
+   drag.points[0].t=drag.time
  }
  const x=dx-drag.origin
  const last=drag.points.at(-1)
  if(dy<last.y-10||dy<15)return
- if(dy<=last.y){dy=last.y;drag.points.pop()}
- drag.points.push({x,y:dy})
+ // A finger that rests at the top is no slower for it.
+ let t=e.timeStamp
+ if(dy<=last.y){dy=last.y;if(drag.points.length>1){t=last.t;drag.points.pop()}}
+ drag.points.push({x,y:dy,t})
  if(drag.held)follows()
  if(!render)return
  ink.paint(drag)
- shape(drag.points,swipePower(dy,e.timeStamp-drag.time,drag.touch),drag)
+ shape(drag.points,swipePower(drag.points,e.timeStamp-drag.time,drag.touch),drag)
  wind=Math.min(1,dy/110)
  readouts()
  draw()

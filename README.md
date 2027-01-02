@@ -20,7 +20,7 @@ Set up the shot, then throw:
 
 1. Slide the ball sideways to choose where you stand.
 2. Slide sideways on the lane, beyond the foul line, to set the angle. The dotted line and ring show the path.
-3. Swipe up to throw. A faster swipe gives more power, and its shape makes the shot. The average speed of the whole swipe counts, not its length. On a touch screen full power takes about twice the speed that it does with a mouse (`swipePower` in `game/shots.js`).
+3. Swipe up to throw. A faster swipe gives more power, and its shape makes the shot. The speed counts, not the length. With a finger it is the speed of the fastest half of the swipe, so a slow start or end does not hold it back. A bar at the side shows the power and keeps that of your last throw (`swipePower` in `game/shots.js`).
 
 With a mouse or touchpad you can drag the same way, or use single clicks. Click the ball to pick it up, slide sideways to move, then flick up. The ball goes when the flick ends. Click the lane to aim and click again to set the angle. A click or **Escape** puts the ball down.
 
