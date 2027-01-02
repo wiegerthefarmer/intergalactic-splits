@@ -747,9 +747,9 @@ function readouts(){
  powerBar()
 }
 // The power of the throw that is being made, until its ball is done.
-let tuned=false,rolled
+let rolled
 function powerBar(){
- const now=tuned||!!drag?.swing,speed=now?pace:rolled,bar=$('#powerBar')
+ const now=!!drag?.swing,speed=now?pace:rolled,bar=$('#powerBar')
  bar.hidden=speed===undefined
  if(bar.hidden)return
  const n=Math.round((speed-slowest)/(fastest-slowest)*100)
@@ -783,7 +783,7 @@ function roll(v=pace,seen=null,bot=false,set=null){
    players[current].bumpers=seen.bumpers;applyRails();setStyle(seen)
    ;({snap=0,loft=0,whirl=0}=seen)
  }
- pace=v;tuned=false
+ pace=v
  if(!seen&&!bot&&!show){rolled=v;powerBar()}
  const led=seen||bot?null:guide()
  if(led?.drill&&!lesson?.demo){
@@ -1395,7 +1395,7 @@ function standBack(){
  offset=limit(stance.offset,reachable());aim.value=stance.aim;spin.value=stance.spin;({snap,loft,whirl,pace}=stance)
 }
 function clearShot(){
- tuned=false;rolled=undefined;powerBar()
+ rolled=undefined;powerBar()
  setAim(false)
  trace.length=0;ink.clear();film.clear();feel('')
  target=null
@@ -2514,13 +2514,13 @@ function adjust(){
 aim.oninput=spin.oninput=()=>{adjust();update()}
 // 38% is where the slider starts, so there it gives exactly the usual speed.
 const usual=Math.round((plain.pace-slowest)/(fastest-slowest)*100)
-strength.oninput=()=>{const n=+strength.value;pace=n===usual?plain.pace:slowest+n/100*(fastest-slowest);tuned=true;adjust();update()}
+strength.oninput=()=>{const n=+strength.value;pace=n===usual?plain.pace:slowest+n/100*(fastest-slowest);adjust();update()}
 // Set up the finer points of a throw from the keyboard or a controller.
 function tune(change){
  if(busy||drag||look.active||dlg.open||!mine())return
  change();adjust();update()
 }
-const faster=by=>{pace=Math.max(slowest,Math.min(fastest,pace+by));tuned=true}
+const faster=by=>pace=Math.max(slowest,Math.min(fastest,pace+by))
 const later=by=>snap=limit(Math.round((snap+by)*10)/10,1)
 const twirl=()=>whirl=whirl?0:+spin.value>0?1:-1
 place.oninput=()=>{offset=place.value/100*reachable();adjust();update()}
